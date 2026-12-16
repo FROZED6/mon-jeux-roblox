@@ -4,7 +4,31 @@
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 
-local MISE_A_JOUR = 60 -- secondes entre deux mises à jour des classements
+-- ===== Nettoyage des vieux scripts de test =====
+-- Un ancien script resté dans le fichier Studio (la boule mineuse) créait un 2e « leaderstats »,
+-- ce qui empêchait de dépenser son argent. On le supprime au démarrage.
+local ServerScriptService = game:GetService("ServerScriptService")
+local dossierServeur = script.Parent
+for _, objet in ServerScriptService:GetDescendants() do
+	if objet:IsA("BaseScript") and not objet:IsDescendantOf(dossierServeur) then
+		warn("Ancien script supprimé :", objet:GetFullName())
+		objet.Enabled = false
+		objet:Destroy()
+	end
+end
+task.spawn(function()
+	for _ = 1, 20 do
+		for _, nom in { "PetMineur", "Rocher", "Coffre" } do
+			local vieux = workspace:FindFirstChild(nom)
+			if vieux then
+				vieux:Destroy()
+			end
+		end
+		task.wait(0.5)
+	end
+end)
+
+local MISE_A_JOUR = 30 -- secondes entre deux mises à jour des classements
 local TAILLE_TOP = 100
 
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
@@ -58,8 +82,21 @@ local function chargerJoueur(joueur)
 	end
 	donnees = donnees or {}
 
+	-- un seul leaderstats : on enlève ceux créés par d'anciens scripts
+	for _, ancien in joueur:GetChildren() do
+		if ancien.Name == "leaderstats" then
+			ancien:Destroy()
+		end
+	end
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
+	joueur.ChildAdded:Connect(function(enfant)
+		if enfant.Name == "leaderstats" and enfant ~= stats then
+			task.defer(function()
+				enfant:Destroy()
+			end)
+		end
+	end)
 
 	local argent = Instance.new("NumberValue")
 	argent.Name = "Argent"
@@ -274,10 +311,25 @@ local function rafraichir(c)
 	local ok, pages = pcall(function()
 		return c.store:GetSortedAsync(false, TAILLE_TOP)
 	end)
-	if not ok then
-		return
+	local entrees
+	if ok then
+		entrees = pages:GetCurrentPage()
+	else
+		-- Sauvegarde Roblox pas disponible (jeu pas publié ou accès aux API désactivé) :
+		-- on affiche au moins les joueurs du serveur.
+		entrees = {}
+		for _, joueur in Players:GetPlayers() do
+			local stats = joueur:FindFirstChild("leaderstats")
+			local valeur = c.cle == "Temps" and tempsDeJeu[joueur] or (stats and stats:FindFirstChild(c.cle) and stats[c.cle].Value)
+			if valeur then
+				table.insert(entrees, { key = tostring(joueur.UserId), value = math.floor(valeur) })
+				nomsEnCache[joueur.UserId] = joueur.DisplayName
+			end
+		end
+		table.sort(entrees, function(a, b)
+			return a.value > b.value
+		end)
 	end
-	local entrees = pages:GetCurrentPage()
 	local ids = {}
 	for _, entree in entrees do
 		table.insert(ids, tonumber(entree.key))
