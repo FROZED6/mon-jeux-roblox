@@ -248,6 +248,71 @@ function Config.stockDuCycle(cycle)
 	return stock
 end
 
+
+-- ===== Boss du centre =====
+-- Un boss apparaît sur la place toutes les 30 minutes. Plus tu fais de dégâts,
+-- plus tu as de chances de gagner une géode rare.
+Config.BOSS = {
+	intervalle = 1800, -- secondes entre deux boss (30 minutes)
+	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
+	duree = 180, -- temps pour le battre (3 minutes)
+	position = Vector3.new(-58, 0, 12), -- sur la place, côté ouest
+	types = {
+		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255) },
+		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255) },
+		{ nom = "Colosse de rubis", couleur = Color3.fromRGB(255, 70, 90) },
+		{ nom = "Gardien d'émeraude", couleur = Color3.fromRGB(60, 230, 130) },
+	},
+}
+
+-- Géodes que le boss peut donner (de la plus commune à la plus rare)
+Config.GEODES_BOSS = {
+	{ cle = "Prairie", poids = 100 },
+	{ cle = "Topaze", poids = 60 },
+	{ cle = "Emeraude", poids = 30 },
+	{ cle = "Foret", poids = 14 },
+	{ cle = "Volcan", poids = 6 },
+	{ cle = "Obsidienne", poids = 2 },
+	{ cle = "Cosmique", poids = 0.6 },
+}
+
+-- part : ta part des dégâts (0 à 1). Plus elle est grande, plus les géodes rares sortent.
+function Config.geodeBoss(part)
+	local chance = 1 + 9 * math.clamp(part, 0, 1)
+	local poids, total = {}, 0
+	for i, g in Config.GEODES_BOSS do
+		poids[i] = g.poids * chance ^ ((i - 1) / 3)
+		total += poids[i]
+	end
+	local t = math.random() * total
+	for i, g in Config.GEODES_BOSS do
+		t -= poids[i]
+		if t <= 0 then
+			return g.cle
+		end
+	end
+	return Config.GEODES_BOSS[1].cle
+end
+
+-- ===== Cristaux qui apparaissent sur la place =====
+Config.CRISTAUX = {
+	delai = 12, -- un nouveau cristal toutes les 12 secondes
+	maximum = 10, -- pas plus de 10 en même temps
+	poids = {
+		["Commun"] = 50, ["Peu commun"] = 25, ["Rare"] = 12, ["Épique"] = 5, ["Légendaire"] = 1.5,
+		["Mythique"] = 0.4, ["Divin"] = 0.08, ["Céleste"] = 0.01, ["Secret"] = 0.001,
+	},
+	-- géode donnée en plus de l'argent (chance, géode)
+	geode = {
+		["Épique"] = { 0.5, "Emeraude" },
+		["Légendaire"] = { 1, "Foret" },
+		["Mythique"] = { 1, "Volcan" },
+		["Divin"] = { 1, "Obsidienne" },
+		["Céleste"] = { 1, "Cosmique" },
+		["Secret"] = { 1, "Cosmique" },
+	},
+}
+
 local aleatoire = Random.new()
 
 -- Tire un pet au hasard dans un œuf, selon les poids.
