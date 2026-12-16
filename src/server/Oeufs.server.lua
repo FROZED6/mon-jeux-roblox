@@ -1,5 +1,6 @@
--- Boutique d'œufs sur la place centrale.
--- Le stock change toutes les 5 minutes. Acheter un œuf l'ouvre tout de suite.
+-- Boutique de géodes sur la place centrale, et ouverture des géodes.
+-- Le stock change toutes les 5 minutes. Une géode achetée s'ouvre tout de suite.
+-- Les géodes trouvées en fouillant vont dans le sac et s'ouvrent quand on veut.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MessagingService = game:GetService("MessagingService")
@@ -24,6 +25,7 @@ local evNotif = evenement("Notification") -- serveur -> joueur : petit message
 local evOuvrirBoutique = evenement("OuvrirBoutique") -- serveur -> joueur : ouvrir la fenêtre
 local evAcheter = evenement("AcheterOeuf") -- joueur -> serveur : achat
 local evChat = evenement("MessageChat") -- serveur -> tous : message dans le chat
+local evOuvrirGeode = evenement("OuvrirGeode") -- joueur -> serveur : ouvrir une géode du sac
 remotes.Parent = ReplicatedStorage
 
 -- ===== Achats de chaque joueur pendant le cycle en cours =====
@@ -59,7 +61,7 @@ task.spawn(function()
 			for _, joueur in Players:GetPlayers() do
 				remettreAZero(joueur, cycle)
 			end
-			evNotif:FireAllClients("🥚 La boutique d'œufs a un nouveau stock !")
+			evNotif:FireAllClients("💎 La boutique de géodes a un nouveau stock !")
 			local stock = Config.stockDuCycle(cycle)
 			local morceaux = {}
 			for _, cle in Config.LISTE_OEUFS do
@@ -67,7 +69,7 @@ task.spawn(function()
 					table.insert(morceaux, Config.OEUFS[cle].nom .. " x" .. stock[cle])
 				end
 			end
-			evChat:FireAllClients("🥚 [Boutique] Nouveau stock : " .. table.concat(morceaux, ", "), stock.Cosmique > 0)
+			evChat:FireAllClients("💎 [Boutique] Nouveau stock : " .. table.concat(morceaux, ", "), stock.Cosmique > 0)
 		end
 	end
 end)
@@ -79,38 +81,16 @@ pcall(function()
 	end)
 end)
 
--- ===== Achat et ouverture =====
+-- ===== Ouverture d'une géode =====
 local occupe = {}
 
-evAcheter.OnServerEvent:Connect(function(joueur, cle)
-	local oeuf = Config.OEUFS[cle]
-	if typeof(cle) ~= "string" or not oeuf or occupe[joueur] then
-		return
-	end
+local function ouvrirGeode(joueur, cle)
+	local geode = Config.OEUFS[cle]
 	local stats = joueur:FindFirstChild("leaderstats")
 	local inventaire = joueur:FindFirstChild("Inventaire")
-	if not stats or not inventaire then
-		return
-	end
-
-	local cycle = verifierCycle(joueur)
-	local stock = Config.stockDuCycle(cycle)[cle]
-	local achats = joueur:GetAttribute("Achats_" .. cle) or 0
-	if achats >= stock then
-		evNotif:FireClient(joueur, "Plus de stock ! Reviens au prochain renouvellement.")
-		return
-	end
-	if stats.Argent.Value < oeuf.prix then
-		evNotif:FireClient(joueur, "Pas assez d'argent ! Il te faut " .. oeuf.prix .. " $")
-		return
-	end
-
-	occupe[joueur] = true
-	stats.Argent.Value -= oeuf.prix
 	stats.Oeufs.Value += 1
-	joueur:SetAttribute("Achats_" .. cle, achats + 1)
 
-	local pet = Config.tirer(oeuf)
+	local pet = Config.tirer(geode)
 	local compteur = inventaire:FindFirstChild(pet.nom)
 	if not compteur then
 		compteur = Instance.new("IntValue")
@@ -133,7 +113,53 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 	elseif ordre >= ANNONCE_SERVEUR then
 		evAnnonce:FireAllClients(texte, pet.rarete)
 	end
+end
 
+-- Achat dans la boutique : la géode s'ouvre tout de suite
+evAcheter.OnServerEvent:Connect(function(joueur, cle)
+	if typeof(cle) ~= "string" or not Config.OEUFS[cle] or occupe[joueur] then
+		return
+	end
+	local geode = Config.OEUFS[cle]
+	local stats = joueur:FindFirstChild("leaderstats")
+	if not stats or not joueur:FindFirstChild("Inventaire") then
+		return
+	end
+
+	local cycle = verifierCycle(joueur)
+	local stock = Config.stockDuCycle(cycle)[cle]
+	local achats = joueur:GetAttribute("Achats_" .. cle) or 0
+	if achats >= stock then
+		evNotif:FireClient(joueur, "Plus de stock ! Reviens au prochain renouvellement.")
+		return
+	end
+	if stats.Argent.Value < geode.prix then
+		evNotif:FireClient(joueur, "Pas assez d'argent ! Il te faut " .. geode.prix .. " $")
+		return
+	end
+
+	occupe[joueur] = true
+	stats.Argent.Value -= geode.prix
+	joueur:SetAttribute("Achats_" .. cle, achats + 1)
+	ouvrirGeode(joueur, cle)
+	task.delay(0.5, function()
+		occupe[joueur] = nil
+	end)
+end)
+
+-- Géode trouvée en fouillant, ouverte depuis le sac
+evOuvrirGeode.OnServerEvent:Connect(function(joueur, cle)
+	if typeof(cle) ~= "string" or not Config.OEUFS[cle] or occupe[joueur] then
+		return
+	end
+	local geodes = joueur:FindFirstChild("Geodes")
+	local compteur = geodes and geodes:FindFirstChild(cle)
+	if not compteur or compteur.Value <= 0 or not joueur:FindFirstChild("Inventaire") then
+		return
+	end
+	occupe[joueur] = true
+	compteur.Value -= 1
+	ouvrirGeode(joueur, cle)
 	task.delay(0.5, function()
 		occupe[joueur] = nil
 	end)
@@ -215,7 +241,7 @@ local function creerStand(position)
 	local titre = Instance.new("TextLabel")
 	titre.Size = UDim2.fromScale(1, 1)
 	titre.BackgroundTransparency = 1
-	titre.Text = "BOUTIQUE"
+	titre.Text = "GÉODES"
 	titre.TextColor3 = Color3.fromRGB(255, 225, 120)
 	titre.Font = Enum.Font.FredokaOne
 	titre.TextScaled = true
@@ -248,12 +274,13 @@ local function creerStand(position)
 	for i, cle in Config.LISTE_OEUFS do
 		local x = -7.5 + (i - 1) * 5
 		bloc("Coussin", Vector3.new(3, 0.6, 3), repere * CFrame.new(x, 6, -2), Color3.fromRGB(150, 40, 60), Enum.Material.Fabric)
-		local article = bloc("Article" .. cle, Vector3.new(2.4, 2.4, 2.4), repere * CFrame.new(x, 7.8, -2), Config.OEUFS[cle].couleur,
-			Enum.Material.SmoothPlastic)
-		local forme = Instance.new("SpecialMesh")
-		forme.MeshType = Enum.MeshType.Sphere
-		forme.Scale = Vector3.new(1, 1.3, 1)
-		forme.Parent = article
+		bloc("Article" .. cle, Vector3.new(2.6, 2.6, 2.6), repere * CFrame.new(x, 7.6, -2), Color3.fromRGB(130, 122, 115),
+			Enum.Material.Rock, Enum.PartType.Ball)
+		for c = 1, 3 do
+			local cristal = bloc("Cristal", Vector3.new(0.6, 1.6, 0.6), repere * CFrame.new(x + (c - 2) * 0.6, 8.9, -2.6)
+				* CFrame.Angles(0, 0, math.rad((c - 2) * 25)), Config.OEUFS[cle].couleur, Enum.Material.Neon)
+			cristal.CanCollide = false
+		end
 	end
 
 	-- point d'arrivée (pour le bouton « Boutique »)
@@ -263,7 +290,7 @@ local function creerStand(position)
 
 	local bouton = Instance.new("ProximityPrompt")
 	bouton.ActionText = "Ouvrir la boutique"
-	bouton.ObjectText = "Boutique"
+	bouton.ObjectText = "Géodes"
 	bouton.MaxActivationDistance = 14
 	bouton.RequiresLineOfSight = false
 	bouton.Parent = comptoir

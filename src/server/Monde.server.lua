@@ -18,15 +18,16 @@ local TAILLE_CARTE = 2500
 local LAC = Vector3.new(math.sin(math.rad(67.5)) * 790, 0, math.cos(math.rad(67.5)) * 790)
 local RAYON_LAC = 80
 
--- Améliorations de base : chaque socle débloqué produit de l'argent
+-- Améliorations de base : chaque coin de fouille débloqué fait creuser un pet de plus
+-- (les meilleurs pets du sac sont placés automatiquement)
 local SOCLES = {
-	{ prix = 0, gain = 1 },
-	{ prix = 100, gain = 3 },
-	{ prix = 600, gain = 8 },
-	{ prix = 3000, gain = 20 },
-	{ prix = 12000, gain = 50 },
+	{ prix = 0 },
+	{ prix = 150 },
+	{ prix = 1000 },
+	{ prix = 6000 },
+	{ prix = 30000 },
 }
-local FONTAINE = { prix = 50000, gain = 150 }
+local FONTAINE = { prix = 100000, gain = 150 }
 local DELAI_PRODUCTION = 2 -- secondes
 
 local COULEURS_BASES = {
@@ -533,7 +534,7 @@ local function construireBase(i)
 		local etiquetteSocle = etiquetteFlottante(socle, Vector3.new(0, 4, 0))
 		local bouton = Instance.new("ProximityPrompt")
 		bouton.ActionText = "Débloquer"
-		bouton.ObjectText = "Socle " .. s .. " (" .. SOCLES[s].prix .. " $)"
+		bouton.ObjectText = "Coin de fouille " .. s .. " (" .. SOCLES[s].prix .. " $)"
 		bouton.HoldDuration = 0.4
 		bouton.MaxActivationDistance = 10
 		bouton.Enabled = false
@@ -603,21 +604,143 @@ local function producteur(objet, gain, argent)
 	end)
 end
 
+-- ----- Fouille -----
+local function meilleursPets(joueur)
+	local liste = {}
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if inventaire then
+		for _, compteur in inventaire:GetChildren() do
+			local pet = Config.PETS_PAR_NOM[compteur.Name]
+			if pet then
+				for _ = 1, compteur.Value do
+					table.insert(liste, pet)
+				end
+			end
+		end
+	end
+	table.sort(liste, function(a, b)
+		return Config.plusRare(a, b)
+	end)
+	return liste
+end
+
+local function trouvaille(partie, tresor, valeur, geode)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(200, 56)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 90
+	local nom = Instance.new("TextLabel")
+	nom.Size = UDim2.fromScale(1, 0.55)
+	nom.BackgroundTransparency = 1
+	nom.Font = Enum.Font.FredokaOne
+	nom.TextScaled = true
+	nom.Text = geode and ("💎 " .. Config.OEUFS[geode].nom .. " !") or tresor.nom
+	nom.TextColor3 = geode and Config.OEUFS[geode].couleur:Lerp(Color3.new(1, 1, 1), 0.3) or tresor.couleur
+	nom.TextStrokeTransparency = 0
+	nom.Parent = gui
+	local prix = nom:Clone()
+	prix.Position = UDim2.fromScale(0, 0.55)
+	prix.Size = UDim2.fromScale(1, 0.45)
+	prix.Text = "+" .. valeur .. " $"
+	prix.TextColor3 = Color3.fromRGB(255, 220, 60)
+	prix.Parent = gui
+	gui.Parent = partie
+	TweenService:Create(gui, TweenInfo.new(1.4), { StudsOffset = Vector3.new(0, 8, 0) }):Play()
+	TweenService:Create(nom, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TweenService:Create(prix, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.4, function()
+		gui:Destroy()
+	end)
+end
+
 local function activerSocle(base, s, argent)
 	local socle = base.socles[s]
-	if socle.pet then
+	if socle.trou then
 		return
 	end
 	socle.bouton.Enabled = false
 	socle.lisere.Color = base.couleur
-	socle.etiquette.Text = "+" .. SOCLES[s].gain .. " $ / " .. DELAI_PRODUCTION .. " s"
-	local position = socle.partie.Position + Vector3.new(0, 3.8, 0)
-	local pet = part({ Name = "PetTresor", Shape = Enum.PartType.Ball, Size = Vector3.new(3.5, 3.5, 3.5), Position = position,
-		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(255, 240, 200), Parent = base.modele })
-	TweenService:Create(pet, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = position + Vector3.new(0, 0.8, 0) }):Play()
+	socle.partie.Transparency = 1
+	socle.lisere.Transparency = 1
+
+	-- un coin de terre retournée avec un petit tas
+	local centre = socle.partie.Position - Vector3.new(0, 1.2, 0)
+	local cft, taillet = debout(0.3, 12, centre + Vector3.new(0, 0.1, 0))
+	socle.trou = part({ Name = "CoinFouille", CFrame = cft, Size = taillet, Material = Enum.Material.Ground,
+		Color = Color3.fromRGB(110, 80, 55), Parent = base.modele })
+	part({ Name = "Tas", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 2, 4), Position = centre + Vector3.new(3.5, 0.6, 2),
+		Material = Enum.Material.Ground, Color = Color3.fromRGB(95, 68, 45), CanCollide = false, Parent = socle.trou })
+
+	-- le pet (forme provisoire, remplacée plus tard par le vrai modèle 3D)
+	local position = centre + Vector3.new(0, 2, 0)
+	local pet = part({ Name = "Pet", Shape = Enum.PartType.Ball, Size = Vector3.new(3.2, 3.2, 3.2), Position = position,
+		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(200, 200, 200), CanCollide = false, Parent = socle.trou })
+	local poussiere = Instance.new("ParticleEmitter")
+	poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
+	poussiere.Size = NumberSequence.new(0.6, 0)
+	poussiere.Lifetime = NumberRange.new(0.4, 0.7)
+	poussiere.Speed = NumberRange.new(6, 10)
+	poussiere.SpreadAngle = Vector2.new(50, 50)
+	poussiere.EmissionDirection = Enum.NormalId.Top
+	poussiere.Rate = 0
+	poussiere.Parent = pet
 	socle.pet = pet
-	producteur(pet, SOCLES[s].gain, argent)
+	socle.poussiere = poussiere
+	socle.positionPet = position
+end
+
+-- boucle de fouille d'une base
+local function lancerFouille(base, joueur, argent)
+	task.spawn(function()
+		while base.proprietaire == joueur do
+			local pets = meilleursPets(joueur)
+			for s, socle in base.socles do
+				if socle.pet then
+					local pet = pets[s]
+					if pet then
+						local infos = Config.RARETES[pet.rarete]
+						socle.pet.Transparency = 0
+						socle.pet.Color = infos.couleur
+						socle.etiquette.Text = pet.nom
+						socle.etiquette.TextColor3 = infos.couleur
+						task.spawn(function()
+							-- petits coups de pelle : le pet saute et projette de la terre
+							for _ = 1, 3 do
+								TweenService:Create(socle.pet, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
+									{ Position = socle.positionPet + Vector3.new(0, 1.4, 0) }):Play()
+								socle.poussiere:Emit(6)
+								task.wait(0.32)
+							end
+							if base.proprietaire ~= joueur then
+								return
+							end
+							local tresor, valeur, geode = Config.fouiller(infos.force)
+							argent.Value += valeur
+							if geode then
+								local geodes = joueur:FindFirstChild("Geodes")
+								if geodes then
+									local compteur = geodes:FindFirstChild(geode)
+									if not compteur then
+										compteur = Instance.new("IntValue")
+										compteur.Name = geode
+										compteur.Parent = geodes
+									end
+									compteur.Value += 1
+								end
+							end
+							trouvaille(socle.pet, tresor, valeur, geode)
+						end)
+					else
+						socle.pet.Transparency = 0.7
+						socle.etiquette.Text = "Aucun pet"
+						socle.etiquette.TextColor3 = Color3.fromRGB(200, 200, 200)
+					end
+				end
+			end
+			task.wait(Config.DELAI_FOUILLE)
+		end
+	end)
 end
 
 local function construireFontaine(base, argent)
@@ -681,7 +804,7 @@ local function donnerBase(joueur)
 				else
 					base.boutonFontaine.Enabled = nombreSocles.Value >= #SOCLES
 					base.texteFontaine.Text = nombreSocles.Value >= #SOCLES and ("Fontaine : " .. FONTAINE.prix .. " $")
-						or "Fontaine 🔒 (débloque les 5 socles)"
+						or "Fontaine 🔒 (débloque les 5 coins de fouille)"
 				end
 			end
 
@@ -713,6 +836,7 @@ local function donnerBase(joueur)
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
 			table.insert(base.connexions, aFontaine.Changed:Connect(rafraichir))
 			rafraichir()
+			lancerFouille(base, joueur, argent)
 			return
 		end
 	end
@@ -729,10 +853,13 @@ local function libererBase(joueur)
 			end
 			base.connexions = {}
 			for s, socle in base.socles do
-				if socle.pet then
-					socle.pet:Destroy()
+				if socle.trou then
+					socle.trou:Destroy()
+					socle.trou = nil
 					socle.pet = nil
 				end
+				socle.partie.Transparency = 0
+				socle.lisere.Transparency = 0
 				socle.bouton.Enabled = false
 				socle.lisere.Color = Color3.fromRGB(120, 120, 130)
 				socle.etiquette.Text = ""

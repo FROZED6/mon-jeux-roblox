@@ -1,4 +1,4 @@
--- Réglages partagés du jeu : raretés, œufs et pets.
+-- Réglages partagés du jeu : raretés, géodes, pets et trésors de fouille.
 -- Le serveur s'en sert pour les tirages, les joueurs pour les animations.
 local Config = {}
 
@@ -15,7 +15,7 @@ Config.RARETES = {
 	["Secret"] = { ordre = 9, couleur = Color3.fromRGB(255, 255, 255), force = 5000 },
 }
 
--- ===== Boutique d'œufs =====
+-- ===== Boutique de géodes =====
 -- Le stock change toutes les 5 minutes, en même temps dans tous les serveurs.
 Config.DUREE_CYCLE = 300
 
@@ -27,70 +27,136 @@ Config.LISTE_OEUFS = { "Prairie", "Foret", "Volcan", "Cosmique" }
 -- poids : plus c'est petit, plus le pet est rare. Chance = poids / total des poids de l'œuf.
 Config.OEUFS = {
 	Prairie = {
-		nom = "Œuf de la Prairie",
+		nom = "Géode d'Améthyste",
 		prix = 50,
-		couleur = Color3.fromRGB(150, 230, 120),
+		couleur = Color3.fromRGB(170, 110, 240),
 		apparition = 1,
 		stock = { 3, 6 },
 		pets = {
-			{ nom = "Lapin chevalier", rarete = "Commun", type = "Combattant", poids = 50 },
-			{ nom = "Poule dorée", rarete = "Peu commun", type = "Trésor", poids = 25 },
-			{ nom = "Renard archer", rarete = "Rare", type = "Tireur", poids = 10 },
-			{ nom = "Hibou mage", rarete = "Épique", type = "Tireur", poids = 2 },
-			{ nom = "Fée lumineuse", rarete = "Légendaire", type = "Soutien", poids = 0.2 },
-			{ nom = "Dragonnet de braise", rarete = "Mythique", type = "Tireur", poids = 0.02 },
-			{ nom = "Licorne étoilée", rarete = "Divin", type = "Soutien", poids = 0.002 },
+			{ nom = "Petite taupe", rarete = "Commun", type = "Fouilleur", poids = 30 },
+			{ nom = "Lapin chevalier", rarete = "Commun", type = "Fouilleur", poids = 20 },
+			{ nom = "Poule dorée", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Renard archer", rarete = "Rare", type = "Fouilleur", poids = 10 },
+			{ nom = "Hibou mage", rarete = "Épique", type = "Fouilleur", poids = 2 },
+			{ nom = "Fée lumineuse", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
+			{ nom = "Dragonnet de braise", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
+			{ nom = "Licorne étoilée", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
 		},
 	},
 	Foret = {
-		nom = "Œuf de la Forêt",
+		nom = "Géode de Rubis",
 		prix = 500,
-		couleur = Color3.fromRGB(60, 140, 70),
+		couleur = Color3.fromRGB(230, 50, 80),
 		apparition = 0.7,
 		stock = { 2, 4 },
 		pets = {
-			{ nom = "Écureuil ninja", rarete = "Commun", type = "Combattant", poids = 50 },
-			{ nom = "Champignon sauteur", rarete = "Peu commun", type = "Trésor", poids = 25 },
-			{ nom = "Loup sombre", rarete = "Rare", type = "Combattant", poids = 10 },
-			{ nom = "Cerf lunaire", rarete = "Épique", type = "Soutien", poids = 2 },
-			{ nom = "Ent ancien", rarete = "Légendaire", type = "Combattant", poids = 0.2 },
-			{ nom = "Phénix d'émeraude", rarete = "Mythique", type = "Tireur", poids = 0.02 },
-			{ nom = "Dryade divine", rarete = "Divin", type = "Soutien", poids = 0.002 },
+			{ nom = "Écureuil ninja", rarete = "Commun", type = "Fouilleur", poids = 50 },
+			{ nom = "Champignon sauteur", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Loup sombre", rarete = "Rare", type = "Fouilleur", poids = 10 },
+			{ nom = "Cerf lunaire", rarete = "Épique", type = "Fouilleur", poids = 2 },
+			{ nom = "Ent ancien", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
+			{ nom = "Phénix d'émeraude", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
+			{ nom = "Dryade divine", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
 		},
 	},
 	Volcan = {
-		nom = "Œuf du Volcan",
+		nom = "Géode de Saphir",
 		prix = 5000,
-		couleur = Color3.fromRGB(230, 90, 40),
+		couleur = Color3.fromRGB(50, 120, 240),
 		apparition = 0.4,
 		stock = { 1, 3 },
 		pets = {
-			{ nom = "Salamandre", rarete = "Commun", type = "Combattant", poids = 50 },
-			{ nom = "Tortue de lave", rarete = "Peu commun", type = "Trésor", poids = 25 },
-			{ nom = "Crabe magma", rarete = "Rare", type = "Combattant", poids = 10 },
-			{ nom = "Djinn de feu", rarete = "Épique", type = "Tireur", poids = 2 },
-			{ nom = "Dragon rouge", rarete = "Légendaire", type = "Tireur", poids = 0.2 },
-			{ nom = "Titan de cendre", rarete = "Mythique", type = "Combattant", poids = 0.02 },
-			{ nom = "Golem météore", rarete = "Divin", type = "Combattant", poids = 0.002 },
+			{ nom = "Salamandre", rarete = "Commun", type = "Fouilleur", poids = 50 },
+			{ nom = "Tortue de lave", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Crabe magma", rarete = "Rare", type = "Fouilleur", poids = 10 },
+			{ nom = "Djinn de feu", rarete = "Épique", type = "Fouilleur", poids = 2 },
+			{ nom = "Dragon rouge", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
+			{ nom = "Titan de cendre", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
+			{ nom = "Golem météore", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
 		},
 	},
 	Cosmique = {
-		nom = "Œuf Cosmique",
+		nom = "Géode Cosmique",
 		prix = 50000,
-		couleur = Color3.fromRGB(110, 70, 220),
+		couleur = Color3.fromRGB(30, 20, 60),
 		apparition = 0.1,
 		stock = { 1, 1 },
 		pets = {
-			{ nom = "Comète", rarete = "Rare", type = "Tireur", poids = 50 },
-			{ nom = "Alien gluant", rarete = "Épique", type = "Combattant", poids = 30 },
-			{ nom = "Chat astronaute", rarete = "Légendaire", type = "Soutien", poids = 15 },
-			{ nom = "Nébuleuse", rarete = "Mythique", type = "Tireur", poids = 4 },
-			{ nom = "Gardien du météore", rarete = "Divin", type = "Combattant", poids = 0.8 },
-			{ nom = "Gardien céleste", rarete = "Céleste", type = "Soutien", poids = 0.08 },
-			{ nom = "Le Néant", rarete = "Secret", type = "Combattant", poids = 0.0004 },
+			{ nom = "Comète", rarete = "Rare", type = "Fouilleur", poids = 50 },
+			{ nom = "Alien gluant", rarete = "Épique", type = "Fouilleur", poids = 30 },
+			{ nom = "Chat astronaute", rarete = "Légendaire", type = "Fouilleur", poids = 15 },
+			{ nom = "Nébuleuse", rarete = "Mythique", type = "Fouilleur", poids = 4 },
+			{ nom = "Gardien du météore", rarete = "Divin", type = "Fouilleur", poids = 0.8 },
+			{ nom = "Gardien céleste", rarete = "Céleste", type = "Fouilleur", poids = 0.08 },
+			{ nom = "Le Néant", rarete = "Secret", type = "Fouilleur", poids = 0.0004 },
 		},
 	},
 }
+
+-- ===== Fouille =====
+-- Chaque pet placé dans ta base creuse et trouve des trésors (vendus tout de suite).
+-- Plus le pet est rare, plus il trouve des trésors précieux et plus ils valent cher.
+Config.DELAI_FOUILLE = 3 -- secondes entre deux fouilles d'un pet
+
+Config.TRESORS = {
+	{ nom = "Caillou", valeur = 1, poids = 60, couleur = Color3.fromRGB(150, 150, 150) },
+	{ nom = "Charbon", valeur = 3, poids = 25, couleur = Color3.fromRGB(60, 60, 60) },
+	{ nom = "Fer", valeur = 8, poids = 10, couleur = Color3.fromRGB(200, 170, 150) },
+	{ nom = "Argent", valeur = 20, poids = 4, couleur = Color3.fromRGB(220, 225, 235) },
+	{ nom = "Or", valeur = 60, poids = 1.2, couleur = Color3.fromRGB(255, 205, 50) },
+	{ nom = "Rubis", valeur = 200, poids = 0.3, couleur = Color3.fromRGB(240, 50, 80) },
+	{ nom = "Diamant", valeur = 800, poids = 0.06, couleur = Color3.fromRGB(140, 230, 255) },
+	{ nom = "Fragment d'étoile", valeur = 5000, poids = 0.005, couleur = Color3.fromRGB(255, 240, 140) },
+}
+
+-- Chance de trouver une géode à chaque fouille, et laquelle
+Config.CHANCE_GEODE = 0.006
+Config.GEODES_TROUVEES = {
+	{ cle = "Prairie", poids = 80 },
+	{ cle = "Foret", poids = 15 },
+	{ cle = "Volcan", poids = 4.5 },
+	{ cle = "Cosmique", poids = 0.5 },
+}
+
+local hasardFouille = Random.new()
+
+-- force = force de la rareté du pet (1 pour Commun, 5000 pour Secret)
+function Config.fouiller(force)
+	local chance = 1 + 0.15 * math.log(force, 2) -- les pets rares favorisent les trésors rares
+	local total = 0
+	local poids = {}
+	for i, tresor in Config.TRESORS do
+		poids[i] = tresor.poids * chance ^ (i - 1)
+		total += poids[i]
+	end
+	local tirage = hasardFouille:NextNumber() * total
+	local trouve = Config.TRESORS[1]
+	for i, tresor in Config.TRESORS do
+		tirage -= poids[i]
+		if tirage <= 0 then
+			trouve = tresor
+			break
+		end
+	end
+	local valeur = math.floor(trouve.valeur * (1 + math.log(force, 2)))
+
+	local geode = nil
+	if hasardFouille:NextNumber() < Config.CHANCE_GEODE * chance then
+		local totalG = 0
+		for _, g in Config.GEODES_TROUVEES do
+			totalG += g.poids
+		end
+		local t = hasardFouille:NextNumber() * totalG
+		for _, g in Config.GEODES_TROUVEES do
+			t -= g.poids
+			if t <= 0 then
+				geode = g.cle
+				break
+			end
+		end
+	end
+	return trouve, valeur, geode
+end
 
 -- Retrouver un pet par son nom (pour la statue, l'inventaire...)
 Config.PETS_PAR_NOM = {}

@@ -12,7 +12,7 @@ local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 local CLASSEMENTS = {
 	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-38, 14, -62) },
 	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 14, -74) },
-	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(38, 14, -62) },
+	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(38, 14, -62) },
 }
 
 for _, c in CLASSEMENTS do
@@ -82,7 +82,25 @@ local function chargerJoueur(joueur)
 		compteur.Value = nombre
 		compteur.Parent = inventaire
 	end
+	-- premier pet offert aux nouveaux joueurs
+	if #inventaire:GetChildren() == 0 then
+		local taupe = Instance.new("IntValue")
+		taupe.Name = "Petite taupe"
+		taupe.Value = 1
+		taupe.Parent = inventaire
+	end
 	inventaire.Parent = joueur
+
+	-- Géodes trouvées en fouillant, pas encore ouvertes
+	local geodes = Instance.new("Folder")
+	geodes.Name = "Geodes"
+	for cle, nombre in donnees.Geodes or {} do
+		local compteur = Instance.new("IntValue")
+		compteur.Name = cle
+		compteur.Value = nombre
+		compteur.Parent = geodes
+	end
+	geodes.Parent = joueur
 
 	-- Améliorations achetées dans la base
 	local ameliorations = Instance.new("Folder")
@@ -111,6 +129,13 @@ local function sauverJoueur(joueur)
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
+	donnees.Geodes = {}
+	local geodes = joueur:FindFirstChild("Geodes")
+	if geodes then
+		for _, compteur in geodes:GetChildren() do
+			donnees.Geodes[compteur.Name] = compteur.Value
+		end
+	end
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
 	if ameliorations then
 		donnees.Socles = ameliorations.Socles.Value
