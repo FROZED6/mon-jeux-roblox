@@ -9,22 +9,30 @@ local DataStoreService = game:GetService("DataStoreService")
 -- ce qui empêchait de dépenser son argent. On le supprime au démarrage.
 local ServerScriptService = game:GetService("ServerScriptService")
 local dossierServeur = script.Parent
+-- si le dossier « Server » est en fait un vieux script (ancienne version), on l'arrête
+if dossierServeur:IsA("BaseScript") then
+	warn("Ancien script « Server » arrêté")
+	dossierServeur.Enabled = false
+end
 for _, objet in ServerScriptService:GetDescendants() do
-	if objet:IsA("BaseScript") and not objet:IsDescendantOf(dossierServeur) then
+	if objet:IsA("BaseScript") and objet ~= dossierServeur and not objet:IsDescendantOf(dossierServeur) then
 		warn("Ancien script supprimé :", objet:GetFullName())
 		objet.Enabled = false
 		objet:Destroy()
 	end
 end
-task.spawn(function()
-	for _ = 1, 20 do
-		for _, nom in { "PetMineur", "Rocher", "Coffre" } do
-			local vieux = workspace:FindFirstChild(nom)
-			if vieux then
-				vieux:Destroy()
-			end
-		end
-		task.wait(0.5)
+-- et on supprime la boule, le rocher et le coffre dès qu'ils apparaissent
+local VIEUX_OBJETS = { PetMineur = true, Rocher = true, Coffre = true }
+for _, objet in workspace:GetChildren() do
+	if VIEUX_OBJETS[objet.Name] then
+		objet:Destroy()
+	end
+end
+workspace.ChildAdded:Connect(function(objet)
+	if VIEUX_OBJETS[objet.Name] then
+		task.defer(function()
+			objet:Destroy()
+		end)
 	end
 end)
 
