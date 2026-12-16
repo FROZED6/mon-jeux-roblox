@@ -76,6 +76,10 @@ rayons.Parent = Lighting
 Lighting.ClockTime = 14.5
 
 -- ===== Sol : de l'herbe partout =====
+-- brins d'herbe 3 fois plus courts (0,7 par défaut)
+pcall(function()
+	terrain.GrassLength = 0.23
+end)
 terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.Grass)
 
 -- petites collines entre la forêt et les bases
