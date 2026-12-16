@@ -42,9 +42,9 @@ local TAILLE_TOP = 100
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-38, 14, -62) },
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 14, -74) },
-	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(38, 14, -62) },
+	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-38, 16, -62) },
+	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 16, -74) },
+	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(38, 16, -62) },
 }
 
 for _, c in CLASSEMENTS do
@@ -258,34 +258,41 @@ local function creerPanneau(c)
 	panneau.Material = Enum.Material.SmoothPlastic
 	panneau.Parent = dossier
 
-	-- cadre lumineux autour du panneau
-	for _, bord in {
-		{ Vector3.new(LARGEUR + 0.6, 0.4, 1.3), CFrame.new(0, HAUTEUR / 2 + 0.1, 0) },
-		{ Vector3.new(LARGEUR + 0.6, 0.4, 1.3), CFrame.new(0, -HAUTEUR / 2 - 0.1, 0) },
-		{ Vector3.new(0.4, HAUTEUR + 0.6, 1.3), CFrame.new(LARGEUR / 2 + 0.1, 0, 0) },
-		{ Vector3.new(0.4, HAUTEUR + 0.6, 1.3), CFrame.new(-LARGEUR / 2 - 0.1, 0, 0) },
-	} do
-		local cadre = Instance.new("Part")
-		cadre.Size = bord[1]
-		cadre.CFrame = panneau.CFrame * bord[2]
-		cadre.Anchored = true
-		cadre.Material = Enum.Material.Neon
-		cadre.Color = c.couleur
-		cadre.Parent = panneau
+	local function bloc(taille, decalage, couleur, matiere, transparence)
+		local p = Instance.new("Part")
+		p.Size = taille
+		p.CFrame = panneau.CFrame * decalage
+		p.Anchored = true
+		p.Material = matiere
+		p.Color = couleur
+		p.Transparency = transparence or 0
+		p.Parent = panneau
+		return p
 	end
-	-- socle et dos en pierre
-	local pierre = Instance.new("Part")
-	pierre.Size = Vector3.new(LARGEUR + 3, HAUTEUR + 3, 2)
-	pierre.CFrame = panneau.CFrame * CFrame.new(0, 0.5, 1.4)
-	pierre.Anchored = true
-	pierre.Material = Enum.Material.Cobblestone
-	pierre.Color = Color3.fromRGB(140, 135, 130)
-	pierre.Parent = panneau
+	-- dos et cadre sombres, bien propres
+	local sombre = Color3.fromRGB(32, 30, 40)
+	bloc(Vector3.new(LARGEUR + 2, HAUTEUR + 2, 1.2), CFrame.new(0, 0, 0.9), sombre, Enum.Material.SmoothPlastic)
+	bloc(Vector3.new(LARGEUR + 2.6, 0.8, 1.8), CFrame.new(0, HAUTEUR / 2 + 1.2, 0.6), Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
+	-- liseré lumineux doux tout autour de l'écran
+	local doux = c.couleur:Lerp(Color3.new(0, 0, 0), 0.3)
+	for _, bord in {
+		{ Vector3.new(LARGEUR + 0.6, 0.3, 0.4), CFrame.new(0, HAUTEUR / 2 + 0.15, -0.3) },
+		{ Vector3.new(LARGEUR + 0.6, 0.3, 0.4), CFrame.new(0, -HAUTEUR / 2 - 0.15, -0.3) },
+		{ Vector3.new(0.3, HAUTEUR + 0.6, 0.4), CFrame.new(LARGEUR / 2 + 0.15, 0, -0.3) },
+		{ Vector3.new(0.3, HAUTEUR + 0.6, 0.4), CFrame.new(-LARGEUR / 2 - 0.15, 0, -0.3) },
+	} do
+		bloc(bord[1], bord[2], doux, Enum.Material.Neon, 0.25)
+	end
+	-- deux pieds en métal
+	for _, x in { -LARGEUR / 2 + 2, LARGEUR / 2 - 2 } do
+		bloc(Vector3.new(1.2, c.position.Y - HAUTEUR / 2 + 0.5, 1.2), CFrame.new(x, -HAUTEUR / 2 - (c.position.Y - HAUTEUR / 2) / 2, 0.9),
+			Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
+	end
 	local lumiere = Instance.new("SurfaceLight")
 	lumiere.Face = Enum.NormalId.Front
 	lumiere.Color = c.couleur
-	lumiere.Brightness = 1.5
-	lumiere.Range = 14
+	lumiere.Brightness = 0.5
+	lumiere.Range = 10
 	lumiere.Parent = panneau
 
 	local valeur = Instance.new("StringValue")

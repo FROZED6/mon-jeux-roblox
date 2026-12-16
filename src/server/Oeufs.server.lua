@@ -1,11 +1,12 @@
 -- Boutique de géodes sur la place centrale, et ouverture des géodes.
--- Le stock change toutes les 5 minutes. Une géode achetée s'ouvre tout de suite.
--- Les géodes trouvées en fouillant vont dans le sac et s'ouvrent quand on veut.
+-- Le stock change toutes les 5 minutes. Une géode achetée ou trouvée arrive dans les mains du joueur :
+-- il clique pour l'ouvrir quand il veut.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MessagingService = game:GetService("MessagingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ModelesGeodes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesGeodes"))
 
 local ANNONCE_SERVEUR = 5 -- Légendaire et plus : annonce à tout le serveur
 local ANNONCE_TOUS_SERVEURS = 9 -- Secret : annonce dans tous les serveurs du jeu
@@ -26,6 +27,7 @@ local evOuvrirBoutique = evenement("OuvrirBoutique") -- serveur -> joueur : ouvr
 local evAcheter = evenement("AcheterOeuf") -- joueur -> serveur : achat
 local evChat = evenement("MessageChat") -- serveur -> tous : message dans le chat
 local evNouveauStock = evenement("NouveauStock") -- serveur -> tous : grand affichage du nouveau stock
+local evAchatReussi = evenement("AchatReussi") -- serveur -> joueur : achat validé
 local evOuvrirGeode = evenement("OuvrirGeode") -- joueur -> serveur : ouvrir une géode du sac
 remotes.Parent = ReplicatedStorage
 
@@ -139,13 +141,19 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 
-	occupe[joueur] = true
 	stats.Argent.Value -= geode.prix
 	joueur:SetAttribute("Achats_" .. cle, achats + 1)
-	ouvrirGeode(joueur, cle)
-	task.delay(0.5, function()
-		occupe[joueur] = nil
-	end)
+	local geodes = joueur:FindFirstChild("Geodes")
+	if geodes then
+		local compteur = geodes:FindFirstChild(cle)
+		if not compteur then
+			compteur = Instance.new("IntValue")
+			compteur.Name = cle
+			compteur.Parent = geodes
+		end
+		compteur.Value += 1
+	end
+	evAchatReussi:FireClient(joueur, cle)
 end)
 
 -- Géode trouvée en fouillant, ouverte depuis le sac
@@ -165,6 +173,108 @@ evOuvrirGeode.OnServerEvent:Connect(function(joueur, cle)
 		occupe[joueur] = nil
 	end)
 end)
+
+-- ===== Géodes dans les mains =====
+-- Chaque sorte de géode possédée devient un objet tenu en main (dans la barre d'objets).
+-- Cliquer avec la géode en main l'ouvre.
+local function ouvrirDepuisLaMain(joueur, cle)
+	if occupe[joueur] then
+		return
+	end
+	local geodes = joueur:FindFirstChild("Geodes")
+	local compteur = geodes and geodes:FindFirstChild(cle)
+	if not compteur or compteur.Value <= 0 then
+		return
+	end
+	occupe[joueur] = true
+	compteur.Value -= 1
+	ouvrirGeode(joueur, cle)
+	task.delay(1.5, function()
+		occupe[joueur] = nil
+	end)
+end
+
+local function creerOutil(joueur, cle)
+	local geode = Config.OEUFS[cle]
+	local outil = Instance.new("Tool")
+	outil.Name = geode.nom
+	outil.CanBeDropped = false
+	outil.RequiresHandle = true
+	outil.ToolTip = "Clique pour ouvrir"
+	outil:SetAttribute("Geode", cle)
+	local modele = ModelesGeodes.creer(geode.couleur, 1.6, nil, false)
+	local poignee = modele.PrimaryPart
+	poignee.Name = "Handle"
+	for _, morceau in modele:GetChildren() do
+		morceau.Parent = outil
+	end
+	modele:Destroy()
+	outil.Grip = CFrame.new(0, -0.3, 0.4) * CFrame.Angles(0, math.rad(180), 0)
+	outil.Activated:Connect(function()
+		ouvrirDepuisLaMain(joueur, cle)
+	end)
+	outil.Parent = joueur:FindFirstChildOfClass("Backpack")
+	return outil
+end
+
+local function trouverOutil(joueur, cle)
+	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+		if endroit then
+			for _, outil in endroit:GetChildren() do
+				if outil:IsA("Tool") and outil:GetAttribute("Geode") == cle then
+					return outil
+				end
+			end
+		end
+	end
+end
+
+local function synchroniserOutils(joueur)
+	local geodes = joueur:FindFirstChild("Geodes")
+	if not geodes or not joueur:FindFirstChildOfClass("Backpack") then
+		return
+	end
+	for _, cle in Config.LISTE_OEUFS do
+		local compteur = geodes:FindFirstChild(cle)
+		local nombre = compteur and compteur.Value or 0
+		local outil = trouverOutil(joueur, cle)
+		if nombre > 0 then
+			outil = outil or creerOutil(joueur, cle)
+			outil.Name = Config.OEUFS[cle].nom .. " x" .. nombre
+		elseif outil then
+			outil:Destroy()
+		end
+	end
+end
+
+local function surveillerGeodes(joueur)
+	local geodes = joueur:WaitForChild("Geodes", 30)
+	if not geodes then
+		return
+	end
+	local function suivre(compteur)
+		compteur.Changed:Connect(function()
+			synchroniserOutils(joueur)
+		end)
+	end
+	for _, compteur in geodes:GetChildren() do
+		suivre(compteur)
+	end
+	geodes.ChildAdded:Connect(function(compteur)
+		suivre(compteur)
+		synchroniserOutils(joueur)
+	end)
+	joueur.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		synchroniserOutils(joueur)
+	end)
+	synchroniserOutils(joueur)
+end
+
+Players.PlayerAdded:Connect(surveillerGeodes)
+for _, joueur in Players:GetPlayers() do
+	task.spawn(surveillerGeodes, joueur)
+end
 
 Players.PlayerRemoving:Connect(function(joueur)
 	occupe[joueur] = nil
@@ -248,25 +358,47 @@ local function creerStand(position)
 
 	-- étagères au fond avec des géodes exposées
 	local function geodeDeco(cframeLocal, couleur, taille)
-		bloc("Geode", Vector3.new(taille, taille, taille), cframeLocal, Color3.fromRGB(125, 118, 110), Enum.Material.Rock, Enum.PartType.Ball)
-		for c = -1, 1 do
-			local cristal = bloc("Cristal", Vector3.new(taille * 0.22, taille * 0.6, taille * 0.22),
-				cframeLocal * CFrame.new(c * taille * 0.22, taille * 0.38, -taille * 0.25) * CFrame.Angles(0, 0, math.rad(c * 25)), couleur, Enum.Material.Neon)
-			cristal.CanCollide = false
-		end
+		local modele = ModelesGeodes.creer(couleur, taille, repere * cframeLocal * CFrame.Angles(math.rad(-15), 0, 0), true)
+		modele.Parent = stand
 	end
-	for e, hauteur in { 6.5, 10 } do
+	for _, hauteur in { 6.5, 10 } do
 		bloc("Etagere", Vector3.new(21, 0.5, 2.4), CFrame.new(0, hauteur, 5.8), boisFonce, Enum.Material.Wood)
 		for i, cle in Config.LISTE_OEUFS do
-			geodeDeco(CFrame.new(-7.5 + (i - 1) * 5, hauteur + 1.1, 5.8), Config.OEUFS[cle].couleur, 1.7)
+			geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1, 5.8), Config.OEUFS[cle].couleur, 1.6)
 		end
 	end
-	-- géodes sur le comptoir
-	for i, cle in Config.LISTE_OEUFS do
-		local x = -7.5 + (i - 1) * 5
-		bloc("Coussin", Vector3.new(2.8, 0.5, 2.2), CFrame.new(x, 5.75, -6.6), Color3.fromRGB(120, 40, 70), Enum.Material.Fabric)
-		geodeDeco(CFrame.new(x, 7.1, -6.6), Config.OEUFS[cle].couleur, 2.3)
+	-- trois belles géodes sur le comptoir
+	for i, cle in { "Prairie", "Emeraude", "Cosmique" } do
+		local x = -7 + (i - 1) * 7
+		bloc("Coussin", Vector3.new(3, 0.5, 2.4), CFrame.new(x, 5.75, -6.6), Color3.fromRGB(120, 40, 70), Enum.Material.Fabric)
+		geodeDeco(CFrame.new(x, 7.3, -6.6), Config.OEUFS[cle].couleur, 2.4)
 	end
+
+	-- la marchande derrière le comptoir
+	pcall(function()
+		local description = Instance.new("HumanoidDescription")
+		description.HeadColor = Color3.fromRGB(234, 184, 146)
+		description.LeftArmColor = description.HeadColor
+		description.RightArmColor = description.HeadColor
+		description.TorsoColor = Color3.fromRGB(120, 70, 170)
+		description.LeftLegColor = Color3.fromRGB(60, 45, 80)
+		description.RightLegColor = Color3.fromRGB(60, 45, 80)
+		local marchande = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		marchande.Name = "Marchande"
+		local humanoide = marchande:FindFirstChildOfClass("Humanoid")
+		humanoide.DisplayName = "Gemma la marchande"
+		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+		humanoide.NameDisplayDistance = 60
+		marchande.HumanoidRootPart.Anchored = true
+		marchande:PivotTo(repere * CFrame.new(0, 1 + humanoide.HipHeight + marchande.HumanoidRootPart.Size.Y / 2, 1.5))
+		marchande.Parent = stand
+		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
+		local repos = Instance.new("Animation")
+		repos.AnimationId = "rbxassetid://507766388"
+		local piste = animateur:LoadAnimation(repos)
+		piste.Looped = true
+		piste:Play()
+	end)
 
 	-- lanternes suspendues aux coins du toit
 	for _, x in { -12, 12 } do

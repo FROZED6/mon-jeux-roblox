@@ -7,8 +7,9 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
 
-local RAYON_PLACE = 110
+local RAYON_PLACE = 95
 local RAYON_BASES = 470
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
@@ -122,42 +123,110 @@ terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(120, 115, 110))
 terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(240, 245, 250))
 terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
 
--- petites collines douces
-for _ = 1, 26 do
-	local angle = hasard:NextNumber() * math.pi * 2
-	local distance = hasard:NextNumber(680, 900)
-	local position = Vector3.new(math.sin(angle) * distance, 0, math.cos(angle) * distance)
-	if (position - LAC).Magnitude > RAYON_LAC + 60 then
-		local rayon = hasard:NextNumber(35, 70)
-		terrain:FillBall(position - Vector3.new(0, rayon * 0.7, 0), rayon, Enum.Material.LeafyGrass)
-	end
+-- ===== Montagnes réalistes =====
+-- Un relief calculé point par point (bruit de Perlin) tout autour de la carte,
+-- avec quelques très grands sommets. Écrit d'un coup dans le terrain.
+local DEBUT_MONTAGNES = RAYON_MONTAGNES[1]
+local GRANDS_SOMMETS = {
+	{ position = Vector3.new(0, 0, -1120), hauteur = 560, rayon = 330 },
+	{ position = Vector3.new(-820, 0, -780), hauteur = 430, rayon = 280 },
+	{ position = Vector3.new(860, 0, -700), hauteur = 460, rayon = 290 },
+	{ position = Vector3.new(-1000, 0, 420), hauteur = 380, rayon = 260 },
+	{ position = Vector3.new(950, 0, 620), hauteur = 400, rayon = 270 },
+}
+
+local function douceur(a, b, x)
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
--- montagne pointue : des boules de plus en plus petites empilées
-local function montagne(base, hauteur, largeur, neige)
-	local etages = 12
-	for k = 0, etages do
-		local t = k / etages
-		local rayon = largeur * (1 - t) ^ 1.15 + 6
-		local decalage = Vector3.new(hasard:NextNumber(-1, 1), 0, hasard:NextNumber(-1, 1)) * largeur * 0.08 * t
-		local centre = base + decalage + Vector3.new(0, hauteur * t - rayon * 0.5, 0)
-		local matiere = (neige and t > 0.62) and Enum.Material.Snow or Enum.Material.Rock
-		terrain:FillBall(centre, rayon, matiere)
+local GRAINE = 17.3
+local function hauteurMontagne(x, z)
+	local distance = math.sqrt(x * x + z * z)
+	local anneau = douceur(DEBUT_MONTAGNES - 60, DEBUT_MONTAGNES + 160, distance)
+	-- crêtes : bruit « ridged » sur plusieurs échelles
+	local crete, amplitude, frequence = 0, 1, 1 / 260
+	for _ = 1, 4 do
+		local n = 1 - math.abs(math.noise(x * frequence, z * frequence, GRAINE))
+		crete += n * n * amplitude
+		amplitude *= 0.5
+		frequence *= 2.1
 	end
+	local h = anneau * (40 + crete * 170)
+	for _, sommet in GRANDS_SOMMETS do
+		local d = (Vector3.new(x, 0, z) - sommet.position).Magnitude
+		local forme = math.exp(-(d / sommet.rayon) ^ 2 * 2.2)
+		h += forme * sommet.hauteur * (0.75 + 0.25 * crete)
+	end
+	return h
 end
 
--- chaîne de montagnes tout autour
-for i = 1, 60 do
-	local angle = (i / 60) * math.pi * 2 + hasard:NextNumber(-0.03, 0.03)
-	local distance = hasard:NextNumber(RAYON_MONTAGNES[1], RAYON_MONTAGNES[2])
-	local hauteur = hasard:NextNumber(140, 300)
-	montagne(Vector3.new(math.sin(angle) * distance, 0, math.cos(angle) * distance), hauteur, hauteur * 0.55, hauteur > 200)
-end
--- la grande montagne au nord, visible de partout
-local SOMMET = Vector3.new(0, 0, -1150)
-montagne(SOMMET, 620, 300, true)
-montagne(SOMMET + Vector3.new(-260, 0, 80), 380, 190, true)
-montagne(SOMMET + Vector3.new(270, 0, 70), 400, 200, true)
+task.spawn(function()
+	local RESOLUTION = 4
+	local HAUT_MAX = 640
+	local TAILLE_MORCEAU = 64 -- voxels de côté par morceau
+	local demiCarte = TAILLE_CARTE / 2
+	local nombre = math.ceil(TAILLE_CARTE / (TAILLE_MORCEAU * RESOLUTION))
+	for mx = 0, nombre - 1 do
+		for mz = 0, nombre - 1 do
+			local x0 = -demiCarte + mx * TAILLE_MORCEAU * RESOLUTION
+			local z0 = -demiCarte + mz * TAILLE_MORCEAU * RESOLUTION
+			-- on saute les morceaux sans montagne (tout le centre de la carte)
+			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + 256, 0, z0).Magnitude,
+				Vector3.new(x0, 0, z0 + 256).Magnitude, Vector3.new(x0 + 256, 0, z0 + 256).Magnitude)
+			if coinLoin > DEBUT_MONTAGNES - 120 then
+				local hauteurs = {}
+				local hMax = 0
+				for ix = 1, TAILLE_MORCEAU do
+					hauteurs[ix] = {}
+					for iz = 1, TAILLE_MORCEAU do
+						local h = hauteurMontagne(x0 + (ix - 0.5) * RESOLUTION, z0 + (iz - 0.5) * RESOLUTION)
+						hauteurs[ix][iz] = h
+						hMax = math.max(hMax, h)
+					end
+				end
+				if hMax > 2 then
+					local ny = math.min(math.ceil(hMax / RESOLUTION) + 1, HAUT_MAX / RESOLUTION)
+					local matieres, remplissage = {}, {}
+					for ix = 1, TAILLE_MORCEAU do
+						matieres[ix], remplissage[ix] = {}, {}
+						for iy = 1, ny do
+							matieres[ix][iy], remplissage[ix][iy] = {}, {}
+						end
+						for iz = 1, TAILLE_MORCEAU do
+							local h = hauteurs[ix][iz]
+							-- pente : différence avec les voisins
+							local voisin = hauteurs[math.min(ix + 1, TAILLE_MORCEAU)][iz]
+							local voisin2 = hauteurs[ix][math.min(iz + 1, TAILLE_MORCEAU)]
+							local pente = math.max(math.abs(voisin - h), math.abs(voisin2 - h)) / RESOLUTION
+							local matiere
+							if h > 300 + math.noise(ix * 0.2, iz * 0.2, mx + mz) * 30 and pente < 1.6 then
+								matiere = Enum.Material.Snow
+							elseif h < 35 and pente < 0.6 then
+								matiere = Enum.Material.LeafyGrass
+							elseif pente > 0.9 or h > 120 then
+								matiere = Enum.Material.Rock
+							else
+								matiere = Enum.Material.Ground
+							end
+							for iy = 1, ny do
+								local basVoxel = (iy - 1) * RESOLUTION
+								local plein = math.clamp((h - basVoxel) / RESOLUTION, 0, 1)
+								matieres[ix][iy][iz] = plein > 0 and matiere or Enum.Material.Air
+								remplissage[ix][iy][iz] = plein
+							end
+						end
+					end
+					local region = Region3.new(Vector3.new(x0, 0, z0),
+						Vector3.new(x0 + TAILLE_MORCEAU * RESOLUTION, ny * RESOLUTION, z0 + TAILLE_MORCEAU * RESOLUTION))
+					terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
+					task.wait()
+				end
+			end
+		end
+	end
+end)
+terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(120, 105, 85))
 
 -- un lac avec une plage
 terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -2, 0)), 4, RAYON_LAC + 10, Enum.Material.Sand)
@@ -185,7 +254,7 @@ local function feuillu(position, echelle)
 	local modele = Instance.new("Model")
 	modele.Name = "Feuillu"
 	local hauteur = 12 * echelle
-	local inclinaison = CFrame.Angles(math.rad(hasard:NextNumber(-4, 4)), hasard:NextNumber(0, 6.28), math.rad(hasard:NextNumber(-4, 4)))
+	local inclinaison = CFrame.Angles(0, hasard:NextNumber(0, 6.28), 0)
 	local base = CFrame.new(position) * inclinaison
 	local cf, taille = debout(hauteur * 0.6, 3 * echelle, Vector3.zero)
 	part({ Name = "Tronc", CFrame = base * CFrame.new(0, hauteur * 0.3, 0) * cf.Rotation, Size = taille, Material = Enum.Material.Wood, Color = BOIS, Parent = modele })
@@ -299,7 +368,9 @@ local function pointAuHasard(min, max)
 end
 
 local function endroitLibre(position, marge)
-	return position.Magnitude > RAYON_PLACE + 25 and loinDuLac(position) and loinDesBases(position, marge)
+	local rayonRoute = RAYON_BASES - TAILLE_BASE / 2 - 14
+	return position.Magnitude > RAYON_PLACE + 25 and math.abs(position.Magnitude - rayonRoute) > 22
+		and loinDuLac(position) and loinDesBases(position, marge)
 end
 
 -- forêt dense
@@ -327,40 +398,34 @@ for _ = 1, 90 do
 		end
 	end
 end
-for _ = 1, 320 do
-	local position = pointAuHasard(RAYON_PLACE + 30, RAYON_FORET[2])
-	if endroitLibre(position, 6) then
-		buisson(position)
-	end
-end
-for _ = 1, 260 do
-	local position = pointAuHasard(RAYON_PLACE + 30, RAYON_FORET[2])
-	if endroitLibre(position, 6) then
-		caillou(position)
-	end
-end
 
--- ===== Place centrale : dalle de béton et estrade ronde à marches =====
+-- ===== Place centrale : un grand cercle en pierre et brique =====
 local place = Instance.new("Model")
 place.Name = "PlaceCentrale"
 place.Parent = carte
 
-local cf, size = debout(1, RAYON_PLACE * 2 + 8, Vector3.new(0, 0, 0))
-part({ Name = "Bordure", CFrame = cf, Size = size, Material = Enum.Material.Concrete, Color = Color3.fromRGB(150, 148, 145), Parent = place })
-cf, size = debout(1, RAYON_PLACE * 2, Vector3.new(0, 0.05, 0))
-part({ Name = "Dalle", CFrame = cf, Size = size, Material = Enum.Material.Concrete, Color = Color3.fromRGB(196, 194, 190), Parent = place })
-
--- estrade : des marches rondes de 1 de haut, faciles à monter
-local MARCHES = 9
-local RAYON_ESTRADE = 52
-local hautEstrade = 0.5
-for k = 1, MARCHES do
-	local rayon = RAYON_ESTRADE - (k - 1) * 3.6
-	local cfm, taillem = debout(1, rayon * 2, Vector3.new(0, 0.05 + k, 0) - Vector3.new(0, 0.5, 0))
-	part({ Name = "Marche" .. k, CFrame = cfm, Size = taillem, Material = Enum.Material.Concrete,
-		Color = k % 2 == 0 and Color3.fromRGB(205, 203, 198) or Color3.fromRGB(185, 183, 178), Parent = place })
-	hautEstrade = 0.55 + k
+-- anneaux de pierre, du plus grand au plus petit (chacun un peu plus haut pour ne pas clignoter)
+local ANNEAUX = {
+	{ RAYON_PLACE + 4, Enum.Material.Slate, Color3.fromRGB(95, 90, 88) },
+	{ RAYON_PLACE, Enum.Material.Cobblestone, Color3.fromRGB(178, 172, 164) },
+	{ RAYON_PLACE * 0.62 + 3, Enum.Material.Brick, Color3.fromRGB(158, 98, 72) },
+	{ RAYON_PLACE * 0.62, Enum.Material.Cobblestone, Color3.fromRGB(190, 185, 176) },
+	{ 22, Enum.Material.Brick, Color3.fromRGB(158, 98, 72) },
+	{ 19, Enum.Material.Slate, Color3.fromRGB(120, 115, 110) },
+}
+for i, anneau in ANNEAUX do
+	local cfa, taillea = debout(1, anneau[1] * 2, Vector3.new(0, -0.4 + i * 0.02, 0))
+	part({ Name = "Pave", CFrame = cfa, Size = taillea, Material = anneau[2], Color = anneau[3], Parent = place })
 end
+-- 8 rayons en brique, comme une rose des vents
+for i = 0, 7 do
+	local a = i / 8 * math.pi * 2
+	local debut, fin = 22, RAYON_PLACE - 2
+	local milieu = Vector3.new(math.sin(a), 0, math.cos(a)) * (debut + fin) / 2
+	part({ Name = "Rayon", Size = Vector3.new(2.5, 1, fin - debut), CFrame = CFrame.lookAt(milieu, Vector3.zero) + Vector3.new(0, -0.4 + 0.15, 0),
+		Material = Enum.Material.Brick, Color = Color3.fromRGB(158, 98, 72), Parent = place })
+end
+local hautPave = 0.25
 
 -- ===== Statue : le pet le plus rare du serveur =====
 local ModelesPets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesPets"))
@@ -369,11 +434,19 @@ local statue = Instance.new("Model")
 statue.Name = "Statue"
 statue.Parent = place
 
-cf, size = debout(4, 20, Vector3.new(0, hautEstrade + 2, 0))
-local socle = part({ Name = "Socle", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = Color3.fromRGB(232, 228, 220), Parent = statue })
-cf, size = debout(0.8, 21.5, Vector3.new(0, hautEstrade + 4.2, 0))
-part({ Name = "Corniche", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = Color3.fromRGB(215, 210, 200), Parent = statue })
-local hautSocle = hautEstrade + 4.6
+-- podium propre : socle sombre, colonne en marbre, plateau avec liseré doré
+local marbre = Color3.fromRGB(236, 232, 224)
+local cf, size = debout(1.2, 30, Vector3.new(0, hautPave + 0.6, 0))
+part({ Name = "Base", CFrame = cf, Size = size, Material = Enum.Material.Slate, Color = Color3.fromRGB(70, 68, 72), Parent = statue })
+cf, size = debout(1.2, 26, Vector3.new(0, hautPave + 1.8, 0))
+part({ Name = "Marche", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
+cf, size = debout(6, 18, Vector3.new(0, hautPave + 5.4, 0))
+part({ Name = "Colonne", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
+cf, size = debout(0.5, 18.6, Vector3.new(0, hautPave + 8.65, 0))
+part({ Name = "Liseré", CFrame = cf, Size = size, Material = Enum.Material.Metal, Color = Color3.fromRGB(212, 175, 80), Parent = statue })
+cf, size = debout(1, 21, Vector3.new(0, hautPave + 9.4, 0))
+part({ Name = "Plateau", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
+local hautSocle = hautPave + 9.9
 
 local ECHELLE_STATUE = 4.2
 local figure = ModelesPets.creer(Color3.fromRGB(220, 220, 225), ECHELLE_STATUE)
@@ -451,6 +524,32 @@ task.spawn(function()
 		task.wait(3)
 	end
 end)
+
+-- ===== Route en cercle qui relie toutes les bases =====
+-- Marcher dessus fait aller plus vite (géré côté joueur).
+local RAYON_ROUTE = RAYON_BASES - TAILLE_BASE / 2 - 14
+local LARGEUR_ROUTE = 18
+local route = Instance.new("Model")
+route.Name = "Route"
+route.Parent = carte
+local SEGMENTS = 96
+for i = 0, SEGMENTS - 1 do
+	local a = (i + 0.5) / SEGMENTS * math.pi * 2
+	local longueur = 2 * math.pi * RAYON_ROUTE / SEGMENTS + 0.6
+	local centre = Vector3.new(math.sin(a), 0, math.cos(a)) * RAYON_ROUTE
+	local repereRoute = CFrame.lookAt(centre, centre + Vector3.new(math.cos(a), 0, -math.sin(a)))
+	part({ Name = "Route", Size = Vector3.new(LARGEUR_ROUTE, 1, longueur), CFrame = repereRoute + Vector3.new(0, -0.35, 0),
+		Material = Enum.Material.Pavement, Color = Color3.fromRGB(150, 146, 140), Parent = route })
+	for _, cote in { -1, 1 } do
+		part({ Name = "Route", Size = Vector3.new(1.2, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 0.6), -0.25, 0),
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(90, 86, 84), Parent = route })
+	end
+	-- flèches lumineuses douces au milieu, une sur trois
+	if i % 3 == 0 then
+		part({ Name = "Route", Size = Vector3.new(1, 0.1, 6), CFrame = repereRoute + Vector3.new(0, 0.2, 0),
+			Material = Enum.Material.Neon, Color = Color3.fromRGB(120, 200, 255), Transparency = 0.45, Parent = route })
+	end
+end
 
 -- ===== Bases des joueurs =====
 local bases = {}
@@ -757,6 +856,7 @@ local function lancerFouille(base, joueur, argent)
 								end
 							end
 							trouvaille(socle.pet.PrimaryPart, tresor, valeur, geode)
+							Sons.jouerSur(socle.pet.PrimaryPart, "Trouvaille", geode and 0.7 or 1.2)
 						end)
 					else
 						for _, morceau in socle.pet:GetChildren() do

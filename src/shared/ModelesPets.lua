@@ -64,8 +64,8 @@ function ModelesPets.creer(couleur, echelle)
 			modele.PrimaryPart = p
 		end
 	end
-	-- pivot au sol, sous le pet
-	modele.WorldPivot = CFrame.new()
+	-- pivot au sol, sous les pattes (sinon le pet s'enfonce à moitié dans ce qu'il touche)
+	modele.PrimaryPart.PivotOffset = modele.PrimaryPart.CFrame:Inverse()
 	return modele
 end
 

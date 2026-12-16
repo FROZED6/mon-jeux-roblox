@@ -20,12 +20,60 @@ Config.RARETES = {
 Config.DUREE_CYCLE = 300
 
 -- Ordre d'affichage dans la boutique
-Config.LISTE_OEUFS = { "Prairie", "Foret", "Volcan", "Cosmique" }
+Config.LISTE_OEUFS = { "Prairie", "Topaze", "Emeraude", "Foret", "Volcan", "Obsidienne", "Cosmique" }
 
 -- apparition : chance que l'œuf soit en stock à un renouvellement (1 = toujours)
 -- stock : combien chaque joueur peut en acheter pendant ces 5 minutes (min, max)
 -- poids : plus c'est petit, plus le pet est rare. Chance = poids / total des poids de l'œuf.
 Config.OEUFS = {
+	Topaze = {
+		nom = "Géode de Topaze",
+		prix = 300,
+		couleur = Color3.fromRGB(255, 180, 50),
+		apparition = 0.85,
+		stock = { 2, 5 },
+		pets = {
+			{ nom = "Poussin doré", rarete = "Commun", type = "Fouilleur", poids = 50 },
+			{ nom = "Hérisson ambré", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Chat des sables", rarete = "Rare", type = "Fouilleur", poids = 10 },
+			{ nom = "Scarabée topaze", rarete = "Épique", type = "Fouilleur", poids = 2 },
+			{ nom = "Lion solaire", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
+			{ nom = "Sphinx", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
+			{ nom = "Phénix doré", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
+		},
+	},
+	Emeraude = {
+		nom = "Géode d'Émeraude",
+		prix = 1500,
+		couleur = Color3.fromRGB(40, 200, 110),
+		apparition = 0.6,
+		stock = { 2, 4 },
+		pets = {
+			{ nom = "Grenouille de jade", rarete = "Commun", type = "Fouilleur", poids = 50 },
+			{ nom = "Tortue moussue", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Caméléon", rarete = "Rare", type = "Fouilleur", poids = 10 },
+			{ nom = "Serpent émeraude", rarete = "Épique", type = "Fouilleur", poids = 2 },
+			{ nom = "Esprit de la forêt", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
+			{ nom = "Hydre verte", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
+			{ nom = "Dragon de jade", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
+		},
+	},
+	Obsidienne = {
+		nom = "Géode d'Obsidienne",
+		prix = 100000,
+		couleur = Color3.fromRGB(60, 50, 80),
+		apparition = 0.18,
+		stock = { 1, 2 },
+		pets = {
+			{ nom = "Chauve-souris", rarete = "Rare", type = "Fouilleur", poids = 50 },
+			{ nom = "Corbeau d'onyx", rarete = "Épique", type = "Fouilleur", poids = 30 },
+			{ nom = "Loup d'obsidienne", rarete = "Légendaire", type = "Fouilleur", poids = 15 },
+			{ nom = "Golem noir", rarete = "Mythique", type = "Fouilleur", poids = 4 },
+			{ nom = "Démon d'ombre", rarete = "Divin", type = "Fouilleur", poids = 0.8 },
+			{ nom = "Faucheur d'étoiles", rarete = "Céleste", type = "Fouilleur", poids = 0.08 },
+			{ nom = "Roi des ombres", rarete = "Secret", type = "Fouilleur", poids = 0.0003 },
+		},
+	},
 	Prairie = {
 		nom = "Géode d'Améthyste",
 		prix = 50,
@@ -45,10 +93,10 @@ Config.OEUFS = {
 	},
 	Foret = {
 		nom = "Géode de Rubis",
-		prix = 500,
+		prix = 6000,
 		couleur = Color3.fromRGB(230, 50, 80),
-		apparition = 0.7,
-		stock = { 2, 4 },
+		apparition = 0.45,
+		stock = { 1, 3 },
 		pets = {
 			{ nom = "Écureuil ninja", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Champignon sauteur", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
@@ -61,10 +109,10 @@ Config.OEUFS = {
 	},
 	Volcan = {
 		nom = "Géode de Saphir",
-		prix = 5000,
+		prix = 25000,
 		couleur = Color3.fromRGB(50, 120, 240),
-		apparition = 0.4,
-		stock = { 1, 3 },
+		apparition = 0.3,
+		stock = { 1, 2 },
 		pets = {
 			{ nom = "Salamandre", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Tortue de lave", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
@@ -77,9 +125,9 @@ Config.OEUFS = {
 	},
 	Cosmique = {
 		nom = "Géode Cosmique",
-		prix = 50000,
-		couleur = Color3.fromRGB(30, 20, 60),
-		apparition = 0.1,
+		prix = 400000,
+		couleur = Color3.fromRGB(120, 80, 255),
+		apparition = 0.08,
 		stock = { 1, 1 },
 		pets = {
 			{ nom = "Comète", rarete = "Rare", type = "Fouilleur", poids = 50 },
@@ -112,10 +160,13 @@ Config.TRESORS = {
 -- Chance de trouver une géode à chaque fouille, et laquelle
 Config.CHANCE_GEODE = 0.006
 Config.GEODES_TROUVEES = {
-	{ cle = "Prairie", poids = 80 },
-	{ cle = "Foret", poids = 15 },
-	{ cle = "Volcan", poids = 4.5 },
-	{ cle = "Cosmique", poids = 0.5 },
+	{ cle = "Prairie", poids = 60 },
+	{ cle = "Topaze", poids = 25 },
+	{ cle = "Emeraude", poids = 9 },
+	{ cle = "Foret", poids = 4 },
+	{ cle = "Volcan", poids = 1.5 },
+	{ cle = "Obsidienne", poids = 0.45 },
+	{ cle = "Cosmique", poids = 0.05 },
 }
 
 local hasardFouille = Random.new()

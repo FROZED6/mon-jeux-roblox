@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local joueur = Players.LocalPlayer
 
@@ -135,7 +136,14 @@ local function notifier(message, couleur)
 		Debris:AddItem(t, 0.5)
 	end)
 end
-remotes:WaitForChild("Notification").OnClientEvent:Connect(notifier)
+remotes:WaitForChild("Notification").OnClientEvent:Connect(function(message)
+	Sons.jouer("Refus")
+	notifier(message)
+end)
+remotes:WaitForChild("AchatReussi").OnClientEvent:Connect(function(cle)
+	Sons.jouer("Achat")
+	notifier("💎 " .. Config.OEUFS[cle].nom .. " dans tes mains ! Clique pour l'ouvrir.", Color3.fromRGB(190, 255, 170))
+end)
 
 -- ===== Annonces en haut de l'écran =====
 remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete)
@@ -206,17 +214,23 @@ fermer.ZIndex = 21
 fermer.Parent = boutique
 arrondir(fermer, 10)
 fermer.Activated:Connect(function()
+	Sons.jouer("FermerMenu")
 	boutique.Visible = false
 end)
 
-local liste = Instance.new("Frame")
+local liste = Instance.new("ScrollingFrame")
 liste.Position = UDim2.fromScale(0.05, 0.2)
 liste.Size = UDim2.fromScale(0.9, 0.76)
 liste.BackgroundTransparency = 1
+liste.BorderSizePixel = 0
+liste.CanvasSize = UDim2.new()
+liste.AutomaticCanvasSize = Enum.AutomaticSize.Y
+liste.ScrollBarThickness = 8
+liste.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 90)
 liste.ZIndex = 21
 liste.Parent = boutique
 local disposition = Instance.new("UIListLayout")
-disposition.Padding = UDim.new(0.025, 0)
+disposition.Padding = UDim.new(0, 8)
 disposition.SortOrder = Enum.SortOrder.LayoutOrder
 disposition.Parent = liste
 
@@ -225,7 +239,7 @@ for i, cle in Config.LISTE_OEUFS do
 	local oeuf = Config.OEUFS[cle]
 	local ligne = Instance.new("Frame")
 	ligne.LayoutOrder = i
-	ligne.Size = UDim2.fromScale(1, 0.23)
+	ligne.Size = UDim2.new(1, -12, 0, 86)
 	ligne.BackgroundColor3 = Color3.fromRGB(42, 40, 60)
 	ligne.ZIndex = 22
 	ligne.Parent = liste
@@ -270,6 +284,7 @@ for i, cle in Config.LISTE_OEUFS do
 	arrondir(acheter, 10)
 	contour(acheter, Color3.fromRGB(20, 90, 30), 2)
 	acheter.Activated:Connect(function()
+		Sons.jouer("Clic")
 		remotes.AcheterOeuf:FireServer(cle)
 		tween(acheter, 0.08, { Size = UDim2.fromScale(0.24, 0.56) }).Completed:Wait()
 		tween(acheter, 0.12, { Size = UDim2.fromScale(0.26, 0.62) }, Enum.EasingStyle.Back)
@@ -304,6 +319,7 @@ local function rafraichirBoutique()
 end
 
 remotes:WaitForChild("OuvrirBoutique").OnClientEvent:Connect(function()
+	Sons.jouer("OuvrirMenu")
 	rafraichirBoutique()
 	boutique.Visible = true
 	boutique.Size = UDim2.fromScale(0.3, 0.45)
@@ -363,9 +379,11 @@ local function meteorite(couleur)
 	lumiere.Brightness = 5
 	lumiere.Parent = roche
 
+	Sons.jouer("Meteorite")
 	local chute = tween(roche, 1.8, { Position = cible }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	chute.Completed:Wait()
 
+	Sons.jouer("Impact", 0.7)
 	local explosion = Instance.new("Explosion")
 	explosion.Position = cible
 	explosion.BlastPressure = 0
@@ -425,6 +443,9 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	local secousses = 4 + ordre * 2
 	for i = 1, secousses do
 		local angle = (i % 2 == 0 and 1 or -1) * (6 + ordre * 2 + i)
+		if i % 2 == 0 then
+			Sons.jouer("Secousse", 0.9 + i * 0.03)
+		end
 		tween(oeuf, 0.07, { Rotation = angle }).Completed:Wait()
 		if i == secousses - 2 and ordre >= 4 then
 			task.spawn(secouerCamera, 0.5, 0.6 + ordre * 0.2)
@@ -432,6 +453,10 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	end
 	oeuf.Rotation = 0
 
+	Sons.jouer("Craquement")
+	task.delay(0.15, function()
+		Sons.jouer("Revelation", 0.8 + ordre * 0.06)
+	end)
 	-- Flash à la couleur de la rareté
 	local flash = Instance.new("Frame")
 	flash.Size = UDim2.fromScale(1, 1)
@@ -611,6 +636,7 @@ local function boutonHUD(ordre, nom, couleur, dessiner, action)
 		tween(echelle, 0.12, { Scale = 1 })
 	end)
 	bouton.Activated:Connect(function()
+		Sons.jouer("Clic")
 		tween(echelle, 0.06, { Scale = 0.9 }).Completed:Wait()
 		tween(echelle, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 		action()
@@ -620,6 +646,7 @@ end
 local function teleporter(cible)
 	local personnage = joueur.Character
 	if personnage and cible then
+		Sons.jouer("Teleport")
 		personnage:PivotTo(cible.CFrame + Vector3.new(0, 4, 0))
 	end
 end
@@ -694,6 +721,7 @@ ui("UIAspectRatioConstraint", fermerSac, { AspectRatio = 1 })
 ui("UICorner", fermerSac, { CornerRadius = UDim.new(0.3, 0) })
 ui("UIStroke", fermerSac, { Color = Color3.fromRGB(120, 20, 20), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 fermerSac.Activated:Connect(function()
+	Sons.jouer("FermerMenu")
 	sac.Visible = false
 end)
 
@@ -775,7 +803,7 @@ local function rafraichirSac()
 		if compteur and compteur.Value > 0 then
 			nombreGeodes += compteur.Value
 			local geode = Config.OEUFS[cle]
-			local puce = ui("Frame", rangeeGeodes, { LayoutOrder = ordre, Size = UDim2.fromScale(0.235, 0.82),
+			local puce = ui("Frame", rangeeGeodes, { LayoutOrder = ordre, Size = UDim2.fromScale(0.19, 0.82),
 				BackgroundColor3 = Color3.fromRGB(45, 40, 70), ZIndex = 22 })
 			ui("UICorner", puce, { CornerRadius = UDim.new(0, 10) })
 			ui("UIStroke", puce, { Color = geode.couleur, Thickness = 2 })
@@ -833,6 +861,7 @@ local function ouvrirSac()
 		return
 	end
 	boutique.Visible = false
+	Sons.jouer("OuvrirMenu")
 	rafraichirSac()
 	sac.Visible = true
 	local echelle = sac:FindFirstChildOfClass("UIScale") or ui("UIScale", sac)
@@ -854,9 +883,10 @@ boutonHUD(3, "Sac", Color3.fromRGB(150, 95, 230), iconeSac, ouvrirSac)
 
 -- ===== Grand affichage du nouveau stock =====
 remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function(stock)
+	Sons.jouer("NouveauStock")
 	local panneau = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32),
-		Size = UDim2.fromScale(0.44, 0.24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
-	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 3 })
+		Size = UDim2.fromScale(0.6, 0.24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
+	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 4.2 })
 	ui("UICorner", panneau, { CornerRadius = UDim.new(0.12, 0) })
 	degrade(panneau, Color3.fromRGB(60, 45, 100), Color3.fromRGB(26, 20, 44))
 	ui("UIStroke", panneau, { Color = Color3.fromRGB(190, 140, 255), Thickness = 3 })
@@ -867,11 +897,11 @@ remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function(stock)
 	local rangee = ui("Frame", panneau, { Position = UDim2.fromScale(0.04, 0.36), Size = UDim2.fromScale(0.92, 0.58),
 		BackgroundTransparency = 1, ZIndex = 41 })
 	ui("UIListLayout", rangee, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.02, 0) })
+		Padding = UDim.new(0.012, 0) })
 	for _, cle in Config.LISTE_OEUFS do
 		local geode = Config.OEUFS[cle]
 		local quantite = stock[cle] or 0
-		local case = ui("Frame", rangee, { Size = UDim2.fromScale(0.235, 1), BackgroundColor3 = Color3.fromRGB(40, 32, 66), ZIndex = 41 })
+		local case = ui("Frame", rangee, { Size = UDim2.fromScale(0.125, 1), BackgroundColor3 = Color3.fromRGB(40, 32, 66), ZIndex = 41 })
 		ui("UICorner", case, { CornerRadius = UDim.new(0.15, 0) })
 		ui("UIStroke", case, { Color = quantite > 0 and geode.couleur or Color3.fromRGB(80, 80, 90), Thickness = 2 })
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.6, 0.6),
@@ -896,7 +926,13 @@ end)
 -- ===== Sprint : touche Maj ou bouton =====
 local UserInputService = game:GetService("UserInputService")
 local VITESSE_NORMALE, VITESSE_SPRINT = 16, 30
+local BONUS_ROUTE = 1.7 -- on va 1,7 fois plus vite sur la route qui relie les bases
 local enSprint = false
+local surRoute = false
+
+local function vitesseVoulue()
+	return (enSprint and VITESSE_SPRINT or VITESSE_NORMALE) * (surRoute and BONUS_ROUTE or 1)
+end
 
 local boutonSprint = ui("TextButton", ecran, { Name = "Sprint", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.985, 0.975),
 	Size = UDim2.fromScale(0.07, 0.07), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false })
@@ -912,7 +948,7 @@ local function appliquerSprint(actif)
 	local personnage = joueur.Character
 	local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
 	if humanoide then
-		tween(humanoide, 0.25, { WalkSpeed = actif and VITESSE_SPRINT or VITESSE_NORMALE })
+		tween(humanoide, 0.25, { WalkSpeed = vitesseVoulue() })
 	end
 	degradeSprint.Color = actif and ColorSequence.new(Color3.fromRGB(120, 230, 120), Color3.fromRGB(40, 170, 60))
 		or ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(220, 120, 30))
@@ -924,6 +960,7 @@ local function appliquerSprint(actif)
 end
 
 boutonSprint.Activated:Connect(function()
+	Sons.jouer("Sprint")
 	appliquerSprint(not enSprint)
 end)
 UserInputService.InputBegan:Connect(function(entree, traite)
@@ -939,4 +976,28 @@ end)
 joueur.CharacterAdded:Connect(function()
 	task.wait(0.5)
 	appliquerSprint(enSprint)
+end)
+
+-- ===== Route rapide entre les bases =====
+local parametresRayon = RaycastParams.new()
+parametresRayon.FilterType = Enum.RaycastFilterType.Exclude
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local personnage = joueur.Character
+		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+		local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+		if racine and humanoide then
+			parametresRayon.FilterDescendantsInstances = { personnage }
+			local touche = workspace:Raycast(racine.Position, Vector3.new(0, -8, 0), parametresRayon)
+			local maintenant = touche ~= nil and touche.Instance.Name == "Route"
+			if maintenant ~= surRoute then
+				surRoute = maintenant
+				tween(humanoide, 0.3, { WalkSpeed = vitesseVoulue() })
+				if surRoute then
+					notifier("⚡ Route rapide !", Color3.fromRGB(140, 210, 255))
+				end
+			end
+		end
+	end
 end)
