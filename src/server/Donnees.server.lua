@@ -73,6 +73,17 @@ local function chargerJoueur(joueur)
 
 	tempsDeJeu[joueur] = donnees.Temps or 0
 
+	-- Inventaire des pets : un compteur par pet obtenu
+	local inventaire = Instance.new("Folder")
+	inventaire.Name = "Inventaire"
+	for nom, nombre in donnees.Pets or {} do
+		local compteur = Instance.new("IntValue")
+		compteur.Name = nom
+		compteur.Value = nombre
+		compteur.Parent = inventaire
+	end
+	inventaire.Parent = joueur
+
 	stats.Parent = joueur
 end
 
@@ -85,7 +96,14 @@ local function sauverJoueur(joueur)
 		Argent = stats.Argent.Value,
 		Oeufs = stats.Oeufs.Value,
 		Temps = tempsDeJeu[joueur],
+		Pets = {},
 	}
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if inventaire then
+		for _, compteur in inventaire:GetChildren() do
+			donnees.Pets[compteur.Name] = compteur.Value
+		end
+	end
 	local ok, erreur = pcall(function()
 		sauvegarde:SetAsync(tostring(joueur.UserId), donnees)
 	end)
