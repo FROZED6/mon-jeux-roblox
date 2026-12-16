@@ -58,7 +58,7 @@ end
 
 local nombreJoueurs = 0
 
-Players.PlayerAdded:Connect(function(joueur)
+local function demarrerPourJoueur(joueur)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	stats.Parent = joueur
@@ -88,4 +88,11 @@ Players.PlayerAdded:Connect(function(joueur)
 	rocher:Destroy()
 	coffre:Destroy()
 	pet:Destroy()
-end)
+end
+
+-- On démarre pour les joueurs déjà présents (important dans Studio)
+-- puis pour chaque nouveau joueur qui arrive.
+Players.PlayerAdded:Connect(demarrerPourJoueur)
+for _, joueur in Players:GetPlayers() do
+	task.spawn(demarrerPourJoueur, joueur)
+end
