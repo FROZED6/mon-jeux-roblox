@@ -128,11 +128,11 @@ terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CAR
 -- avec quelques très grands sommets. Écrit d'un coup dans le terrain.
 local DEBUT_MONTAGNES = RAYON_MONTAGNES[1]
 local GRANDS_SOMMETS = {
-	{ position = Vector3.new(0, 0, -1120), hauteur = 560, rayon = 330 },
-	{ position = Vector3.new(-820, 0, -780), hauteur = 430, rayon = 280 },
-	{ position = Vector3.new(860, 0, -700), hauteur = 460, rayon = 290 },
-	{ position = Vector3.new(-1000, 0, 420), hauteur = 380, rayon = 260 },
-	{ position = Vector3.new(950, 0, 620), hauteur = 400, rayon = 270 },
+	{ position = Vector3.new(0, 0, -1120), hauteur = 300, rayon = 300 },
+	{ position = Vector3.new(-820, 0, -780), hauteur = 230, rayon = 250 },
+	{ position = Vector3.new(860, 0, -700), hauteur = 250, rayon = 260 },
+	{ position = Vector3.new(-1000, 0, 420), hauteur = 210, rayon = 230 },
+	{ position = Vector3.new(950, 0, 620), hauteur = 220, rayon = 240 },
 }
 
 local function douceur(a, b, x)
@@ -152,7 +152,7 @@ local function hauteurMontagne(x, z)
 		amplitude *= 0.5
 		frequence *= 2.1
 	end
-	local h = anneau * (40 + crete * 170)
+	local h = anneau * (30 + crete * 110)
 	for _, sommet in GRANDS_SOMMETS do
 		local d = (Vector3.new(x, 0, z) - sommet.position).Magnitude
 		local forme = math.exp(-(d / sommet.rayon) ^ 2 * 2.2)
@@ -162,9 +162,10 @@ local function hauteurMontagne(x, z)
 end
 
 task.spawn(function()
+	task.wait(4) -- on laisse le joueur arriver avant de construire les montagnes
 	local RESOLUTION = 4
-	local HAUT_MAX = 640
-	local TAILLE_MORCEAU = 64 -- voxels de côté par morceau
+	local HAUT_MAX = 360
+	local TAILLE_MORCEAU = 32 -- voxels de côté par morceau (petits morceaux = pas de gros ralentissement)
 	local demiCarte = TAILLE_CARTE / 2
 	local nombre = math.ceil(TAILLE_CARTE / (TAILLE_MORCEAU * RESOLUTION))
 	for mx = 0, nombre - 1 do
@@ -172,8 +173,8 @@ task.spawn(function()
 			local x0 = -demiCarte + mx * TAILLE_MORCEAU * RESOLUTION
 			local z0 = -demiCarte + mz * TAILLE_MORCEAU * RESOLUTION
 			-- on saute les morceaux sans montagne (tout le centre de la carte)
-			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + 256, 0, z0).Magnitude,
-				Vector3.new(x0, 0, z0 + 256).Magnitude, Vector3.new(x0 + 256, 0, z0 + 256).Magnitude)
+			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + 128, 0, z0).Magnitude,
+				Vector3.new(x0, 0, z0 + 128).Magnitude, Vector3.new(x0 + 128, 0, z0 + 128).Magnitude)
 			if coinLoin > DEBUT_MONTAGNES - 120 then
 				local hauteurs = {}
 				local hMax = 0
@@ -200,11 +201,11 @@ task.spawn(function()
 							local voisin2 = hauteurs[ix][math.min(iz + 1, TAILLE_MORCEAU)]
 							local pente = math.max(math.abs(voisin - h), math.abs(voisin2 - h)) / RESOLUTION
 							local matiere
-							if h > 300 + math.noise(ix * 0.2, iz * 0.2, mx + mz) * 30 and pente < 1.6 then
+							if h > 170 + math.noise(ix * 0.2, iz * 0.2, mx + mz) * 30 and pente < 1.6 then
 								matiere = Enum.Material.Snow
 							elseif h < 35 and pente < 0.6 then
 								matiere = Enum.Material.LeafyGrass
-							elseif pente > 0.9 or h > 120 then
+							elseif pente > 0.9 or h > 90 then
 								matiere = Enum.Material.Rock
 							else
 								matiere = Enum.Material.Ground
@@ -220,7 +221,7 @@ task.spawn(function()
 					local region = Region3.new(Vector3.new(x0, 0, z0),
 						Vector3.new(x0 + TAILLE_MORCEAU * RESOLUTION, ny * RESOLUTION, z0 + TAILLE_MORCEAU * RESOLUTION))
 					terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
-					task.wait()
+					task.wait(0.05)
 				end
 			end
 		end
@@ -276,9 +277,9 @@ local function feuillu(position, echelle)
 		local bout = depart + Vector3.new(math.cos(a) * 5.5 * echelle, 3 * echelle, math.sin(a) * 5.5 * echelle)
 		part({ Name = "Branche", Size = Vector3.new(0.9 * echelle, 0.9 * echelle, (bout - depart).Magnitude),
 			CFrame = CFrame.lookAt((depart + bout) / 2, bout), Material = Enum.Material.Wood, Color = BOIS, Parent = modele })
-		for _ = 1, 2 do
-			feuille(modele, bout + Vector3.new(hasard:NextNumber(-1.5, 1.5), hasard:NextNumber(0, 2), hasard:NextNumber(-1.5, 1.5)) * echelle,
-				hasard:NextNumber(3.2, 4.5) * echelle, teinte:Lerp(Color3.new(0.9, 1, 0.6), hasard:NextNumber(0, 0.12)), false)
+		do
+			feuille(modele, bout + Vector3.new(hasard:NextNumber(-1, 1), hasard:NextNumber(0.5, 1.5), hasard:NextNumber(-1, 1)) * echelle,
+				hasard:NextNumber(4, 5.2) * echelle, teinte:Lerp(Color3.new(0.9, 1, 0.6), hasard:NextNumber(0, 0.12)), false)
 		end
 	end
 	feuille(modele, sommet + Vector3.new(0, 3 * echelle, 0), 6 * echelle, teinte, true)
@@ -373,8 +374,14 @@ local function endroitLibre(position, marge)
 		and loinDuLac(position) and loinDesBases(position, marge)
 end
 
+-- les arbres sont construits petit à petit en arrière-plan, pour ne pas bloquer le jeu
+task.spawn(function()
+task.wait(2)
 -- forêt dense
-for _ = 1, 520 do
+for numero = 1, 260 do
+	if numero % 15 == 0 then
+		task.wait()
+	end
 	local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
 	if endroitLibre(position, 10) then
 		if hasard:NextNumber() < 0.4 then
@@ -385,7 +392,10 @@ for _ = 1, 520 do
 	end
 end
 -- arbres isolés et bosquets dans la prairie
-for _ = 1, 90 do
+for numero = 1, 60 do
+	if numero % 15 == 0 then
+		task.wait()
+	end
 	local position = pointAuHasard(RAYON_PLACE + 40, RAYON_FORET[1])
 	if endroitLibre(position, 12) then
 		local choix = hasard:NextNumber()
@@ -398,6 +408,7 @@ for _ = 1, 90 do
 		end
 	end
 end
+end)
 
 -- ===== Place centrale : un grand cercle en pierre et brique =====
 local place = Instance.new("Model")
