@@ -154,7 +154,7 @@ local function creerStand(position)
 	end
 
 	-- le stand regarde vers le point d'apparition
-	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 24))
+	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 45))
 	local bois = Color3.fromRGB(140, 95, 55)
 	bloc("Comptoir", Vector3.new(14, 4, 4), repere * CFrame.new(0, 2, 0), bois, Enum.Material.Wood)
 	for _, x in { -6.5, 6.5 } do
@@ -199,4 +199,4 @@ local function creerStand(position)
 	end)
 end
 
-creerStand(Vector3.new(26, 1, 6))
+creerStand(Vector3.new(50, 0.4, 25))

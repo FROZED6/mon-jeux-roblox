@@ -92,6 +92,26 @@ Config.OEUFS = {
 	},
 }
 
+-- Retrouver un pet par son nom (pour la statue, l'inventaire...)
+Config.PETS_PAR_NOM = {}
+for cle, oeuf in Config.OEUFS do
+	for _, pet in oeuf.pets do
+		Config.PETS_PAR_NOM[pet.nom] = { nom = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle }
+	end
+end
+
+-- Vrai si le pet a est plus rare que le pet b
+function Config.plusRare(a, b)
+	if not b then
+		return true
+	end
+	local ordreA, ordreB = Config.RARETES[a.rarete].ordre, Config.RARETES[b.rarete].ordre
+	if ordreA ~= ordreB then
+		return ordreA > ordreB
+	end
+	return a.poids < b.poids
+end
+
 -- Numéro du renouvellement en cours (le même partout au même moment)
 function Config.cycleActuel(maintenant)
 	return math.floor(maintenant / Config.DUREE_CYCLE)
