@@ -59,12 +59,8 @@ end
 local nombreJoueurs = 0
 
 local function demarrerPourJoueur(joueur)
-	local stats = Instance.new("Folder")
-	stats.Name = "leaderstats"
-	stats.Parent = joueur
-	local argent = Instance.new("IntValue")
-	argent.Name = "Argent"
-	argent.Parent = stats
+	-- L'argent est créé par le script Donnees
+	local argent = joueur:WaitForChild("leaderstats"):WaitForChild("Argent")
 
 	nombreJoueurs += 1
 	local decalage = Vector3.new((nombreJoueurs - 1) * 30, 0, 0)
