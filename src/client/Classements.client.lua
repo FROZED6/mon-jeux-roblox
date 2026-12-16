@@ -9,7 +9,7 @@ local playerGui = joueur:WaitForChild("PlayerGui")
 local donneesTop = ReplicatedStorage:WaitForChild("Classements")
 local panneaux = workspace:WaitForChild("Classements")
 
-local HAUTEUR_LIGNE = 76 -- en pixels (le panneau fait 800 x 1050 pixels)
+local HAUTEUR_LIGNE = 92 -- en pixels (le panneau fait 1000 x 1300 pixels)
 
 local function ui(classe, parent, props)
 	local objet = Instance.new(classe)

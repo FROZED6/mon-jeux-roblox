@@ -23,6 +23,7 @@ local evAnnonce = evenement("Annonce") -- serveur -> tous : gros pet obtenu
 local evNotif = evenement("Notification") -- serveur -> joueur : petit message
 local evOuvrirBoutique = evenement("OuvrirBoutique") -- serveur -> joueur : ouvrir la fenêtre
 local evAcheter = evenement("AcheterOeuf") -- joueur -> serveur : achat
+local evChat = evenement("MessageChat") -- serveur -> tous : message dans le chat
 remotes.Parent = ReplicatedStorage
 
 -- ===== Achats de chaque joueur pendant le cycle en cours =====
@@ -59,6 +60,14 @@ task.spawn(function()
 				remettreAZero(joueur, cycle)
 			end
 			evNotif:FireAllClients("🥚 La boutique d'œufs a un nouveau stock !")
+			local stock = Config.stockDuCycle(cycle)
+			local morceaux = {}
+			for _, cle in Config.LISTE_OEUFS do
+				if stock[cle] > 0 then
+					table.insert(morceaux, Config.OEUFS[cle].nom .. " x" .. stock[cle])
+				end
+			end
+			evChat:FireAllClients("🥚 [Boutique] Nouveau stock : " .. table.concat(morceaux, ", "), stock.Cosmique > 0)
 		end
 	end
 end)
@@ -154,7 +163,7 @@ local function creerStand(position)
 	end
 
 	-- le stand regarde vers le point d'apparition
-	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 45))
+	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
 	local bois = Color3.fromRGB(140, 95, 55)
 	bloc("Comptoir", Vector3.new(14, 4, 4), repere * CFrame.new(0, 2, 0), bois, Enum.Material.Wood)
 	for _, x in { -6.5, 6.5 } do
@@ -188,6 +197,11 @@ local function creerStand(position)
 	titre.TextScaled = true
 	titre.Parent = enseigne
 
+	-- point d'arrivée (pour le bouton « Boutique »)
+	bloc("Arrivee", Vector3.new(4, 1, 4), repere * CFrame.new(0, 1, -10), bois, Enum.Material.Wood)
+	stand.Arrivee.Transparency = 1
+	stand.Arrivee.CanCollide = false
+
 	local bouton = Instance.new("ProximityPrompt")
 	bouton.ActionText = "Ouvrir la boutique"
 	bouton.ObjectText = "Œufs"
@@ -199,4 +213,4 @@ local function creerStand(position)
 	end)
 end
 
-creerStand(Vector3.new(50, 0.4, 25))
+creerStand(Vector3.new(70, 0, 0))

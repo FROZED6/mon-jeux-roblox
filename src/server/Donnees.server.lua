@@ -10,9 +10,9 @@ local TAILLE_TOP = 100
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-42, 12, -48) },
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 12, -62) },
-	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(42, 12, -48) },
+	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-38, 14, -62) },
+	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 14, -74) },
+	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(38, 14, -62) },
 }
 
 for _, c in CLASSEMENTS do
@@ -84,6 +84,19 @@ local function chargerJoueur(joueur)
 	end
 	inventaire.Parent = joueur
 
+	-- Améliorations achetées dans la base
+	local ameliorations = Instance.new("Folder")
+	ameliorations.Name = "Ameliorations"
+	local socles = Instance.new("IntValue")
+	socles.Name = "Socles"
+	socles.Value = donnees.Socles or 1
+	socles.Parent = ameliorations
+	local fontaine = Instance.new("BoolValue")
+	fontaine.Name = "Fontaine"
+	fontaine.Value = donnees.Fontaine or false
+	fontaine.Parent = ameliorations
+	ameliorations.Parent = joueur
+
 	stats.Parent = joueur
 end
 
@@ -98,6 +111,11 @@ local function sauverJoueur(joueur)
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	if ameliorations then
+		donnees.Socles = ameliorations.Socles.Value
+		donnees.Fontaine = ameliorations.Fontaine.Value
+	end
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	if inventaire then
 		for _, compteur in inventaire:GetChildren() do
@@ -158,10 +176,12 @@ local donneesTop = Instance.new("Folder")
 donneesTop.Name = "Classements"
 donneesTop.Parent = ReplicatedStorage
 
+local LARGEUR, HAUTEUR = 20, 26
+
 local function creerPanneau(c)
 	local panneau = Instance.new("Part")
 	panneau.Name = c.cle
-	panneau.Size = Vector3.new(16, 21, 1)
+	panneau.Size = Vector3.new(LARGEUR, HAUTEUR, 1)
 	panneau.CFrame = CFrame.lookAt(c.position, Vector3.new(0, c.position.Y, 0))
 	panneau.Anchored = true
 	panneau.Color = Color3.fromRGB(22, 20, 32)
@@ -170,10 +190,10 @@ local function creerPanneau(c)
 
 	-- cadre lumineux autour du panneau
 	for _, bord in {
-		{ Vector3.new(16.6, 0.4, 1.3), CFrame.new(0, 10.6, 0) },
-		{ Vector3.new(16.6, 0.4, 1.3), CFrame.new(0, -10.6, 0) },
-		{ Vector3.new(0.4, 21.6, 1.3), CFrame.new(8.1, 0, 0) },
-		{ Vector3.new(0.4, 21.6, 1.3), CFrame.new(-8.1, 0, 0) },
+		{ Vector3.new(LARGEUR + 0.6, 0.4, 1.3), CFrame.new(0, HAUTEUR / 2 + 0.1, 0) },
+		{ Vector3.new(LARGEUR + 0.6, 0.4, 1.3), CFrame.new(0, -HAUTEUR / 2 - 0.1, 0) },
+		{ Vector3.new(0.4, HAUTEUR + 0.6, 1.3), CFrame.new(LARGEUR / 2 + 0.1, 0, 0) },
+		{ Vector3.new(0.4, HAUTEUR + 0.6, 1.3), CFrame.new(-LARGEUR / 2 - 0.1, 0, 0) },
 	} do
 		local cadre = Instance.new("Part")
 		cadre.Size = bord[1]
@@ -183,6 +203,14 @@ local function creerPanneau(c)
 		cadre.Color = c.couleur
 		cadre.Parent = panneau
 	end
+	-- socle et dos en pierre
+	local pierre = Instance.new("Part")
+	pierre.Size = Vector3.new(LARGEUR + 3, HAUTEUR + 3, 2)
+	pierre.CFrame = panneau.CFrame * CFrame.new(0, 0.5, 1.4)
+	pierre.Anchored = true
+	pierre.Material = Enum.Material.Cobblestone
+	pierre.Color = Color3.fromRGB(140, 135, 130)
+	pierre.Parent = panneau
 	local lumiere = Instance.new("SurfaceLight")
 	lumiere.Face = Enum.NormalId.Front
 	lumiere.Color = c.couleur

@@ -445,3 +445,69 @@ remotes:WaitForChild("OeufOuvert").OnClientEvent:Connect(function(nomPet, rarete
 	end
 	enCours = false
 end)
+
+-- ===== Messages dans le chat =====
+local TextChatService = game:GetService("TextChatService")
+remotes:WaitForChild("MessageChat").OnClientEvent:Connect(function(message, important)
+	local canaux = TextChatService:FindFirstChild("TextChannels")
+	local general = canaux and canaux:FindFirstChild("RBXGeneral")
+	if general then
+		local couleur = important and "#B48CFF" or "#FFD84A"
+		general:DisplaySystemMessage('<font color="' .. couleur .. '"><b>' .. message .. "</b></font>")
+	end
+end)
+
+-- ===== Boutons de téléportation =====
+local function teleporter(cible)
+	local personnage = joueur.Character
+	if personnage and cible then
+		personnage:PivotTo(cible.CFrame + Vector3.new(0, 4, 0))
+	end
+end
+
+local boutons = Instance.new("Frame")
+boutons.Name = "Teleports"
+boutons.AnchorPoint = Vector2.new(0, 0.5)
+boutons.Position = UDim2.fromScale(0.012, 0.5)
+boutons.Size = UDim2.fromScale(0.075, 0.26)
+boutons.BackgroundTransparency = 1
+boutons.Parent = ecran
+local dispositionBoutons = Instance.new("UIListLayout")
+dispositionBoutons.Padding = UDim.new(0.06, 0)
+dispositionBoutons.Parent = boutons
+
+local function boutonTeleport(icone, nom, couleur, trouverCible)
+	local bouton = Instance.new("TextButton")
+	bouton.Size = UDim2.fromScale(1, 0.47)
+	bouton.BackgroundColor3 = couleur
+	bouton.Text = ""
+	bouton.AutoButtonColor = true
+	bouton.Parent = boutons
+	local carre = Instance.new("UIAspectRatioConstraint")
+	carre.AspectRatio = 1
+	carre.Parent = bouton
+	arrondir(bouton, 16)
+	contour(bouton, couleur:Lerp(Color3.new(0, 0, 0), 0.5), 3)
+	local degrade = Instance.new("UIGradient")
+	degrade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
+	degrade.Rotation = 90
+	degrade.Parent = bouton
+	texte(bouton, icone, { Size = UDim2.fromScale(1, 0.62), Position = UDim2.fromScale(0, 0.05) })
+	texte(bouton, nom, { Size = UDim2.fromScale(0.9, 0.26), Position = UDim2.fromScale(0.05, 0.68) })
+	bouton.Activated:Connect(function()
+		teleporter(trouverCible())
+		tween(bouton, 0.08, { Rotation = -6 }).Completed:Wait()
+		tween(bouton, 0.2, { Rotation = 0 }, Enum.EasingStyle.Back)
+	end)
+end
+
+boutonTeleport("🥚", "Boutique", Color3.fromRGB(240, 90, 90), function()
+	local stand = workspace:FindFirstChild("BoutiqueOeufs")
+	return stand and stand:FindFirstChild("Arrivee")
+end)
+boutonTeleport("🏠", "Ma base", Color3.fromRGB(80, 170, 240), function()
+	local nomBase = joueur:GetAttribute("Base")
+	local carte = workspace:FindFirstChild("Carte")
+	local base = nomBase and carte and carte:FindFirstChild(nomBase)
+	return base and base:FindFirstChild("Arrivee")
+end)
