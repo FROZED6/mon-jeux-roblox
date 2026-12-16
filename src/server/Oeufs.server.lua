@@ -144,12 +144,14 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 -- ===== Le stand de la boutique sur la place =====
+local hasardDeco = Random.new(7)
+
 local function creerStand(position)
 	local stand = Instance.new("Model")
 	stand.Name = "BoutiqueOeufs"
 	stand.Parent = workspace
 
-	local function bloc(nom, taille, cframe, couleur, matiere)
+	local function bloc(nom, taille, cframe, couleur, matiere, forme)
 		local p = Instance.new("Part")
 		p.Name = nom
 		p.Size = taille
@@ -157,57 +159,114 @@ local function creerStand(position)
 		p.Anchored = true
 		p.Color = couleur
 		p.Material = matiere
+		if forme then
+			p.Shape = forme
+		end
 		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = stand
 		return p
 	end
 
-	-- le stand regarde vers le point d'apparition
+	-- le stand regarde vers le centre de la place
 	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
-	local bois = Color3.fromRGB(140, 95, 55)
-	bloc("Comptoir", Vector3.new(14, 4, 4), repere * CFrame.new(0, 2, 0), bois, Enum.Material.Wood)
-	for _, x in { -6.5, 6.5 } do
-		bloc("Poteau", Vector3.new(1, 10, 1), repere * CFrame.new(x, 5, 1.5), bois, Enum.Material.Wood)
-	end
-	local toit = bloc("Toit", Vector3.new(16, 1, 7), repere * CFrame.new(0, 10.5, 0.5) * CFrame.Angles(math.rad(-12), 0, 0),
-		Color3.fromRGB(230, 80, 80), Enum.Material.Fabric)
+	local bois = Color3.fromRGB(150, 100, 60)
+	local boisFonce = Color3.fromRGB(100, 65, 40)
+	local creme = Color3.fromRGB(250, 240, 220)
+	local rouge = Color3.fromRGB(220, 70, 80)
 
-	-- œufs décoratifs sur le comptoir, aux couleurs de la boutique
-	for i, cle in Config.LISTE_OEUFS do
-		local oeuf = bloc("Oeuf" .. cle, Vector3.new(2, 2, 2), repere * CFrame.new(-4.5 + (i - 1) * 3, 5.2, 0),
-			Config.OEUFS[cle].couleur, Enum.Material.SmoothPlastic)
-		local forme = Instance.new("SpecialMesh")
-		forme.MeshType = Enum.MeshType.Sphere
-		forme.Scale = Vector3.new(1, 1.3, 1)
-		forme.Parent = oeuf
+	-- estrade en bois
+	bloc("Estrade", Vector3.new(30, 1.2, 18), repere * CFrame.new(0, 0.6, 2), boisFonce, Enum.Material.WoodPlanks)
+	-- comptoir avec un dessus clair
+	local comptoir = bloc("Comptoir", Vector3.new(22, 4, 4), repere * CFrame.new(0, 3.2, -2), bois, Enum.Material.WoodPlanks)
+	bloc("DessusComptoir", Vector3.new(23, 0.5, 5), repere * CFrame.new(0, 5.45, -2), creme, Enum.Material.Wood)
+	-- façade du comptoir à rayures
+	for i = -5, 5 do
+		bloc("Rayure", Vector3.new(2, 3.6, 0.2), repere * CFrame.new(i * 2, 3.2, -4.1), i % 2 == 0 and rouge or creme, Enum.Material.SmoothPlastic)
+	end
+	-- poteaux
+	for _, x in { -13.5, 13.5 } do
+		for _, z in { -3, 8 } do
+			bloc("Poteau", Vector3.new(1.2, 16, 1.2), repere * CFrame.new(x, 9, z), bois, Enum.Material.Wood)
+		end
+	end
+	-- auvent à rayures, incliné vers l'avant
+	for i = -7, 7 do
+		local bande = bloc("Auvent", Vector3.new(2, 0.4, 14), repere * CFrame.new(i * 2, 17.5, 1.5) * CFrame.Angles(math.rad(14), 0, 0),
+			i % 2 == 0 and rouge or creme, Enum.Material.Fabric)
+		bande.CastShadow = true
+	end
+	-- festons au bord de l'auvent
+	for i = -7, 7 do
+		local feston = bloc("Feston", Vector3.new(1.9, 1.9, 0.3), repere * CFrame.new(i * 2, 15.6, -5.3), i % 2 == 0 and rouge or creme,
+			Enum.Material.Fabric, Enum.PartType.Cylinder)
+		feston.CFrame = feston.CFrame * CFrame.Angles(0, math.rad(90), 0)
+		feston.Size = Vector3.new(0.3, 1.9, 1.9)
 	end
 
-	local enseigne = Instance.new("BillboardGui")
-	enseigne.Size = UDim2.fromOffset(260, 60)
-	enseigne.StudsOffset = Vector3.new(0, 3, 0)
-	enseigne.MaxDistance = 120
-	enseigne.Parent = toit
+	-- enseigne
+	local enseigne = bloc("Enseigne", Vector3.new(18, 4, 0.6), repere * CFrame.new(0, 21.5, -3), boisFonce, Enum.Material.Wood)
+	bloc("CadreEnseigne", Vector3.new(19, 5, 0.4), repere * CFrame.new(0, 21.5, -2.7), Color3.fromRGB(255, 200, 60), Enum.Material.Metal)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = enseigne
 	local titre = Instance.new("TextLabel")
 	titre.Size = UDim2.fromScale(1, 1)
 	titre.BackgroundTransparency = 1
-	titre.Text = "🥚 BOUTIQUE D'ŒUFS"
-	titre.TextColor3 = Color3.new(1, 1, 1)
-	titre.TextStrokeTransparency = 0.2
+	titre.Text = "BOUTIQUE"
+	titre.TextColor3 = Color3.fromRGB(255, 225, 120)
 	titre.Font = Enum.Font.FredokaOne
 	titre.TextScaled = true
-	titre.Parent = enseigne
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 3
+	trait.Color = Color3.fromRGB(60, 30, 10)
+	trait.Parent = titre
+	titre.Parent = gui
+
+	-- lanternes
+	for _, x in { -13.5, 13.5 } do
+		local lanterne = bloc("Lanterne", Vector3.new(1.6, 1.6, 1.6), repere * CFrame.new(x, 14, -4.5), Color3.fromRGB(255, 210, 120),
+			Enum.Material.Neon, Enum.PartType.Ball)
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(255, 200, 120)
+		lumiere.Range = 18
+		lumiere.Brightness = 1.5
+		lumiere.Parent = lanterne
+	end
+
+	-- caisses et tonneaux
+	for _, caisse in { { -11, 1.2, 5, 3.4 }, { -8, 1.2, 6, 2.8 }, { -11, 4.6, 5.5, 2.4 } } do
+		bloc("Caisse", Vector3.new(caisse[4], caisse[4], caisse[4]), repere * CFrame.new(caisse[1], caisse[2] + caisse[4] / 2, caisse[3])
+			* CFrame.Angles(0, math.rad(hasardDeco:NextNumber(-15, 15)), 0), bois, Enum.Material.WoodPlanks)
+	end
+	local tonneau = bloc("Tonneau", Vector3.new(4, 3.2, 3.2), repere * CFrame.new(10, 3.2, 6) * CFrame.Angles(0, 0, math.rad(90)),
+		bois, Enum.Material.Wood, Enum.PartType.Cylinder)
+
+	-- articles exposés sur le comptoir, aux couleurs de la boutique
+	for i, cle in Config.LISTE_OEUFS do
+		local x = -7.5 + (i - 1) * 5
+		bloc("Coussin", Vector3.new(3, 0.6, 3), repere * CFrame.new(x, 6, -2), Color3.fromRGB(150, 40, 60), Enum.Material.Fabric)
+		local article = bloc("Article" .. cle, Vector3.new(2.4, 2.4, 2.4), repere * CFrame.new(x, 7.8, -2), Config.OEUFS[cle].couleur,
+			Enum.Material.SmoothPlastic)
+		local forme = Instance.new("SpecialMesh")
+		forme.MeshType = Enum.MeshType.Sphere
+		forme.Scale = Vector3.new(1, 1.3, 1)
+		forme.Parent = article
+	end
 
 	-- point d'arrivée (pour le bouton « Boutique »)
-	bloc("Arrivee", Vector3.new(4, 1, 4), repere * CFrame.new(0, 1, -10), bois, Enum.Material.Wood)
-	stand.Arrivee.Transparency = 1
-	stand.Arrivee.CanCollide = false
+	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), repere * CFrame.new(0, 1, -12), bois, Enum.Material.Wood)
+	arrivee.Transparency = 1
+	arrivee.CanCollide = false
 
 	local bouton = Instance.new("ProximityPrompt")
 	bouton.ActionText = "Ouvrir la boutique"
-	bouton.ObjectText = "Œufs"
-	bouton.MaxActivationDistance = 12
+	bouton.ObjectText = "Boutique"
+	bouton.MaxActivationDistance = 14
 	bouton.RequiresLineOfSight = false
-	bouton.Parent = stand.Comptoir
+	bouton.Parent = comptoir
 	bouton.Triggered:Connect(function(joueur)
 		evOuvrirBoutique:FireClient(joueur)
 	end)

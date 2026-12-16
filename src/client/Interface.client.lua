@@ -457,7 +457,106 @@ remotes:WaitForChild("MessageChat").OnClientEvent:Connect(function(message, impo
 	end
 end)
 
--- ===== Boutons de téléportation =====
+-- ===== HUD =====
+local function ui(classe, parent, props)
+	local objet = Instance.new(classe)
+	if objet:IsA("GuiObject") then
+		objet.BorderSizePixel = 0
+	end
+	for cle, valeur in props or {} do
+		objet[cle] = valeur
+	end
+	objet.Parent = parent
+	return objet
+end
+
+local function rond(objet)
+	ui("UICorner", objet, { CornerRadius = UDim.new(1, 0) })
+end
+
+local function degrade(objet, haut, bas, rotation)
+	return ui("UIGradient", objet, { Color = ColorSequence.new(haut, bas), Rotation = rotation or 90 })
+end
+
+-- ----- Icônes dessinées -----
+local function iconeBoutique(parent)
+	local couleurs = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 120, 120) }
+	for i = 0, 4 do
+		local bande = ui("Frame", parent, { Position = UDim2.fromScale(0.1 + i * 0.16, 0.12), Size = UDim2.fromScale(0.16, 0.32),
+			BackgroundColor3 = couleurs[i % 2 + 1] })
+		ui("UICorner", bande, { CornerRadius = UDim.new(0, 3) })
+		local feston = ui("Frame", parent, { Position = UDim2.fromScale(0.1 + i * 0.16, 0.36), Size = UDim2.fromScale(0.16, 0.16),
+			BackgroundColor3 = couleurs[i % 2 + 1] })
+		rond(feston)
+	end
+	local comptoir = ui("Frame", parent, { Position = UDim2.fromScale(0.16, 0.55), Size = UDim2.fromScale(0.68, 0.33),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+	ui("UICorner", comptoir, { CornerRadius = UDim.new(0, 4) })
+	local porte = ui("Frame", comptoir, { Position = UDim2.fromScale(0.38, 0.3), Size = UDim2.fromScale(0.24, 0.7),
+		BackgroundColor3 = Color3.fromRGB(200, 60, 60) })
+	ui("UICorner", porte, { CornerRadius = UDim.new(0, 3) })
+end
+
+local function iconeMaison(parent)
+	local toit = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.52, 0.52), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+	ui("UICorner", toit, { CornerRadius = UDim.new(0, 4) })
+	local murs = ui("Frame", parent, { Position = UDim2.fromScale(0.2, 0.45), Size = UDim2.fromScale(0.6, 0.42),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+	ui("UICorner", murs, { CornerRadius = UDim.new(0, 4) })
+	local porte = ui("Frame", murs, { Position = UDim2.fromScale(0.38, 0.35), Size = UDim2.fromScale(0.26, 0.65),
+		BackgroundColor3 = Color3.fromRGB(40, 110, 200) })
+	ui("UICorner", porte, { CornerRadius = UDim.new(0, 3) })
+end
+
+local function iconeSac(parent)
+	local anse = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1),
+		Size = UDim2.fromScale(0.4, 0.34), BackgroundTransparency = 1 })
+	rond(anse)
+	ui("UIStroke", anse, { Color = Color3.new(1, 1, 1), Thickness = 4 })
+	local sac = ui("Frame", parent, { Position = UDim2.fromScale(0.16, 0.3), Size = UDim2.fromScale(0.68, 0.6),
+		BackgroundColor3 = Color3.new(1, 1, 1) })
+	ui("UICorner", sac, { CornerRadius = UDim.new(0.3, 0) })
+	local poche = ui("Frame", sac, { Position = UDim2.fromScale(0.2, 0.45), Size = UDim2.fromScale(0.6, 0.38),
+		BackgroundColor3 = Color3.fromRGB(150, 95, 230) })
+	ui("UICorner", poche, { CornerRadius = UDim.new(0.3, 0) })
+end
+
+-- ----- Boutons à gauche -----
+local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.012, 0.5),
+	Size = UDim2.fromScale(0.07, 0.4), BackgroundTransparency = 1 })
+ui("UIListLayout", barre, { Padding = UDim.new(0.04, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+
+local function boutonHUD(ordre, nom, couleur, dessiner, action)
+	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.new(1, 1, 1),
+		Text = "", AutoButtonColor = false })
+	ui("UIAspectRatioConstraint", bouton, { AspectRatio = 1 })
+	ui("UICorner", bouton, { CornerRadius = UDim.new(0.28, 0) })
+	degrade(bouton, couleur:Lerp(Color3.new(1, 1, 1), 0.25), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
+	ui("UIStroke", bouton, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 3 })
+	-- reflet en haut
+	local reflet = ui("Frame", bouton, { Position = UDim2.fromScale(0.08, 0.05), Size = UDim2.fromScale(0.84, 0.3),
+		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.82 })
+	ui("UICorner", reflet, { CornerRadius = UDim.new(0.5, 0) })
+	local zone = ui("Frame", bouton, { Position = UDim2.fromScale(0.18, 0.08), Size = UDim2.fromScale(0.64, 0.64), BackgroundTransparency = 1 })
+	dessiner(zone)
+	local etiquette = texte(bouton, nom, { Position = UDim2.fromScale(0, 0.7), Size = UDim2.fromScale(1, 0.26) })
+	etiquette.UIStroke.Color = couleur:Lerp(Color3.new(0, 0, 0), 0.6)
+
+	local echelle = ui("UIScale", bouton)
+	bouton.MouseEnter:Connect(function()
+		tween(echelle, 0.12, { Scale = 1.08 })
+	end)
+	bouton.MouseLeave:Connect(function()
+		tween(echelle, 0.12, { Scale = 1 })
+	end)
+	bouton.Activated:Connect(function()
+		tween(echelle, 0.06, { Scale = 0.9 }).Completed:Wait()
+		tween(echelle, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		action()
+	end)
+end
+
 local function teleporter(cible)
 	local personnage = joueur.Character
 	if personnage and cible then
@@ -465,49 +564,176 @@ local function teleporter(cible)
 	end
 end
 
-local boutons = Instance.new("Frame")
-boutons.Name = "Teleports"
-boutons.AnchorPoint = Vector2.new(0, 0.5)
-boutons.Position = UDim2.fromScale(0.012, 0.5)
-boutons.Size = UDim2.fromScale(0.075, 0.26)
-boutons.BackgroundTransparency = 1
-boutons.Parent = ecran
-local dispositionBoutons = Instance.new("UIListLayout")
-dispositionBoutons.Padding = UDim.new(0.06, 0)
-dispositionBoutons.Parent = boutons
+-- ----- Argent en bas de l'écran -----
+local barreArgent = ui("Frame", ecran, { Name = "Argent", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.975),
+	Size = UDim2.fromScale(0.2, 0.065), BackgroundColor3 = Color3.new(1, 1, 1) })
+ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
+degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
+ui("UIStroke", barreArgent, { Color = Color3.fromRGB(255, 205, 70), Thickness = 3 })
+local piece = ui("Frame", barreArgent, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(-0.04, 0.5),
+	Size = UDim2.fromScale(1.35, 1.35), BackgroundColor3 = Color3.new(1, 1, 1) })
+ui("UIAspectRatioConstraint", piece, { AspectRatio = 1 })
+rond(piece)
+degrade(piece, Color3.fromRGB(255, 240, 150), Color3.fromRGB(220, 140, 20), 45)
+ui("UIStroke", piece, { Color = Color3.fromRGB(150, 90, 10), Thickness = 3 })
+local centrePiece = ui("Frame", piece, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.66, 0.66), BackgroundColor3 = Color3.new(1, 1, 1) })
+rond(centrePiece)
+degrade(centrePiece, Color3.fromRGB(230, 160, 30), Color3.fromRGB(255, 230, 120), 45)
+texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.fromRGB(255, 250, 220) })
+local montant = texte(barreArgent, "0", { Position = UDim2.fromScale(0.28, 0.12), Size = UDim2.fromScale(0.66, 0.76),
+	TextXAlignment = Enum.TextXAlignment.Left })
 
-local function boutonTeleport(icone, nom, couleur, trouverCible)
-	local bouton = Instance.new("TextButton")
-	bouton.Size = UDim2.fromScale(1, 0.47)
-	bouton.BackgroundColor3 = couleur
-	bouton.Text = ""
-	bouton.AutoButtonColor = true
-	bouton.Parent = boutons
-	local carre = Instance.new("UIAspectRatioConstraint")
-	carre.AspectRatio = 1
-	carre.Parent = bouton
-	arrondir(bouton, 16)
-	contour(bouton, couleur:Lerp(Color3.new(0, 0, 0), 0.5), 3)
-	local degrade = Instance.new("UIGradient")
-	degrade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
-	degrade.Rotation = 90
-	degrade.Parent = bouton
-	texte(bouton, icone, { Size = UDim2.fromScale(1, 0.62), Position = UDim2.fromScale(0, 0.05) })
-	texte(bouton, nom, { Size = UDim2.fromScale(0.9, 0.26), Position = UDim2.fromScale(0.05, 0.68) })
-	bouton.Activated:Connect(function()
-		teleporter(trouverCible())
-		tween(bouton, 0.08, { Rotation = -6 }).Completed:Wait()
-		tween(bouton, 0.2, { Rotation = 0 }, Enum.EasingStyle.Back)
-	end)
+local function formaterArgent(n)
+	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
+	local i = 1
+	while n >= 1000 and i < #suffixes do
+		n /= 1000
+		i += 1
+	end
+	if i == 1 then
+		return tostring(math.floor(n))
+	end
+	return string.format("%.2f%s", n, suffixes[i])
 end
 
-boutonTeleport("🥚", "Boutique", Color3.fromRGB(240, 90, 90), function()
+task.spawn(function()
+	local argent = joueur:WaitForChild("leaderstats"):WaitForChild("Argent")
+	local echelle = ui("UIScale", barreArgent)
+	local avant = argent.Value
+	montant.Text = formaterArgent(argent.Value)
+	argent.Changed:Connect(function(valeur)
+		montant.Text = formaterArgent(valeur)
+		if valeur > avant then
+			echelle.Scale = 1.06
+			tween(echelle, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		avant = valeur
+	end)
+end)
+
+-- ----- Sac à dos des pets -----
+local sac = ui("Frame", ecran, { Name = "Sac", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
+	Size = UDim2.fromScale(0.55, 0.65), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 20 })
+ui("UICorner", sac, { CornerRadius = UDim.new(0, 20) })
+degrade(sac, Color3.fromRGB(46, 40, 72), Color3.fromRGB(24, 20, 38))
+ui("UIStroke", sac, { Color = Color3.fromRGB(160, 110, 255), Thickness = 3 })
+ui("UIAspectRatioConstraint", sac, { AspectRatio = 1.45 })
+
+local enteteSac = ui("Frame", sac, { Size = UDim2.fromScale(1, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 21 })
+ui("UICorner", enteteSac, { CornerRadius = UDim.new(0, 20) })
+degrade(enteteSac, Color3.fromRGB(170, 110, 255), Color3.fromRGB(110, 60, 200))
+local titreSac = texte(enteteSac, "SAC À DOS", { Position = UDim2.fromScale(0.04, 0.15), Size = UDim2.fromScale(0.5, 0.7),
+	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 })
+local compteSac = texte(enteteSac, "", { Position = UDim2.fromScale(0.5, 0.25), Size = UDim2.fromScale(0.36, 0.5),
+	TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22, TextColor3 = Color3.fromRGB(230, 220, 255) })
+local fermerSac = ui("TextButton", enteteSac, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.98, 0.5),
+	Size = UDim2.fromScale(0.07, 0.75), BackgroundColor3 = Color3.fromRGB(235, 75, 75), Text = "X", Font = POLICE, TextScaled = true,
+	TextColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+ui("UIAspectRatioConstraint", fermerSac, { AspectRatio = 1 })
+ui("UICorner", fermerSac, { CornerRadius = UDim.new(0.3, 0) })
+ui("UIStroke", fermerSac, { Color = Color3.fromRGB(120, 20, 20), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+fermerSac.Activated:Connect(function()
+	sac.Visible = false
+end)
+
+local grille = ui("ScrollingFrame", sac, { Position = UDim2.fromScale(0.03, 0.16), Size = UDim2.fromScale(0.94, 0.8),
+	BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8,
+	ScrollBarImageColor3 = Color3.fromRGB(170, 120, 255), ZIndex = 21 })
+ui("UIGridLayout", grille, { CellSize = UDim2.new(0.235, 0, 0, 150), CellPadding = UDim2.new(0.018, 0, 0, 12),
+	SortOrder = Enum.SortOrder.LayoutOrder })
+ui("UIPadding", grille, { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) })
+local vide = texte(sac, "Ton sac est vide… Va à la boutique pour obtenir ton premier pet !", { Position = UDim2.fromScale(0.1, 0.45),
+	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 21, TextColor3 = Color3.fromRGB(200, 190, 230) })
+
+local function carte(nomPet, nombre)
+	local infos = Config.PETS_PAR_NOM[nomPet]
+	local rarete = infos and infos.rarete or "Commun"
+	local donneesRarete = Config.RARETES[rarete]
+	local couleur = donneesRarete.couleur
+
+	local fond = ui("Frame", grille, { LayoutOrder = -donneesRarete.ordre * 1000, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+	ui("UICorner", fond, { CornerRadius = UDim.new(0, 14) })
+	degrade(fond, couleur:Lerp(Color3.fromRGB(30, 26, 48), 0.45), Color3.fromRGB(30, 26, 48))
+	ui("UIStroke", fond, { Color = couleur, Thickness = 2.5 })
+
+	-- portrait provisoire (remplacé plus tard par une image du pet)
+	local portrait = ui("Frame", fond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.07),
+		Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
+	ui("UIAspectRatioConstraint", portrait, { AspectRatio = 1 })
+	rond(portrait)
+	degrade(portrait, couleur:Lerp(Color3.new(1, 1, 1), 0.4), couleur:Lerp(Color3.new(0, 0, 0), 0.2), 45)
+	texte(portrait, string.sub(nomPet, 1, 1), { Size = UDim2.fromScale(1, 1), ZIndex = 24 })
+
+	texte(fond, nomPet, { Position = UDim2.fromScale(0.05, 0.58), Size = UDim2.fromScale(0.9, 0.17), ZIndex = 23 })
+	texte(fond, rarete, { Position = UDim2.fromScale(0.05, 0.76), Size = UDim2.fromScale(0.9, 0.13), TextColor3 = couleur, ZIndex = 23 })
+	local quantite = ui("Frame", fond, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.96, 0.04),
+		Size = UDim2.fromScale(0.3, 0.16), BackgroundColor3 = Color3.fromRGB(20, 18, 30), ZIndex = 24 })
+	ui("UICorner", quantite, { CornerRadius = UDim.new(1, 0) })
+	texte(quantite, "x" .. nombre, { Size = UDim2.fromScale(1, 1), ZIndex = 25 })
+end
+
+local function rafraichirSac()
+	for _, enfant in grille:GetChildren() do
+		if enfant:IsA("Frame") then
+			enfant:Destroy()
+		end
+	end
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local total = 0
+	if inventaire then
+		for _, compteur in inventaire:GetChildren() do
+			if compteur.Value > 0 then
+				carte(compteur.Name, compteur.Value)
+				total += compteur.Value
+			end
+		end
+	end
+	compteSac.Text = total .. " pets"
+	vide.Visible = total == 0
+end
+
+task.spawn(function()
+	local inventaire = joueur:WaitForChild("Inventaire")
+	local function surveiller(compteur)
+		compteur.Changed:Connect(function()
+			if sac.Visible then
+				rafraichirSac()
+			end
+		end)
+	end
+	for _, compteur in inventaire:GetChildren() do
+		surveiller(compteur)
+	end
+	inventaire.ChildAdded:Connect(function(compteur)
+		surveiller(compteur)
+		if sac.Visible then
+			rafraichirSac()
+		end
+	end)
+end)
+
+local function ouvrirSac()
+	if sac.Visible then
+		sac.Visible = false
+		return
+	end
+	boutique.Visible = false
+	rafraichirSac()
+	sac.Visible = true
+	local echelle = sac:FindFirstChildOfClass("UIScale") or ui("UIScale", sac)
+	echelle.Scale = 0.85
+	tween(echelle, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+end
+
+boutonHUD(1, "Boutique", Color3.fromRGB(240, 90, 90), iconeBoutique, function()
 	local stand = workspace:FindFirstChild("BoutiqueOeufs")
-	return stand and stand:FindFirstChild("Arrivee")
+	teleporter(stand and stand:FindFirstChild("Arrivee"))
 end)
-boutonTeleport("🏠", "Ma base", Color3.fromRGB(80, 170, 240), function()
+boutonHUD(2, "Ma base", Color3.fromRGB(70, 160, 240), iconeMaison, function()
 	local nomBase = joueur:GetAttribute("Base")
-	local carte = workspace:FindFirstChild("Carte")
-	local base = nomBase and carte and carte:FindFirstChild(nomBase)
-	return base and base:FindFirstChild("Arrivee")
+	local dossierCarte = workspace:FindFirstChild("Carte")
+	local base = nomBase and dossierCarte and dossierCarte:FindFirstChild(nomBase)
+	teleporter(base and base:FindFirstChild("Arrivee"))
 end)
+boutonHUD(3, "Sac", Color3.fromRGB(150, 95, 230), iconeSac, ouvrirSac)
