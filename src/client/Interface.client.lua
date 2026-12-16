@@ -851,3 +851,92 @@ boutonHUD(2, "Ma base", Color3.fromRGB(70, 160, 240), iconeMaison, function()
 	teleporter(base and base:FindFirstChild("Arrivee"))
 end)
 boutonHUD(3, "Sac", Color3.fromRGB(150, 95, 230), iconeSac, ouvrirSac)
+
+-- ===== Grand affichage du nouveau stock =====
+remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function(stock)
+	local panneau = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32),
+		Size = UDim2.fromScale(0.44, 0.24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
+	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 3 })
+	ui("UICorner", panneau, { CornerRadius = UDim.new(0.12, 0) })
+	degrade(panneau, Color3.fromRGB(60, 45, 100), Color3.fromRGB(26, 20, 44))
+	ui("UIStroke", panneau, { Color = Color3.fromRGB(190, 140, 255), Thickness = 3 })
+	local echelle = ui("UIScale", panneau, { Scale = 0 })
+
+	local titreStock = texte(panneau, "NOUVEAU STOCK !", { Position = UDim2.fromScale(0.05, 0.05), Size = UDim2.fromScale(0.9, 0.26),
+		ZIndex = 41, TextColor3 = Color3.fromRGB(255, 225, 120) })
+	local rangee = ui("Frame", panneau, { Position = UDim2.fromScale(0.04, 0.36), Size = UDim2.fromScale(0.92, 0.58),
+		BackgroundTransparency = 1, ZIndex = 41 })
+	ui("UIListLayout", rangee, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0.02, 0) })
+	for _, cle in Config.LISTE_OEUFS do
+		local geode = Config.OEUFS[cle]
+		local quantite = stock[cle] or 0
+		local case = ui("Frame", rangee, { Size = UDim2.fromScale(0.235, 1), BackgroundColor3 = Color3.fromRGB(40, 32, 66), ZIndex = 41 })
+		ui("UICorner", case, { CornerRadius = UDim.new(0.15, 0) })
+		ui("UIStroke", case, { Color = quantite > 0 and geode.couleur or Color3.fromRGB(80, 80, 90), Thickness = 2 })
+		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.6, 0.6),
+			BackgroundTransparency = 1, ZIndex = 42 })
+		ui("UIAspectRatioConstraint", zone)
+		dessinerGeode(zone, quantite > 0 and geode.couleur or Color3.fromRGB(90, 90, 95), 42)
+		texte(case, quantite > 0 and ("x" .. quantite) or "—", { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.28),
+			ZIndex = 42, TextColor3 = quantite > 0 and Color3.new(1, 1, 1) or Color3.fromRGB(140, 140, 150) })
+	end
+	if (stock.Cosmique or 0) > 0 then
+		titreStock.Text = "✨ GÉODE COSMIQUE EN STOCK ! ✨"
+		titreStock.TextColor3 = Color3.fromRGB(200, 160, 255)
+	end
+
+	tween(echelle, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(4.5, function()
+		tween(echelle, 0.3, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Debris:AddItem(panneau, 0.4)
+	end)
+end)
+
+-- ===== Sprint : touche Maj ou bouton =====
+local UserInputService = game:GetService("UserInputService")
+local VITESSE_NORMALE, VITESSE_SPRINT = 16, 30
+local enSprint = false
+
+local boutonSprint = ui("TextButton", ecran, { Name = "Sprint", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.985, 0.975),
+	Size = UDim2.fromScale(0.07, 0.07), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false })
+ui("UIAspectRatioConstraint", boutonSprint, { AspectRatio = 1 })
+ui("UICorner", boutonSprint, { CornerRadius = UDim.new(1, 0) })
+local degradeSprint = degrade(boutonSprint, Color3.fromRGB(255, 190, 70), Color3.fromRGB(220, 120, 30))
+local traitSprint = ui("UIStroke", boutonSprint, { Color = Color3.fromRGB(120, 60, 10), Thickness = 3 })
+texte(boutonSprint, "»", { Position = UDim2.fromScale(0, 0.02), Size = UDim2.fromScale(1, 0.62) })
+texte(boutonSprint, "Sprint", { Position = UDim2.fromScale(0.1, 0.62), Size = UDim2.fromScale(0.8, 0.26) })
+
+local function appliquerSprint(actif)
+	enSprint = actif
+	local personnage = joueur.Character
+	local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+	if humanoide then
+		tween(humanoide, 0.25, { WalkSpeed = actif and VITESSE_SPRINT or VITESSE_NORMALE })
+	end
+	degradeSprint.Color = actif and ColorSequence.new(Color3.fromRGB(120, 230, 120), Color3.fromRGB(40, 170, 60))
+		or ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(220, 120, 30))
+	traitSprint.Color = actif and Color3.fromRGB(20, 90, 30) or Color3.fromRGB(120, 60, 10)
+	local camera = workspace.CurrentCamera
+	if camera then
+		tween(camera, 0.3, { FieldOfView = actif and 78 or 70 })
+	end
+end
+
+boutonSprint.Activated:Connect(function()
+	appliquerSprint(not enSprint)
+end)
+UserInputService.InputBegan:Connect(function(entree, traite)
+	if not traite and (entree.KeyCode == Enum.KeyCode.LeftShift or entree.KeyCode == Enum.KeyCode.RightShift) then
+		appliquerSprint(true)
+	end
+end)
+UserInputService.InputEnded:Connect(function(entree)
+	if entree.KeyCode == Enum.KeyCode.LeftShift or entree.KeyCode == Enum.KeyCode.RightShift then
+		appliquerSprint(false)
+	end
+end)
+joueur.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	appliquerSprint(enSprint)
+end)
