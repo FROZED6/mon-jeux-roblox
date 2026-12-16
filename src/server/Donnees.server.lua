@@ -10,9 +10,9 @@ local TAILLE_TOP = 10
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "💰 TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-30, 11, -45) },
-	{ cle = "Temps", titre = "⏱️ TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 11, -52) },
-	{ cle = "Oeufs", titre = "🥚 TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(30, 11, -45) },
+	{ cle = "Argent", titre = "💰 TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-22, 11, -28) },
+	{ cle = "Temps", titre = "⏱️ TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 11, -34) },
+	{ cle = "Oeufs", titre = "🥚 TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(22, 11, -28) },
 }
 
 for _, c in CLASSEMENTS do
