@@ -636,14 +636,20 @@ remotes:WaitForChild("OuvrirBoutique").OnClientEvent:Connect(ouvrirBoutique)
 
 -- zone dorée devant le stand : on entre dedans, la boutique s'ouvre ; on en sort, elle se ferme
 task.spawn(function()
-	local stand = workspace:WaitForChild("BoutiqueOeufs", 60)
-	local zone = stand and stand:WaitForChild("ZoneBoutique", 30)
-	if not zone then
-		return
-	end
+	-- la zone est rangée dans le modèle "ZoneLumineuse" du stand : on la cherche en profondeur,
+	-- et on la recherche à chaque fois qu'elle disparaît (StreamingEnabled peut la retirer puis la renvoyer)
+	local zone = nil
 	local dedans = false
 	while true do
 		task.wait(0.15)
+		if not zone or not zone.Parent then
+			local stand = workspace:FindFirstChild("BoutiqueOeufs")
+			zone = stand and stand:FindFirstChild("ZoneBoutique", true)
+			if not zone then
+				dedans = false
+				continue
+			end
+		end
 		local personnage = joueur.Character
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 		local estDedans = false

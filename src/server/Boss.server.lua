@@ -1669,6 +1669,7 @@ task.spawn(function()
 	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0)) -- l'avant (-Z) regarde la statue
 	local modele = Instance.new("Model")
 	modele.Name = "Armurerie"
+	modele.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours chez le joueur, la zone marche même en arrivant de loin
 	modele.Parent = workspace
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		local p = Instance.new("Part")

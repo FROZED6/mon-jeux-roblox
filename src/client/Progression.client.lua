@@ -1388,7 +1388,7 @@ local function surveillerZone(nomModele, nomZone, nomFenetre)
 				else
 					modele = workspace:FindFirstChild(nomModele)
 				end
-				zone = modele and modele:FindFirstChild(nomZone)
+				zone = modele and modele:FindFirstChild(nomZone, true) -- la zone peut être rangée dans un sous-modèle
 				if not zone then
 					dedans = false
 					continue

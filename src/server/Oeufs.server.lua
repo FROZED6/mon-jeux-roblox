@@ -716,6 +716,7 @@ end
 local function creerStand(position)
 	local stand = Instance.new("Model")
 	stand.Name = "BoutiqueOeufs"
+	stand.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours chez le joueur : bouton Boutique et zone marchent de loin
 	stand.Parent = workspace
 
 	-- le stand regarde vers le centre de la place : l'avant est vers -Z
