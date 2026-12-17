@@ -418,6 +418,44 @@ do
 		poser("Orbite", ry(t * 0.9) * CF(0, math.abs(math.sin(t * 4)) * 1.2, 0))
 	end
 
+	-- boss en vrai modèle 3D : le corps entier marche lourdement, se penche et saute pour attaquer ;
+	-- s'il a un squelette, ses bras, jambes et tête bougent aussi
+	ANIMS.modele = function(t, etat, p, w, phase)
+		local s = math.sin(phase)
+		local respire = math.sin(t * 1.6)
+		local lever, coup, penche, secoue, saut = 0, 0, 0, 0, 0
+		if etat == "frappe" then
+			lever, coup = geste(p, 1.5)
+			penche = -lever * 0.18 + coup * 0.35
+		elseif etat == "pluie" then
+			lever = geste(p, 1.3)
+			penche = -lever * 0.22
+		elseif etat == "anneau" then
+			lever, coup = geste(p, 1.7)
+			secoue = lever * math.sin(p * 18) * 0.05
+			saut = lever * 2.5 - coup * 1
+		elseif etat == "rayon" then
+			lever = geste(p, 1.3)
+			penche = lever * 0.12
+		elseif etat == "chute" then
+			lever = 1
+		end
+		poser("Corps", CF(0, math.abs(s) * 0.9 * w + respire * 0.25 + saut, 0) * rx(penche + respire * 0.015) * ry(s * 0.06 * w + secoue) * rz(s * 0.07 * w + secoue))
+		for nom, moteur in moteurs do
+			if nom ~= "Corps" then
+				local n = string.lower(nom)
+				local cote = (n:find("left") or n:find("gauche") or n:sub(1, 1) == "l") and 1 or -1
+				if n:find("shoulder") or n:find("arm") or n:find("epaule") or n:find("bras") then
+					moteur.Transform = rx(cote * s * 0.45 * w - lever * 1.6 + coup * 1.2)
+				elseif n:find("hip") or n:find("leg") or n:find("hanche") or n:find("jambe") then
+					moteur.Transform = rx(-cote * s * 0.4 * w)
+				elseif n:find("neck") or n:find("head") or n:find("cou") then
+					moteur.Transform = ry(math.sin(t * 0.6) * 0.25 * (1 - lever)) * rx(-lever * 0.2)
+				end
+			end
+		end
+	end
+
 	RunService.RenderStepped:Connect(function(dt)
 		local m = trouver()
 		if not m then

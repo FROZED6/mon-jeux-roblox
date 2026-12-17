@@ -3,7 +3,7 @@
 --   * les packs dont le nom commence par « Pets » (ex. « Pets petit », « Pets moyen », « Pets grand »)
 --     ou un dossier « PacksPets »  -> ReplicatedStorage/ModelesPets3D/<Petit|Moyen|Grand>/<nom du pet>
 --   * les packs dont le nom contient « oeuf », « œuf » ou « egg » -> ReplicatedStorage/ModelesOeufs3D
---   * le modèle dont le nom contient « yeti » -> ServerStorage/BossYeti (pour le grand boss)
+--   * les modèles dont le nom contient « yeti », « golem » ou « boss » -> ServerStorage/ModelesBoss3D (boss du centre)
 --   * les packs d'objets (nom qui commence par « Pack », sauf PackArmes et PackArbres, ou qui contient
 --     roche, rock, food, nourriture) -> ReplicatedStorage/ModelesObjets3D (pour les reliques)
 -- Les packs posés dans Workspace sont rangés dans ServerStorage pour ne pas traîner sur la carte.
@@ -88,7 +88,7 @@ end
 
 -- on regroupe les packs trouvés
 local EXCLUS = { packarmes = true, packarbres = true }
-local packsPets, packsOeufs, packsObjets, yeti = {}, {}, {}, nil
+local packsPets, packsOeufs, packsObjets, boss = {}, {}, {}, {}
 for _, lieu in { ServerStorage, workspace } do
 	for _, enfant in lieu:GetChildren() do
 		local n = minuscule(enfant.Name)
@@ -96,8 +96,8 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsPets, enfant)
 		elseif n:find("oeuf") or n:find("egg") then
 			table.insert(packsOeufs, enfant)
-		elseif n:find("yeti") and not yeti then
-			yeti = enfant
+		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
+			table.insert(boss, enfant)
 		elseif n:find("fleur") or n:find("flower") then
 			-- les fleurs servent au décor (Monde.server.lua)
 		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("ring") or n:find("roche") or n:find("rock") or n:find("food")
@@ -106,16 +106,11 @@ for _, lieu in { ServerStorage, workspace } do
 		end
 	end
 end
--- le yeti peut aussi être rangé dans un des packs
-if not yeti then
-	for _, pack in packsPets do
-		for _, d in pack:GetDescendants() do
-			if d:IsA("Model") and minuscule(d.Name):find("yeti") then
-				yeti = d
-				break
-			end
-		end
-		if yeti then
+-- le yeti peut aussi être rangé dans un des packs de pets
+for _, pack in packsPets do
+	for _, d in pack:GetDescendants() do
+		if d:IsA("Model") and minuscule(d.Name):find("yeti") then
+			table.insert(boss, d)
 			break
 		end
 	end
@@ -129,8 +124,10 @@ for _, liste in { packsPets, packsOeufs, packsObjets } do
 		end
 	end
 end
-if yeti and yeti.Parent == workspace then
-	yeti.Parent = ServerStorage
+for _, b in boss do
+	if b.Parent == workspace then
+		b.Parent = ServerStorage
+	end
 end
 
 -- PETS : ModelesPets3D/Petit, /Moyen, /Grand
@@ -206,14 +203,28 @@ for _, pack in packsObjets do
 end
 dossierObjets.Parent = ReplicatedStorage
 
--- YETI (le serveur l'utilise pour le grand boss)
-if yeti then
-	local copie = copier(yeti)
-	copie.Name = "BossYeti"
-	copie.Parent = ServerStorage
-	print("[Yeti] trouvé : " .. yeti:GetFullName())
-else
-	print("[Yeti] pas trouvé (nomme le modèle « Yeti »)")
+-- BOSS (le serveur les utilise pour le boss du centre : voir Config.BOSS.types)
+local dossierBoss = Instance.new("Folder")
+dossierBoss.Name = "ModelesBoss3D"
+for _, b in boss do
+	local copie = b:Clone()
+	for _, d in copie:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	if copie:IsA("BasePart") then
+		local m = Instance.new("Model")
+		m.Name = copie.Name
+		copie.Parent = m
+		copie = m
+	end
+	copie.Parent = dossierBoss
+	print("[Boss] trouvé : " .. b:GetFullName())
+end
+dossierBoss.Parent = ServerStorage
+if #boss == 0 then
+	print("[Boss] aucun modèle (nomme-le avec yeti, golem ou boss dedans)")
 end
 
 if #packsPets == 0 then

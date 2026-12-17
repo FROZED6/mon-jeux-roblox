@@ -82,7 +82,21 @@ end
 -- à son parent (le torse, la hanche...). Le serveur ne bouge que la « Racine » (déplacement),
 -- et chaque joueur anime les articulations chez lui (script Boss côté joueur) : c'est fluide
 -- et ça ne charge pas le réseau.
-local function creerBoss(couleur, forme)
+-- modèle 3D d'un boss (copié par Modeles3D.server.lua dans ServerStorage/ModelesBoss3D)
+local function modeleBoss(motCle)
+	local dossier = game:GetService("ServerStorage"):FindFirstChild("ModelesBoss3D")
+	if not dossier or not motCle then
+		return nil
+	end
+	for _, m in dossier:GetChildren() do
+		if string.lower(m.Name):find(motCle, 1, true) then
+			return m
+		end
+	end
+	return nil
+end
+
+local function creerBoss(couleur, forme, source3D, hauteur3D)
 	local modele = Instance.new("Model")
 	modele.Name = "Boss"
 	modele:SetAttribute("Forme", forme)
@@ -156,7 +170,77 @@ local function creerBoss(couleur, forme)
 	local hasard = Random.new()
 	local corps, tete
 
-	if forme == "araignee" then
+	if source3D then
+		-- vrai modèle 3D : mis à la bonne taille, tourné face à l'avant, posé au sol.
+		-- S'il a un squelette (Motor6D), on le garde et le joueur anime ses membres ;
+		-- sinon tout est soudé au corps, qui marche, se balance et se penche pour attaquer.
+		local gCorps = groupe("Corps", racine, CFrame.new())
+		corps = gCorps
+		local visuel = source3D:Clone()
+		visuel.Name = "Visuel"
+		for _, d in visuel:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Humanoid") or d:IsA("AnimationController") then
+				d:Destroy()
+			end
+		end
+		local racineVisuel = visuel:FindFirstChild("HumanoidRootPart", true) or visuel.PrimaryPart
+		-- face à l'avant (-Z), comme les autres boss
+		if racineVisuel then
+			local regard = racineVisuel.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if regard.Magnitude > 0.1 then
+				local angle = math.atan2(-regard.X, -regard.Z)
+				visuel:PivotTo(CFrame.Angles(0, -angle, 0) * visuel:GetPivot())
+			end
+		end
+		local _, taille = visuel:GetBoundingBox()
+		if taille.Y > 0.1 then
+			pcall(function()
+				visuel:ScaleTo(visuel:GetScale() * hauteur3D / taille.Y)
+			end)
+		end
+		local cadre, tailleFinale = visuel:GetBoundingBox()
+		local bas = Vector3.new(cadre.Position.X, cadre.Position.Y - tailleFinale.Y / 2, cadre.Position.Z)
+		visuel:PivotTo(CFrame.new(-bas) * visuel:GetPivot())
+		-- pièces reliées par des articulations du modèle
+		local aMoteurs = visuel:FindFirstChildWhichIsA("Motor6D", true) ~= nil and racineVisuel ~= nil
+		local reliees = {}
+		if aMoteurs then
+			for _, d in visuel:GetDescendants() do
+				if d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+					if d.Part0 then
+						reliees[d.Part0] = true
+					end
+					if d.Part1 then
+						reliees[d.Part1] = true
+					end
+				end
+			end
+		end
+		for _, d in visuel:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = false
+				d.CanCollide = false
+				d.CanTouch = false
+				d.Massless = true
+				if d.Name == "HumanoidRootPart" then
+					d.Transparency = 1
+				end
+				if not aMoteurs or d == racineVisuel or not reliees[d] then
+					local s = Instance.new("Weld")
+					s.Part0 = gCorps
+					s.Part1 = d
+					s.C0 = gCorps.CFrame:Inverse() * d.CFrame
+					s.C1 = CFrame.new()
+					s.Parent = d
+				end
+			end
+		end
+		visuel.Parent = modele
+		-- point invisible en haut, pour le nom et la barre de vie
+		tete = morceau("Tete", Vector3.new(1, 1, 1), CFrame.new(0, tailleFinale.Y - 8, 0), couleur, nil, nil, gCorps)
+		tete.Transparency = 1
+		tete.CanQuery = false
+	elseif forme == "araignee" then
 		-- araignée géante : abdomen à motifs, thorax, tête aux 8 yeux, crochets qui claquent,
 		-- 8 pattes en deux morceaux avec poils et griffes, cristaux sur le dos
 		local carapace = pierre:Lerp(couleur, 0.18)
@@ -482,8 +566,15 @@ local function terminerCombat(gagne)
 end
 
 local function lancerCombat()
-	local choix = BOSS.types[math.random(#BOSS.types)]
-	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme)
+	-- les boss en modèle 3D ne sortent que si leur modèle a été inséré
+	local possibles = {}
+	for _, t in BOSS.types do
+		if not t.modele or modeleBoss(t.modele) then
+			table.insert(possibles, t)
+		end
+	end
+	local choix = possibles[math.random(#possibles)]
+	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme, choix.modele and modeleBoss(choix.modele), choix.hauteur or 40)
 	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
 	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
 	local racine = modele.PrimaryPart
@@ -495,7 +586,7 @@ local function lancerCombat()
 	for _, joueur in Players:GetPlayers() do
 		pvMax += partager(joueur)
 	end
-	pvMax = math.max(pvMax, 1500)
+	pvMax = math.max(pvMax, 1500) * (choix.pv or 1)
 
 	combat = {
 		nom = choix.nom,
@@ -584,7 +675,7 @@ local function lancerCombat()
 
 	-- déplacement : entre deux attaques, le boss marche vers le joueur le plus proche (sans quitter la prairie).
 	-- Les membres sont animés par chaque joueur ; ici on ne bouge que la racine.
-	local VITESSES = { golem = 7, araignee = 12, slime = 8 }
+	local VITESSES = { golem = 7, araignee = 12, slime = 8, modele = 7 }
 	local vitesse = VITESSES[choix.forme] or 8
 	local ZONE = 42
 	local angle = math.atan2(-base.LookVector.X, -base.LookVector.Z)

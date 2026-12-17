@@ -431,6 +431,10 @@ Config.BOSS = {
 		{ nom = "Araignée d'obsidienne", couleur = Color3.fromRGB(255, 120, 40), forme = "araignee" },
 		{ nom = "Roi Slime", couleur = Color3.fromRGB(90, 230, 255), forme = "slime" },
 		{ nom = "Slime de lave", couleur = Color3.fromRGB(255, 100, 50), forme = "slime" },
+		-- boss en vrais modèles 3D (packs insérés dans ServerStorage) : seulement si le modèle est là
+		-- modele : un mot du nom du modèle ; hauteur : sa taille en studs ; pv : multiplicateur de vie
+		{ nom = "Yeti géant", couleur = Color3.fromRGB(170, 225, 255), forme = "modele", modele = "yeti", hauteur = 52, pv = 1.6 },
+		{ nom = "Golem de lave", couleur = Color3.fromRGB(255, 110, 40), forme = "modele", modele = "golem", hauteur = 40, pv = 1.25 },
 	},
 }
 
