@@ -1,5 +1,5 @@
 -- Dessin 2D d'un œuf pour l'écran (boutique, barre du bas, sac).
--- Même forme et mêmes motifs que le modèle 3D (ModelesOeufs), mais en cadres plats : net et léger.
+-- Même forme et mêmes motifs que le modèle 3D (ModelesOeufs), en dessin plat lisse façon dessin animé.
 local ModelesOeufs = require(script.Parent:WaitForChild("ModelesOeufs"))
 local profil = ModelesOeufs.profil
 
@@ -7,7 +7,6 @@ local Oeuf2D = {}
 
 local BLANC = Color3.new(1, 1, 1)
 local NOIR = Color3.new(0, 0, 0)
-local TRANCHES = 34
 local DEMI_H = 0.46 -- demi-hauteur de l'œuf dans le cadre (le cadre fait 1 × 1)
 local LARGEUR = DEMI_H * 2 / 1.3 -- largeur de l'œuf dans le cadre
 
@@ -81,33 +80,51 @@ local function bande(parent, z, h, epaisseur, couleur, transparence)
 	return f
 end
 
--- silhouette d'œuf faite de tranches (avec ombrage gauche-droite et haut-bas)
-local function silhouette(parent, z, couleur, echelle, transparence, plat)
+-- silhouette d'œuf LISSE : une suite de cercles posés sur l'axe, chacun touchant exactement le bord de l'œuf
+-- (cercle osculateur). Le bord obtenu est parfaitement rond, sans marches ni pixels.
+local CERCLES = 26
+local function rayonEtCentre(h)
+	local x = profil(h) * LARGEUR
+	local k = 1 - 0.13 * h
+	-- x * dx/dh, calculé sans division (reste juste aux deux pointes)
+	local xdx = LARGEUR * LARGEUR * 0.25 * (-h * k * k - (1 - h * h) * k * 0.13)
+	local y = -h * DEMI_H
+	local yc = y - xdx / DEMI_H
+	return math.sqrt(x * x + (y - yc) * (y - yc)), yc
+end
+
+local function silhouette(parent, z, couleur, echelle, transparence, dx, dy)
 	echelle = echelle or 1
-	for i = 0, TRANCHES - 1 do
-		local h1 = 1 - i / TRANCHES * 2
-		local h2 = 1 - (i + 1) / TRANCHES * 2
-		local h = (h1 + h2) / 2
-		local r = math.max(profil(h1), profil(h2), profil(h)) * LARGEUR * echelle
+	for i = 0, CERCLES - 1 do
+		local h = math.cos(math.pi * i / (CERCLES - 1))
+		local r, yc = rayonEtCentre(h)
 		local f = cadre(parent, z, couleur, transparence)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.5 - h * DEMI_H * echelle)
-		f.Size = UDim2.fromScale(r * 2, (h1 - h2) * DEMI_H * echelle + 0.004)
-		rond(f, UDim.new(0.5, 0))
-		if not plat then
-			-- clair en haut, plus sombre en bas ; reflet à gauche, ombre à droite
-			local teinte = couleur:Lerp(BLANC, math.max(0, h) * 0.18):Lerp(NOIR, math.max(0, -h) * 0.22)
-			f.BackgroundColor3 = BLANC
-			local d = Instance.new("UIGradient")
-			d.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, teinte:Lerp(NOIR, 0.12)),
-				ColorSequenceKeypoint.new(0.3, teinte:Lerp(BLANC, 0.28)),
-				ColorSequenceKeypoint.new(0.62, teinte),
-				ColorSequenceKeypoint.new(1, teinte:Lerp(NOIR, 0.42)),
-			})
-			d.Parent = f
-		end
+		f.Position = UDim2.fromScale(0.5 + (dx or 0), 0.5 + yc * echelle + (dy or 0))
+		f.Size = UDim2.fromScale(r * 2 * echelle, r * 2 * echelle)
+		rond(f)
 	end
+end
+
+-- tache douce : ovale qui s'efface vers ses deux bouts grâce à un dégradé de transparence
+local function douce(parent, z, couleur, x, y, l, h, rotation, opacite)
+	local f = cadre(parent, z, couleur, 0)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(l, h)
+	f.Rotation = rotation or 0
+	rond(f)
+	local d = Instance.new("UIGradient")
+	local o = 1 - (opacite or 0.6)
+	d.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.35, o),
+		NumberSequenceKeypoint.new(0.65, o),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	d.Rotation = 90
+	d.Parent = f
+	return f
 end
 
 local MOTIFS = {}
@@ -195,8 +212,9 @@ MOTIFS.coeur = function(p, z, s)
 	conteneur.Size = UDim2.fromScale(1, 1)
 	conteneur.ZIndex = z
 	conteneur.Parent = p
-	silhouette(conteneur, z, c, 0.62, 0.35, true)
-	silhouette(conteneur, z, BLANC, 0.3, 0.55, true)
+	silhouette(conteneur, z, s.couleur:Lerp(c, 0.55), 0.66, 0, 0, 0.02)
+	silhouette(conteneur, z + 1, c:Lerp(BLANC, 0.25), 0.48, 0, 0, 0.03)
+	silhouette(conteneur, z + 2, c:Lerp(BLANC, 0.75), 0.22, 0, -0.02, 0.01)
 end
 
 MOTIFS.vagues = function(p, z, s)
@@ -372,81 +390,7 @@ end
 
 -- parent : un cadre (carré de préférence). style : la table « style » d'un œuf de Config ou sa clé.
 -- Renvoie le cadre de l'œuf (qui remplit le parent).
--- Version pour l'écran du joueur : le VRAI œuf 3D (le même que dans la boutique) rendu dans un petit cadre,
--- avec la lumière, les reflets et le volume, et qui se balance doucement. (Sur le serveur, ou si le rendu 3D
--- n'est pas possible, on garde le dessin plat.)
-local balances = setmetatable({}, { __mode = "k" }) -- [modèle] = { pivot, phase }
-local boucleBalance = nil
-local function demarrerBalance()
-	if boucleBalance then
-		return
-	end
-	boucleBalance = game:GetService("RunService").RenderStepped:Connect(function()
-		local t = os.clock()
-		for modele, infos in balances do
-			if modele.Parent then
-				modele:PivotTo(infos.pivot * CFrame.Angles(0, math.sin(t * 0.9 + infos.phase) * 0.35, math.sin(t * 1.7 + infos.phase) * 0.05))
-			else
-				balances[modele] = nil
-			end
-		end
-	end)
-end
-
-function Oeuf2D.dessiner(parent, style, z)
-	local RunService = game:GetService("RunService")
-	if RunService:IsClient() and not (parent:FindFirstAncestorWhichIsA("BillboardGui") or parent:FindFirstAncestorWhichIsA("SurfaceGui")) then
-		local ok, vue = pcall(function()
-			local styleOeuf = style
-			if typeof(styleOeuf) == "string" then
-				local Config = require(script.Parent:WaitForChild("Config"))
-				styleOeuf = Config.OEUFS[styleOeuf] and Config.OEUFS[styleOeuf].style
-			end
-			local cadreVue = Instance.new("ViewportFrame")
-			cadreVue.Name = "Oeuf2D"
-			cadreVue.AnchorPoint = Vector2.new(0.5, 0.5)
-			cadreVue.Position = UDim2.fromScale(0.5, 0.5)
-			cadreVue.Size = UDim2.fromScale(1, 1)
-			cadreVue.BackgroundTransparency = 1
-			cadreVue.ZIndex = z or 1
-			cadreVue.Ambient = Color3.fromRGB(175, 175, 190)
-			cadreVue.LightColor = Color3.fromRGB(255, 252, 245)
-			cadreVue.LightDirection = Vector3.new(-0.8, -1.2, -1)
-			Instance.new("UIAspectRatioConstraint").Parent = cadreVue
-			local oeuf = ModelesOeufs.creer(styleOeuf, 4)
-			for _, d in oeuf:GetDescendants() do
-				if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
-					d:Destroy()
-				end
-			end
-			local pivot = CFrame.Angles(0, math.rad(-18), 0)
-			oeuf:PivotTo(pivot)
-			oeuf.Parent = cadreVue
-			local camera = Instance.new("Camera")
-			camera.FieldOfView = 30
-			local cadreOeuf, tailleOeuf = oeuf:GetBoundingBox()
-			local distance = (tailleOeuf.Y / 2) / math.tan(math.rad(15)) * 1.12
-			camera.CFrame = CFrame.lookAt(cadreOeuf.Position + Vector3.new(0, tailleOeuf.Y * 0.08, -distance), cadreOeuf.Position)
-			camera.Parent = cadreVue
-			cadreVue.CurrentCamera = camera
-			-- ombre douce sous l'œuf
-			local ombre = cadre(cadreVue, (z or 1), NOIR, 0.75)
-			ombre.AnchorPoint = Vector2.new(0.5, 0.5)
-			ombre.Position = UDim2.fromScale(0.52, 0.95)
-			ombre.Size = UDim2.fromScale(0.5, 0.06)
-			rond(ombre)
-			balances[oeuf] = { pivot = pivot, phase = math.random() * 6 }
-			demarrerBalance()
-			cadreVue.Parent = parent
-			return cadreVue
-		end)
-		if ok and vue then
-			return vue
-		end
-	end
-	return Oeuf2D.dessinerPlat(parent, style, z)
-end
-
+-- Dessin plat façon dessin animé : bord parfaitement lisse, ombrage en aplats doux, reflets qui s'estompent.
 function Oeuf2D.dessinerPlat(parent, style, z)
 	z = z or 1
 	if typeof(style) == "string" then
@@ -454,6 +398,7 @@ function Oeuf2D.dessinerPlat(parent, style, z)
 		style = Config.OEUFS[style] and Config.OEUFS[style].style
 	end
 	style = style or { couleur = Color3.fromRGB(245, 236, 214), motifs = { "taches" }, couleur2 = Color3.fromRGB(170, 120, 80) }
+	local couleur = style.couleur
 
 	local zone = Instance.new("Frame")
 	zone.Name = "Oeuf2D"
@@ -466,79 +411,66 @@ function Oeuf2D.dessinerPlat(parent, style, z)
 	local carre = Instance.new("UIAspectRatioConstraint")
 	carre.Parent = zone
 
-	-- ombre au sol
-	local ombre = cadre(zone, z, NOIR, 0.7)
+	local transparent = (style.transparence or 0) > 0 or style.matiere == "Glass" or style.matiere == "ForceField"
+	local brillant = transparent or style.matiere == "Metal"
+	local motifs = style.motifs or {}
+
+	-- lueur douce derrière et ombre au sol
+	local halo = cadre(zone, z, couleur:Lerp(BLANC, 0.55), 0.82)
+	halo.AnchorPoint = Vector2.new(0.5, 0.5)
+	halo.Position = UDim2.fromScale(0.5, 0.49)
+	halo.Size = UDim2.fromScale(LARGEUR * 1.45, LARGEUR * 1.45)
+	rond(halo)
+	local ombre = cadre(zone, z, NOIR, 0.78)
 	ombre.AnchorPoint = Vector2.new(0.5, 0.5)
-	ombre.Position = UDim2.fromScale(0.52, 0.5 + DEMI_H + 0.01)
-	ombre.Size = UDim2.fromScale(LARGEUR * 0.9, 0.06)
+	ombre.Position = UDim2.fromScale(0.52, 0.5 + DEMI_H + 0.005)
+	ombre.Size = UDim2.fromScale(LARGEUR * 0.85, 0.05)
 	rond(ombre)
 
-	local transparent = (style.transparence or 0) > 0 or style.matiere == "Glass" or style.matiere == "ForceField"
-	local motifs = style.motifs or {}
-	local zCoque = z + 2
-	-- contour foncé tout autour (style dessin animé) et lueur douce derrière
-	local halo = cadre(zone, z, style.couleur:Lerp(BLANC, 0.5), 0.8)
-	halo.AnchorPoint = Vector2.new(0.5, 0.5)
-	halo.Position = UDim2.fromScale(0.5, 0.48)
-	halo.Size = UDim2.fromScale(LARGEUR * 1.55, DEMI_H * 2.2)
-	rond(halo)
-	silhouette(zone, z + 1, style.couleur:Lerp(NOIR, 0.62), 1.055, 0, true)
-	if transparent and table.find(motifs, "coeur") then
-		-- verre : le cœur se voit à travers
-		silhouette(zone, zCoque, style.couleur, 1, 0.25)
-		MOTIFS.coeur(zone, zCoque + 1, style)
-	else
-		silhouette(zone, zCoque, style.couleur, 1, 0)
-		if table.find(motifs, "coeur") then
+	-- coquille : contour foncé, côté ombre, teinte principale, côté lumière (aplats emboîtés)
+	local teinte = transparent and couleur:Lerp(BLANC, 0.25) or couleur
+	silhouette(zone, z + 1, couleur:Lerp(NOIR, 0.6), 1.055)
+	silhouette(zone, z + 2, teinte:Lerp(NOIR, 0.24), 1)
+	silhouette(zone, z + 3, teinte, 0.93, 0, -0.018, -0.013)
+	silhouette(zone, z + 4, teinte:Lerp(BLANC, 0.17), 0.66, 0, -0.06, -0.075)
+
+	local zMotifs = z + 6
+	if table.find(motifs, "coeur") then
+		if transparent then
+			-- verre : le cœur se voit à travers
+			MOTIFS.coeur(zone, zMotifs, style)
+		else
 			-- coquille opaque : on voit juste une lueur au milieu
-			local lueur = cadre(zone, zCoque + 1, style.couleur3 or style.couleur2, 0.55)
-			lueur.AnchorPoint = Vector2.new(0.5, 0.5)
-			lueur.Position = UDim2.fromScale(0.5, 0.52)
-			lueur.Size = UDim2.fromScale(LARGEUR * 0.55, DEMI_H * 0.75)
-			rond(lueur)
+			douce(zone, zMotifs, style.couleur3 or style.couleur2, 0.5, 0.53, LARGEUR * 0.55, DEMI_H * 0.8, 0, 0.5)
 		end
 	end
 	for _, nom in motifs do
 		if nom ~= "coeur" and MOTIFS[nom] then
-			MOTIFS[nom](zone, zCoque + 2, style, z + 1)
+			MOTIFS[nom](zone, zMotifs + 1, style, z + 1)
 		end
 	end
 
-	-- grain de la coquille : petits points à peine visibles
-	local grain = Random.new(21)
-	for _ = 1, 22 do
-		local t = grain:NextNumber(0.008, 0.016)
-		pastille(zone, zCoque + 1, grain:NextNumber(0.25, math.pi - 0.25), grain:NextNumber(-0.85, 0.85), t, t,
-			style.couleur:Lerp(NOIR, 0.3), { transparence = 0.55 })
-	end
-	-- lumière renvoyée par le sol en bas, et ombre en croissant sur le côté droit
-	local rebond = cadre(zone, zCoque + 5, style.couleur:Lerp(BLANC, 0.55), 0.6)
-	rebond.AnchorPoint = Vector2.new(0.5, 0.5)
-	rebond.Position = UDim2.fromScale(0.5, 0.5 + DEMI_H * 0.8)
-	rebond.Size = UDim2.fromScale(LARGEUR * 0.5, DEMI_H * 0.1)
-	rond(rebond)
-	local croissant = cadre(zone, zCoque + 5, NOIR, 0.82)
-	croissant.AnchorPoint = Vector2.new(0.5, 0.5)
-	croissant.Position = UDim2.fromScale(0.5 + LARGEUR * 0.3, 0.5 + DEMI_H * 0.15)
-	croissant.Size = UDim2.fromScale(LARGEUR * 0.18, DEMI_H * 0.9)
-	croissant.Rotation = -8
-	rond(croissant)
-	-- liseré de lumière sur le bord gauche
-	local lisere = cadre(zone, zCoque + 5, BLANC, 0.6)
-	lisere.AnchorPoint = Vector2.new(0.5, 0.5)
-	lisere.Position = UDim2.fromScale(0.5 - LARGEUR * 0.4, 0.5 + DEMI_H * 0.05)
-	lisere.Size = UDim2.fromScale(LARGEUR * 0.05, DEMI_H * 0.9)
-	lisere.Rotation = 6
-	rond(lisere)
-	-- étincelles autour des œufs brillants (métal, verre)
-	if transparent or style.matiere == "Metal" then
+	-- ombre douce sur le côté droit (par-dessus les motifs, pour qu'eux aussi aient du volume)
+	douce(zone, zMotifs + 6, NOIR, 0.5 + LARGEUR * 0.3, 0.5 + DEMI_H * 0.12, LARGEUR * 0.16, DEMI_H * 1.1, -6, 0.16)
+	-- lumière renvoyée par le sol, en bas à gauche
+	douce(zone, zMotifs + 6, BLANC, 0.5 - LARGEUR * 0.27, 0.5 + DEMI_H * 0.55, LARGEUR * 0.08, DEMI_H * 0.42, -32, 0.35)
+	-- grand reflet qui s'estompe, en haut à gauche, et un petit point de lumière
+	douce(zone, zMotifs + 7, BLANC, 0.5 - LARGEUR * 0.19, 0.5 - DEMI_H * 0.42, LARGEUR * 0.15, DEMI_H * 0.5, 22, brillant and 0.9 or 0.7)
+	local point = cadre(zone, zMotifs + 8, BLANC, brillant and 0 or 0.15)
+	point.AnchorPoint = Vector2.new(0.5, 0.5)
+	point.Position = UDim2.fromScale(0.5 - LARGEUR * 0.05, 0.5 - DEMI_H * 0.76)
+	point.Size = UDim2.fromScale(LARGEUR * 0.065, LARGEUR * 0.065)
+	rond(point)
+
+	-- petites étoiles de brillance autour des œufs en métal ou en verre
+	if brillant then
 		local brille = Random.new(31)
 		for k = 1, 3 do
-			local x = 0.5 + (k == 2 and -1 or 1) * LARGEUR * brille:NextNumber(0.52, 0.66)
+			local x = 0.5 + (k == 2 and -1 or 1) * LARGEUR * brille:NextNumber(0.5, 0.62)
 			local y = 0.5 - DEMI_H * brille:NextNumber(-0.2, 0.75)
 			local t = brille:NextNumber(0.05, 0.08)
-			for _, dim in { { t * 0.22, t }, { t, t * 0.22 } } do
-				local e = cadre(zone, zCoque + 7, BLANC, 0.05)
+			for _, dim in { { t * 0.2, t }, { t, t * 0.2 } } do
+				local e = cadre(zone, zMotifs + 9, BLANC, 0.05)
 				e.AnchorPoint = Vector2.new(0.5, 0.5)
 				e.Position = UDim2.fromScale(x, y)
 				e.Size = UDim2.fromScale(dim[1], dim[2])
@@ -546,18 +478,35 @@ function Oeuf2D.dessinerPlat(parent, style, z)
 			end
 		end
 	end
-	-- reflet brillant en haut à gauche
-	local reflet = cadre(zone, zCoque + 6, BLANC, 0.35)
-	reflet.AnchorPoint = Vector2.new(0.5, 0.5)
-	reflet.Position = UDim2.fromScale(0.5 - LARGEUR * 0.22, 0.5 - DEMI_H * 0.45)
-	reflet.Size = UDim2.fromScale(LARGEUR * 0.14, DEMI_H * 0.34)
-	reflet.Rotation = 18
-	rond(reflet)
-	local petit = cadre(zone, zCoque + 6, BLANC, 0.2)
-	petit.AnchorPoint = Vector2.new(0.5, 0.5)
-	petit.Position = UDim2.fromScale(0.5 - LARGEUR * 0.12, 0.5 - DEMI_H * 0.75)
-	petit.Size = UDim2.fromScale(LARGEUR * 0.06, LARGEUR * 0.06)
-	rond(petit)
+	return zone
+end
+
+-- Sur l'écran du joueur, l'œuf flotte doucement (petit mouvement de haut en bas).
+local flottants = setmetatable({}, { __mode = "k" }) -- [cadre] = phase
+local boucle = nil
+local function faireFlotter(zone)
+	flottants[zone] = math.random() * 6
+	if boucle then
+		return
+	end
+	boucle = game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock()
+		for f, phase in flottants do
+			if f.Parent then
+				f.Position = UDim2.fromScale(0.5, 0.5 + math.sin(t * 1.8 + phase) * 0.018)
+			else
+				flottants[f] = nil
+			end
+		end
+	end)
+end
+
+function Oeuf2D.dessiner(parent, style, z)
+	local zone = Oeuf2D.dessinerPlat(parent, style, z)
+	local RunService = game:GetService("RunService")
+	if RunService:IsClient() and not (parent:FindFirstAncestorWhichIsA("BillboardGui") or parent:FindFirstAncestorWhichIsA("SurfaceGui")) then
+		faireFlotter(zone)
+	end
 	return zone
 end
 
