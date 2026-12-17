@@ -98,6 +98,8 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsOeufs, enfant)
 		elseif n:find("yeti") and not yeti then
 			yeti = enfant
+		elseif n:find("fleur") or n:find("flower") then
+			-- les fleurs servent au décor (Monde.server.lua)
 		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("roche") or n:find("rock") or n:find("food")
 			or n:find("nourriture") or n:find("bouffe")) then
 			table.insert(packsObjets, enfant)

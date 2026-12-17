@@ -988,6 +988,101 @@ task.spawn(function()
 			end
 		end
 	end
+	-- Fleurs en 3D : tous les packs dont le nom contient « fleur » ou « flower » (ServerStorage ou Workspace).
+	-- Elles poussent en petits massifs dans la prairie, au bord de la forêt et autour de la place.
+	local fleursDuPack = {}
+	for _, lieu in { ServerStorage, workspace } do
+		for _, pack in lieu:GetChildren() do
+			local nom = string.lower(pack.Name)
+			if nom:find("fleur") or nom:find("flower") then
+				pack.Parent = ServerStorage
+				for _, d in pack:GetDescendants() do
+					if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+						d:Destroy()
+					end
+				end
+				local candidats = {}
+				for _, d in pack:GetDescendants() do
+					local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
+					local estPiece = d:IsA("BasePart") and not d.Parent:IsA("Model")
+					if estModele or estPiece then
+						local parent, dedans = d.Parent, false
+						while parent and parent ~= pack do
+							if parent:IsA("Model") then
+								dedans = true
+								break
+							end
+							parent = parent.Parent
+						end
+						if not dedans then
+							table.insert(candidats, d)
+						end
+					end
+				end
+				-- un pack qui est lui-même une seule fleur
+				if #candidats == 0 and pack:IsA("Model") then
+					table.insert(candidats, pack)
+				end
+				for _, c in candidats do
+					table.insert(fleursDuPack, c)
+				end
+				print(("[Fleurs] %s : %d modèles"):format(pack.Name, #candidats))
+			end
+		end
+	end
+	if #fleursDuPack > 0 then
+		local fleurs = Instance.new("Folder")
+		fleurs.Name = "Fleurs"
+		fleurs.Parent = foret
+		local function fleurDuPack(sol, hauteur)
+			local source = fleursDuPack[hasard:NextInteger(1, #fleursDuPack)]
+			local modele = source:Clone()
+			if modele:IsA("BasePart") then
+				local m = Instance.new("Model")
+				modele.Parent = m
+				modele = m
+			end
+			local _, taille = modele:GetBoundingBox()
+			pcall(function()
+				modele:ScaleTo(modele:GetScale() * hauteur / math.max(taille.Y, 0.05))
+			end)
+			for _, d in modele:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.CastShadow = false
+				end
+			end
+			modele:PivotTo(CFrame.new(sol) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0))
+			local boite, tailleFinale = modele:GetBoundingBox()
+			local bas = boite.Position.Y - tailleFinale.Y / 2
+			modele:PivotTo(modele:GetPivot() + Vector3.new(0, sol.Y - bas - 0.1, 0))
+			modele.Name = "Fleur"
+			modele.Parent = fleurs
+		end
+		local function massif(centre, nombre, ecart)
+			for _ = 1, nombre do
+				local position = centre + Vector3.new(hasard:NextNumber(-ecart, ecart), 0, hasard:NextNumber(-ecart, ecart))
+				local sol, normale = surLeSol(position)
+				if sol and normale > 0.85 and endroitLibre(position, 3) then
+					fleurDuPack(sol, hasard:NextNumber(1.4, 2.6))
+				end
+			end
+		end
+		-- massifs dans la prairie
+		for numero = 1, 160 do
+			pause(numero)
+			massif(pointAuHasard(RAYON_PLACE + 28, RAYON_FORET[1] + 20), hasard:NextInteger(4, 8), 5)
+		end
+		-- quelques fleurs isolées au bord de la forêt
+		for numero = 1, 120 do
+			pause(numero)
+			massif(pointAuHasard(RAYON_FORET[1] - 30, RAYON_FORET[2]), 1, 0)
+		end
+		print(("[Fleurs] %d fleurs plantées"):format(#fleurs:GetChildren()))
+	end
 end)
 
 -- ===== Place centrale : un grand cercle en pierre et brique =====
