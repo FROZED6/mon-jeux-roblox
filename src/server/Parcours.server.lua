@@ -100,9 +100,78 @@ end
 
 -- ===== L'île de départ =====
 cylindre(120, 6, ORIGINE * CFrame.new(0, -3, 0), { Name = "Ile", Material = Enum.Material.Grass, Color = Color3.fromRGB(110, 200, 90) })
-cylindre(116, 14, ORIGINE * CFrame.new(0, -12, 0), { Name = "TerreIle", Material = Enum.Material.Ground, Color = Color3.fromRGB(130, 95, 60) })
-cylindre(80, 14, ORIGINE * CFrame.new(0, -24, 0), { Name = "TerreIle", Material = Enum.Material.Ground, Color = Color3.fromRGB(115, 82, 52) })
-cylindre(40, 12, ORIGINE * CFrame.new(0, -35, 0), { Name = "TerreIle", Material = Enum.Material.Rock, Color = Color3.fromRGB(110, 105, 100) })
+-- dessous de l'île : un vrai bloc de terre et de roche qui pend, en pointe, avec des racines
+do
+	local hasardIle = Random.new(77)
+	local terre = { Color3.fromRGB(125, 90, 58), Color3.fromRGB(110, 78, 50), Color3.fromRGB(135, 100, 66) }
+	local roche = { Color3.fromRGB(118, 112, 106), Color3.fromRGB(98, 94, 90), Color3.fromRGB(135, 128, 120) }
+	-- bord de terre juste sous l'herbe, un peu irrégulier
+	cylindre(118, 8, ORIGINE * CFrame.new(0, -9, 0), { Name = "TerreIle", Material = Enum.Material.Ground, Color = terre[1] })
+	local COUCHES = 9
+	for couche = 0, COUCHES - 1 do
+		local f = couche / COUCHES
+		local rayon = 56 * (1 - f) ^ 1.25
+		local y = -13 - couche * 8.5
+		-- coeur plein (caché par les rochers) pour qu'on ne voie jamais à travers
+		cylindre(math.max(4, rayon * 1.6), 9, ORIGINE * CFrame.new(0, y, 0), { Name = "CoeurIle", Material = Enum.Material.Ground,
+			Color = (f < 0.45 and terre[2] or roche[2]) })
+		local nombre = math.max(4, math.floor(rayon / 3.2))
+		for k = 1, nombre do
+			local a = (k + hasardIle:NextNumber(-0.3, 0.3)) / nombre * math.pi * 2
+			local r = rayon * hasardIle:NextNumber(0.78, 1.02)
+			local taille = Vector3.new(hasardIle:NextNumber(7, 13), hasardIle:NextNumber(8, 12), hasardIle:NextNumber(7, 13)) * (1 - f * 0.45)
+			local estRoche = hasardIle:NextNumber() < f * 1.3
+			bloc({ Name = "RocheIle", Size = taille,
+				CFrame = ORIGINE * CFrame.new(math.cos(a) * r, y + hasardIle:NextNumber(-2, 2), math.sin(a) * r)
+					* CFrame.Angles(hasardIle:NextNumber(-0.35, 0.35), hasardIle:NextNumber(0, 6.28), hasardIle:NextNumber(-0.35, 0.35)),
+				Material = estRoche and Enum.Material.Slate or Enum.Material.Ground,
+				Color = (estRoche and roche or terre)[hasardIle:NextInteger(1, 3)] })
+		end
+	end
+	-- grande pointe au bout, et des petites pointes autour
+	local function pointe(position, largeur, longueur, couleur)
+		for etage = 0, 3 do
+			local l = largeur * (1 - etage / 4)
+			bloc({ Name = "PointeIle", Size = Vector3.new(l, longueur / 4 + 0.5, l),
+				CFrame = CFrame.new(position - Vector3.new(0, etage * longueur / 4, 0)) * CFrame.Angles(0, math.rad(45 * etage + 10), 0),
+				Material = Enum.Material.Slate, Color = couleur })
+		end
+	end
+	pointe((ORIGINE * CFrame.new(0, -13 - COUCHES * 8.5, 0)).Position, 9, 26, roche[2])
+	for k = 1, 9 do
+		local a = k / 9 * math.pi * 2 + hasardIle:NextNumber(-0.2, 0.2)
+		local r = hasardIle:NextNumber(18, 42)
+		local profondeur = -13 - (1 - r / 56) ^ 0.8 * COUCHES * 8.5 * 0.9
+		pointe((ORIGINE * CFrame.new(math.cos(a) * r, profondeur, math.sin(a) * r)).Position, hasardIle:NextNumber(4, 6.5), hasardIle:NextNumber(10, 18),
+			roche[hasardIle:NextInteger(1, 3)])
+	end
+	-- racines et lianes qui pendent du bord
+	for k = 1, 26 do
+		local a = hasardIle:NextNumber(0, math.pi * 2)
+		local r = hasardIle:NextNumber(50, 58)
+		local longueur = hasardIle:NextNumber(6, 18)
+		local liane = hasardIle:NextNumber() < 0.5
+		bloc({ Name = liane and "Liane" or "Racine", Size = Vector3.new(liane and 0.5 or 0.8, longueur, liane and 0.5 or 0.8),
+			CFrame = ORIGINE * CFrame.new(math.cos(a) * r, -8 - longueur / 2, math.sin(a) * r) * CFrame.Angles(hasardIle:NextNumber(-0.15, 0.15), 0, hasardIle:NextNumber(-0.15, 0.15)),
+			Material = liane and Enum.Material.Grass or Enum.Material.Wood,
+			Color = liane and Color3.fromRGB(70, 150, 60) or Color3.fromRGB(95, 65, 40), CanCollide = false })
+	end
+	-- petite cascade qui tombe du bord de l'île
+	local cascade = bloc({ Name = "Cascade", Size = Vector3.new(5, 60, 0.6), CFrame = ORIGINE * CFrame.new(0, -36, 59.5),
+		Material = Enum.Material.Glass, Color = Color3.fromRGB(150, 215, 255), Transparency = 0.35, CanCollide = false })
+	local ecume = Instance.new("ParticleEmitter")
+	ecume.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
+	ecume.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) })
+	ecume.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	ecume.Lifetime = NumberRange.new(1.5, 2.5)
+	ecume.Speed = NumberRange.new(3, 6)
+	ecume.Acceleration = Vector3.new(0, -20, 0)
+	ecume.Rate = 20
+	ecume.EmissionDirection = Enum.NormalId.Bottom
+	ecume.Parent = cascade
+	bloc({ Name = "Ruisseau", Size = Vector3.new(5, 0.2, 14), CFrame = ORIGINE * CFrame.new(0, 0.05, 53), Material = Enum.Material.Glass,
+		Color = Color3.fromRGB(120, 200, 255), Transparency = 0.25, CanCollide = false })
+end
 cylindre(30, 0.4, ORIGINE * CFrame.new(0, 0.2, 0), { Name = "Place", Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(200, 195, 185) })
 -- fleurs et buissons tout autour
 local hasard = Random.new(7)
@@ -347,9 +416,17 @@ for i, p in PARCOURS do
 		end)
 	end)
 	-- panneau à l'entrée avec le temps d'attente (mis à jour côté joueur)
-	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.6, 5, 10), CFrame = ORIGINE * direction * CFrame.new(46, 3.5, -16), Color = Color3.fromRGB(255, 250, 240) })
+	local repereP = ORIGINE * direction * CFrame.new(44, 0, -15)
+	for _, z in { -3.2, 3.2 } do
+		bloc({ Name = "PiquetPanneau", Size = Vector3.new(0.5, 5.4, 0.5), CFrame = repereP * CFrame.new(0, 2.5, z), Color = Color3.fromRGB(140, 95, 60),
+			Material = Enum.Material.Wood })
+	end
+	bloc({ Name = "CadrePanneau", Size = Vector3.new(0.5, 3.6, 7.4), CFrame = repereP * CFrame.new(0, 3.6, 0), Color = Color3.fromRGB(120, 80, 50), Material = Enum.Material.Wood })
+	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.6, 3, 6.8), CFrame = repereP * CFrame.new(0, 3.6, 0), Color = Color3.fromRGB(255, 250, 240) })
 	poteau:SetAttribute("Parcours", p.cle)
-	panneau(poteau, Enum.NormalId.Left, p.nom .. "\n" .. (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent"), p.couleur)
+	local texteP = p.nom .. "\n" .. (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent")
+	panneau(poteau, Enum.NormalId.Left, texteP, p.couleur)
+	panneau(poteau, Enum.NormalId.Right, texteP, p.couleur)
 end
 
 -- pièges : on revient au dernier drapeau (ou au début du parcours)

@@ -142,9 +142,39 @@ remotes:WaitForChild("AchatReussi").OnClientEvent:Connect(function(cle)
 end)
 
 -- ===== Annonces : même texte simple, même taille et même endroit que les autres messages =====
-remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete)
-	local couleur = Config.RARETES[rarete] and Config.RARETES[rarete].couleur or Color3.new(1, 1, 1)
-	notifier(message, couleur)
+-- chaque taille a son propre style : dégradé de couleurs et contour
+local STYLES_TAILLES = {
+	Mini = { couleur = Color3.fromRGB(220, 220, 230), couleur2 = Color3.fromRGB(170, 175, 190), contour = Color3.fromRGB(60, 60, 75) },
+	Grand = { couleur = Color3.fromRGB(170, 235, 255), couleur2 = Color3.fromRGB(80, 170, 255), contour = Color3.fromRGB(20, 50, 110) },
+	["Énorme"] = { couleur = Color3.fromRGB(255, 220, 120), couleur2 = Color3.fromRGB(255, 130, 40), contour = Color3.fromRGB(110, 45, 10) },
+	["Géant"] = { couleur = Color3.fromRGB(255, 170, 255), couleur2 = Color3.fromRGB(160, 90, 255), contour = Color3.fromRGB(255, 255, 255) },
+	Colossal = { couleur = Color3.fromRGB(255, 90, 90), couleur2 = Color3.fromRGB(255, 215, 80), contour = Color3.fromRGB(255, 250, 220) },
+	Titan = { arcenciel = true, contour = Color3.fromRGB(255, 255, 255) },
+}
+remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete, details)
+	local infos = Config.RARETES[rarete]
+	local couleur = infos and infos.couleur or Color3.new(1, 1, 1)
+	if typeof(details) ~= "table" or typeof(details.pet) ~= "string" then
+		notifier(message, couleur)
+		return
+	end
+	-- la rareté brille dans sa couleur avec un contour foncé de la même teinte (jamais vert sur vert)
+	local h, sa, v = couleur:ToHSV()
+	local clair = Color3.fromHSV(h, sa * 0.35, 1)
+	local fonce = Color3.fromHSV(h, math.min(1, sa + 0.2), v * 0.3)
+	local ordre = infos and infos.ordre or 1
+	local morceaux = {
+		{ texte = tostring(details.joueur or ""), couleur = Color3.new(1, 1, 1) },
+		{ texte = "a obtenu", couleur = Color3.fromRGB(220, 220, 230) },
+	}
+	local style = STYLES_TAILLES[details.taille]
+	if style then
+		table.insert(morceaux, { texte = string.upper(details.taille), couleur = style.couleur, couleur2 = style.couleur2, contour = style.contour, arcenciel = style.arcenciel })
+	end
+	table.insert(morceaux, { texte = details.pet, couleur = clair, couleur2 = couleur, contour = fonce })
+	table.insert(morceaux, { texte = "(" .. rarete .. ")", couleur = couleur, couleur2 = ordre >= 6 and clair or nil, contour = ordre >= 6 and Color3.new(1, 1, 1) or fonce,
+		arcenciel = ordre >= 9 })
+	Messages.afficherMorceaux(morceaux, 4)
 end)
 
 -- ===== Boutique d'œufs =====

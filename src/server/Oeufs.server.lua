@@ -76,7 +76,7 @@ end)
 -- ===== Annonces dans tous les serveurs =====
 pcall(function()
 	MessagingService:SubscribeAsync("AnnonceGlobale", function(message)
-		evAnnonce:FireAllClients(message.Data.texte, message.Data.rarete)
+		evAnnonce:FireAllClients(message.Data.texte, message.Data.rarete, message.Data.details)
 	end)
 end)
 
@@ -129,15 +129,17 @@ local function ouvrirGeode(joueur, cle)
 		ordre += 1
 	end
 	local texte = joueur.DisplayName .. " a obtenu " .. nomComplet .. " (" .. pet.rarete .. ") !"
+	-- détails pour que chaque morceau (pet, taille, rareté) ait sa propre couleur à l'écran
+	local details = { joueur = joueur.DisplayName, pet = pet.nom, taille = taille.nom }
 	if ordre >= ANNONCE_TOUS_SERVEURS then
 		local ok = pcall(function()
-			MessagingService:PublishAsync("AnnonceGlobale", { texte = texte, rarete = pet.rarete })
+			MessagingService:PublishAsync("AnnonceGlobale", { texte = texte, rarete = pet.rarete, details = details })
 		end)
 		if not ok then
-			evAnnonce:FireAllClients(texte, pet.rarete)
+			evAnnonce:FireAllClients(texte, pet.rarete, details)
 		end
 	elseif ordre >= ANNONCE_SERVEUR then
-		evAnnonce:FireAllClients(texte, pet.rarete)
+		evAnnonce:FireAllClients(texte, pet.rarete, details)
 	end
 end
 

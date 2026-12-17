@@ -30,8 +30,31 @@ local function tween(objet, duree, props, style)
 	return t
 end
 
--- afficher("Texte", couleur, duree)
-function Messages.afficher(message, couleur, duree)
+local RunService = game:GetService("RunService")
+
+-- couleurs de chaque morceau qui brille (dégradé qui défile)
+local brillants = {}
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for degrade in brillants do
+		if degrade.Parent then
+			degrade.Offset = Vector2.new(math.sin(t * 2.2) * 0.35, 0)
+			if degrade:GetAttribute("ArcEnCiel") then
+				local cles = {}
+				for k = 0, 6 do
+					table.insert(cles, ColorSequenceKeypoint.new(k / 6, Color3.fromHSV((t * 0.25 + k / 6) % 1, 0.6, 1)))
+				end
+				degrade.Color = ColorSequence.new(cles)
+			end
+		else
+			brillants[degrade] = nil
+		end
+	end
+end)
+
+-- afficherMorceaux({ { texte = "...", couleur = c, couleur2 = c2?, contour = c3?, arcenciel = bool? }, ... }, duree)
+-- Chaque morceau a sa propre couleur et son propre contour (nom du pet, taille, rareté...).
+function Messages.afficherMorceaux(morceaux, duree)
 	local parent = obtenirEcran()
 	for _, ancien in affiches do
 		if ancien.Parent then
@@ -42,44 +65,76 @@ function Messages.afficher(message, couleur, duree)
 		local plusVieux = table.remove(affiches, 1)
 		plusVieux:Destroy()
 	end
-	local t = Instance.new("TextLabel")
-	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.fromScale(0.5, 0.4)
-	t.Size = UDim2.fromScale(0.5, 0.048)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.LuckiestGuy
-	t.TextScaled = true
-	t.Text = message
-	t.TextColor3 = couleur or Color3.fromRGB(255, 230, 120)
-	t.ZIndex = 50
-	local contour = Instance.new("UIStroke")
-	contour.Thickness = 2.5
-	contour.Color = Color3.fromRGB(25, 20, 35)
-	contour.Parent = t
-	t:GetPropertyChangedSignal("TextTransparency"):Connect(function()
-		contour.Transparency = t.TextTransparency
-	end)
-	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize = 34
-	limite.Parent = t
+	local camera = workspace.CurrentCamera
+	local hauteurEcran = camera and camera.ViewportSize.Y or 800
+	local tailleTexte = math.clamp(math.floor(hauteurEcran * 0.034), 16, 32)
+	local ligne = Instance.new("Frame")
+	ligne.AnchorPoint = Vector2.new(0.5, 0.5)
+	ligne.Position = UDim2.fromScale(0.5, 0.4)
+	ligne.Size = UDim2.new(0.9, 0, 0, tailleTexte + 8)
+	ligne.BackgroundTransparency = 1
+	ligne.ZIndex = 50
+	local disposition = Instance.new("UIListLayout")
+	disposition.FillDirection = Enum.FillDirection.Horizontal
+	disposition.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	disposition.VerticalAlignment = Enum.VerticalAlignment.Center
+	disposition.SortOrder = Enum.SortOrder.LayoutOrder
+	disposition.Padding = UDim.new(0, math.floor(tailleTexte * 0.25))
+	disposition.Parent = ligne
+	local etiquettes = {}
+	for i, m in morceaux do
+		local t = Instance.new("TextLabel")
+		t.LayoutOrder = i
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.new(0, 0, 1, 0)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextSize = tailleTexte
+		t.Text = m.texte
+		t.TextColor3 = (m.couleur2 or m.arcenciel) and Color3.new(1, 1, 1) or (m.couleur or Color3.fromRGB(255, 230, 120))
+		t.ZIndex = 50
+		local contour = Instance.new("UIStroke")
+		contour.Thickness = m.contour and 3 or 2.5
+		contour.Color = m.contour or Color3.fromRGB(25, 20, 35)
+		contour.Parent = t
+		if m.couleur2 or m.arcenciel then
+			local degrade = Instance.new("UIGradient")
+			degrade.Color = ColorSequence.new(m.couleur or Color3.new(1, 1, 1), m.couleur2 or Color3.new(1, 1, 1))
+			degrade:SetAttribute("ArcEnCiel", m.arcenciel == true)
+			degrade.Parent = t
+			brillants[degrade] = true
+		end
+		t:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+			contour.Transparency = t.TextTransparency
+		end)
+		t.Parent = ligne
+		table.insert(etiquettes, t)
+	end
 	local echelle = Instance.new("UIScale")
 	echelle.Scale = 0.6
-	echelle.Parent = t
-	t.Parent = parent
-	table.insert(affiches, t)
+	echelle.Parent = ligne
+	ligne.Parent = parent
+	table.insert(affiches, ligne)
 	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(duree or 3.2, function()
-		if not t.Parent then
+		if not ligne.Parent then
 			return
 		end
-		tween(t, 0.4, { TextTransparency = 1 })
+		for _, t in etiquettes do
+			tween(t, 0.4, { TextTransparency = 1 })
+		end
 		task.wait(0.45)
-		local i = table.find(affiches, t)
+		local i = table.find(affiches, ligne)
 		if i then
 			table.remove(affiches, i)
 		end
-		t:Destroy()
+		ligne:Destroy()
 	end)
+end
+
+-- afficher("Texte", couleur, duree) : un message simple, d'une seule couleur
+function Messages.afficher(message, couleur, duree)
+	Messages.afficherMorceaux({ { texte = message, couleur = couleur } }, duree)
 end
 
 return Messages
