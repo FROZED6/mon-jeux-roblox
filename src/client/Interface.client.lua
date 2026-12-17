@@ -146,7 +146,7 @@ remotes:WaitForChild("Notification").OnClientEvent:Connect(function(message)
 end)
 remotes:WaitForChild("AchatReussi").OnClientEvent:Connect(function(cle)
 	Sons.jouer("Achat")
-	notifier("💎 " .. Config.OEUFS[cle].nom .. " dans tes mains ! Clique pour l'ouvrir.", Color3.fromRGB(190, 255, 170))
+	notifier("" .. Config.OEUFS[cle].nom .. " dans tes mains ! Clique pour l'ouvrir.", Color3.fromRGB(190, 255, 170))
 end)
 
 -- ===== Annonces en haut de l'écran =====
@@ -162,7 +162,7 @@ remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete)
 	bandeau.Parent = ecran
 	arrondir(bandeau, 14)
 	contour(bandeau, couleur, 3)
-	texte(bandeau, "✨ " .. message .. " ✨", {
+	texte(bandeau, message, {
 		Size = UDim2.new(0.94, 0, 0.7, 0),
 		Position = UDim2.new(0.03, 0, 0.15, 0),
 		TextColor3 = couleur,
@@ -866,7 +866,7 @@ task.spawn(function()
 	end
 	geodes.ChildAdded:Connect(function(compteur)
 		surveiller(compteur)
-		notifier("💎 Tes pets ont trouvé une " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "géode") .. " ! Ouvre ton sac.")
+		notifier("Tes pets ont trouvé une " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "géode") .. " ! Ouvre ton sac.")
 		if sac.Visible then
 			rafraichirSac()
 		end
@@ -924,7 +924,7 @@ remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function()
 	degrade(panneau, Color3.fromRGB(60, 45, 100), Color3.fromRGB(26, 20, 44))
 	ui("UIStroke", panneau, { Color = Color3.fromRGB(190, 140, 255), Thickness = 3 })
 	local echelle = ui("UIScale", panneau, { Scale = 0 })
-	texte(panneau, "💎 NOUVEAU STOCK ! 💎", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7),
+	texte(panneau, "NOUVEAU STOCK !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7),
 		ZIndex = 41, TextColor3 = Color3.fromRGB(255, 225, 120) })
 	tween(echelle, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(3, function()
@@ -1135,7 +1135,7 @@ task.spawn(function()
 				surRoute = maintenant
 				tween(humanoide, 0.3, { WalkSpeed = vitesseVoulue() })
 				if surRoute then
-					notifier("⚡ Route rapide !", Color3.fromRGB(140, 210, 255))
+					notifier("Route rapide !", Color3.fromRGB(140, 210, 255))
 				end
 			end
 		end

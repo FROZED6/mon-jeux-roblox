@@ -251,10 +251,10 @@ local function terminerCombat(gagne)
 			local l = classement[i]
 			table.insert(podium, i .. ". " .. l.joueur.DisplayName .. " (" .. math.floor(l.degats / total * 100 + 0.5) .. "%)")
 		end
-		evChat:FireAllClients("⚔️ [Boss] " .. c.nom .. " est vaincu ! " .. table.concat(podium, "  "), true)
+		evChat:FireAllClients("[Boss] " .. c.nom .. " est vaincu ! " .. table.concat(podium, "  "), true)
 		evAnnonce:FireAllClients(c.nom .. " est vaincu !", "Légendaire")
 	else
-		evChat:FireAllClients("⚔️ [Boss] " .. c.nom .. " s'est enfui... Prochain boss dans 30 minutes.", false)
+		evChat:FireAllClients("[Boss] " .. c.nom .. " s'est enfui... Prochain boss dans 30 minutes.", false)
 	end
 
 	-- le boss s'effondre / s'en va
@@ -300,8 +300,8 @@ local function lancerCombat()
 	etat:SetAttribute("Fin", c.fin)
 	etat:SetAttribute("Actif", true)
 
-	evChat:FireAllClients("⚔️ [Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Clique dessus pour le frapper. Saute pour éviter ses ondes de choc !", true)
-	evAnnonce:FireAllClients("⚔️ " .. choix.nom .. " est apparu dans la prairie !", "Mythique")
+	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Clique dessus pour le frapper. Saute pour éviter ses ondes de choc !", true)
+	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans la prairie !", "Mythique")
 
 	-- arrivée : il tombe du ciel
 	local arrivee = Instance.new("CFrameValue")
@@ -399,7 +399,7 @@ task.spawn(function()
 			local reste = etat:GetAttribute("Prochain") - workspace:GetServerTimeNow()
 			if reste <= 60 and not annonce then
 				annonce = true
-				evChat:FireAllClients("⚔️ [Boss] Un boss arrive dans la prairie (derrière les classements) dans 1 minute ! Prépare-toi.", true)
+				evChat:FireAllClients("[Boss] Un boss arrive dans la prairie (derrière les classements) dans 1 minute ! Prépare-toi.", true)
 			end
 			if reste <= 0 then
 				annonce = false

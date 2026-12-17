@@ -78,7 +78,7 @@ local pastille = ui("Frame", ecran, {
 })
 arrondir(pastille, UDim.new(1, 0))
 ui("UIStroke", pastille, { Color = Color3.fromRGB(255, 90, 90), Thickness = 2, Transparency = 0.3 })
-local textePastille = texte(pastille, "⚔️ Boss dans 0:00", {
+local textePastille = texte(pastille, "Boss dans 0:00", {
 	Size = UDim2.new(1, -20, 0.7, 0),
 	Position = UDim2.new(0, 10, 0.15, 0),
 })
@@ -137,7 +137,7 @@ local function montrerBarre(oui)
 	if oui then
 		local couleur = etat:GetAttribute("Couleur") or Color3.new(1, 1, 1)
 		traitCadre.Color = couleur
-		nomBoss.Text = "⚔️ " .. (etat:GetAttribute("Nom") or "Boss")
+		nomBoss.Text = "" .. (etat:GetAttribute("Nom") or "Boss")
 		nomBoss.TextColor3 = couleur
 	end
 end
@@ -153,7 +153,7 @@ RunService.RenderStepped:Connect(function()
 		pvAffiche += (ratio - pvAffiche) * 0.06
 		barreRetard.Size = UDim2.new(math.max(pvAffiche, ratio), 0, 1, 0)
 		textePV.Text = formater(pv) .. " / " .. formater(pvMax)
-		tempsBoss.Text = "⏱ " .. horloge((etat:GetAttribute("Fin") or maintenant) - maintenant)
+		tempsBoss.Text = "" .. horloge((etat:GetAttribute("Fin") or maintenant) - maintenant)
 		local mesDegats = joueur:GetAttribute("DegatsBoss") or 0
 		local total = math.max(1, pvMax - pv)
 		maPart.Text = mesDegats > 0 and string.format("Tes dégâts : %s (%d%% du total)", formater(mesDegats), math.floor(mesDegats / total * 100 + 0.5))
@@ -162,7 +162,7 @@ RunService.RenderStepped:Connect(function()
 		montrerBarre(false)
 		pvAffiche = 1
 		local reste = (etat:GetAttribute("Prochain") or maintenant) - maintenant
-		textePastille.Text = "⚔️ Boss dans " .. horloge(reste)
+		textePastille.Text = "Boss dans " .. horloge(reste)
 		textePastille.TextColor3 = reste < 60 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
 	end
 end)
@@ -245,7 +245,7 @@ remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part,
 	arrondir(panneau, UDim.new(0, 20))
 	ui("UIStroke", panneau, { Thickness = 4, Color = gagne and Color3.fromRGB(255, 205, 60) or Color3.fromRGB(150, 150, 160) })
 	local lignes = {
-		{ gagne and "🏆 BOSS VAINCU !" or "Le boss s'est enfui...", 0.06, 0.2, gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230) },
+		{ gagne and "BOSS VAINCU !" or "Le boss s'est enfui...", 0.06, 0.2, gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230) },
 		{ string.format("Rang %d  •  %d%% des dégâts", rang, math.floor(part * 100 + 0.5)), 0.3, 0.13, Color3.new(1, 1, 1) },
 		{ "+" .. formater(gain) .. " $", 0.46, 0.15, Color3.fromRGB(150, 255, 130) },
 	}
@@ -254,7 +254,7 @@ remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part,
 		for _, cle in geodes do
 			table.insert(noms, Config.OEUFS[cle] and Config.OEUFS[cle].nom or cle)
 		end
-		table.insert(lignes, { "💎 " .. table.concat(noms, " + "), 0.64, 0.13, Config.OEUFS[geodes[#geodes]].couleur })
+		table.insert(lignes, { "" .. table.concat(noms, " + "), 0.64, 0.13, Config.OEUFS[geodes[#geodes]].couleur })
 		table.insert(lignes, { "dans tes mains !", 0.78, 0.1, Color3.fromRGB(220, 220, 230) })
 	elseif gagne then
 		table.insert(lignes, { "Fais au moins 1% des dégâts pour gagner une géode", 0.66, 0.1, Color3.fromRGB(220, 220, 230) })

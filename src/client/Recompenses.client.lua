@@ -80,7 +80,7 @@ ui("UIAspectRatioConstraint", fenetre, { AspectRatio = 2.1 })
 ui("UICorner", fenetre, { CornerRadius = UDim.new(0.06, 0) })
 ui("UIStroke", fenetre, { Color = Color3.fromRGB(240, 90, 110), Thickness = 4 })
 local echelleFenetre = ui("UIScale", fenetre, { Scale = 1 })
-texte(fenetre, "🎁 CADEAU DU JOUR", { Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.13), TextColor3 = Color3.fromRGB(255, 200, 210) })
+texte(fenetre, "CADEAU DU JOUR", { Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.13), TextColor3 = Color3.fromRGB(255, 200, 210) })
 local sousTitre = texte(fenetre, "Reviens chaque jour pour des cadeaux de plus en plus gros !", {
 	Position = UDim2.fromScale(0.1, 0.18), Size = UDim2.fromScale(0.8, 0.07), TextColor3 = Color3.fromRGB(220, 210, 230) })
 local fermer = ui("TextButton", fenetre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.97, 0.05), Size = UDim2.fromScale(0.07, 0.15),
@@ -104,7 +104,7 @@ for jour, cadeau in Config.CADEAUX do
 	ui("UIAspectRatioConstraint", icone, { AspectRatio = 1 })
 	ui("UICorner", icone, { CornerRadius = UDim.new(cadeau.geode and 0.3 or 1, 0) })
 	ui("UIStroke", icone, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 3 })
-	texte(icone, cadeau.geode and "💎" or "$", { Size = UDim2.fromScale(1, 1) })
+	texte(icone, cadeau.geode and "G" or "$", { Size = UDim2.fromScale(1, 1) })
 	local description = {}
 	if cadeau.argent then
 		table.insert(description, cadeau.argent .. " $")
@@ -225,7 +225,7 @@ task.spawn(function()
 		local prochaine = joueur:GetAttribute("RouletteProchaine") or 0
 		local reste = prochaine - maintenant()
 		if reste <= 0 then
-			t.Text = "🎡 Tour gratuit prêt !"
+			t.Text = "Tour gratuit prêt !"
 			t.TextColor3 = Color3.fromRGB(150, 255, 140)
 		else
 			t.Text = "Prochain tour : " .. duree(reste)

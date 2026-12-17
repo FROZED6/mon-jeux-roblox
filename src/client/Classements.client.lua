@@ -43,7 +43,7 @@ function ICONES.Argent(parent, couleur)
 		Size = UDim2.fromScale(0.68, 0.68), BackgroundColor3 = couleur })
 	rond(centre)
 	degrade(centre, Color3.fromRGB(230, 160, 30), Color3.fromRGB(255, 230, 120), 45)
-	ui("TextLabel", centre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★",
+	ui("TextLabel", centre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
 		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.fromRGB(255, 250, 220) })
 end
 

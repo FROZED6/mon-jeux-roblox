@@ -464,22 +464,12 @@ place.Parent = carte
 local ANNEAUX = {
 	{ RAYON_PLACE + 4, Enum.Material.Slate, Color3.fromRGB(95, 90, 88) },
 	{ RAYON_PLACE, Enum.Material.Cobblestone, Color3.fromRGB(178, 172, 164) },
-	{ RAYON_PLACE * 0.62 + 3, Enum.Material.Brick, Color3.fromRGB(158, 98, 72) },
+	{ RAYON_PLACE * 0.62 + 2, Enum.Material.Slate, Color3.fromRGB(150, 146, 140) },
 	{ RAYON_PLACE * 0.62, Enum.Material.Cobblestone, Color3.fromRGB(190, 185, 176) },
-	{ 22, Enum.Material.Brick, Color3.fromRGB(158, 98, 72) },
-	{ 19, Enum.Material.Slate, Color3.fromRGB(120, 115, 110) },
 }
 for i, anneau in ANNEAUX do
 	local cfa, taillea = debout(1, anneau[1] * 2, Vector3.new(0, -0.4 + i * 0.02, 0))
 	part({ Name = "Pave", CFrame = cfa, Size = taillea, Material = anneau[2], Color = anneau[3], Parent = place })
-end
--- 8 rayons en brique, comme une rose des vents
-for i = 0, 7 do
-	local a = i / 8 * math.pi * 2
-	local debut, fin = 22, RAYON_PLACE - 2
-	local milieu = Vector3.new(math.sin(a), 0, math.cos(a)) * (debut + fin) / 2
-	part({ Name = "Rayon", Size = Vector3.new(2.5, 1, fin - debut), CFrame = CFrame.lookAt(milieu, Vector3.zero) + Vector3.new(0, -0.4 + 0.15, 0),
-		Material = Enum.Material.Brick, Color = Color3.fromRGB(158, 98, 72), Parent = place })
 end
 local hautPave = 0.25
 
@@ -490,21 +480,31 @@ local statue = Instance.new("Model")
 statue.Name = "Statue"
 statue.Parent = place
 
--- podium propre : socle sombre, colonne en marbre, plateau avec liseré doré
-local marbre = Color3.fromRGB(236, 232, 224)
-local cf, size = debout(1.2, 30, Vector3.new(0, hautPave + 0.6, 0))
-part({ Name = "Base", CFrame = cf, Size = size, Material = Enum.Material.Slate, Color = Color3.fromRGB(70, 68, 72), Parent = statue })
-cf, size = debout(1.2, 26, Vector3.new(0, hautPave + 1.8, 0))
-part({ Name = "Marche", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
-cf, size = debout(6, 18, Vector3.new(0, hautPave + 5.4, 0))
-part({ Name = "Colonne", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
-cf, size = debout(0.5, 18.6, Vector3.new(0, hautPave + 8.65, 0))
-part({ Name = "Liseré", CFrame = cf, Size = size, Material = Enum.Material.Metal, Color = Color3.fromRGB(212, 175, 80), Parent = statue })
-cf, size = debout(1, 21, Vector3.new(0, hautPave + 9.4, 0))
-part({ Name = "Plateau", CFrame = cf, Size = size, Material = Enum.Material.Marble, Color = marbre, Parent = statue })
-local hautSocle = hautPave + 9.9
+-- grand podium en marbre blanc avec des bandes dorées
+local marbre = Color3.fromRGB(240, 236, 228)
+local OR = Color3.fromRGB(222, 182, 80)
+local function etage(nom, hauteur, diametre, y, couleur, matiere)
+	local cfp, taillep = debout(hauteur, diametre, Vector3.new(0, hautPave + y + hauteur / 2, 0))
+	part({ Name = nom, CFrame = cfp, Size = taillep, Material = matiere, Color = couleur, Parent = statue })
+end
+etage("Base", 1.4, 38, 0, Color3.fromRGB(70, 68, 72), Enum.Material.Slate)
+etage("Marche1", 1.4, 34, 1.4, marbre, Enum.Material.Marble)
+etage("BandeOr1", 0.4, 34.4, 2.8, OR, Enum.Material.Metal)
+etage("Marche2", 1.4, 30, 3.2, marbre, Enum.Material.Marble)
+etage("Colonne", 8, 23, 4.6, marbre, Enum.Material.Marble)
+etage("BandeOr2", 0.6, 23.6, 6.4, OR, Enum.Material.Metal)
+etage("BandeOr3", 0.6, 23.6, 10.4, OR, Enum.Material.Metal)
+etage("Corniche", 0.8, 27, 12.6, OR, Enum.Material.Metal)
+etage("Plateau", 1.2, 28, 13.4, marbre, Enum.Material.Marble)
+-- 8 petites boules dorées tout autour du plateau
+for k = 0, 7 do
+	local a = k / 8 * math.pi * 2
+	part({ Name = "BouleOr", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Material = Enum.Material.Metal, Color = OR,
+		Position = Vector3.new(math.sin(a) * 13.2, hautPave + 15.4, math.cos(a) * 13.2), Parent = statue })
+end
+local hautSocle = hautPave + 14.6
 
-local ECHELLE_STATUE = 4.2
+local ECHELLE_STATUE = 5.8
 local figure = ModelesPets.creer(Color3.fromRGB(220, 220, 225), ECHELLE_STATUE)
 figure.Name = "Pet"
 figure.Parent = statue
@@ -539,7 +539,7 @@ local function ligneTexte(y, h, couleur)
 	return t
 end
 local titreStatue = ligneTexte(0, 0.22, Color3.fromRGB(255, 230, 150))
-titreStatue.Text = "👑 PET LE PLUS RARE DU SERVEUR 👑"
+titreStatue.Text = "PET LE PLUS RARE DU SERVEUR"
 local nomStatue = ligneTexte(0.24, 0.36, Color3.new(1, 1, 1))
 local rareteStatue = ligneTexte(0.6, 0.2, Color3.new(1, 1, 1))
 local proprioStatue = ligneTexte(0.8, 0.2, Color3.fromRGB(220, 220, 230))
@@ -613,16 +613,16 @@ end
 
 -- fontaine autour du podium : un bassin d'eau entouré d'un muret en brique
 do
-	local cfe, taillee = debout(1, 41, Vector3.new(0, 0.8, 0))
+	local cfe, taillee = debout(1, 61, Vector3.new(0, 0.8, 0))
 	part({ Name = "Eau", CFrame = cfe, Size = taillee, Material = Enum.Material.Glass, Color = Color3.fromRGB(70, 150, 205),
 		Transparency = 0.3, CanCollide = false, Parent = place })
-	local cff, taillef = debout(0.6, 41, Vector3.new(0, 0.2, 0))
+	local cff, taillef = debout(0.6, 61, Vector3.new(0, 0.2, 0))
 	part({ Name = "FondBassin", CFrame = cff, Size = taillef, Material = Enum.Material.Slate, Color = Color3.fromRGB(50, 70, 85), Parent = place })
-	local SEGMENTS_BASSIN = 28
+	local SEGMENTS_BASSIN = 40
 	for k = 0, SEGMENTS_BASSIN - 1 do
 		local a = (k + 0.5) / SEGMENTS_BASSIN * math.pi * 2
-		local longueur = 2 * math.pi * 21 / SEGMENTS_BASSIN + 0.4
-		local cfm = CFrame.lookAt(surPlace(a, 21, 1.45), Vector3.new(0, 1.45, 0))
+		local longueur = 2 * math.pi * 31 / SEGMENTS_BASSIN + 0.4
+		local cfm = CFrame.lookAt(surPlace(a, 31, 1.45), Vector3.new(0, 1.45, 0))
 		part({ Name = "MuretBassin", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
 		part({ Name = "Margelle", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 2.2),
 			Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
@@ -631,7 +631,7 @@ do
 	for k = 0, 7 do
 		local a = (k + 0.5) / 8 * math.pi * 2
 		local bec = part({ Name = "Jet", Size = Vector3.new(0.8, 0.8, 1.4),
-			CFrame = CFrame.lookAt(surPlace(a, 20.6, 3.1), Vector3.new(0, 9, 0)), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+			CFrame = CFrame.lookAt(surPlace(a, 30.6, 3.1), Vector3.new(0, 12, 0)), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
 		local eau = Instance.new("ParticleEmitter")
 		eau.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		eau.Color = ColorSequence.new(Color3.fromRGB(190, 230, 255))
@@ -639,13 +639,27 @@ do
 		eau.Size = NumberSequence.new(0.45, 0.2)
 		eau.Transparency = NumberSequence.new(0.2, 0.8)
 		eau.Lifetime = NumberRange.new(0.9, 1.1)
-		eau.Speed = NumberRange.new(9, 10)
+		eau.Speed = NumberRange.new(12, 13)
 		eau.SpreadAngle = Vector2.new(3, 3)
 		eau.Acceleration = Vector3.new(0, -20, 0)
 		eau.Rate = 30
 		eau.EmissionDirection = Enum.NormalId.Front
 		eau.Parent = bec
 	end
+end
+
+-- quatre colonnes de marbre à chapiteau doré autour de la fontaine
+for k = 0, 3 do
+	local a = math.rad(45 + k * 90)
+	local base = surPlace(a, 36, hautPave)
+	local cfc, taillec = debout(2, 5, base + Vector3.new(0, 1, 0))
+	part({ Name = "SocleColonne", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(240, 236, 228), Parent = place })
+	cfc, taillec = debout(16, 3.2, base + Vector3.new(0, 10, 0))
+	part({ Name = "Colonne", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(240, 236, 228), Parent = place })
+	cfc, taillec = debout(1.2, 4.6, base + Vector3.new(0, 18.6, 0))
+	part({ Name = "Chapiteau", CFrame = cfc, Size = taillec, Material = Enum.Material.Metal, Color = Color3.fromRGB(222, 182, 80), Parent = place })
+	part({ Name = "BouleColonne", Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Position = base + Vector3.new(0, 20.7, 0),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(222, 182, 80), Parent = place })
 end
 
 -- muret tout autour de la place, avec des entrées
@@ -873,7 +887,7 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 	bouton.Parent = planche
 	panneau.bouton = bouton
 	function panneau.afficher(titre, niveau, effet, prix)
-		panneau.titre.Text = icone .. " " .. titre
+		panneau.titre.Text = titre
 		panneau.niveau.Text = niveau
 		panneau.effet.Text = effet
 		if prix then
@@ -906,8 +920,12 @@ local function construireBase(i)
 	modele.Parent = carte
 
 	-- sol en planches avec une bordure de pierre
-	part({ Name = "Bordure", Size = Vector3.new(TAILLE_BASE + 4, 1, TAILLE_BASE + 4), CFrame = repere * CFrame.new(0, 0.3, 0),
-		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(150, 145, 140), Parent = modele })
+	-- rebord en pierre grise toute simple (style blocs), un peu plus haut que l'herbe
+	local GRIS = Color3.fromRGB(163, 162, 165)
+	for _, cote in { { 0, demi + 1, TAILLE_BASE + 4, 2 }, { 0, -demi - 1, TAILLE_BASE + 4, 2 }, { demi + 1, 0, 2, TAILLE_BASE }, { -demi - 1, 0, 2, TAILLE_BASE } } do
+		part({ Name = "Bordure", Size = Vector3.new(cote[3], 1.6, cote[4]), CFrame = repere * CFrame.new(cote[1], 0.5, cote[2]),
+			Material = Enum.Material.Concrete, Color = GRIS, Parent = modele })
+	end
 	part({ Name = "Sol", Size = Vector3.new(TAILLE_BASE, 1, TAILLE_BASE), CFrame = repere * CFrame.new(0, 0.5, 0),
 		Material = Enum.Material.Grass, Color = Color3.fromRGB(120, 185, 80), Parent = modele })
 	-- allée en pierre de l'entrée jusqu'aux socles, et allée des socles
@@ -955,6 +973,44 @@ local function construireBase(i)
 	local enseigne = part({ Name = "Enseigne", Size = Vector3.new(28, 5.5, 1), CFrame = repere * CFrame.new(0, 16.5, -demi),
 		Material = Enum.Material.Wood, Color = Color3.fromRGB(110, 75, 45), Parent = modele })
 	local texteNom = texteSurPart(enseigne, Enum.NormalId.Front, "Base libre")
+	-- photo et pseudo du propriétaire, visibles de loin au-dessus de la base
+	local affiche = Instance.new("BillboardGui")
+	affiche.Size = UDim2.fromOffset(260, 300)
+	affiche.StudsOffsetWorldSpace = Vector3.new(0, 26, 0)
+	affiche.MaxDistance = 700
+	affiche.LightInfluence = 0
+	affiche.Enabled = false
+	affiche.Parent = enseigne
+	local cadre = Instance.new("Frame")
+	cadre.AnchorPoint = Vector2.new(0.5, 0)
+	cadre.Position = UDim2.fromScale(0.5, 0)
+	cadre.Size = UDim2.fromOffset(190, 190)
+	cadre.BackgroundColor3 = couleur
+	cadre.Parent = affiche
+	Instance.new("UICorner", cadre).CornerRadius = UDim.new(1, 0)
+	local traitCadre = Instance.new("UIStroke")
+	traitCadre.Color = Color3.new(1, 1, 1)
+	traitCadre.Thickness = 6
+	traitCadre.Parent = cadre
+	local photo = Instance.new("ImageLabel")
+	photo.AnchorPoint = Vector2.new(0.5, 0.5)
+	photo.Position = UDim2.fromScale(0.5, 0.5)
+	photo.Size = UDim2.fromScale(0.92, 0.92)
+	photo.BackgroundTransparency = 1
+	photo.Parent = cadre
+	Instance.new("UICorner", photo).CornerRadius = UDim.new(1, 0)
+	local pseudo = Instance.new("TextLabel")
+	pseudo.Position = UDim2.fromOffset(0, 200)
+	pseudo.Size = UDim2.new(1, 0, 0, 70)
+	pseudo.BackgroundTransparency = 1
+	pseudo.Font = Enum.Font.FredokaOne
+	pseudo.TextScaled = true
+	pseudo.TextColor3 = Color3.new(1, 1, 1)
+	local traitPseudo = Instance.new("UIStroke")
+	traitPseudo.Thickness = 4
+	traitPseudo.Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5)
+	traitPseudo.Parent = pseudo
+	pseudo.Parent = affiche
 	texteSurPart(enseigne, Enum.NormalId.Back, "")
 
 	-- point d'arrivée (pour le bouton « Ma base »)
@@ -999,9 +1055,9 @@ local function construireBase(i)
 	-- panneaux d'amélioration à droite de l'entrée, tournés vers l'allée
 	local versAllee = CFrame.Angles(0, math.rad(90), 0)
 	local panneaux = {
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -100) * versAllee, Color3.fromRGB(90, 200, 255), "⚡"),
-		coin = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -84) * versAllee, Color3.fromRGB(255, 190, 80), "⛏️"),
-		enclos = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -68) * versAllee, Color3.fromRGB(120, 230, 120), "🐾"),
+		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -100) * versAllee, Color3.fromRGB(90, 200, 255), ""),
+		coin = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -84) * versAllee, Color3.fromRGB(255, 190, 80), ""),
+		enclos = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -68) * versAllee, Color3.fromRGB(120, 230, 120), ""),
 	}
 
 	-- enclos où les pets se baladent, à gauche de l'entrée
@@ -1030,7 +1086,7 @@ local function construireBase(i)
 	petsEnclos.Parent = zone
 
 	return {
-		panneaux = panneaux, petsEnclos = petsEnclos,
+		panneaux = panneaux, petsEnclos = petsEnclos, affiche = affiche, photo = photo, pseudo = pseudo,
 		modele = modele, couleur = couleur, socles = socles, texteNom = texteNom, proprietaire = nil,
 		emplacement = emplacement, texteFontaine = texteFontaine, boutonFontaine = boutonFontaine,
 		centreFontaine = centreFontaine, fontaine = nil, connexions = {},
@@ -1109,7 +1165,7 @@ local function trouvaille(partie, tresor, valeur, geode)
 	nom.BackgroundTransparency = 1
 	nom.Font = Enum.Font.FredokaOne
 	nom.TextScaled = true
-	nom.Text = geode and ("💎 " .. Config.OEUFS[geode].nom .. " !") or tresor.nom
+	nom.Text = geode and ("" .. Config.OEUFS[geode].nom .. " !") or tresor.nom
 	nom.TextColor3 = geode and Config.OEUFS[geode].couleur:Lerp(Color3.new(1, 1, 1), 0.3) or tresor.couleur
 	nom.TextStrokeTransparency = 0
 	nom.Parent = gui
@@ -1330,6 +1386,9 @@ local function donnerBase(joueur)
 		if base.proprietaire == nil then
 			base.proprietaire = joueur
 			base.texteNom.Text = "Base de " .. joueur.DisplayName
+			base.photo.Image = "rbxthumb://type=AvatarHeadShot&id=" .. joueur.UserId .. "&w=420&h=420"
+			base.pseudo.Text = joueur.DisplayName
+			base.affiche.Enabled = true
 			joueur:SetAttribute("Base", base.modele.Name)
 
 			local function rafraichir()
@@ -1339,10 +1398,10 @@ local function donnerBase(joueur)
 						activerSocle(base, s, argent)
 					elseif s == nombreSocles.Value + 1 then
 						socle.bouton.Enabled = true
-						socle.etiquette.Text = "🔒 " .. SOCLES[s].prix .. " $"
+						socle.etiquette.Text = "Verrouillé : " .. SOCLES[s].prix .. " $"
 					else
 						socle.bouton.Enabled = false
-						socle.etiquette.Text = "🔒"
+						socle.etiquette.Text = ""
 					end
 				end
 				-- panneaux
@@ -1363,7 +1422,7 @@ local function donnerBase(joueur)
 				else
 					base.boutonFontaine.Enabled = nombreSocles.Value >= #SOCLES
 					base.texteFontaine.Text = nombreSocles.Value >= #SOCLES and ("Fontaine : " .. FONTAINE.prix .. " $")
-						or "Fontaine 🔒 (débloque les 5 coins de fouille)"
+						or "Fontaine verrouillée (débloque les 5 coins de fouille)"
 				end
 			end
 
@@ -1434,6 +1493,7 @@ local function libererBase(joueur)
 		if base.proprietaire == joueur then
 			base.proprietaire = nil
 			base.texteNom.Text = "Base libre"
+			base.affiche.Enabled = false
 			for _, connexion in base.connexions do
 				connexion:Disconnect()
 			end

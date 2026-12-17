@@ -66,7 +66,7 @@ task.spawn(function()
 			end
 			local stock = Config.stockDuCycle(cycle)
 			evNouveauStock:FireAllClients(stock)
-			evChat:FireAllClients("💎 [Boutique] Nouveau stock !", false)
+			evChat:FireAllClients("[Boutique] Nouveau stock !", false)
 		end
 	end
 end)
@@ -494,15 +494,20 @@ local function creerStand(position)
 	bloc("DessusComptoir", Vector3.new(22, 0.5, 2.8), CFrame.new(0, 5.25, -6.6), blanc, Enum.Material.Marble)
 	bloc("Plinthe", Vector3.new(22, 0.6, 0.3), CFrame.new(0, 1.3, -7.6), boisFonce, Enum.Material.Wood)
 
-	-- auvent à rayures, accroché au bord du toit
-	local debutAuvent, finAuvent = Vector3.new(0, 13, -9.9), Vector3.new(0, 11, -14.5)
+	-- petit auvent court d'une seule couleur, avec un liseré doré
+	local debutAuvent, finAuvent = Vector3.new(0, 13, -9.9), Vector3.new(0, 12, -12.2)
 	local longueur = (finAuvent - debutAuvent).Magnitude
-	for i = 0, 12 do
-		local x = -12 + i * 2
-		local milieu = (debutAuvent + finAuvent) / 2 + Vector3.new(x, 0, 0)
-		bloc("Auvent", Vector3.new(2, 0.3, longueur), CFrame.lookAt(milieu, finAuvent + Vector3.new(x, 0, 0)),
-			i % 2 == 0 and violet or blanc, Enum.Material.Fabric)
-	end
+	local milieuAuvent = (debutAuvent + finAuvent) / 2
+	bloc("Auvent", Vector3.new(26, 0.3, longueur), CFrame.lookAt(milieuAuvent, finAuvent), violet:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Fabric)
+	bloc("BordAuvent", Vector3.new(26, 0.5, 0.3), CFrame.new(finAuvent + Vector3.new(0, -0.2, 0)), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
+
+	-- socle en pierre sous le stand, avec une marche devant
+	bloc("Socle", Vector3.new(30, 0.8, 24), CFrame.new(0, 0.1, -2), Color3.fromRGB(150, 146, 140), Enum.Material.Slate)
+	bloc("Marche", Vector3.new(26, 0.4, 3), CFrame.new(0, -0.1, -15.2), Color3.fromRGB(150, 146, 140), Enum.Material.Slate)
+	-- barrière invisible : on ne peut pas entrer derrière le comptoir
+	local barriere = bloc("Barriere", Vector3.new(24, 14, 16.5), CFrame.new(0, 7.5, -0.5), blanc, Enum.Material.SmoothPlastic)
+	barriere.Transparency = 1
+	barriere.CanQuery = false
 
 	-- enseigne posée sur le toit
 	local enseigne = bloc("Enseigne", Vector3.new(16, 4, 0.6), CFrame.new(0, 16, -8.6), boisFonce, Enum.Material.Wood)
@@ -543,8 +548,41 @@ local function creerStand(position)
 		geodeDeco(CFrame.new(x, 7.3, -6.6), Config.OEUFS[cle].couleur, 2.4)
 	end
 
-	-- le marchand derrière le comptoir
-	creerMarchand(repere * CFrame.new(0, 1, 2), stand)
+	-- le marchand derrière le comptoir : un vrai personnage Roblox (le gnome si ça ne marche pas)
+	local okPersonnage = pcall(function()
+		local description = Players:GetHumanoidDescriptionFromUserId(1)
+		local marchand = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		marchand.Name = "Marchand"
+		local humanoide = marchand:FindFirstChildOfClass("Humanoid")
+		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		marchand.HumanoidRootPart.Anchored = true
+		marchand:PivotTo(repere * CFrame.new(0, 1 + humanoide.HipHeight + marchand.HumanoidRootPart.Size.Y / 2, 1))
+		marchand.Parent = stand
+		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
+		local repos = Instance.new("Animation")
+		repos.AnimationId = "rbxassetid://507766388"
+		local piste = animateur:LoadAnimation(repos)
+		piste.Looped = true
+		piste:Play()
+		-- nom au-dessus de la tête
+		local etiquette = Instance.new("BillboardGui")
+		etiquette.Size = UDim2.fromOffset(220, 50)
+		etiquette.StudsOffset = Vector3.new(0, 2.5, 0)
+		etiquette.MaxDistance = 80
+		etiquette.Parent = marchand:FindFirstChild("Head")
+		local nom = Instance.new("TextLabel")
+		nom.Size = UDim2.fromScale(1, 1)
+		nom.BackgroundTransparency = 1
+		nom.Font = Enum.Font.FredokaOne
+		nom.TextScaled = true
+		nom.Text = "Le marchand de géodes"
+		nom.TextColor3 = Color3.fromRGB(255, 230, 160)
+		nom.TextStrokeTransparency = 0
+		nom.Parent = etiquette
+	end)
+	if not okPersonnage then
+		creerMarchand(repere * CFrame.new(0, 1, 2), stand)
+	end
 
 	-- lanternes suspendues aux coins du toit
 	for _, x in { -12, 12 } do

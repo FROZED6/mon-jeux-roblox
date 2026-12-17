@@ -66,7 +66,7 @@ reclamer.OnServerInvoke = function(joueur)
 	joueur:SetAttribute("CadeauSerie", serie + 1)
 	joueur:SetAttribute("CadeauDernier", maintenant)
 	local texte = donner(joueur, Config.CADEAUX[jour])
-	evGain:FireClient(joueur, "🎁 Jour " .. jour .. " : " .. texte .. " !")
+	evGain:FireClient(joueur, "Jour " .. jour .. " : " .. texte .. " !")
 	return true, jour
 end
 
@@ -125,7 +125,7 @@ do
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
-	t.Text = "🎡 ROULETTE"
+	t.Text = "ROULETTE"
 	t.TextColor3 = Color3.fromRGB(200, 60, 80)
 	t.Parent = gui
 end
@@ -256,7 +256,7 @@ bouton.Triggered:Connect(function(joueur)
 		return
 	end
 	if maintenant < prochaine then
-		evGain:FireClient(joueur, "⏳ Prochain tour gratuit dans " .. formaterDuree(prochaine - maintenant), true)
+		evGain:FireClient(joueur, "Prochain tour gratuit dans " .. formaterDuree(prochaine - maintenant), true)
 		return
 	end
 	if enCours then
@@ -290,10 +290,10 @@ bouton.Triggered:Connect(function(joueur)
 			enCours = false
 			local prix = Config.ROULETTE[gagnant]
 			local texte = donner(joueur, prix)
-			evGain:FireClient(joueur, "🎡 Roulette : " .. texte .. " !")
+			evGain:FireClient(joueur, "Roulette : " .. texte .. " !")
 			if prix.geode == "Cosmique" then
 				evAnnonce:FireAllClients(joueur.DisplayName .. " a gagné le JACKPOT à la roulette !", "Divin")
-				evChat:FireAllClients("🎡 " .. joueur.DisplayName .. " a gagné le JACKPOT à la roulette !", true)
+				evChat:FireAllClients("" .. joueur.DisplayName .. " a gagné le JACKPOT à la roulette !", true)
 			end
 		end
 	end)
