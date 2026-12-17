@@ -2652,24 +2652,127 @@ do
 	end)
 end
 
-local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.66),
-	BackgroundColor3 = CREME, Visible = false, ZIndex = 40 })
-ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 0.95 })
-ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 24) })
+-- La fenêtre : elle tombe du haut de l'écran avec un petit rebond, des cartes blanches bien rangées en deux parties
+-- (SONS et JEU), une icône dessinée pour chaque réglage, des curseurs dégradés et de vrais interrupteurs qui glissent.
+local VIOLET = Color3.fromRGB(110, 90, 200)
+local ouvrirReglages, fermerReglages
+local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.4, 0.72),
+	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 40 })
+ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 0.82 })
+ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 26) })
 contourCartoon(fenetreReglages, 5)
+degrade(fenetreReglages, Color3.fromRGB(255, 250, 240), Color3.fromRGB(232, 224, 255))
 local echelleReglages = ui("UIScale", fenetreReglages)
+-- ombre douce sous la fenêtre
+local ombreReglages = ui("Frame", ecran, { Name = "OmbreReglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 6, 0.5, 10),
+	Size = UDim2.fromScale(0.4, 0.72), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.7, Visible = false, ZIndex = 39 })
+ui("UIAspectRatioConstraint", ombreReglages, { AspectRatio = 0.82 })
+ui("UICorner", ombreReglages, { CornerRadius = UDim.new(0, 26) })
+
+-- petites icônes dessinées (dans une bulle de couleur)
+local ICONES = {}
+local function piece2D(parent, x, y, l, h, couleur, rotation, arrondi)
+	local f = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, h), Rotation = rotation or 0,
+		BackgroundColor3 = couleur or Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = parent.ZIndex + 1 })
+	if arrondi ~= false then
+		ui("UICorner", f, { CornerRadius = arrondi or UDim.new(1, 0) })
+	end
+	return f
+end
+ICONES.musique = function(z)
+	piece2D(z, 0.38, 0.68, 0.3, 0.24)
+	piece2D(z, 0.5, 0.42, 0.08, 0.52, nil, 0, UDim.new(0.3, 0))
+	piece2D(z, 0.62, 0.24, 0.26, 0.1, nil, 25, UDim.new(0.5, 0))
+end
+ICONES.menus = function(z)
+	piece2D(z, 0.5, 0.52, 0.62, 0.5, nil, 0, UDim.new(0.18, 0))
+	local barre = piece2D(z, 0.5, 0.33, 0.62, 0.13, Color3.fromRGB(255, 220, 120), 0, UDim.new(0.4, 0))
+	barre.ZIndex += 1
+end
+ICONES.jeu = function(z)
+	piece2D(z, 0.32, 0.5, 0.2, 0.26, nil, 0, UDim.new(0.2, 0))
+	piece2D(z, 0.44, 0.5, 0.26, 0.26, nil, 45, UDim.new(0.15, 0))
+	piece2D(z, 0.68, 0.5, 0.08, 0.3, nil, 0)
+	piece2D(z, 0.8, 0.5, 0.08, 0.46, nil, 0)
+end
+ICONES.ambiance = function(z)
+	piece2D(z, 0.46, 0.32, 0.55, 0.1)
+	piece2D(z, 0.54, 0.5, 0.62, 0.1)
+	piece2D(z, 0.42, 0.68, 0.45, 0.1)
+end
+ICONES.annonces = function(z)
+	piece2D(z, 0.5, 0.45, 0.66, 0.46, nil, 0, UDim.new(0.35, 0))
+	piece2D(z, 0.36, 0.68, 0.16, 0.16, nil, 45, UDim.new(0.1, 0))
+	for k = -1, 1 do
+		piece2D(z, 0.5 + k * 0.16, 0.45, 0.09, 0.09, VIOLET).ZIndex += 1
+	end
+end
+ICONES.secousses = function(z)
+	for k = 0, 3 do
+		piece2D(z, 0.24 + k * 0.17, 0.5, 0.08, 0.42, nil, k % 2 == 0 and 30 or -30)
+	end
+end
+
+local REGLAGES_VUE = {
+	VolumeMusique = { icone = "musique", couleur = Color3.fromRGB(255, 120, 170) },
+	VolumeInterface = { icone = "menus", couleur = Color3.fromRGB(120, 170, 255) },
+	VolumeMonde = { icone = "jeu", couleur = Color3.fromRGB(110, 205, 130) },
+	VolumeAmbiance = { icone = "ambiance", couleur = Color3.fromRGB(120, 210, 230) },
+	Annonces = { icone = "annonces", couleur = Color3.fromRGB(255, 180, 80) },
+	Secousses = { icone = "secousses", couleur = Color3.fromRGB(240, 110, 110) },
+}
+
 do
-	local bandeau = ui("Frame", fenetreReglages, { Size = UDim2.fromScale(1, 0.15), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 41 })
-	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 24) })
-	degrade(bandeau, Color3.fromRGB(140, 160, 255), Color3.fromRGB(110, 90, 230))
-	texte(bandeau, "RÉGLAGES", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.7, 0.7), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
-	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.97, 0.5),
-		Size = UDim2.fromScale(0.11, 0.7), ZIndex = 43 })
-	fermer.Activated:Connect(function()
-		Sons.jouer("FermerMenu")
-		fenetreReglages.Visible = false
+	local bandeau = ui("Frame", fenetreReglages, { Size = UDim2.fromScale(1, 0.14), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 41 })
+	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 26) })
+	degrade(bandeau, Color3.fromRGB(150, 165, 255), Color3.fromRGB(115, 90, 230))
+	-- coins du bas carrés (le bandeau se colle au contenu)
+	local bas = ui("Frame", bandeau, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.4), BorderSizePixel = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 41 })
+	degrade(bas, Color3.fromRGB(128, 115, 240), Color3.fromRGB(115, 90, 230))
+	local reflet = ui("Frame", bandeau, { Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.94, 0.22), BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.75, ZIndex = 42 })
+	ui("UICorner", reflet, { CornerRadius = UDim.new(1, 0) })
+	local roue = ui("Frame", bandeau, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.04, 0.5), Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 43 })
+	iconeReglages(roue)
+	for _, enfant in roue:GetDescendants() do
+		if enfant:IsA("GuiObject") then
+			enfant.ZIndex = 43
+		end
+	end
+	task.spawn(function()
+		-- la roue dentée tourne doucement tant que la fenêtre est ouverte
+		while true do
+			if fenetreReglages.Visible then
+				for _, enfant in roue:GetChildren() do
+					if enfant:IsA("GuiObject") then
+						local angle = math.rad(1.5)
+						local p = enfant.Position
+						local dx, dy = p.X.Scale - 0.5, p.Y.Scale - 0.5
+						enfant.Position = UDim2.fromScale(0.5 + dx * math.cos(angle) - dy * math.sin(angle), 0.5 + dx * math.sin(angle) + dy * math.cos(angle))
+						enfant.Rotation += 1.5
+					end
+				end
+			end
+			task.wait(1 / 30)
+		end
 	end)
+	texte(bandeau, "RÉGLAGES", { Position = UDim2.fromScale(0.2, 0.17), Size = UDim2.fromScale(0.6, 0.66), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 43 })
+	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
+		Size = UDim2.fromScale(0.68, 0.68), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 44 })
+	fermer.Activated:Connect(function()
+		fermerReglages()
+	end)
+
+	local liste = ui("ScrollingFrame", fenetreReglages, { Position = UDim2.fromScale(0.04, 0.16), Size = UDim2.fromScale(0.92, 0.82), BackgroundTransparency = 1,
+		BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = VIOLET, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 41 })
+	ui("UIListLayout", liste, { Padding = UDim.new(0.012, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	ui("UIPadding", liste, { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) })
+
 	local HttpService = game:GetService("HttpService")
+	local UserInputService = game:GetService("UserInputService")
 	local evReglages = remotes:WaitForChild("Reglages", 20)
 	local envoi = nil
 	local function sauver()
@@ -2685,30 +2788,68 @@ do
 			end
 		end)
 	end
+
+	local ordre = 0
+	local function titreSection(contenu)
+		ordre += 1
+		local t = texte(liste, contenu, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.05), TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = VIOLET, ZIndex = 42 })
+		local trait = t:FindFirstChildOfClass("UIStroke")
+		if trait then
+			trait.Enabled = false
+		end
+		ui("UIAspectRatioConstraint", t, { AspectRatio = 14 })
+	end
+
 	for k, r in REGLAGES do
-		local ligne = ui("Frame", fenetreReglages, { Position = UDim2.fromScale(0.05, 0.18 + (k - 1) * 0.135), Size = UDim2.fromScale(0.9, 0.115),
-			BackgroundColor3 = Color3.fromRGB(240, 234, 255), ZIndex = 41 })
-		ui("UICorner", ligne, { CornerRadius = UDim.new(0.3, 0) })
-		contourCartoon(ligne, 2.5)
-		local nom = texte(ligne, r.nom, { Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.5, 0.8), TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = CONTOUR, ZIndex = 42 })
+		if k == 1 then
+			titreSection("SONS")
+		elseif r.type == "oui" and REGLAGES[k - 1].type ~= "oui" then
+			titreSection("JEU")
+		end
+		local vue = REGLAGES_VUE[r.cle] or { icone = "menus", couleur = VIOLET }
+		ordre += 1
+		local carte = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 42 })
+		ui("UIAspectRatioConstraint", carte, { AspectRatio = 6.2 })
+		ui("UICorner", carte, { CornerRadius = UDim.new(0.28, 0) })
+		contourCartoon(carte, 2.5, Color3.fromRGB(70, 58, 120))
+		-- bulle de couleur avec son icône
+		local bulle = ui("Frame", carte, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.025, 0.5), Size = UDim2.fromScale(0.72, 0.72),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = vue.couleur, ZIndex = 43 })
+		rond(bulle)
+		contourCartoon(bulle, 2, vue.couleur:Lerp(Color3.new(0, 0, 0), 0.35))
+		degrade(bulle, vue.couleur:Lerp(Color3.new(1, 1, 1), 0.3), vue.couleur:Lerp(Color3.new(0, 0, 0), 0.1))
+		local dessin = ui("Frame", bulle, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78),
+			BackgroundTransparency = 1, ZIndex = 43 })
+		ICONES[vue.icone](dessin)
+		local nom = texte(carte, r.nom, { Position = UDim2.fromScale(0.16, 0.22), Size = UDim2.fromScale(0.4, 0.56), TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = CONTOUR, ZIndex = 43 })
 		local trait = nom:FindFirstChildOfClass("UIStroke")
 		if trait then
 			trait.Enabled = false
 		end
+
 		if r.type == "volume" then
 			-- curseur : on clique ou on glisse sur la barre
-			local rail = ui("TextButton", ligne, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.56, 0.5), Size = UDim2.fromScale(0.3, 0.22),
-				BackgroundColor3 = Color3.fromRGB(200, 195, 220), Text = "", AutoButtonColor = false, ZIndex = 42 })
+			local rail = ui("TextButton", carte, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.58, 0.5), Size = UDim2.fromScale(0.27, 0.2),
+				BackgroundColor3 = Color3.fromRGB(222, 216, 240), Text = "", AutoButtonColor = false, ZIndex = 43 })
 			ui("UICorner", rail, { CornerRadius = UDim.new(1, 0) })
-			local plein = ui("Frame", rail, { Size = UDim2.fromScale(valeursReglages[r.cle], 1), BackgroundColor3 = Color3.fromRGB(110, 200, 120), ZIndex = 43 })
+			ui("UIStroke", rail, { Color = Color3.fromRGB(180, 170, 210), Thickness = 1.5 })
+			local plein = ui("Frame", rail, { Size = UDim2.fromScale(valeursReglages[r.cle], 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 44 })
 			ui("UICorner", plein, { CornerRadius = UDim.new(1, 0) })
-			local poignee = ui("Frame", rail, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(valeursReglages[r.cle], 0.5), Size = UDim2.fromScale(2.4, 2.4),
-				SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 44 })
+			degrade(plein, vue.couleur:Lerp(Color3.new(1, 1, 1), 0.2), vue.couleur, 0)
+			local poignee = ui("Frame", rail, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(valeursReglages[r.cle], 0.5), Size = UDim2.fromScale(2.3, 2.3),
+				SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 45 })
 			rond(poignee)
 			contourCartoon(poignee, 2.5)
-			local pourcent = texte(ligne, math.floor(valeursReglages[r.cle] * 100) .. " %", { Position = UDim2.fromScale(0.88, 0.2), Size = UDim2.fromScale(0.11, 0.6), ZIndex = 42,
-				TextColor3 = Color3.fromRGB(110, 90, 160) })
+			local point = ui("Frame", poignee, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.38, 0.38),
+				BackgroundColor3 = vue.couleur, ZIndex = 46 })
+			rond(point)
+			local pastille = ui("Frame", carte, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.5), Size = UDim2.fromScale(0.1, 0.5),
+				BackgroundColor3 = Color3.fromRGB(244, 240, 255), ZIndex = 43 })
+			ui("UICorner", pastille, { CornerRadius = UDim.new(1, 0) })
+			local pourcent = texte(pastille, math.floor(valeursReglages[r.cle] * 100) .. "%", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7),
+				ZIndex = 44, TextColor3 = VIOLET })
 			local tp = pourcent:FindFirstChildOfClass("UIStroke")
 			if tp then
 				tp.Enabled = false
@@ -2720,54 +2861,100 @@ do
 				valeursReglages[r.cle] = v
 				plein.Size = UDim2.fromScale(v, 1)
 				poignee.Position = UDim2.fromScale(v, 0.5)
-				pourcent.Text = math.floor(v * 100) .. " %"
+				pourcent.Text = math.floor(v * 100) .. "%"
 				sauver()
 			end
 			rail.InputBegan:Connect(function(entree)
 				if entree.UserInputType == Enum.UserInputType.MouseButton1 or entree.UserInputType == Enum.UserInputType.Touch then
 					glisse = true
+					tween(poignee, 0.1, { Size = UDim2.fromScale(2.7, 2.7) })
 					regler(entree.Position.X)
 				end
 			end)
-			game:GetService("UserInputService").InputChanged:Connect(function(entree)
+			UserInputService.InputChanged:Connect(function(entree)
 				if glisse and (entree.UserInputType == Enum.UserInputType.MouseMovement or entree.UserInputType == Enum.UserInputType.Touch) then
 					regler(entree.Position.X)
 				end
 			end)
-			game:GetService("UserInputService").InputEnded:Connect(function(entree)
+			UserInputService.InputEnded:Connect(function(entree)
 				if entree.UserInputType == Enum.UserInputType.MouseButton1 or entree.UserInputType == Enum.UserInputType.Touch then
 					if glisse then
 						Sons.jouer("Clic")
+						tween(poignee, 0.15, { Size = UDim2.fromScale(2.3, 2.3) }, Enum.EasingStyle.Back)
 					end
 					glisse = false
 				end
 			end)
 		else
-			local interrupteur, texteInter = boutonCartoon(ligne, "", Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.97, 0.5),
-				Size = UDim2.fromScale(0.24, 0.7), ZIndex = 42 })
-			local function afficherInter()
+			-- interrupteur : une pilule où le rond glisse à droite (OUI, vert) ou à gauche (NON, gris)
+			local pilule = ui("TextButton", carte, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.5), Size = UDim2.fromScale(0.22, 0.56),
+				BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, ZIndex = 43 })
+			ui("UICorner", pilule, { CornerRadius = UDim.new(1, 0) })
+			contourCartoon(pilule, 2.5)
+			local mot = texte(pilule, "", { Size = UDim2.fromScale(0.5, 0.62), ZIndex = 44 })
+			local rondInter = ui("Frame", pilule, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+				BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 45 })
+			rond(rondInter)
+			contourCartoon(rondInter, 2)
+			local function afficherInter(anime)
 				local actif = valeursReglages[r.cle]
-				texteInter.Text = actif and "OUI" or "NON"
-				interrupteur.BackgroundColor3 = actif and Color3.fromRGB(100, 210, 110) or Color3.fromRGB(235, 100, 100)
+				local couleur = actif and Color3.fromRGB(95, 205, 115) or Color3.fromRGB(175, 170, 190)
+				local position = UDim2.fromScale(actif and 0.78 or 0.22, 0.5)
+				mot.Text = actif and "OUI" or "NON"
+				mot.Position = UDim2.fromScale(actif and 0.1 or 0.42, 0.19)
+				if anime then
+					tween(pilule, 0.18, { BackgroundColor3 = couleur })
+					tween(rondInter, 0.22, { Position = position }, Enum.EasingStyle.Back)
+				else
+					pilule.BackgroundColor3 = couleur
+					rondInter.Position = position
+				end
 			end
-			afficherInter()
-			interrupteur.Activated:Connect(function()
+			afficherInter(false)
+			pilule.Activated:Connect(function()
 				Sons.jouer("Clic")
 				valeursReglages[r.cle] = not valeursReglages[r.cle]
-				afficherInter()
+				afficherInter(true)
 				sauver()
 			end)
 		end
 	end
 end
+
+-- ouverture : la fenêtre tombe du haut et rebondit ; fermeture : elle remonte vite
+local animReglages = 0
+ouvrirReglages = function()
+	animReglages += 1
+	fenetreReglages.Visible = true
+	ombreReglages.Visible = true
+	Sons.jouer("OuvrirMenu")
+	fenetreReglages.Position = UDim2.fromScale(0.5, -0.45)
+	ombreReglages.Position = UDim2.new(0.5, 6, -0.45, 10)
+	fenetreReglages.Rotation = -4
+	echelleReglages.Scale = 1
+	tween(fenetreReglages, 0.5, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 }, Enum.EasingStyle.Back)
+	tween(ombreReglages, 0.5, { Position = UDim2.new(0.5, 6, 0.5, 10) }, Enum.EasingStyle.Back)
+end
+fermerReglages = function()
+	animReglages += 1
+	local numero = animReglages
+	Sons.jouer("FermerMenu")
+	tween(fenetreReglages, 0.22, { Position = UDim2.fromScale(0.5, -0.45), Rotation = 3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween(ombreReglages, 0.22, { Position = UDim2.new(0.5, 6, -0.45, 10) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.23, function()
+		if numero == animReglages then
+			fenetreReglages.Visible = false
+			ombreReglages.Visible = false
+		end
+	end)
+end
 boutonHUD(7, "Réglages", Color3.fromRGB(130, 140, 190), iconeReglages, function()
 	sac.Visible = false
 	index.Visible = false
-	fenetreReglages.Visible = not fenetreReglages.Visible
 	if fenetreReglages.Visible then
-		Sons.jouer("OuvrirMenu")
-		echelleReglages.Scale = 0.85
-		tween(echelleReglages, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+		fermerReglages()
+	else
+		ouvrirReglages()
 	end
 end)
 
