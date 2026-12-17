@@ -1201,7 +1201,7 @@ local NB_BOUTONS = 6
 local RANGEES = math.ceil(NB_BOUTONS / 2)
 local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
 local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
-local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0),
+local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.44, 0),
 	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS + 84), BackgroundTransparency = 1, ZIndex = 20 })
 -- sur petit écran (téléphone), tout rapetisse pour ne rien cacher
 local echelleGauche = ui("UIScale", gauche)
@@ -2619,8 +2619,8 @@ task.spawn(function()
 	end
 end)
 
-local barreObjets = ui("Frame", ecran, { Name = "BarreObjets", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.895),
-	Size = UDim2.fromScale(0.5, 0.085), BackgroundTransparency = 1 })
+local barreObjets = ui("Frame", ecran, { Name = "BarreObjets", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8),
+	Size = UDim2.fromScale(0.5, 0.08), BackgroundTransparency = 1 })
 ui("UIListLayout", barreObjets, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 
@@ -2660,6 +2660,69 @@ local function prendreOuRanger(outil)
 	end
 end
 
+-- petite image 2D de chaque arme, faite de formes simples avec contours (style dessin animé)
+local function dessinerArme(zone, arme)
+	local contour = Color3.fromRGB(30, 25, 40)
+	local pivot = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1, Rotation = 45, ZIndex = 3 })
+	local function forme(x, y, l, h, couleur, rayon, z, rotation)
+		local f = ui("Frame", pivot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, h),
+			BackgroundColor3 = couleur, ZIndex = z or 3, Rotation = rotation or 0 })
+		ui("UICorner", f, { CornerRadius = UDim.new(rayon or 0.25, 0) })
+		ui("UIStroke", f, { Color = contour, Thickness = 1.6 })
+		return f
+	end
+	local function reflet(parent)
+		local r = ui("Frame", parent, { Position = UDim2.fromScale(0.15, 0.05), Size = UDim2.fromScale(0.28, 0.9), BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.45, ZIndex = (parent.ZIndex or 3) + 1 })
+		ui("UICorner", r, { CornerRadius = UDim.new(0.5, 0) })
+	end
+	local couleur = arme.couleur
+	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.45)
+	local orC = Color3.fromRGB(240, 190, 70)
+	local cuir = Color3.fromRGB(120, 75, 45)
+	if arme.forme == "hache" or arme.forme == "faux" or arme.forme == "marteau" then
+		-- long manche en bois
+		local manche = forme(0.5, 0.56, 0.1, 0.8, Color3.fromRGB(150, 100, 60), 0.4, 3)
+		reflet(manche)
+		forme(0.5, 0.8, 0.13, 0.08, cuir, 0.3, 4)
+		forme(0.5, 0.68, 0.13, 0.08, cuir, 0.3, 4)
+		if arme.forme == "hache" then
+			local fer = forme(0.66, 0.24, 0.32, 0.34, clair, 0.45, 5)
+			local tranchant = forme(0.78, 0.24, 0.12, 0.42, couleur, 0.6, 6)
+			reflet(fer)
+			local _ = tranchant
+			forme(0.36, 0.24, 0.14, 0.16, couleur, 0.3, 5)
+		elseif arme.forme == "marteau" then
+			local tete = forme(0.5, 0.2, 0.62, 0.3, couleur, 0.2, 5)
+			reflet(tete)
+			forme(0.5, 0.2, 0.18, 0.34, orC, 0.2, 6)
+			local rune = forme(0.5, 0.2, 0.08, 0.12, clair, 0.5, 7)
+			local _ = rune
+		else
+			local lame = forme(0.32, 0.16, 0.5, 0.12, couleur, 0.6, 5, -20)
+			reflet(lame)
+			forme(0.12, 0.24, 0.12, 0.1, clair, 0.6, 6, -50)
+			forme(0.5, 0.16, 0.12, 0.12, orC, 0.3, 6)
+		end
+	else
+		-- épée : lame avec arête claire et pointe, garde dorée, poignée en cuir, pommeau
+		local lame = forme(0.5, 0.36, 0.16, 0.56, couleur, 0.2, 3)
+		reflet(lame)
+		local pointe = forme(0.5, 0.09, 0.115, 0.115, couleur, 0.15, 3, 45)
+		local _ = pointe
+		local arete = ui("Frame", lame, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.14, 0.86),
+			BackgroundColor3 = clair, ZIndex = 5 })
+		ui("UICorner", arete, { CornerRadius = UDim.new(0.5, 0) })
+		forme(0.5, 0.66, 0.46, 0.08, orC, 0.5, 6)
+		forme(0.26, 0.64, 0.08, 0.1, orC, 0.5, 6)
+		forme(0.74, 0.64, 0.08, 0.1, orC, 0.5, 6)
+		forme(0.5, 0.66, 0.08, 0.08, Color3.fromRGB(230, 60, 80), 0.5, 7)
+		forme(0.5, 0.79, 0.1, 0.18, cuir, 0.3, 4)
+		forme(0.5, 0.91, 0.14, 0.09, orC, 0.5, 5)
+	end
+end
+
 local function rafraichirBarre()
 	for _, enfant in barreObjets:GetChildren() do
 		if enfant:IsA("GuiObject") then
@@ -2682,14 +2745,7 @@ local function rafraichirBarre()
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
 			BackgroundTransparency = 1 })
 		if arme then
-			-- petite épée dessinée aux couleurs de l'arme
-			local lame = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.16, 0.62),
-				Rotation = 40, BackgroundColor3 = arme.couleur, ZIndex = 3 })
-			ui("UICorner", lame, { CornerRadius = UDim.new(0.3, 0) })
-			ui("UIStroke", lame, { Color = Color3.fromRGB(30, 25, 35), Thickness = 1.5 })
-			local garde = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.66), Size = UDim2.fromScale(0.44, 0.1),
-				Rotation = 40, BackgroundColor3 = Color3.fromRGB(220, 180, 80), ZIndex = 3 })
-			ui("UICorner", garde, { CornerRadius = UDim.new(0.3, 0) })
+			dessinerArme(zone, arme)
 		elseif nomPet then
 			portraitPet(zone, nomPet, 2)
 		else
