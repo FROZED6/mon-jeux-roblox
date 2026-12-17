@@ -14,14 +14,14 @@ evFini.Name = "ParcoursFini" -- serveur -> joueur : (clé, argent, minutes de bo
 evFini.Parent = remotes
 
 local ATTENTE = 600 -- 10 minutes entre deux récompenses du même parcours
-local ORIGINE = CFrame.new(2600, 320, 0) -- l'île des parcours, loin de la carte, dans le ciel
+local ORIGINE = CFrame.new(0, 650, 0) -- l'île des parcours, haut dans le ciel au-dessus de la carte (on voit tout le monde en bas)
 
 local PARCOURS = {
 	{ cle = "facile", nom = "FACILE", couleur = Color3.fromRGB(110, 220, 120), nombre = 14, ecart = { 4, 6 }, taille = { 9, 12 }, montee = 1,
 		pieges = 0, minimum = 2000, secondes = 120, boost = 0 },
-	{ cle = "moyen", nom = "MOYEN", couleur = Color3.fromRGB(255, 180, 60), nombre = 20, ecart = { 6, 8.5 }, taille = { 6, 9 }, montee = 1.4,
+	{ cle = "moyen", nom = "MOYEN", couleur = Color3.fromRGB(255, 180, 60), nombre = 20, ecart = { 5, 7 }, taille = { 6, 9 }, montee = 1.2,
 		pieges = 0.35, minimum = 10000, secondes = 300, boost = 300 },
-	{ cle = "difficile", nom = "DIFFICILE", couleur = Color3.fromRGB(240, 80, 90), nombre = 26, ecart = { 8, 10 }, taille = { 4, 6.5 }, montee = 1.6,
+	{ cle = "difficile", nom = "DIFFICILE", couleur = Color3.fromRGB(240, 80, 90), nombre = 26, ecart = { 6.5, 8 }, taille = { 4.5, 6.5 }, montee = 1.3,
 		pieges = 0.6, minimum = 50000, secondes = 900, boost = 900 },
 }
 
@@ -35,6 +35,7 @@ local function bloc(props)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = Enum.Material.SmoothPlastic
+	p.CastShadow = false -- pas d'ombre géante sur la carte en dessous
 	for cle, valeur in props do
 		p[cle] = valeur
 	end
@@ -112,7 +113,7 @@ local depart = ORIGINE * CFrame.new(0, 0.5, 0)
 -- vide sous l'île et les parcours : on revient au dernier drapeau
 local reprise = {} -- [joueur] = { cf = dernier point de reprise, cle = parcours }
 local enCours = {} -- [joueur] = clé du parcours en cours
-local vide = bloc({ Name = "Vide", Size = Vector3.new(1200, 4, 1200), CFrame = ORIGINE * CFrame.new(250, -80, 0), Transparency = 1, CanCollide = false })
+local vide = bloc({ Name = "Vide", Size = Vector3.new(2048, 4, 2048), CFrame = ORIGINE * CFrame.new(0, -90, 0), Transparency = 1, CanCollide = false })
 vide.Touched:Connect(function(partie)
 	local joueur, modele = personnageDe(partie)
 	if joueur then
@@ -156,14 +157,20 @@ for i, p in PARCOURS do
 	local fronton = bloc({ Name = "Fronton", Size = Vector3.new(2, 4, 16), CFrame = ORIGINE * direction * CFrame.new(52, 15, 0), Color = Color3.fromRGB(255, 250, 240) })
 	panneau(fronton, Enum.NormalId.Left, p.nom, p.couleur)
 	panneau(fronton, Enum.NormalId.Right, p.nom, p.couleur)
+	-- chemin de pierre de la place du milieu jusqu'à l'arche
+	bloc({ Name = "Chemin", Size = Vector3.new(38, 0.3, 8), CFrame = ORIGINE * direction * CFrame.new(33, 0.15, 0), Material = Enum.Material.Cobblestone,
+		Color = Color3.fromRGB(200, 195, 185) })
+	bloc({ Name = "BordChemin", Size = Vector3.new(38, 0.25, 9), CFrame = ORIGINE * direction * CFrame.new(33, 0.12, 0), Color = p.couleur:Lerp(Color3.new(1, 1, 1), 0.4) })
 	-- plateformes
 	local position = debut
 	local hauteur = 0
+	local cote = 0
 	local plateformes = {}
 	for k = 1, p.nombre do
 		local ecart = hasardP:NextNumber(p.ecart[1], p.ecart[2])
 		local taille = hasardP:NextNumber(p.taille[1], p.taille[2])
-		local cote = hasardP:NextNumber(-6, 6) * (i == 1 and 0.5 or 1)
+		-- décalage sur le côté : il change peu d'une plateforme à l'autre, pour que chaque saut reste faisable
+		cote = math.clamp(cote + hasardP:NextNumber(-2.5, 2.5) * (i == 1 and 0.5 or 1), -5, 5)
 		hauteur += hasardP:NextNumber(-0.5, 1) * p.montee
 		position = position * CFrame.new(ecart + taille / 2, 0, 0)
 		local cf = CFrame.new((position * CFrame.new(0, hauteur, cote)).Position) * direction
@@ -272,7 +279,7 @@ for i, p in PARCOURS do
 		end)
 	end)
 	-- panneau à l'entrée avec le temps d'attente (mis à jour côté joueur)
-	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.6, 5, 10), CFrame = ORIGINE * direction * CFrame.new(48, 5, -11), Color = Color3.fromRGB(255, 250, 240) })
+	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.6, 5, 10), CFrame = ORIGINE * direction * CFrame.new(46, 3.5, -16), Color = Color3.fromRGB(255, 250, 240) })
 	poteau:SetAttribute("Parcours", p.cle)
 	panneau(poteau, Enum.NormalId.Left, p.nom .. "\n" .. (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent"), p.couleur)
 end
@@ -352,6 +359,9 @@ task.spawn(function()
 	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "PARCOURS", workspace)
 	local retourPlace = cfPlace * CFrame.new(0, 1, -8)
 	-- portail de retour sur l'île
+	bloc({ Name = "Chemin", Size = Vector3.new(26, 0.3, 8), CFrame = ORIGINE * CFrame.new(-27, 0.15, 0), Material = Enum.Material.Cobblestone,
+		Color = Color3.fromRGB(200, 195, 185) })
+	bloc({ Name = "BordChemin", Size = Vector3.new(26, 0.25, 9), CFrame = ORIGINE * CFrame.new(-27, 0.12, 0), Color = Color3.fromRGB(150, 210, 255) })
 	local zoneRetour = creerPortail(ORIGINE * CFrame.new(-40, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255), "RETOUR")
 	local pause = {}
 	local function passage(zone, cible, message)

@@ -118,6 +118,14 @@ local Messages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local function notifier(message, couleur)
 	Messages.afficher(message, couleur)
 end
+
+-- petits écrans (téléphone) : les cartes faites en pixels rapetissent
+local function echelleTelephone()
+	local camera = workspace.CurrentCamera
+	local taille = camera and camera.ViewportSize or Vector2.new(1600, 900)
+	return math.clamp(math.min(taille.Y / 900, taille.X / 1500), 0.5, 1)
+end
+
 -- prévient si la sauvegarde ne marche pas (souvent : accès aux API désactivé dans Studio)
 task.delay(6, function()
 	if joueur:GetAttribute("SauvegardeOff") then
@@ -1464,7 +1472,7 @@ task.spawn(function()
 	ui("UIStroke", ok, { Color = Color3.fromRGB(38, 30, 66), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	texte(ok, "SUPER !", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7), ZIndex = 72 })
 	local e = ui("UIScale", carteRetour, { Scale = 0 })
-	tween(e, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(e, 0.4, { Scale = echelleTelephone() }, Enum.EasingStyle.Back)
 	Sons.jouer("Fanfare")
 	ok.Activated:Connect(function()
 		Sons.jouer("Achat")
@@ -2204,12 +2212,16 @@ end
 local fileReliques = {}
 local afficheRelique = false
 local function montrerRelique(rel, vendue, prix)
+	if vendue then
+		return -- les ventes automatiques ne s'affichent plus (trop de cartes)
+	end
 	local infosRarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
 	local couleur = Config.RARETES[infosRarete.rarete].couleur
 	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
 	local rare = rel.r >= 5 or mutation ~= nil
 	local carteR = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 160), Size = UDim2.fromOffset(rare and 380 or 320, rare and 120 or 96),
 		BackgroundColor3 = CREME, ZIndex = 60 })
+	ui("UIScale", carteR, { Scale = echelleTelephone() * 0.85 })
 	ui("UICorner", carteR, { CornerRadius = UDim.new(0, 22) })
 	contourCartoon(carteR, 4, mutation and mutation.couleur:Lerp(Color3.new(0, 0, 0), 0.3) or CONTOUR)
 	local bulle = ui("Frame", carteR, { Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, rare and 104 or 80, 0, rare and 104 or 80),
@@ -2240,7 +2252,7 @@ local function montrerRelique(rel, vendue, prix)
 	else
 		Sons.jouer("Pop")
 	end
-	tween(carteR, 0.35, { Position = UDim2.new(0.5, 0, 1, -110) }, Enum.EasingStyle.Back)
+	tween(carteR, 0.35, { Position = UDim2.new(0.5, 0, 1, -100 * echelleTelephone()) }, Enum.EasingStyle.Back)
 	task.wait(rare and 2.6 or (vendue and 1.1 or 1.8))
 	tween(carteR, 0.25, { Position = UDim2.new(0.5, 0, 1, 160) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	Debris:AddItem(carteR, 0.3)

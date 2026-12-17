@@ -25,38 +25,42 @@ local FENTE = "rbxasset://sounds/swordlunge.wav"
 local DEGAINE = "rbxasset://sounds/unsheath.wav"
 local BOUM = "rbxasset://sounds/impact_explosion_03.mp3"
 local ATTERRIR = "rbxasset://sounds/action_jump_land.mp3"
+-- Bruitages épurés : très peu de sons, doux, à leur hauteur normale (les sons graves et répétés
+-- étaient désagréables). Les autres événements sont silencieux (variantes vides).
+-- Pour mettre ton propre son : remplace l'adresse par "rbxassetid://NUMERO" (Boîte à outils > Audio).
+local MUET = {}
 Sons.LISTE = {
-	Clic = { variantes = { { BOUTON, 0.8 }, { CLIC, 0.6 }, { SNAP, 0.9 } }, volume = 0.45 },
-	OuvrirMenu = { variantes = { { SWOOSH, 1 }, { SWOOSH, 1.15 } }, volume = 0.25 },
-	FermerMenu = { variantes = { { SWOOSH, 0.8 }, { SWOOSH, 0.7 } }, volume = 0.2 },
-	Achat = { variantes = { { BOUTON, 0.65 }, { PING, 0.75 } }, volume = 0.55 },
-	Refus = { variantes = { { CLIC, 0.45 }, { SNAP, 0.4 } }, volume = 0.45 },
-	Secousse = { variantes = { { COUP, 0.7 }, { SNAP, 0.6 }, { COUP, 0.6 }, { ATTERRIR, 0.9 } }, volume = 0.25 },
-	Craquement = { variantes = { { VERRE, 0.7 }, { VERRE, 0.6 }, { CHOC, 0.75 } }, volume = 0.22 },
-	Revelation = { variantes = { { VICTOIRE, 0.9 }, { VICTOIRE, 0.82 } }, volume = 0.15 },
-	-- notes qui montent à chaque secousse de l'œuf (un peu comme une gamme)
-	Note = { variantes = { { PING, 0.55 } }, volume = 0.22, fixe = true },
-	Basse = { variantes = { { BASSE, 0.7 }, { BASSE, 0.6 } }, volume = 0.35 },
-	GrosTirage = { variantes = { { BOUM, 0.8 }, { BOUM, 0.7 } }, volume = 0.3 },
-	Fanfare = { variantes = { { VICTOIRE, 0.75 }, { VICTOIRE, 0.7 } }, volume = 0.3 },
-	Pop = { variantes = { { SNAP, 1.0 }, { CLIC, 0.9 }, { BOUTON, 1.0 } }, volume = 0.3 },
-	Fusion = { variantes = { { FUSEE, 0.6 }, { SWOOSH, 0.6 } }, volume = 0.3 },
-	Rebirth = { variantes = { { BOUM, 0.6 } }, volume = 0.35 },
-	Epee = { variantes = { { EPEE, 0.9 }, { EPEE, 0.8 }, { FENTE, 0.9 } }, volume = 0.35 },
-	Degainer = { variantes = { { DEGAINE, 0.9 } }, volume = 0.35 },
-	Creuser = { variantes = { { SPLAT, 0.7 }, { SPLAT, 0.55 }, { ATTERRIR, 0.7 } }, volume = 0.15 },
-	Meteorite = { variantes = { { FUSEE, 0.8 } }, volume = 0.25 },
-	Impact = { variantes = { { CHOC, 0.55 }, { CHOC, 0.45 } }, volume = 0.3 },
-	NouveauStock = { variantes = { { PING, 0.7 }, { BOUTON, 0.7 } }, volume = 0.45 },
-	Trouvaille = { variantes = { { CLIC, 0.7 }, { SNAP, 0.85 }, { PING, 0.95 }, { SPLAT, 0.8 }, { COUP, 1.0 } }, volume = 0.18 },
-	TrouvailleOeuf = { variantes = { { PING, 0.6 }, { VICTOIRE, 1.1 } }, volume = 0.25 },
-	Teleport = { variantes = { { SWOOSH, 0.85 }, { SWOOSH, 0.7 } }, volume = 0.35 },
-	Sprint = { variantes = { { SWOOSH, 1.1 } }, volume = 0.15 },
-	Saut = { variantes = { { SAUT, 0.9 } }, volume = 0.3 },
-	Eau = { variantes = { { EAU, 0.9 }, { EAU, 1.1 } }, volume = 0.3 },
-	Coup = { variantes = { { COUP, 0.9 }, { COUP, 0.75 }, { CHOC, 0.9 }, { EPEE, 0.85 } }, volume = 0.35 },
-	Equiper = { variantes = { { SNAP, 0.8 }, { CLIC, 0.75 } }, volume = 0.3 },
+	Clic = { variantes = { { CLIC, 1 } }, volume = 0.18, fixe = true },
+	OuvrirMenu = { variantes = { { SWOOSH, 1.1 } }, volume = 0.08, fixe = true },
+	FermerMenu = MUET,
+	Achat = { variantes = { { PING, 1 } }, volume = 0.16, fixe = true },
+	Refus = MUET,
+	Secousse = MUET,
+	Craquement = MUET,
+	Revelation = { variantes = { { VICTOIRE, 1 } }, volume = 0.12, fixe = true },
+	Note = { variantes = { { PING, 1 } }, volume = 0.08, fixe = true },
+	Basse = MUET,
+	GrosTirage = MUET,
+	Fanfare = { variantes = { { VICTOIRE, 1 } }, volume = 0.14, fixe = true },
+	Pop = MUET,
+	Fusion = { variantes = { { SWOOSH, 0.9 } }, volume = 0.12, fixe = true },
+	Rebirth = { variantes = { { VICTOIRE, 1 } }, volume = 0.16, fixe = true },
+	Epee = { variantes = { { SWOOSH, 1.25 } }, volume = 0.12 },
+	Degainer = MUET,
+	Creuser = MUET,
+	Meteorite = MUET,
+	Impact = MUET,
+	NouveauStock = { variantes = { { PING, 1 } }, volume = 0.12, fixe = true },
+	Trouvaille = MUET,
+	TrouvailleOeuf = { variantes = { { PING, 1.1 } }, volume = 0.1, fixe = true },
+	Teleport = { variantes = { { SWOOSH, 1 } }, volume = 0.12, fixe = true },
+	Sprint = MUET,
+	Saut = MUET,
+	Eau = MUET,
+	Coup = MUET,
+	Equiper = MUET,
 }
+local _ = { BOUTON, SNAP, CHOC, SAUT, EAU, FUSEE, COUP, VERRE, SPLAT, BASSE, EPEE, FENTE, DEGAINE, BOUM, ATTERRIR }
 
 local hasardSons = Random.new()
 -- choisit une variante au hasard : renvoie l'adresse et la hauteur
@@ -65,18 +69,18 @@ local function variante(infos)
 	if infos.fixe then
 		return v[1], v[2]
 	end
-	return v[1], v[2] * hasardSons:NextNumber(0.95, 1.05)
+	return v[1], v[2] * hasardSons:NextNumber(0.98, 1.02)
 end
 
 local SoundService = game:GetService("SoundService")
 
 -- volume général de tous les bruitages (1 = normal, 0.5 = moitié moins fort)
-Sons.VOLUME_GENERAL = 0.6
+Sons.VOLUME_GENERAL = 0.5
 
 -- Joue un son pour ce joueur (à utiliser dans les scripts côté joueur)
 function Sons.jouer(nom, hauteur)
 	local infos = Sons.LISTE[nom]
-	if not infos then
+	if not infos or not infos.variantes or #infos.variantes == 0 then
 		return
 	end
 	local id, h = variante(infos)
@@ -99,7 +103,7 @@ end
 -- Joue un son dans le monde, entendu autour d'un objet (côté serveur ou joueur)
 function Sons.jouerSur(partie, nom, hauteur)
 	local infos = Sons.LISTE[nom]
-	if not infos or not partie then
+	if not infos or not partie or not infos.variantes or #infos.variantes == 0 then
 		return
 	end
 	local id, h = variante(infos)

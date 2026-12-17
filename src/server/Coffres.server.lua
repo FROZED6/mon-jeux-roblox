@@ -59,21 +59,96 @@ local function pointAuSol()
 	return nil
 end
 
+-- un vrai coffre au trésor : caisse creuse en planches avec coins dorés, couvercle bombé qui pivote
+-- sur sa charnière à l'arrière, et un tas de pièces et de gemmes à l'intérieur.
+local LARGEUR, PROFONDEUR, HAUTEUR = 4.6, 3, 2.4
+local RAYON = PROFONDEUR / 2
+local BOIS = Color3.fromRGB(150, 92, 48)
+local BOIS_FONCE = Color3.fromRGB(110, 66, 34)
+local OR = Color3.fromRGB(255, 196, 60)
+
 local function creerCoffre(position)
 	local modele = Instance.new("Model")
 	modele.Name = "CoffreTresor"
 	local cf = CFrame.new(position) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0)
-	local caisse = bloc(modele, { Name = "Caisse", Size = Vector3.new(4, 2.6, 2.8), CFrame = cf * CFrame.new(0, 1.3, 0), Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(140, 90, 45) })
-	local couvercle = bloc(modele, { Name = "Couvercle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.1, 2.8, 2.8), CFrame = cf * CFrame.new(0, 2.6, 0),
-		Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(160, 105, 55) })
-	for _, x in { -1.6, 0, 1.6 } do
-		bloc(modele, { Name = "Cerclage", Size = Vector3.new(0.3, 2.7, 2.9), CFrame = cf * CFrame.new(x, 1.3, 0), Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 200, 60) })
+	local function piece(props)
+		props.CanCollide = props.CanCollide == true
+		props.CastShadow = false
+		return bloc(modele, props)
 	end
-	bloc(modele, { Name = "Serrure", Size = Vector3.new(0.7, 0.8, 0.2), CFrame = cf * CFrame.new(0, 2, -1.45), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 90) })
+	-- caisse creuse : fond, quatre parois en planches
+	piece({ Name = "Fond", Size = Vector3.new(LARGEUR, 0.3, PROFONDEUR), CFrame = cf * CFrame.new(0, 0.15, 0), Material = Enum.Material.WoodPlanks, Color = BOIS_FONCE, CanCollide = true })
+	for _, cote in { -1, 1 } do
+		piece({ Name = "Paroi", Size = Vector3.new(LARGEUR, HAUTEUR, 0.3), CFrame = cf * CFrame.new(0, HAUTEUR / 2, cote * (PROFONDEUR / 2 - 0.15)),
+			Material = Enum.Material.WoodPlanks, Color = BOIS, CanCollide = true })
+		piece({ Name = "Paroi", Size = Vector3.new(0.3, HAUTEUR, PROFONDEUR - 0.6), CFrame = cf * CFrame.new(cote * (LARGEUR / 2 - 0.15), HAUTEUR / 2, 0),
+			Material = Enum.Material.WoodPlanks, Color = BOIS, CanCollide = true })
+	end
+	-- coins en or et sangles
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			piece({ Name = "CoinOr", Size = Vector3.new(0.42, HAUTEUR + 0.1, 0.42), CFrame = cf * CFrame.new(x * (LARGEUR / 2 - 0.12), HAUTEUR / 2, z * (PROFONDEUR / 2 - 0.12)),
+				Material = Enum.Material.Metal, Color = OR })
+			piece({ Name = "Sangle", Size = Vector3.new(0.35, HAUTEUR - 0.2, 0.08), CFrame = cf * CFrame.new(x * 1.3, HAUTEUR / 2 + 0.05, z * (PROFONDEUR / 2 + 0.02)),
+				Material = Enum.Material.Metal, Color = OR })
+		end
+	end
+	piece({ Name = "Bordure", Size = Vector3.new(LARGEUR + 0.1, 0.2, PROFONDEUR + 0.1), CFrame = cf * CFrame.new(0, HAUTEUR - 0.1, 0), Material = Enum.Material.Metal, Color = OR })
+	-- trésor à l'intérieur : un tas d'or, des pièces et des gemmes
+	local tas = piece({ Name = "TasDOr", Shape = Enum.PartType.Ball, Size = Vector3.new(LARGEUR - 0.8, 1.6, PROFONDEUR - 0.8), CFrame = cf * CFrame.new(0, HAUTEUR - 0.75, 0),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 205, 70) })
+	for _ = 1, 9 do
+		piece({ Name = "Piece", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, 0.6, 0.6),
+			CFrame = cf * CFrame.new(hasard:NextNumber(-1.5, 1.5), HAUTEUR - 0.05 + hasard:NextNumber(-0.1, 0.15), hasard:NextNumber(-0.8, 0.8))
+				* CFrame.Angles(0, hasard:NextNumber(0, 6), math.rad(90) + hasard:NextNumber(-0.5, 0.5)),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 215, 80) })
+	end
+	for k, couleur in { Color3.fromRGB(255, 70, 110), Color3.fromRGB(80, 200, 255), Color3.fromRGB(120, 255, 140) } do
+		piece({ Name = "Gemme", Size = Vector3.new(0.5, 0.5, 0.5), CFrame = cf * CFrame.new(-1.4 + k * 0.7, HAUTEUR + 0.05, hasard:NextNumber(-0.5, 0.5)) * CFrame.Angles(0.6, 0.8, 0.3),
+			Material = Enum.Material.Neon, Color = couleur })
+	end
+	local lueurTresor = Instance.new("PointLight")
+	lueurTresor.Color = Color3.fromRGB(255, 210, 110)
+	lueurTresor.Range = 10
+	lueurTresor.Brightness = 0
+	lueurTresor.Parent = tas
+
+	-- couvercle bombé : planches en arc de cercle, flancs en demi-cercle, sangles dorées et serrure
+	local charniere = cf * CFrame.new(0, HAUTEUR, RAYON) -- arête du haut, à l'arrière
+	local couvercle = {} -- { partie, position par rapport à la charnière }
+	local function morceauCouvercle(props, placement)
+		props.CFrame = cf * placement
+		local p = piece(props)
+		table.insert(couvercle, { p, charniere:ToObjectSpace(p.CFrame) })
+		return p
+	end
+	local PLANCHES = 6
+	for k = 0, PLANCHES - 1 do
+		local theta = (k + 0.5) / PLANCHES * math.pi
+		local surArc = CFrame.new(0, HAUTEUR + RAYON * math.sin(theta), -RAYON * math.cos(theta)) * CFrame.Angles(theta - math.pi / 2, 0, 0)
+		morceauCouvercle({ Name = "Planche", Size = Vector3.new(LARGEUR, 0.28, math.pi * RAYON / PLANCHES + 0.06), Material = Enum.Material.WoodPlanks,
+			Color = k % 2 == 0 and BOIS or BOIS:Lerp(BOIS_FONCE, 0.3) }, surArc)
+		for _, x in { -1.3, 1.3 } do
+			morceauCouvercle({ Name = "SangleCouvercle", Size = Vector3.new(0.36, 0.32, math.pi * RAYON / PLANCHES + 0.08), Material = Enum.Material.Metal, Color = OR },
+				surArc * CFrame.new(x, 0.03, 0))
+		end
+	end
+	for _, x in { -1, 1 } do
+		for tranche = 0, 3 do
+			local yMilieu = (tranche + 0.5) / 4 * RAYON
+			local largeur = 2 * math.sqrt(RAYON * RAYON - yMilieu * yMilieu)
+			morceauCouvercle({ Name = "Flanc", Size = Vector3.new(0.26, RAYON / 4 + 0.02, largeur), Material = Enum.Material.WoodPlanks, Color = BOIS_FONCE },
+				CFrame.new(x * (LARGEUR / 2 - 0.13), HAUTEUR + yMilieu, 0))
+		end
+	end
+	local serrure = morceauCouvercle({ Name = "Serrure", Size = Vector3.new(0.8, 0.9, 0.22), Material = Enum.Material.Metal, Color = OR },
+		CFrame.new(0, HAUTEUR - 0.05, -RAYON - 0.1))
+	morceauCouvercle({ Name = "TrouSerrure", Size = Vector3.new(0.18, 0.32, 0.06), Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(40, 30, 20) },
+		CFrame.new(0, HAUTEUR - 0.1, -RAYON - 0.23))
+
 	-- rayon de lumière visible de loin
 	local rayon = bloc(modele, { Name = "Rayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(120, 3, 3), CFrame = cf * CFrame.new(0, 62, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 110), Transparency = 0.6, CanCollide = false, CanQuery = false })
+		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 110), Transparency = 0.6, CanCollide = false, CanQuery = false, CastShadow = false })
 	TweenService:Create(rayon, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.85 }):Play()
 	local etincelles = Instance.new("ParticleEmitter")
 	etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -81,24 +156,75 @@ local function creerCoffre(position)
 	etincelles.LightEmission = 1
 	etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
 	etincelles.Lifetime = NumberRange.new(1, 1.6)
-	etincelles.Rate = 12
+	etincelles.Rate = 10
 	etincelles.Speed = NumberRange.new(2, 4)
 	etincelles.SpreadAngle = Vector2.new(40, 40)
-	etincelles.Parent = couvercle
-	local lumiere = Instance.new("PointLight")
-	lumiere.Color = Color3.fromRGB(255, 210, 120)
-	lumiere.Range = 16
-	lumiere.Brightness = 2
-	lumiere.Parent = caisse
+	etincelles.Parent = serrure
 	local invite = Instance.new("ProximityPrompt")
 	invite.ActionText = "Ouvrir le coffre"
 	invite.ObjectText = "Coffre au trésor"
 	invite.HoldDuration = 1
 	invite.MaxActivationDistance = 12
 	invite.RequiresLineOfSight = false
-	invite.Parent = caisse
+	invite.Parent = serrure
 	modele.Parent = workspace
-	return modele, invite, couvercle
+
+	local coffre = { modele = modele, invite = invite }
+	-- ouverture : le couvercle pivote sur sa charnière, le trésor s'illumine et des pièces jaillissent
+	function coffre.ouvrir()
+		Sons.jouerSur(serrure, "Fanfare")
+		task.spawn(function()
+			local duree = 0.7
+			local debutOuverture = os.clock()
+			while true do
+				local t = math.min(1, (os.clock() - debutOuverture) / duree)
+				local e = 1 - (1 - t) ^ 3
+				local angle = math.rad(112) * e
+				local pivot = charniere * CFrame.Angles(angle, 0, 0)
+				for _, m in couvercle do
+					m[1].CFrame = pivot * m[2]
+				end
+				if t >= 1 then
+					break
+				end
+				task.wait()
+			end
+		end)
+		TweenService:Create(lueurTresor, TweenInfo.new(0.5), { Brightness = 3 }):Play()
+		local eclat = Instance.new("ParticleEmitter")
+		eclat.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		eclat.Color = ColorSequence.new(Color3.fromRGB(255, 230, 130))
+		eclat.LightEmission = 1
+		eclat.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+		eclat.Lifetime = NumberRange.new(0.8, 1.4)
+		eclat.Speed = NumberRange.new(10, 18)
+		eclat.SpreadAngle = Vector2.new(30, 30)
+		eclat.Acceleration = Vector3.new(0, -20, 0)
+		eclat.Rate = 0
+		eclat.EmissionDirection = Enum.NormalId.Top
+		eclat.Parent = tas
+		eclat:Emit(45)
+		-- de vraies pièces qui sautent hors du coffre
+		for _ = 1, 10 do
+			local p = Instance.new("Part")
+			p.Name = "PieceVolante"
+			p.Shape = Enum.PartType.Cylinder
+			p.Size = Vector3.new(0.15, 0.7, 0.7)
+			p.Material = Enum.Material.Metal
+			p.Color = Color3.fromRGB(255, 215, 80)
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CFrame = cf * CFrame.new(hasard:NextNumber(-1, 1), HAUTEUR + 0.6, hasard:NextNumber(-0.6, 0.6))
+			p.Parent = workspace
+			p.AssemblyLinearVelocity = cf.RightVector * hasard:NextNumber(-8, 8) + cf.LookVector * hasard:NextNumber(-8, 8) + Vector3.new(0, hasard:NextNumber(22, 32), 0)
+			p.AssemblyAngularVelocity = Vector3.new(hasard:NextNumber(-10, 10), hasard:NextNumber(-10, 10), hasard:NextNumber(-10, 10))
+			task.delay(2.5, function()
+				p:Destroy()
+			end)
+		end
+		TweenService:Create(rayon, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+	end
+	return coffre
 end
 
 local function recompense(joueur)
@@ -131,7 +257,8 @@ task.wait(60)
 while true do
 	local position = pointAuSol()
 	if position and #Players:GetPlayers() > 0 then
-		local modele, invite, couvercle = creerCoffre(position)
+		local coffre = creerCoffre(position)
+		local modele, invite = coffre.modele, coffre.invite
 		evChat:FireAllClients("Un coffre au trésor est apparu entre la place et les bases ! Cherche le rayon de lumière.", Color3.fromRGB(255, 210, 90))
 		for _, j in Players:GetPlayers() do
 			evNotif:FireClient(j, "Un coffre au trésor est apparu ! Cherche le rayon de lumière.")
@@ -143,12 +270,11 @@ while true do
 			end
 			ouvert = true
 			invite.Enabled = false
-			Sons.jouerSur(couvercle, "Fanfare")
-			TweenService:Create(couvercle, TweenInfo.new(0.5, Enum.EasingStyle.Back), { CFrame = couvercle.CFrame * CFrame.new(0, 0.6, 1) * CFrame.Angles(math.rad(60), 0, 0) }):Play()
+			coffre.ouvrir()
 			local gain = recompense(joueur)
 			evNotif:FireClient(joueur, "Coffre au trésor : " .. gain .. " !")
 			evChat:FireAllClients(joueur.DisplayName .. " a trouvé le coffre au trésor (" .. gain .. ") !", Color3.fromRGB(255, 210, 90))
-			task.delay(3, function()
+			task.delay(6, function()
 				modele:Destroy()
 			end)
 		end)
