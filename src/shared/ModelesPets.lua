@@ -840,11 +840,123 @@ local function graineDe(texte)
 	return n
 end
 
+-- ===== Pets en vrais modèles 3D (packs « Pets petit / moyen / grand ») =====
+-- Le serveur copie les packs dans ReplicatedStorage/ModelesPets3D/<Petit|Moyen|Grand>.
+-- Un pet du jeu utilise un modèle du pack quand :
+--   * son nom (sans taille) est dans CORRESPONDANCES : [nom du pet] = "nom du modèle dans le pack"
+--   * ou quand un modèle du pack porte exactement le même nom (majuscules et accents ignorés).
+-- Sinon il garde son modèle fait à la main. Le modèle 3D est mis à la bonne hauteur
+-- (une version plus grosse est agrandie si le pack n'a pas de version « grand »).
+ModelesPets.CORRESPONDANCES = {}
+
+local HAUTEUR_3D = 4.4 -- hauteur d'un pet de taille normale
+
+local function normaliser(texte)
+	texte = string.lower(texte)
+	for avant, apres in pairs({ ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e", ["à"] = "a", ["â"] = "a", ["î"] = "i", ["ï"] = "i",
+		["ô"] = "o", ["û"] = "u", ["ù"] = "u", ["ç"] = "c", ["œ"] = "oe", ["É"] = "e" }) do
+		texte = texte:gsub(avant, apres)
+	end
+	return (texte:gsub("[%s%p_]", ""))
+end
+
+local function chercherDans(dossier, cible)
+	if not dossier then
+		return nil
+	end
+	local direct = dossier:FindFirstChild(cible)
+	if direct then
+		return direct
+	end
+	local n = normaliser(cible)
+	for _, enfant in dossier:GetChildren() do
+		if normaliser(enfant.Name) == n then
+			return enfant
+		end
+	end
+	return nil
+end
+
+local function trouver3D(pet, echelle)
+	if not pet then
+		return nil
+	end
+	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesPets3D")
+	if not dossier then
+		return nil
+	end
+	local base = pet.base or pet.nom
+	local cible = ModelesPets.CORRESPONDANCES[base] or base
+	local taille = pet.taille or echelle or 1
+	local ordre
+	if taille >= 2.4 then
+		ordre = { "Grand", "Moyen", "Petit" }
+	elseif taille >= 1.35 then
+		ordre = { "Moyen", "Grand", "Petit" }
+	else
+		ordre = { "Petit", "Moyen", "Grand" }
+	end
+	for _, nomDossier in ordre do
+		local trouve = chercherDans(dossier:FindFirstChild(nomDossier), cible)
+		if trouve then
+			return trouve
+		end
+	end
+	return chercherDans(dossier, cible)
+end
+
+local function creer3D(source, echelle)
+	local modele = Instance.new("Model")
+	modele.Name = "Pet"
+	modele:SetAttribute("Modele3D", source.Name)
+	modele:SetAttribute("Forme", "modele3D")
+	local racine = Instance.new("Part")
+	racine.Name = "Corps"
+	racine.Size = Vector3.new(0.4, 0.4, 0.4)
+	racine.Transparency = 1
+	racine.Anchored = true
+	racine.CanCollide = false
+	racine.CanQuery = false
+	racine.CanTouch = false
+	racine.CFrame = CFrame.new()
+	racine.Parent = modele
+	modele.PrimaryPart = racine
+
+	local visuel = source:Clone()
+	visuel.Name = "Visuel"
+	if visuel:IsA("Model") then
+		local _, taille = visuel:GetBoundingBox()
+		if taille.Y > 0.01 then
+			visuel:ScaleTo(visuel:GetScale() * (HAUTEUR_3D * echelle) / taille.Y)
+		end
+		local cadre, nouvelle = visuel:GetBoundingBox()
+		local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)
+		visuel:PivotTo(CFrame.new(-bas) * visuel:GetPivot())
+	end
+	for _, d in visuel:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	visuel.Parent = modele
+	return modele, racine
+end
+
 -- Crée un pet. Le bas des pattes est au point d'origine du modèle.
 -- forme : "chat", "lapin", "ours", "renard", "oiseau", "dragon", "esprit"...
 -- pet (facultatif) : la fiche du pet (Config.PETS_PAR_NOM) ; elle choisit son motif, sa matière et ses effets de rareté
 function ModelesPets.creer(couleur, echelle, forme, pet)
 	echelle = echelle or 1
+	local source = trouver3D(pet, echelle)
+	if source then
+		local modele, corps = creer3D(source, echelle)
+		ModelesPets._effets(modele, corps, couleur, echelle, pet and ORDRE[pet.rarete] or 1, pet and pet.dore)
+		modele:SetAttribute("Echelle", echelle)
+		return modele
+	end
 	forme = FORMES[forme] and forme or "chat"
 	local modele = Instance.new("Model")
 	modele.Name = "Pet"
@@ -901,8 +1013,16 @@ function ModelesPets.creer(couleur, echelle, forme, pet)
 			ajouter(modele, { "Orbe" .. i, Vector3.new(0.38, 0.38, 0.38), Vector3.new(math.cos(angle) * 2.2, 2.6 + math.sin(angle * 2) * 0.25, 0.1 + math.sin(angle) * 2.2), nil, "neon" }, couleur, echelle, grain)
 		end
 	end
+	ModelesPets._effets(modele, modele.PrimaryPart, couleur, echelle, ordre, pet and pet.dore)
+	-- pivot au sol, sous les pattes (sinon le pet s'enfonce à moitié dans ce qu'il touche)
 	local corps = modele.PrimaryPart
-	local dore = pet and pet.dore
+	corps.PivotOffset = corps.CFrame:Inverse()
+	modele:SetAttribute("Echelle", echelle)
+	return modele
+end
+
+-- étincelles et lumière selon la rareté (pets faits à la main et modèles 3D)
+function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 	if ordre >= 3 or dore then
 		local etincelles = Instance.new("ParticleEmitter")
 		etincelles.Name = "Etincelles"
@@ -924,10 +1044,6 @@ function ModelesPets.creer(couleur, echelle, forme, pet)
 		lumiere.Shadows = false
 		lumiere.Parent = corps
 	end
-	-- pivot au sol, sous les pattes (sinon le pet s'enfonce à moitié dans ce qu'il touche)
-	corps.PivotOffset = corps.CFrame:Inverse()
-	modele:SetAttribute("Echelle", echelle)
-	return modele
 end
 
 -- ===== Animation : marche, fouille et repos =====
@@ -1047,7 +1163,40 @@ end
 -- t : le temps ; marche : 0 (arrêté) à 1 (marche) ; creuse : 0 à 1 (le pet gratte le sol)
 -- La marche suit un vrai pas « en diagonale » : patte avant gauche avec arrière droite, puis l'inverse.
 -- La patte qui avance se lève, le corps se balance et rebondit à chaque pas, la tête compense.
+local function preparer3D(modele)
+	local pivot = modele:GetPivot()
+	local infos = { e = modele:GetAttribute("Echelle") or 1, pieces = {}, decalages = {}, modele3D = true }
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") then
+			table.insert(infos.pieces, p)
+			table.insert(infos.decalages, pivot:ToObjectSpace(p.CFrame))
+		end
+	end
+	repos[modele] = infos
+	return infos
+end
+
+-- modèle 3D d'un pack : petits bonds en marchant, se penche pour creuser, respire au repos
+local function animer3D(infos, base, t, marche, creuse)
+	local e = infos.e
+	local pas = t * 8.5
+	local bond = math.abs(math.sin(pas)) * 0.45 * e * marche
+	local respire = math.sin(t * 2.2) * 0.04 * e * (1 - marche)
+	local roulis = math.sin(pas) * 0.09 * marche + math.sin(t * 1.1) * 0.02 * (1 - marche)
+	local tangage = -math.cos(pas * 2) * 0.05 * marche - 0.3 * creuse + math.sin(t * 22) * 0.05 * creuse
+	local racine = base * CFrame.new(0, bond + respire, 0) * CFrame.Angles(tangage, math.sin(t * 0.7) * 0.08 * (1 - marche), roulis)
+	local cframes = table.create(#infos.pieces)
+	for i, decalage in infos.decalages do
+		cframes[i] = racine * decalage
+	end
+	workspace:BulkMoveTo(infos.pieces, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
 function ModelesPets.animer(modele, base, t, marche, creuse)
+	if modele:GetAttribute("Modele3D") then
+		animer3D(repos[modele] or preparer3D(modele), base, t, marche or 0, creuse or 0)
+		return
+	end
 	local infos = repos[modele] or preparer(modele)
 	local e = infos.e
 	marche = marche or 0

@@ -1,0 +1,193 @@
+-- Modèles 3D insérés à la main (packs du Creator Store), rendus visibles pour les joueurs.
+-- On cherche dans ServerStorage ET dans Workspace :
+--   * les packs dont le nom commence par « Pets » (ex. « Pets petit », « Pets moyen », « Pets grand »)
+--     ou un dossier « PacksPets »  -> ReplicatedStorage/ModelesPets3D/<Petit|Moyen|Grand>/<nom du pet>
+--   * les packs dont le nom contient « oeuf », « œuf » ou « egg » -> ReplicatedStorage/ModelesOeufs3D
+--   * le modèle dont le nom contient « yeti » -> ServerStorage/BossYeti (pour le grand boss)
+-- Les packs posés dans Workspace sont rangés dans ServerStorage pour ne pas traîner sur la carte.
+-- Les scripts venus de l'extérieur sont enlevés, et tout est ancré et sans collision.
+-- La liste complète des noms est écrite dans la fenêtre Output (pour faire les associations).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local function nettoyer(objet)
+	local tout = objet:GetDescendants()
+	table.insert(tout, objet)
+	for _, d in tout do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+end
+
+-- un modèle « du haut » : pas un morceau d'un autre modèle du pack
+local function modelesDuHaut(racine)
+	local liste = {}
+	for _, d in racine:GetDescendants() do
+		local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
+		local estPiece = d:IsA("MeshPart") and not d.Parent:IsA("Model")
+		if estModele or estPiece then
+			local parent, dedans = d.Parent, false
+			while parent and parent ~= racine do
+				if parent:IsA("Model") then
+					dedans = true
+					break
+				end
+				parent = parent.Parent
+			end
+			if not dedans then
+				table.insert(liste, d)
+			end
+		end
+	end
+	return liste
+end
+
+local function minuscule(s)
+	return string.lower((s:gsub("Œ", "oe"):gsub("œ", "oe")))
+end
+
+local function taillePack(nom)
+	local n = minuscule(nom)
+	if n:find("grand") or n:find("large") or n:find("big") then
+		return "Grand"
+	elseif n:find("moyen") or n:find("medium") or n:find("mid") then
+		return "Moyen"
+	end
+	return "Petit"
+end
+
+-- copie propre (une MeshPart seule devient un Model)
+local function copier(objet)
+	local copie = objet:Clone()
+	if copie:IsA("BasePart") then
+		local m = Instance.new("Model")
+		m.Name = copie.Name
+		copie.Parent = m
+		copie = m
+	end
+	nettoyer(copie)
+	return copie
+end
+
+local function ranger(copie, dossier, vus)
+	local nom = copie.Name
+	vus[nom] = (vus[nom] or 0) + 1
+	if vus[nom] > 1 then
+		copie.Name = nom .. " " .. vus[nom]
+	end
+	copie.Parent = dossier
+end
+
+-- on regroupe les packs trouvés
+local packsPets, packsOeufs, yeti = {}, {}, nil
+for _, lieu in { ServerStorage, workspace } do
+	for _, enfant in lieu:GetChildren() do
+		local n = minuscule(enfant.Name)
+		if n:sub(1, 4) == "pets" or n == "packspets" then
+			table.insert(packsPets, enfant)
+		elseif n:find("oeuf") or n:find("egg") then
+			table.insert(packsOeufs, enfant)
+		elseif n:find("yeti") and not yeti then
+			yeti = enfant
+		end
+	end
+end
+-- le yeti peut aussi être rangé dans un des packs
+if not yeti then
+	for _, pack in packsPets do
+		for _, d in pack:GetDescendants() do
+			if d:IsA("Model") and minuscule(d.Name):find("yeti") then
+				yeti = d
+				break
+			end
+		end
+		if yeti then
+			break
+		end
+	end
+end
+
+-- les packs posés sur la carte vont dans ServerStorage
+for _, liste in { packsPets, packsOeufs } do
+	for _, pack in liste do
+		if pack.Parent == workspace then
+			pack.Parent = ServerStorage
+		end
+	end
+end
+if yeti and yeti.Parent == workspace then
+	yeti.Parent = ServerStorage
+end
+
+-- PETS : ModelesPets3D/Petit, /Moyen, /Grand
+local dossierPets = Instance.new("Folder")
+dossierPets.Name = "ModelesPets3D"
+local sousDossiers, vusParTaille = {}, {}
+for _, taille in { "Petit", "Moyen", "Grand" } do
+	local f = Instance.new("Folder")
+	f.Name = taille
+	f.Parent = dossierPets
+	sousDossiers[taille] = f
+	vusParTaille[taille] = {}
+end
+for _, pack in packsPets do
+	-- un dossier « PacksPets » peut contenir les packs petit/moyen/grand
+	local sousPacks = {}
+	for _, enfant in pack:GetChildren() do
+		if minuscule(enfant.Name):sub(1, 4) == "pets" and not enfant:IsA("BasePart") then
+			table.insert(sousPacks, enfant)
+		end
+	end
+	if #sousPacks == 0 then
+		sousPacks = { pack }
+	end
+	for _, sousPack in sousPacks do
+		local taille = taillePack(sousPack.Name)
+		local noms = {}
+		for _, objet in modelesDuHaut(sousPack) do
+			if not minuscule(objet.Name):find("yeti") then
+				local copie = copier(objet)
+				ranger(copie, sousDossiers[taille], vusParTaille[taille])
+				table.insert(noms, copie.Name)
+			end
+		end
+		print(("[Pets] %s (%s) : %d modèles -> %s"):format(sousPack.Name, taille, #noms, table.concat(noms, ", ")))
+	end
+end
+dossierPets.Parent = ReplicatedStorage
+
+-- OEUFS
+local dossierOeufs = Instance.new("Folder")
+dossierOeufs.Name = "ModelesOeufs3D"
+local vusOeufs = {}
+for _, pack in packsOeufs do
+	local noms = {}
+	local objets = (pack:IsA("Model") and #modelesDuHaut(pack) == 0) and { pack } or modelesDuHaut(pack)
+	for _, objet in objets do
+		local copie = copier(objet)
+		ranger(copie, dossierOeufs, vusOeufs)
+		table.insert(noms, copie.Name)
+	end
+	print(("[Oeufs] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
+end
+dossierOeufs.Parent = ReplicatedStorage
+
+-- YETI (le serveur l'utilise pour le grand boss)
+if yeti then
+	local copie = copier(yeti)
+	copie.Name = "BossYeti"
+	copie.Parent = ServerStorage
+	print("[Yeti] trouvé : " .. yeti:GetFullName())
+else
+	print("[Yeti] pas trouvé (nomme le modèle « Yeti »)")
+end
+
+if #packsPets == 0 then
+	print("[Pets] aucun pack trouvé : les noms doivent commencer par « Pets »")
+end
