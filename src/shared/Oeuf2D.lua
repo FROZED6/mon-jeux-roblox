@@ -401,6 +401,13 @@ function Oeuf2D.dessiner(parent, style, z)
 	local transparent = (style.transparence or 0) > 0 or style.matiere == "Glass" or style.matiere == "ForceField"
 	local motifs = style.motifs or {}
 	local zCoque = z + 2
+	-- contour foncé tout autour (style dessin animé) et lueur douce derrière
+	local halo = cadre(zone, z, style.couleur:Lerp(BLANC, 0.5), 0.8)
+	halo.AnchorPoint = Vector2.new(0.5, 0.5)
+	halo.Position = UDim2.fromScale(0.5, 0.48)
+	halo.Size = UDim2.fromScale(LARGEUR * 1.55, DEMI_H * 2.2)
+	rond(halo)
+	silhouette(zone, z + 1, style.couleur:Lerp(NOIR, 0.62), 1.055, 0, true)
 	if transparent and table.find(motifs, "coeur") then
 		-- verre : le cœur se voit à travers
 		silhouette(zone, zCoque, style.couleur, 1, 0.25)
@@ -422,6 +429,48 @@ function Oeuf2D.dessiner(parent, style, z)
 		end
 	end
 
+	-- grain de la coquille : petits points à peine visibles
+	local grain = Random.new(21)
+	for _ = 1, 22 do
+		local t = grain:NextNumber(0.008, 0.016)
+		pastille(zone, zCoque + 1, grain:NextNumber(0.25, math.pi - 0.25), grain:NextNumber(-0.85, 0.85), t, t,
+			style.couleur:Lerp(NOIR, 0.3), { transparence = 0.55 })
+	end
+	-- lumière renvoyée par le sol en bas, et ombre en croissant sur le côté droit
+	local rebond = cadre(zone, zCoque + 5, style.couleur:Lerp(BLANC, 0.55), 0.6)
+	rebond.AnchorPoint = Vector2.new(0.5, 0.5)
+	rebond.Position = UDim2.fromScale(0.5, 0.5 + DEMI_H * 0.8)
+	rebond.Size = UDim2.fromScale(LARGEUR * 0.5, DEMI_H * 0.1)
+	rond(rebond)
+	local croissant = cadre(zone, zCoque + 5, NOIR, 0.82)
+	croissant.AnchorPoint = Vector2.new(0.5, 0.5)
+	croissant.Position = UDim2.fromScale(0.5 + LARGEUR * 0.3, 0.5 + DEMI_H * 0.15)
+	croissant.Size = UDim2.fromScale(LARGEUR * 0.18, DEMI_H * 0.9)
+	croissant.Rotation = -8
+	rond(croissant)
+	-- liseré de lumière sur le bord gauche
+	local lisere = cadre(zone, zCoque + 5, BLANC, 0.6)
+	lisere.AnchorPoint = Vector2.new(0.5, 0.5)
+	lisere.Position = UDim2.fromScale(0.5 - LARGEUR * 0.4, 0.5 + DEMI_H * 0.05)
+	lisere.Size = UDim2.fromScale(LARGEUR * 0.05, DEMI_H * 0.9)
+	lisere.Rotation = 6
+	rond(lisere)
+	-- étincelles autour des œufs brillants (métal, verre)
+	if transparent or style.matiere == "Metal" then
+		local brille = Random.new(31)
+		for k = 1, 3 do
+			local x = 0.5 + (k == 2 and -1 or 1) * LARGEUR * brille:NextNumber(0.52, 0.66)
+			local y = 0.5 - DEMI_H * brille:NextNumber(-0.2, 0.75)
+			local t = brille:NextNumber(0.05, 0.08)
+			for _, dim in { { t * 0.22, t }, { t, t * 0.22 } } do
+				local e = cadre(zone, zCoque + 7, BLANC, 0.05)
+				e.AnchorPoint = Vector2.new(0.5, 0.5)
+				e.Position = UDim2.fromScale(x, y)
+				e.Size = UDim2.fromScale(dim[1], dim[2])
+				rond(e)
+			end
+		end
+	end
 	-- reflet brillant en haut à gauche
 	local reflet = cadre(zone, zCoque + 6, BLANC, 0.35)
 	reflet.AnchorPoint = Vector2.new(0.5, 0.5)
