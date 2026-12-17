@@ -793,6 +793,130 @@ local function tronc(position)
 		Material = Enum.Material.Grass, Color = Color3.fromRGB(80, 140, 60), CanCollide = false, Parent = foret })
 end
 
+-- Modèles 3D de packs insérés à la main : tous les enfants de ServerStorage ou Workspace dont le nom
+-- contient un des mots donnés. Les packs posés sur la carte sont rangés dans ServerStorage, sans leurs scripts.
+-- Renvoie la liste des modèles « du haut » (ou le pack lui-même s'il n'est qu'un seul modèle).
+local function modelesDesPacks(mots, etiquette)
+	local SS = game:GetService("ServerStorage")
+	local liste = {}
+	for _, lieu in { SS, workspace } do
+		for _, pack in lieu:GetChildren() do
+			local nom = string.lower(pack.Name)
+			local garde = false
+			for _, mot in mots do
+				if nom:find(mot, 1, true) then
+					garde = true
+				end
+			end
+			if garde and (pack:IsA("Folder") or pack:IsA("Model") or pack:IsA("BasePart")) then
+				pack.Parent = SS
+				for _, d in pack:GetDescendants() do
+					if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+						d:Destroy()
+					end
+				end
+				local candidats = {}
+				for _, d in pack:GetDescendants() do
+					local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
+					local estPiece = d:IsA("BasePart") and not d.Parent:IsA("Model")
+					if estModele or estPiece then
+						local parent, dedans = d.Parent, false
+						while parent and parent ~= pack do
+							if parent:IsA("Model") then
+								dedans = true
+								break
+							end
+							parent = parent.Parent
+						end
+						if not dedans then
+							table.insert(candidats, d)
+						end
+					end
+				end
+				if #candidats == 0 and (pack:IsA("Model") or pack:IsA("BasePart")) then
+					table.insert(candidats, pack)
+				end
+				for _, c in candidats do
+					table.insert(liste, c)
+				end
+				print(("[%s] %s : %d modèles"):format(etiquette, pack.Name, #candidats))
+			end
+		end
+	end
+	return liste
+end
+
+-- copie d'un modèle de pack : ancré, sans collision, à la hauteur voulue, le bas posé sur « cf »
+local function poserModele(source, cf, hauteur, parent, nom, solide)
+	local modele = source:Clone()
+	if modele:IsA("BasePart") then
+		local m = Instance.new("Model")
+		modele.Parent = m
+		modele = m
+	end
+	local _, taille = modele:GetBoundingBox()
+	pcall(function()
+		modele:ScaleTo(modele:GetScale() * hauteur / math.max(taille.Y, 0.05))
+	end)
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = solide == true
+			d.CanTouch = false
+			if not solide then
+				d.CanQuery = false
+			end
+		end
+	end
+	modele:PivotTo(cf * (modele:GetPivot() - modele:GetPivot().Position))
+	local boite, tailleFinale = modele:GetBoundingBox()
+	local bas = boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0)
+	modele:PivotTo(modele:GetPivot() + (cf.Position - bas))
+	modele.Name = nom
+	modele.Parent = parent
+	return modele
+end
+
+-- lampes du pack (lampadaires sur pied = « grandes », lanternes et petites lampes = « petites »)
+local LAMPES = { grandes = {}, petites = {} }
+for _, m in modelesDesPacks({ "lamp", "lampe", "lampadaire", "lantern", "lanterne" }, "Lampes") do
+	local ok, taille = pcall(function()
+		if m:IsA("BasePart") then
+			return m.Size
+		end
+		return (m :: Model):GetExtentsSize()
+	end)
+	if ok and taille.Y >= 2.2 * math.max(taille.X, taille.Z) then
+		table.insert(LAMPES.grandes, m)
+	else
+		table.insert(LAMPES.petites, m)
+	end
+end
+-- une lampe du pack sans lumière en reçoit une, sur sa partie la plus haute (ou la partie en néon)
+local function allumer(modele)
+	if modele:FindFirstChildWhichIsA("Light", true) then
+		return
+	end
+	local choix, haut = nil, -math.huge
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Material == Enum.Material.Neon then
+				choix, haut = d, math.huge
+			elseif d.Position.Y > haut then
+				choix, haut = d, d.Position.Y
+			end
+		end
+	end
+	if choix then
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(255, 200, 130)
+		lumiere.Range = 18
+		lumiere.Brightness = 1.2
+		lumiere.Shadows = false
+		lumiere.Parent = choix
+	end
+end
+
 -- les arbres sont construits petit à petit en arrière-plan, une fois les montagnes finies
 -- (comme ça chaque arbre est posé sur le vrai sol, jamais à moitié dedans)
 task.spawn(function()
@@ -990,77 +1114,18 @@ task.spawn(function()
 	end
 	-- Fleurs en 3D : tous les packs dont le nom contient « fleur » ou « flower » (ServerStorage ou Workspace).
 	-- Elles poussent en petits massifs dans la prairie, au bord de la forêt et autour de la place.
-	local fleursDuPack = {}
-	for _, lieu in { ServerStorage, workspace } do
-		for _, pack in lieu:GetChildren() do
-			local nom = string.lower(pack.Name)
-			if nom:find("fleur") or nom:find("flower") then
-				pack.Parent = ServerStorage
-				for _, d in pack:GetDescendants() do
-					if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
-						d:Destroy()
-					end
-				end
-				local candidats = {}
-				for _, d in pack:GetDescendants() do
-					local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
-					local estPiece = d:IsA("BasePart") and not d.Parent:IsA("Model")
-					if estModele or estPiece then
-						local parent, dedans = d.Parent, false
-						while parent and parent ~= pack do
-							if parent:IsA("Model") then
-								dedans = true
-								break
-							end
-							parent = parent.Parent
-						end
-						if not dedans then
-							table.insert(candidats, d)
-						end
-					end
-				end
-				-- un pack qui est lui-même une seule fleur
-				if #candidats == 0 and pack:IsA("Model") then
-					table.insert(candidats, pack)
-				end
-				for _, c in candidats do
-					table.insert(fleursDuPack, c)
-				end
-				print(("[Fleurs] %s : %d modèles"):format(pack.Name, #candidats))
-			end
-		end
-	end
+	local fleursDuPack = modelesDesPacks({ "fleur", "flower" }, "Fleurs")
 	if #fleursDuPack > 0 then
 		local fleurs = Instance.new("Folder")
 		fleurs.Name = "Fleurs"
 		fleurs.Parent = foret
 		local function fleurDuPack(sol, hauteur)
 			local source = fleursDuPack[hasard:NextInteger(1, #fleursDuPack)]
-			local modele = source:Clone()
-			if modele:IsA("BasePart") then
-				local m = Instance.new("Model")
-				modele.Parent = m
-				modele = m
-			end
-			local _, taille = modele:GetBoundingBox()
-			pcall(function()
-				modele:ScaleTo(modele:GetScale() * hauteur / math.max(taille.Y, 0.05))
-			end)
-			for _, d in modele:GetDescendants() do
+			for _, d in poserModele(source, CFrame.new(sol - Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0), hauteur, fleurs, "Fleur"):GetDescendants() do
 				if d:IsA("BasePart") then
-					d.Anchored = true
-					d.CanCollide = false
-					d.CanQuery = false
-					d.CanTouch = false
 					d.CastShadow = false
 				end
 			end
-			modele:PivotTo(CFrame.new(sol) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0))
-			local boite, tailleFinale = modele:GetBoundingBox()
-			local bas = boite.Position.Y - tailleFinale.Y / 2
-			modele:PivotTo(modele:GetPivot() + Vector3.new(0, sol.Y - bas - 0.1, 0))
-			modele.Name = "Fleur"
-			modele.Parent = fleurs
 		end
 		local function massif(centre, nombre, ecart)
 			for _ = 1, nombre do
@@ -1461,6 +1526,13 @@ do
 			numero += 1
 			local cote = numero % 2 == 0 and 1 or -1
 			local pied = repereA(r, SOL) * CFrame.new(cote * (LARGEUR_CHEMIN / 2 + 2.2), 0, 0)
+			if #LAMPES.grandes > 0 then
+				-- vrai lampadaire du pack, tourné vers le chemin
+				local source = LAMPES.grandes[(numero - 1) % #LAMPES.grandes + 1]
+				local lampe = poserModele(source, pied * CFrame.Angles(0, cote > 0 and math.pi / 2 or -math.pi / 2, 0), 16, chemins, "Lampadaire", true)
+				allumer(lampe)
+				continue
+			end
 			-- grand lampadaire : socle en pierre, mât en fonte avec bagues, double bras et deux lanternes
 			local FONTE = Color3.fromRGB(38, 40, 44)
 			local cfs, tailles = debout(1.6, 2.6, (pied * CFrame.new(0, 0.8, 0)).Position)
@@ -1482,7 +1554,12 @@ do
 					Material = Enum.Material.Metal, Color = Color3.fromRGB(176, 132, 64), Parent = chemins })
 				part({ Name = "Chaine", Size = Vector3.new(0.12, 0.6, 0.12), CFrame = pied * CFrame.new(0, 13.95, sens * 2.4), Material = Enum.Material.Metal,
 					Color = FONTE, Parent = chemins })
-				Lanterne.creer(pied * CFrame.new(0, 12.1, sens * 2.4), chemins, 1.25)
+				if #LAMPES.petites > 0 then
+					local source = LAMPES.petites[hasard:NextInteger(1, #LAMPES.petites)]
+					allumer(poserModele(source, pied * CFrame.new(0, 10.6, sens * 2.4), 2.6, chemins, "Lanterne"))
+				else
+					Lanterne.creer(pied * CFrame.new(0, 12.1, sens * 2.4), chemins, 1.25)
+				end
 			end
 		end
 	end
