@@ -220,4 +220,9 @@ local function construire()
 		end
 	end)
 end
-task.spawn(construire)
+-- la machine dorée n'est plus posée sur la place (le centre a été désencombré) ;
+-- remettre « true » ici pour la faire revenir
+local MACHINE_SUR_LA_PLACE = false
+if MACHINE_SUR_LA_PLACE then
+	task.spawn(construire)
+end

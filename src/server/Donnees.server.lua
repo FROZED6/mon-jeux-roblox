@@ -42,11 +42,14 @@ local TAILLE_TOP = 100
 
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
--- placés entre les entrées de la place (jamais devant le chemin d'une base)
+-- les 3 classements sont regroupés côte à côte, entre deux entrées de la place (en face du point d'apparition),
+-- plus petits qu'avant, avec un liseré néon discret
+local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 99
+local ECART_CLASSEMENTS = 8.9 -- degrés entre deux panneaux (les cadres se touchent)
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-37.9, 16, -91.5) },
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(37.9, 16, -91.5) },
-	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(91.5, 16, -37.9) },
+	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), cote = -1 },
+	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), cote = 0 },
+	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), cote = 1 },
 }
 
 for _, c in CLASSEMENTS do
@@ -517,7 +520,11 @@ local donneesTop = Instance.new("Folder")
 donneesTop.Name = "Classements"
 donneesTop.Parent = ReplicatedStorage
 
-local LARGEUR, HAUTEUR = 20, 26
+local LARGEUR, HAUTEUR = 13, 17
+for _, c in CLASSEMENTS do
+	local a = math.rad(ANGLE_CLASSEMENTS + c.cote * ECART_CLASSEMENTS)
+	c.position = Vector3.new(math.sin(a) * RAYON_CLASSEMENTS, HAUTEUR / 2 + 3, math.cos(a) * RAYON_CLASSEMENTS)
+end
 
 local function creerPanneau(c)
 	local panneau = Instance.new("Part")
@@ -542,31 +549,37 @@ local function creerPanneau(c)
 	end
 	-- dos et cadre sombres, bien propres
 	local sombre = Color3.fromRGB(32, 30, 40)
-	bloc(Vector3.new(LARGEUR + 2, HAUTEUR + 2, 1.2), CFrame.new(0, 0, 0.9), sombre, Enum.Material.SmoothPlastic)
-	bloc(Vector3.new(LARGEUR + 2.6, 0.8, 1.8), CFrame.new(0, HAUTEUR / 2 + 1.2, 0.6), Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
-	-- liseré lumineux doux tout autour de l'écran
-	local doux = c.couleur:Lerp(Color3.new(0, 0, 0), 0.3)
+	bloc(Vector3.new(LARGEUR + 1.4, HAUTEUR + 1.4, 1.2), CFrame.new(0, 0, 0.9), sombre, Enum.Material.SmoothPlastic)
+	bloc(Vector3.new(LARGEUR + 1.8, 0.6, 1.8), CFrame.new(0, HAUTEUR / 2 + 0.9, 0.6), Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
+	-- liseré néon discret tout autour de l'écran
+	local doux = c.couleur:Lerp(Color3.new(0, 0, 0), 0.25)
 	for _, bord in {
 		{ Vector3.new(LARGEUR + 0.6, 0.3, 0.4), CFrame.new(0, HAUTEUR / 2 + 0.15, -0.3) },
 		{ Vector3.new(LARGEUR + 0.6, 0.3, 0.4), CFrame.new(0, -HAUTEUR / 2 - 0.15, -0.3) },
 		{ Vector3.new(0.3, HAUTEUR + 0.6, 0.4), CFrame.new(LARGEUR / 2 + 0.15, 0, -0.3) },
 		{ Vector3.new(0.3, HAUTEUR + 0.6, 0.4), CFrame.new(-LARGEUR / 2 - 0.15, 0, -0.3) },
 	} do
-		bloc(bord[1], bord[2], doux, Enum.Material.Neon, 0.25)
+		bloc(bord[1], bord[2], doux, Enum.Material.Neon, 0.45)
 	end
-	-- cadre en pierre collé au panneau : deux colonnes de marbre, un mur de brique et une estrade
+	-- cadre commun aux 3 panneaux : un mur de brique continu, des colonnes de marbre seulement aux deux bouts,
+	-- une poutre dorée en haut et une estrade de marbre avec un fin trait de néon de la couleur du classement
 	local sol = c.position.Y - HAUTEUR / 2 - 3 -- dessus de la place (le panneau commence 3 plus haut)
-	local hauteurCadre = c.position.Y + HAUTEUR / 2 + 2 - sol
+	local hauteurCadre = c.position.Y + HAUTEUR / 2 + 1.5 - sol
 	local marbre = Color3.fromRGB(240, 236, 228)
-	bloc(Vector3.new(LARGEUR + 6, hauteurCadre, 1.4), CFrame.new(0, sol + hauteurCadre / 2 - c.position.Y, 2.3), Color3.fromRGB(158, 98, 72), Enum.Material.Brick)
-	for _, x in { -LARGEUR / 2 - 2, LARGEUR / 2 + 2 } do
-		local colonne = bloc(Vector3.new(hauteurCadre, 2.6, 2.6), CFrame.new(x, sol + hauteurCadre / 2 - c.position.Y, 1.2) * CFrame.Angles(0, 0, math.rad(90)),
-			marbre, Enum.Material.Marble)
-		colonne.Shape = Enum.PartType.Cylinder
-		bloc(Vector3.new(3.4, 1, 3.4), CFrame.new(x, sol + hauteurCadre + 0.5 - c.position.Y, 1.2), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
+	local largeurCadre = LARGEUR + 2.6
+	local decale = (c.cote or 0) * 0.02 -- (les estrades voisines ne sont pas tout à fait à la même hauteur : pas de scintillement)
+	bloc(Vector3.new(largeurCadre, hauteurCadre, 1.4), CFrame.new(0, sol + hauteurCadre / 2 - c.position.Y, 2.3), Color3.fromRGB(158, 98, 72), Enum.Material.Brick)
+	for _, x in { -largeurCadre / 2 - 1.1, largeurCadre / 2 + 1.1 } do
+		if (x < 0 and c.cote == -1) or (x > 0 and c.cote == 1) then
+			local colonne = bloc(Vector3.new(hauteurCadre, 2.4, 2.4), CFrame.new(x, sol + hauteurCadre / 2 - c.position.Y, 1.6) * CFrame.Angles(0, 0, math.rad(90)),
+				marbre, Enum.Material.Marble)
+			colonne.Shape = Enum.PartType.Cylinder
+			bloc(Vector3.new(3, 0.8, 3), CFrame.new(x, sol + hauteurCadre + 0.4 - c.position.Y, 1.6), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
+		end
 	end
-	bloc(Vector3.new(LARGEUR + 9, 1, 3.4), CFrame.new(0, sol + hauteurCadre + 0.5 - c.position.Y, 2), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
-	bloc(Vector3.new(LARGEUR + 8, 1, 8), CFrame.new(0, sol + 0.5 - c.position.Y, 0), marbre, Enum.Material.Marble)
+	bloc(Vector3.new(largeurCadre + 0.1, 0.8, 3), CFrame.new(0, sol + hauteurCadre + 0.4 + decale - c.position.Y, 2), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
+	bloc(Vector3.new(largeurCadre + 0.1, 0.8, 6), CFrame.new(0, sol + 0.4 + decale - c.position.Y, 0), marbre, Enum.Material.Marble)
+	bloc(Vector3.new(largeurCadre + 0.1, 0.12, 0.25), CFrame.new(0, sol + 0.82 + decale - c.position.Y, -2.9), doux, Enum.Material.Neon, 0.35)
 	-- deux pieds en métal sous l'écran
 	for _, x in { -LARGEUR / 2 + 2, LARGEUR / 2 - 2 } do
 		bloc(Vector3.new(1.2, 3, 1.2), CFrame.new(x, -HAUTEUR / 2 - 1.5, 0.9), Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
@@ -574,8 +587,8 @@ local function creerPanneau(c)
 	local lumiere = Instance.new("SurfaceLight")
 	lumiere.Face = Enum.NormalId.Front
 	lumiere.Color = c.couleur
-	lumiere.Brightness = 0.5
-	lumiere.Range = 10
+	lumiere.Brightness = 0.35
+	lumiere.Range = 8
 	lumiere.Parent = panneau
 
 	local valeur = Instance.new("StringValue")

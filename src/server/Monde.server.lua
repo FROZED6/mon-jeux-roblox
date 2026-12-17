@@ -1202,10 +1202,10 @@ for k = 0, 3 do
 	part({ Name = "Medaillon", Shape = Enum.PartType.Cylinder, CFrame = cfm * CFrame.Angles(0, math.rad(90), 0), Size = Vector3.new(0.5, 3.6, 3.6),
 		Material = Enum.Material.Metal, Color = OR, Parent = statue })
 	part({ Name = "CristalMedaillon", CFrame = cfm * CFrame.new(0, 0, -0.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1.5, 1.5, 0.6),
-		Material = Enum.Material.Glass, Color = Color3.fromRGB(150, 110, 240), Parent = statue })
+		Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 130, 195), Parent = statue })
 end
 -- huit cristaux taillés posés sur de petits socles dorés tout autour du plateau
-local COULEURS_CRISTAUX = { Color3.fromRGB(160, 110, 245), Color3.fromRGB(90, 200, 255) }
+local COULEURS_CRISTAUX = { Color3.fromRGB(255, 120, 190), Color3.fromRGB(255, 175, 220) } -- pierres roses (comme l'ancien pilier)
 for k = 0, 7 do
 	local a = (k + 0.5) / 8 * math.pi * 2
 	local pied = Vector3.new(math.sin(a) * 12.4, hautPave + 27.2, math.cos(a) * 12.4)
@@ -1222,6 +1222,37 @@ for k = 0, 7 do
 	lueur.Parent = cristal
 end
 local hautSocle = hautPave + 27.2
+-- des pierres roses taillées qui flottent doucement autour du fût (le style de l'ancien pilier, en plus moderne) :
+-- un cristal en verre rose avec un cœur lumineux, qui monte et descend lentement
+do
+	local TweenService = game:GetService("TweenService")
+	for k = 0, 5 do
+		local a = (k + 0.25) / 6 * math.pi * 2
+		local hauteur = hautPave + 13 + (k % 2) * 5
+		local centre = Vector3.new(math.sin(a) * 15.5, hauteur, math.cos(a) * 15.5)
+		local taille = k % 2 == 0 and 2.2 or 1.7
+		local pierre = part({ Name = "PierreRose", Size = Vector3.new(taille, taille * 1.7, taille), CFrame = CFrame.new(centre) * CFrame.Angles(0, a, math.rad(12)),
+			Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 140, 200), Transparency = 0.12, CanCollide = false, Parent = statue })
+		local coeur = part({ Name = "CoeurPierreRose", Size = Vector3.new(taille * 0.45, taille * 0.9, taille * 0.45), CFrame = pierre.CFrame,
+			Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 185, 225), CanCollide = false, CanQuery = false, Parent = statue })
+		local pointes = {}
+		for _, sens in { 1, -1 } do
+			table.insert(pointes, part({ Name = "PointePierreRose", Size = Vector3.one * taille * 0.72,
+				CFrame = pierre.CFrame * CFrame.new(0, sens * taille * 0.85, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+				Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 140, 200), Transparency = 0.12, CanCollide = false, Parent = statue }))
+		end
+		local lueur = Instance.new("PointLight")
+		lueur.Color = Color3.fromRGB(255, 150, 210)
+		lueur.Range = 9
+		lueur.Brightness = 0.8
+		lueur.Shadows = false
+		lueur.Parent = coeur
+		local infos = TweenInfo.new(2.6 + k * 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		for _, morceau in { pierre, coeur, pointes[1], pointes[2] } do
+			TweenService:Create(morceau, infos, { CFrame = morceau.CFrame + Vector3.new(0, 1.2, 0) }):Play()
+		end
+	end
+end
 
 local ECHELLE_STATUE = 5.8
 local figure = ModelesPets.creer(Color3.fromRGB(220, 220, 225), ECHELLE_STATUE)
