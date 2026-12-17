@@ -4,6 +4,7 @@
 --   Effets.active(mot)             : copie allumée d'un effet (ex. « snow »), ou nil
 --   Effets.copie(mot)              : copie éteinte, à faire jaillir avec :Emit(n), ou nil
 --   Effets.jaillir(mot, pos, n)    : une gerbe de particules à un endroit, puis elle disparaît
+--   Effets.aura()                  : l'aura de lumière (« Light ») pour les pets les plus rares
 --   Effets.electricite()           : toutes les copies allumées du pack d'éclairs de couleur (« Sparkle »)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
@@ -93,6 +94,23 @@ function Effets.jaillir(mot, position, nombre, couleur)
 	copie:Emit(nombre or 20)
 	Debris:AddItem(support, copie.Lifetime.Max + 0.5)
 	return true
+end
+
+-- aura de lumière (pack « Light ») : particules et lumières du pack, à mettre dans une pièce qui suit le pet
+function Effets.aura()
+	local p = pack("light", "lamp") or pack("aura")
+	if not p then
+		return {}
+	end
+	local liste = {}
+	for _, d in p:GetDescendants() do
+		if d:IsA("ParticleEmitter") or d:IsA("Light") then
+			local c = d:Clone()
+			c.Enabled = true
+			table.insert(liste, c)
+		end
+	end
+	return liste
 end
 
 function Effets.electricite()

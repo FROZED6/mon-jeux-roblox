@@ -1041,6 +1041,30 @@ function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 		etincelles.Rate = dore and 5 or (1 + (ordre - 3) * 1.2)
 		etincelles.Parent = corps
 	end
+	-- pets Divin et plus rares : grosse aura de lumière (pack « Light ») dans une pièce invisible
+	-- au milieu du corps ; elle bouge avec le pet comme toutes ses autres pièces
+	if ordre >= 7 then
+		local liste = Effets.aura()
+		if #liste > 0 then
+			local aura = Instance.new("Part")
+			aura.Name = "Aura"
+			aura.Transparency = 1
+			aura.Anchored = true
+			aura.CanCollide = false
+			aura.CanQuery = false
+			aura.CanTouch = false
+			aura.Massless = true
+			aura.Size = Vector3.new(2.6, 2.6, 2.6) * echelle
+			aura.CFrame = corps.CFrame * CFrame.new(0, (modele:GetAttribute("Modele3D") and 2.2 or 0.4) * echelle, 0)
+			for _, e in liste do
+				if e:IsA("ParticleEmitter") then
+					e.Color = ColorSequence.new(dore and Color3.fromRGB(255, 220, 120) or couleur:Lerp(Color3.new(1, 1, 1), 0.25))
+				end
+				e.Parent = aura
+			end
+			aura.Parent = modele
+		end
+	end
 	if ordre >= 6 then
 		local lumiere = Instance.new("PointLight")
 		lumiere.Color = couleur

@@ -96,7 +96,7 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsPets, enfant)
 		elseif n:find("oeuf") or n:find("egg") then
 			table.insert(packsOeufs, enfant)
-		elseif n:find("spark") or n:find("electr") or n:find("lightning") or n:find("snow") or n:find("neige") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
+		elseif n == "light" or n:find("aura") or n:find("spark") or n:find("electr") or n:find("lightning") or n:find("snow") or n:find("neige") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
 			table.insert(effets, enfant)
 		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
 			table.insert(boss, enfant)
@@ -215,7 +215,8 @@ dossierEffets.Name = "Effets3D"
 for _, e in effets do
 	local liste = e:IsA("ParticleEmitter") and { e } or {}
 	for _, d in e:GetDescendants() do
-		if d:IsA("ParticleEmitter") then
+		-- particules, et aussi lumières, rayons et traînées (une aura peut en avoir)
+		if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
 			table.insert(liste, d)
 		end
 	end
@@ -229,7 +230,7 @@ for _, e in effets do
 	if e.Parent == workspace then
 		e.Parent = ServerStorage
 	end
-	print(("[Effets] %s : %d effets de particules"):format(e.Name, #liste))
+	print(("[Effets] %s : %d effets"):format(e.Name, #liste))
 end
 dossierEffets.Parent = ReplicatedStorage
 
