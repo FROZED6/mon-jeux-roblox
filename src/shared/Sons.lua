@@ -107,6 +107,30 @@ local SoundService = game:GetService("SoundService")
 -- volume général de tous les bruitages (1 = normal, 0.5 = moitié moins fort)
 Sons.VOLUME_GENERAL = 0.5
 
+-- Sons insérés à la main dans ServerStorage (copiés dans ReplicatedStorage/Sons3D par Modeles3D.server.lua).
+-- [nom du bruitage] = mot cherché dans le nom du son : s'il y est, il remplace le nôtre.
+Sons.REMPLACEMENTS = {
+	Clic = { "click", "clic" },
+}
+local function sonDuPack(nom)
+	local mots = Sons.REMPLACEMENTS[nom]
+	local dossier = mots and game:GetService("ReplicatedStorage"):FindFirstChild("Sons3D")
+	if not dossier then
+		return nil
+	end
+	for _, son in dossier:GetChildren() do
+		if son:IsA("Sound") then
+			local n = string.lower(son.Name)
+			for _, mot in mots do
+				if n:find(mot, 1, true) then
+					return son
+				end
+			end
+		end
+	end
+	return nil
+end
+
 -- Joue un son pour ce joueur (à utiliser dans les scripts côté joueur)
 function Sons.jouer(nom, hauteur)
 	local infos = Sons.LISTE[nom]
@@ -117,6 +141,12 @@ function Sons.jouer(nom, hauteur)
 	local copie = Instance.new("Sound")
 	copie.SoundId = id
 	copie.Volume = infos.volume * Sons.VOLUME_GENERAL
+	local remplacant = sonDuPack(nom)
+	if remplacant then
+		copie.SoundId = remplacant.SoundId
+		copie.Volume = math.clamp(remplacant.Volume, 0.1, 1) * Sons.VOLUME_GENERAL
+		h = 1
+	end
 	copie.PlaybackSpeed = (hauteur or 1) * h
 	copie.Parent = SoundService
 	copie:Play()

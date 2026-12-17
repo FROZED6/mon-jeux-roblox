@@ -122,6 +122,28 @@ for _, pack in packsPets do
 	end
 end
 
+-- SONS : tous les sons posés dans ServerStorage (seuls, ou dans un dossier « Sons » / « Sounds »)
+-- -> ReplicatedStorage/Sons3D, pour les bruitages (voir Sons.REMPLACEMENTS)
+local dossierSons = Instance.new("Folder")
+dossierSons.Name = "Sons3D"
+for _, enfant in ServerStorage:GetChildren() do
+	local liste = {}
+	if enfant:IsA("Sound") then
+		liste = { enfant }
+	elseif enfant:IsA("Folder") and (minuscule(enfant.Name):find("son") or minuscule(enfant.Name):find("sound")) then
+		for _, d in enfant:GetDescendants() do
+			if d:IsA("Sound") then
+				table.insert(liste, d)
+			end
+		end
+	end
+	for _, son in liste do
+		son:Clone().Parent = dossierSons
+		print("[Sons] " .. son.Name)
+	end
+end
+dossierSons.Parent = ReplicatedStorage
+
 -- les packs posés sur la carte vont dans ServerStorage
 for _, liste in { packsPets, packsOeufs, packsObjets } do
 	for _, pack in liste do
