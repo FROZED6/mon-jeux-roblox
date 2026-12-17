@@ -177,9 +177,9 @@ do
 	local c = rebirth.contenu
 	local etat = texte(c, "", { Position = UDim2.fromScale(0, 0.02), Size = UDim2.fromScale(1, 0.12), ZIndex = 22, TextColor3 = Color3.fromRGB(255, 220, 140) })
 	local fleche = texte(c, "", { Position = UDim2.fromScale(0, 0.17), Size = UDim2.fromScale(1, 0.17), ZIndex = 22 })
-	texte(c, "Tu gardes : tes pets, tes œufs, tes bonus et ton index", { Position = UDim2.fromScale(0.05, 0.4), Size = UDim2.fromScale(0.9, 0.07),
+	local gardes = texte(c, "", { Position = UDim2.fromScale(0.05, 0.4), Size = UDim2.fromScale(0.9, 0.07),
 		ZIndex = 22, TextColor3 = Color3.fromRGB(140, 255, 150) })
-	texte(c, "Tu perds : ton argent et les améliorations de ta base", { Position = UDim2.fromScale(0.05, 0.49), Size = UDim2.fromScale(0.9, 0.07),
+	texte(c, "Tu perds : argent, améliorations de la base, reliques et les autres pets", { Position = UDim2.fromScale(0.05, 0.49), Size = UDim2.fromScale(0.9, 0.07),
 		ZIndex = 22, TextColor3 = Color3.fromRGB(255, 140, 140) })
 	local barre = ui("Frame", c, { Position = UDim2.fromScale(0.1, 0.62), Size = UDim2.fromScale(0.8, 0.07), BackgroundColor3 = Color3.fromRGB(40, 36, 55), ZIndex = 22 })
 	coin(barre, UDim.new(1, 0))
@@ -199,6 +199,8 @@ do
 		local fait = stats and stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0
 		local prix = Config.prixRebirth(fait)
 		etat.Text = "Rebirths faits : " .. fait
+		local noms = Config.petsGardesRebirth(joueur)
+		gardes.Text = "Tu gardes : " .. (#noms > 0 and table.concat(noms, ", ") or "aucun pet") .. " (tes favoris d'abord), tes bonus et ton index"
 		fleche.Text = "Argent x" .. Config.bonusRebirth(fait) .. "   >   x" .. Config.bonusRebirth(fait + 1)
 		local a = argent()
 		plein.Size = UDim2.fromScale(math.clamp(a / prix, 0, 1), 1)

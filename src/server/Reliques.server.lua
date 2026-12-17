@@ -334,7 +334,19 @@ local function vendreLaMoinsBonne(joueur, d, sauf)
 	return nil
 end
 
-trouver.Event:Connect(function(joueur, force)
+-- au rebirth, toutes les reliques partent
+local vider = ServerStorage:FindFirstChild("ViderReliques") or Instance.new("BindableEvent")
+vider.Name = "ViderReliques"
+vider.Parent = ServerStorage
+vider.Event:Connect(function(joueur)
+	local d = donnees[joueur]
+	if d then
+		d.l = {}
+		changer(joueur)
+	end
+end)
+
+trouver.Event:Connect(function(joueur, force, valeurFouille)
 	local d = donnees[joueur]
 	if not d then
 		return
@@ -344,6 +356,12 @@ trouver.Event:Connect(function(joueur, force)
 	local rel = Config.tirerRelique(chance)
 	rel.i = d.n
 	d.n += 1
+	-- le pet qui l'a trouvée affiche le nom et le gain au-dessus de sa tête
+	if valeurFouille and valeurFouille.Parent then
+		valeurFouille:SetAttribute("Tresor", Config.nomRelique(rel))
+		valeurFouille:SetAttribute("Valeur", math.floor(Config.gainRelique(rel) * multiplicateur(joueur)))
+		valeurFouille:SetAttribute("Rarete", rel.r)
+	end
 	if rel.r < d.g and (rel.m or 0) == 0 then
 		-- en dessous de la rareté choisie : vendue tout de suite
 		local prix = math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur))

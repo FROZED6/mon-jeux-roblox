@@ -1230,7 +1230,7 @@ local function boutonHUD(ordre, nom, couleur, dessiner, action)
 		end
 	end
 	local etiquette = texte(case, nom, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, TAILLE_BOUTON - 22),
-		Size = UDim2.fromOffset(TAILLE_BOUTON + 16, 32), ZIndex = 25 })
+		Size = UDim2.fromOffset(TAILLE_BOUTON - 2, 30), ZIndex = 25 })
 	etiquette.UIStroke.Color = sombre
 	etiquette.UIStroke.Thickness = 3
 
@@ -1459,7 +1459,7 @@ task.spawn(function()
 	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 26) })
 	degrade(bandeau, Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 150, 50))
 	texte(bandeau, "BON RETOUR !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 72 })
-	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), tes pets ont gagné :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
+	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), tes reliques ont rapporté :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
 		TextColor3 = Color3.fromRGB(90, 80, 120), ZIndex = 71 })
 	local trait = t1:FindFirstChildOfClass("UIStroke")
 	if trait then
@@ -1708,7 +1708,7 @@ boutonAuto.Activated:Connect(function()
 	panneauAuto.Visible = not panneauAuto.Visible
 end)
 
--- œufs trouvés en fouillant
+-- œufs gagnés (boss, coffres, cadeaux)
 local rangeeGeodes = ui("ScrollingFrame", pagePets, { Position = UDim2.fromScale(0.015, 0.135), Size = UDim2.fromScale(0.97, 0.13),
 	BackgroundColor3 = Color3.fromRGB(236, 228, 250), ZIndex = 22, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X,
 	ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 4 })
@@ -1717,7 +1717,7 @@ contourCartoon(rangeeGeodes, 2.5)
 ui("UIListLayout", rangeeGeodes, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
 	VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", rangeeGeodes, { PaddingLeft = UDim.new(0, 8) })
-local aucuneGeode = texte(rangeeGeodes, "Tes pets trouvent parfois des œufs en fouillant : ils apparaîtront ici !", {
+local aucuneGeode = texte(rangeeGeodes, "Les œufs gagnés (boss, coffres, cadeaux) apparaîtront ici !", {
 	Size = UDim2.new(0, 520, 0.5, 0), ZIndex = 23, TextColor3 = Color3.fromRGB(130, 110, 180) })
 local traitGeode = aucuneGeode:FindFirstChildOfClass("UIStroke")
 if traitGeode then
@@ -2164,7 +2164,7 @@ task.spawn(function()
 	end
 	geodes.ChildAdded:Connect(function(compteur)
 		surveiller(compteur)
-		notifier("Tes pets ont trouvé : " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "œuf") .. " ! Ouvre ton sac.")
+		notifier("Nouvel œuf dans ton sac : " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "œuf") .. " !")
 		if sac.Visible then
 			rafraichirSac()
 		end

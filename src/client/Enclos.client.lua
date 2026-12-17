@@ -1,6 +1,5 @@
--- Fait vivre les pets des bases : ceux de l'enclos et ceux des coins de fouille.
+-- Fait vivre les pets des coins de fouille des bases.
 -- Chaque joueur les affiche et les anime chez lui (plus fluide, moins lourd pour le serveur).
---   • enclos : les pets se baladent, s'arrêtent, regardent autour d'eux
 --   • coins de fouille : les pets se baladent sur leur carré de terre, s'arrêtent pour creuser,
 --     et la trouvaille (décidée par le serveur) s'affiche au-dessus d'eux
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,13 +37,32 @@ local function retirer(valeur)
 	end
 end
 
+local function court(n)
+	n = tonumber(n) or 0
+	for _, palier in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		if n >= palier[1] then
+			return string.format("%.1f", n / palier[1]):gsub("%.0$", "") .. palier[2]
+		end
+	end
+	return tostring(math.floor(n))
+end
+
 -- petit texte qui monte au-dessus du pet quand il trouve quelque chose
 local function montrerTrouvaille(infos, valeur)
 	local corps = infos.modele.PrimaryPart
 	if not corps then
 		return
 	end
-	local estOeuf = valeur:GetAttribute("Oeuf")
+	local tresor = tostring(valeur:GetAttribute("Tresor") or "")
+	if tresor == "" then
+		-- rien trouvé cette fois : juste un peu de terre qui vole
+		if infos.poussiere then
+			infos.poussiere:Emit(6)
+		end
+		return
+	end
+	local rareteRel = Config.RARETES_RELIQUES[valeur:GetAttribute("Rarete") or 1]
+	local couleur = rareteRel and Config.RARETES[rareteRel.rarete] and Config.RARETES[rareteRel.rarete].couleur or Color3.new(1, 1, 1)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(220, 64)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3 + corps.Size.Y, 0)
@@ -65,8 +83,8 @@ local function montrerTrouvaille(infos, valeur)
 		t.Parent = gui
 		return t
 	end
-	local nom = ligne(0, 0.45, tostring(valeur:GetAttribute("Tresor") or ""), estOeuf and Color3.fromRGB(200, 160, 255) or Color3.new(1, 1, 1))
-	local prix = ligne(0.48, 0.52, "+" .. tostring(valeur:GetAttribute("Valeur") or 0) .. " $", Color3.fromRGB(255, 220, 60))
+	local nom = ligne(0, 0.45, tresor, couleur)
+	local prix = ligne(0.48, 0.52, "+" .. court(valeur:GetAttribute("Valeur")) .. " $/s", Color3.fromRGB(255, 220, 60))
 	TweenService:Create(gui, TweenInfo.new(1.4), { StudsOffsetWorldSpace = Vector3.new(0, 7 + corps.Size.Y, 0) }):Play()
 	for _, t in { nom, prix } do
 		TweenService:Create(t, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
@@ -79,7 +97,7 @@ local function montrerTrouvaille(infos, valeur)
 	end
 	local camera = workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - corps.Position).Magnitude < 70 then
-		Sons.jouerSur(corps, estOeuf and "TrouvailleOeuf" or "Trouvaille")
+		Sons.jouerSur(corps, "Trouvaille")
 	end
 end
 
@@ -157,9 +175,7 @@ local function suivre(dossier, fouille)
 end
 
 local function regarder(objet)
-	if objet.Name == "EnclosPets" then
-		suivre(objet, false)
-	elseif objet.Name == "PetsFouille" then
+	if objet.Name == "PetsFouille" then
 		suivre(objet, true)
 	end
 end

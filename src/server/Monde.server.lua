@@ -1618,41 +1618,13 @@ local function construireBase(i)
 
 	-- panneaux d'amélioration là où ils servent :
 	-- vitesse de fouille et coins de fouille devant les socles des pets, au fond ;
-	-- taille de l'enclos juste à côté de l'enclos.
-	local versAllee = CFrame.Angles(0, math.rad(-90), 0)
 	local panneaux = {
 		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(-14, 1, 40), Color3.fromRGB(90, 200, 255), ""),
 		coin = creerPanneauAmelioration(modele, repere * CFrame.new(14, 1, 40), Color3.fromRGB(255, 190, 80), ""),
-		enclos = creerPanneauAmelioration(modele, repere * CFrame.new(-34, 1, -76) * versAllee, Color3.fromRGB(120, 230, 120), ""),
 	}
 
-	-- enclos où les pets se baladent, à gauche de l'entrée
-	local centreEnclos = repere * CFrame.new(-70, 0, -60)
-	local TAILLE_ENCLOS = 56
-	local zone = part({ Name = "ZoneEnclos", Size = Vector3.new(TAILLE_ENCLOS, 0.3, TAILLE_ENCLOS), CFrame = centreEnclos * CFrame.new(0, 1.1, 0),
-		Material = Enum.Material.Grass, Color = Color3.fromRGB(140, 200, 95), Parent = modele })
-	local demiE = TAILLE_ENCLOS / 2
-	local function cloture(a, b)
-		local longueur = (b - a).Magnitude
-		local nombre = math.max(1, math.floor(longueur / 7))
-		for p = 0, nombre do
-			part({ Name = "PiquetEnclos", Size = Vector3.new(0.6, 3, 0.6), CFrame = centreEnclos * CFrame.new(a:Lerp(b, p / nombre) + Vector3.new(0, 2.5, 0)),
-				Material = Enum.Material.Wood, Color = Color3.fromRGB(160, 115, 70), Parent = modele })
-		end
-		part({ Name = "LisseEnclos", Size = Vector3.new(0.4, 0.5, longueur), CFrame = centreEnclos * CFrame.lookAt((a + b) / 2 + Vector3.new(0, 3.2, 0), b + Vector3.new(0, 3.2, 0)),
-			Material = Enum.Material.Wood, Color = Color3.fromRGB(160, 115, 70), Parent = modele })
-	end
-	cloture(Vector3.new(-demiE, 0, -demiE), Vector3.new(demiE, 0, -demiE))
-	cloture(Vector3.new(-demiE, 0, demiE), Vector3.new(demiE, 0, demiE))
-	cloture(Vector3.new(-demiE, 0, -demiE), Vector3.new(-demiE, 0, demiE))
-	cloture(Vector3.new(demiE, 0, -demiE), Vector3.new(demiE, 0, -6))
-	cloture(Vector3.new(demiE, 0, 6), Vector3.new(demiE, 0, demiE))
-	local petsEnclos = Instance.new("Folder")
-	petsEnclos.Name = "EnclosPets" -- les joueurs affichent et animent ces pets chez eux
-	petsEnclos.Parent = zone
-
 	return {
-		panneaux = panneaux, petsEnclos = petsEnclos, affiche = affiche, photo = photo, pseudo = pseudo,
+		panneaux = panneaux, affiche = affiche, photo = photo, pseudo = pseudo,
 		modele = modele, couleur = couleur, socles = socles, texteNom = texteNom, proprietaire = nil,
 		petsFouille = petsFouille, connexions = {},
 	}
@@ -1787,7 +1759,7 @@ local function activerSocle(base, s)
 	socle.valeur = valeur
 end
 
--- boucle de fouille d'une base : à chaque tour, chaque pet trouve un trésor (et parfois un œuf).
+-- boucle de fouille d'une base : à chaque tour, chaque pet creuse et trouve parfois un objet.
 -- Le serveur décide de la trouvaille ; chaque joueur voit le pet creuser et la trouvaille s'afficher.
 local function lancerFouille(base, joueur, argent)
 	task.spawn(function()
@@ -1801,34 +1773,25 @@ local function lancerFouille(base, joueur, argent)
 						valeur.Value = pet.nom
 						socle.etiquette.Text = pet.nom
 						socle.etiquette.TextColor3 = Config.RARETES[pet.rarete].couleur
-						local tresor, gain, geode = Config.fouiller(Config.RARETES[pet.rarete].force, pet.puissance, 1 + Config.effetBonus(joueur, "Trouvailles"))
-						gain = math.floor(gain * Config.multiplicateur(joueur)) -- bonus des rebirths
-						argent.Value += gain
-						Config.compterRevenu(joueur, gain)
-						-- parfois, le pet déterre une relique (gérée par le script Reliques)
+						-- les pets ne rapportent pas d'argent eux-mêmes : ils déterrent des objets (reliques)
+						-- qui rapportent de l'argent chaque seconde sur les présentoirs. Plus le pet est rare, plus
+						-- il trouve souvent et plus ses trouvailles sont belles.
+						local force = Config.RARETES[pet.rarete].force
 						local evenement = Config.evenementActuel()
-						if math.random() < Config.CHANCE_RELIQUE * (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1) then
+						local chance = Config.CHANCE_RELIQUE * (1 + 0.08 * math.log(math.max(1, force), 2))
+							* (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1)
+						valeur:SetAttribute("Tresor", "")
+						valeur:SetAttribute("Valeur", 0)
+						if math.random() < chance then
 							local trouverRelique = game:GetService("ServerStorage"):FindFirstChild("TrouverRelique")
 							if trouverRelique then
-								trouverRelique:Fire(joueur, Config.RARETES[pet.rarete].force)
+								-- le script Reliques écrit le nom et le gain de la trouvaille sur « valeur »
+								trouverRelique:Fire(joueur, force, valeur)
 							end
 						end
-						if geode then
-							local geodes = joueur:FindFirstChild("Geodes")
-							if geodes then
-								local compteur = geodes:FindFirstChild(geode)
-								if not compteur then
-									compteur = Instance.new("IntValue")
-									compteur.Name = geode
-									compteur.Parent = geodes
-								end
-								compteur.Value += 1
-							end
-						end
-						valeur:SetAttribute("Tresor", geode and Config.OEUFS[geode].nom or tresor.nom)
-						valeur:SetAttribute("Valeur", gain)
-						valeur:SetAttribute("Oeuf", geode ~= nil)
-						valeur:SetAttribute("Fouilles", (valeur:GetAttribute("Fouilles") or 0) + 1)
+						task.defer(function()
+							valeur:SetAttribute("Fouilles", (valeur:GetAttribute("Fouilles") or 0) + 1)
+						end)
 					else
 						valeur.Value = ""
 						socle.etiquette.Text = "Aucun pet"
@@ -1844,58 +1807,6 @@ local function lancerFouille(base, joueur, argent)
 end
 
 
--- ===== Enclos : les pets se baladent (animés par chaque joueur) et rapportent un peu d'argent =====
-local function lancerEnclos(base, joueur, argent)
-	task.spawn(function()
-		local compteur = 0
-		while base.proprietaire == joueur do
-			local ameliorations = joueur:FindFirstChild("Ameliorations")
-			local niveau = ameliorations and ameliorations.Enclos.Value or 0
-			local maximum = Config.ENCLOS[math.clamp(niveau + 1, 1, #Config.ENCLOS)]
-			local pets = meilleursPets(joueur)
-			local nombreSocles = ameliorations and ameliorations.Socles.Value or 1
-			-- d'abord les pets qui ne fouillent pas, puis on complète avec les autres
-			local choisis = {}
-			for k = nombreSocles + 1, #pets do
-				if #choisis < maximum then
-					table.insert(choisis, pets[k])
-				end
-			end
-			for k = 1, math.min(nombreSocles, #pets) do
-				if #choisis < maximum then
-					table.insert(choisis, pets[k])
-				end
-			end
-			-- mettre à jour la liste visible
-			for k = 1, math.max(maximum, #base.petsEnclos:GetChildren()) do
-				local valeur = base.petsEnclos:FindFirstChild(tostring(k))
-				if choisis[k] then
-					if not valeur then
-						valeur = Instance.new("StringValue")
-						valeur.Name = tostring(k)
-						valeur.Parent = base.petsEnclos
-					end
-					valeur.Value = choisis[k].nom
-				elseif valeur then
-					valeur:Destroy()
-				end
-			end
-			-- toutes les 10 secondes, chaque pet de l'enclos rapporte selon sa rareté
-			compteur += 1
-			if compteur % 5 == 0 then
-				local gain = 0
-				for _, pet in choisis do
-					gain += math.ceil((pet.puissance or 1) * 0.6)
-				end
-				local gainEnclos = math.floor(gain * Config.multiplicateur(joueur))
-				argent.Value += gainEnclos
-				Config.compterRevenu(joueur, gainEnclos)
-			end
-			task.wait(2)
-		end
-	end)
-end
-
 -- ===== Attribution des bases =====
 local function donnerBase(joueur)
 	local stats = joueur:WaitForChild("leaderstats")
@@ -1903,7 +1814,6 @@ local function donnerBase(joueur)
 	local ameliorations = joueur:WaitForChild("Ameliorations")
 	local nombreSocles = ameliorations:WaitForChild("Socles")
 	local niveauVitesse = ameliorations:WaitForChild("Vitesse")
-	local niveauEnclos = ameliorations:WaitForChild("Enclos")
 
 	for _, base in bases do
 		if base.proprietaire == nil then
@@ -1950,10 +1860,6 @@ local function donnerBase(joueur)
 				base.panneaux.coin.afficher("Coins de fouille", ns .. " / " .. #SOCLES .. " débloqués",
 					SOCLES[ns + 1] and ("Coin " .. (ns + 1) .. " : un pet de plus") or "Tous débloqués", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
 				base.panneaux.coin.activer(SOCLES[ns + 1] ~= nil)
-				local ne = niveauEnclos.Value
-				base.panneaux.enclos.afficher("Enclos à pets", "Niveau " .. ne .. " / " .. #Config.PRIX_ENCLOS,
-					Config.ENCLOS[ne + 1] .. " pets" .. (Config.ENCLOS[ne + 2] and ("  >  " .. Config.ENCLOS[ne + 2] .. " pets") or ""), Config.PRIX_ENCLOS[ne + 1])
-				base.panneaux.enclos.activer(Config.PRIX_ENCLOS[ne + 1] ~= nil)
 			end
 
 			local function acheter(prix, appliquer)
@@ -1986,20 +1892,10 @@ local function donnerBase(joueur)
 					end)
 				end
 			end))
-			table.insert(base.connexions, base.panneaux.enclos.bouton.MouseClick:Connect(function(qui)
-				local prix = Config.PRIX_ENCLOS[niveauEnclos.Value + 1]
-				if qui == joueur and prix then
-					acheter(prix, function()
-						niveauEnclos.Value += 1
-					end)
-				end
-			end))
 			table.insert(base.connexions, niveauVitesse.Changed:Connect(rafraichir))
-			table.insert(base.connexions, niveauEnclos.Changed:Connect(rafraichir))
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
 			rafraichir()
 			lancerFouille(base, joueur, argent)
-			lancerEnclos(base, joueur, argent)
 			return
 		end
 	end
@@ -2033,7 +1929,6 @@ local function libererBase(joueur)
 				panneau.boutonPrix.Visible = false
 				panneau.activer(false)
 			end
-			base.petsEnclos:ClearAllChildren()
 		end
 	end
 end

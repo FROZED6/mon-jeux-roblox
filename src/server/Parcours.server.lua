@@ -89,6 +89,15 @@ local function teleporter(modele, cf)
 	end
 end
 
+-- Le serveur voit les personnages glisser d'un point à l'autre quand un joueur se téléporte
+-- (bouton « Ma base »...) : il peut croire qu'ils ont touché le vide ou un piège en passant.
+-- On vérifie donc, un court instant après, que le joueur est vraiment encore là.
+local function vraimentLa(modele, test)
+	task.wait(0.25)
+	local racine = modele.Parent and modele:FindFirstChild("HumanoidRootPart")
+	return racine ~= nil and test(racine.Position)
+end
+
 -- ===== L'île de départ =====
 cylindre(120, 6, ORIGINE * CFrame.new(0, -3, 0), { Name = "Ile", Material = Enum.Material.Grass, Color = Color3.fromRGB(110, 200, 90) })
 cylindre(116, 14, ORIGINE * CFrame.new(0, -12, 0), { Name = "TerreIle", Material = Enum.Material.Ground, Color = Color3.fromRGB(130, 95, 60) })
@@ -114,11 +123,24 @@ local depart = ORIGINE * CFrame.new(0, 0.5, 0)
 local reprise = {} -- [joueur] = { cf = dernier point de reprise, cle = parcours }
 local enCours = {} -- [joueur] = clé du parcours en cours
 local vide = bloc({ Name = "Vide", Size = Vector3.new(2048, 4, 2048), CFrame = ORIGINE * CFrame.new(0, -90, 0), Transparency = 1, CanCollide = false })
+local tombe = {}
 vide.Touched:Connect(function(partie)
 	local joueur, modele = personnageDe(partie)
-	if joueur then
-		teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
+	if not joueur or tombe[joueur] then
+		return
 	end
+	tombe[joueur] = true
+	-- vraiment en train de tomber sous l'île (et pas juste téléporté vers sa base) ?
+	local hauteurVide = vide.Position.Y
+	if vraimentLa(modele, function(pos)
+		return pos.Y < hauteurVide + 30 and pos.Y > hauteurVide - 150
+	end) then
+		teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
+	else
+		-- il a quitté le parcours autrement : on oublie son drapeau
+		reprise[joueur] = nil
+	end
+	tombe[joueur] = nil
 end)
 
 -- ===== Les 3 parcours =====
@@ -249,17 +271,62 @@ for i, p in PARCOURS do
 			end)
 		end
 	end
-	-- arrivée : grand podium avec un coffre
+	-- arrivée : grand podium avec un drapeau doré
 	position = position * CFrame.new(10, 0, 0)
 	local cfFin = CFrame.new((position * CFrame.new(0, hauteur, 0)).Position) * direction
 	cylindre(16, 2, cfFin, { Name = "Arrivee", Color = Color3.fromRGB(255, 220, 90), Material = Enum.Material.SmoothPlastic })
 	cylindre(17, 0.5, cfFin * CFrame.new(0, -1.2, 0), { Name = "BordArrivee", Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
-	bloc({ Name = "Coffre", Size = Vector3.new(4, 2.6, 3), CFrame = cfFin * CFrame.new(0, 2.3, 0), Color = Color3.fromRGB(150, 95, 50), Material = Enum.Material.WoodPlanks })
-	local couvercle = bloc({ Name = "CouvercleCoffre", Size = Vector3.new(4.2, 0.8, 3.2), CFrame = cfFin * CFrame.new(0, 4, 0), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Metal })
+	-- grand drapeau doré au centre, dans un cercle de lumière
+	local or_ = Color3.fromRGB(255, 200, 50)
+	cylindre(2.4, 1, cfFin * CFrame.new(0, 1.5, 0), { Name = "SocleDrapeau", Color = Color3.fromRGB(240, 235, 225) })
+	cylindre(1.6, 0.6, cfFin * CFrame.new(0, 2.3, 0), { Name = "SocleDrapeau", Color = or_, Material = Enum.Material.Metal, Reflectance = 0.2 })
+	bloc({ Name = "MatDore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(16, 0.55, 0.55), CFrame = cfFin * CFrame.new(0, 10.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = or_, Material = Enum.Material.Metal, Reflectance = 0.25 })
+	local boule = bloc({ Name = "BouleDrapeau", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.3, CFrame = cfFin * CFrame.new(0, 19, 0),
+		Color = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Neon })
+	-- toile en plusieurs bandes qui ondulent (chaque bande décalée)
+	local bandes = {}
+	for i = 1, 6 do
+		local bande = bloc({ Name = "ToileDrapeau", Size = Vector3.new(1.05, 4.2, 0.15), CFrame = cfFin * CFrame.new(0.3 + i, 16.2, 0),
+			Color = (i % 2 == 0) and or_ or Color3.fromRGB(255, 215, 90), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		bandes[i] = bande
+	end
+	local etoile = bloc({ Name = "EtoileDrapeau", Size = Vector3.new(2, 2, 0.2), CFrame = cfFin * CFrame.new(3.8, 16.2, 0) * CFrame.Angles(0, 0, math.rad(45)),
+		Color = Color3.fromRGB(255, 255, 240), Material = Enum.Material.Neon, CanCollide = false })
+	task.spawn(function()
+		local t = 0
+		while dossier.Parent do
+			t += task.wait(0.05)
+			for i, bande in bandes do
+				local onde = math.sin(t * 4 - i * 0.8) * 0.18 * i
+				bande.CFrame = cfFin * CFrame.new(0.3 + i, 16.2, onde) * CFrame.Angles(0, math.sin(t * 4 - i * 0.8) * 0.25, 0)
+			end
+			etoile.CFrame = cfFin * CFrame.new(3.8, 16.2, math.sin(t * 4 - 3.2) * 0.6) * CFrame.Angles(0, 0, math.rad(45))
+		end
+	end)
+	-- cercle doré au sol qui marque la zone d'arrivée
+	cylindre(13, 0.12, cfFin * CFrame.new(0, 1.06, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 225, 110), Material = Enum.Material.Neon,
+		Transparency = 0.35, CanCollide = false })
+	cylindre(11.6, 0.14, cfFin * CFrame.new(0, 1.07, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 220, 90), CanCollide = false })
+	local halo = bloc({ Name = "HaloArrivee", Shape = Enum.PartType.Cylinder, Size = Vector3.new(10, 13, 13),
+		CFrame = cfFin * CFrame.new(0, 6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 230, 130), Material = Enum.Material.ForceField,
+		Transparency = 0.2, CanCollide = false, CanQuery = false })
+	local _ = halo
+	local paillettes = Instance.new("ParticleEmitter")
+	paillettes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	paillettes.Color = ColorSequence.new(Color3.fromRGB(255, 225, 110))
+	paillettes.LightEmission = 1
+	paillettes.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+	paillettes.Lifetime = NumberRange.new(1.2, 2)
+	paillettes.Speed = NumberRange.new(2, 5)
+	paillettes.Rate = 25
+	paillettes.SpreadAngle = Vector2.new(25, 25)
+	paillettes.Parent = boule
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = Color3.fromRGB(255, 220, 120)
-	lumiere.Range = 18
-	lumiere.Parent = couvercle
+	lumiere.Range = 24
+	lumiere.Brightness = 2
+	lumiere.Parent = boule
 	local zoneFin = bloc({ Name = "ZoneArrivee", Size = Vector3.new(14, 8, 14), CFrame = cfFin * CFrame.new(0, 4, 0), Transparency = 1, CanCollide = false })
 	local dejaTouche = {}
 	zoneFin.Touched:Connect(function(partie)
@@ -287,11 +354,19 @@ end
 -- pièges : on revient au dernier drapeau (ou au début du parcours)
 for _, objet in dossier:GetDescendants() do
 	if objet:IsA("BasePart") and objet:GetAttribute("Piege") then
+		local touche = {}
 		objet.Touched:Connect(function(partie)
 			local joueur, modele = personnageDe(partie)
-			if joueur then
+			if not joueur or touche[joueur] then
+				return
+			end
+			touche[joueur] = true
+			if vraimentLa(modele, function(pos)
+				return (pos - objet.Position).Magnitude < math.max(objet.Size.X, objet.Size.Z) + 6
+			end) then
 				teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
 			end
+			touche[joueur] = nil
 		end)
 	end
 end

@@ -458,7 +458,45 @@ function Config.prixRebirth(fait)
 	return math.floor(1000000 * 6 ^ fait)
 end
 function Config.bonusRebirth(fait)
-	return 1 + 0.5 * fait
+	return 2 ^ fait -- x2 d'argent à chaque rebirth
+end
+
+-- Au rebirth, on garde seulement 3 pets : d'abord tes favoris (les plus forts), puis tes meilleurs pets.
+Config.PETS_GARDES_REBIRTH = 3
+function Config.petsGardesRebirth(joueur)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if not inventaire then
+		return {}
+	end
+	local favoris = {}
+	local ok, liste = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(joueur:GetAttribute("Favoris") or "[]")
+	end)
+	if ok and typeof(liste) == "table" then
+		for _, nom in liste do
+			favoris[nom] = true
+		end
+	end
+	local tous = {}
+	for _, compteur in inventaire:GetChildren() do
+		local pet = Config.PETS_PAR_NOM[compteur.Name]
+		if pet then
+			for _ = 1, math.min(compteur.Value, Config.PETS_GARDES_REBIRTH) do
+				table.insert(tous, pet)
+			end
+		end
+	end
+	table.sort(tous, function(a, b)
+		if (favoris[a.nom] or false) ~= (favoris[b.nom] or false) then
+			return favoris[a.nom] == true
+		end
+		return Config.plusRare(a, b)
+	end)
+	local gardes = {}
+	for k = 1, math.min(Config.PETS_GARDES_REBIRTH, #tous) do
+		table.insert(gardes, tous[k].nom)
+	end
+	return gardes
 end
 
 -- prix pour débloquer la machine à fusion dans sa base
@@ -486,11 +524,12 @@ function Config.rebirthsDe(joueur)
 end
 -- ===== Améliorations permanentes (gardées même après un rebirth) =====
 Config.BONUS = {
-	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 5000, facteur = 2.6, max = 20, effet = 0.1 },
-	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 8000, facteur = 3, max = 12, effet = 0.06 },
-	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 15000, facteur = 3.2, max = 10, effet = 0.12 },
-	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus d'œufs et de reliques", prix = 10000, facteur = 2.8, max = 10, effet = 0.2 },
-	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 20000, facteur = 4, max = 6, effet = 3600 },
+	-- très long terme : les derniers niveaux coûtent des milliers de milliards (et plus pour les plus forts)
+	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 25000, facteur = 3.2, max = 25, effet = 0.1 },
+	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 50000, facteur = 3.6, max = 15, effet = 0.06 },
+	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 80000, facteur = 4.5, max = 12, effet = 0.12 },
+	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus de reliques", prix = 40000, facteur = 3.6, max = 15, effet = 0.15 },
+	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 100000, facteur = 12, max = 6, effet = 3600 },
 }
 Config.BONUS_PAR_CLE = {}
 for _, b in Config.BONUS do
@@ -821,7 +860,7 @@ Config.MUTATIONS_RELIQUES = {
 	{ nom = "Diamant", chance = 0.01, bonus = 10, couleur = Color3.fromRGB(150, 235, 255) },
 	{ nom = "Arc-en-ciel", chance = 0.0015, bonus = 40, couleur = Color3.fromRGB(255, 120, 220) },
 }
-Config.CHANCE_RELIQUE = 0.03 -- par fouille
+Config.CHANCE_RELIQUE = 0.3 -- par fouille (les pets ne rapportent rien eux-mêmes : seulement ce qu'ils trouvent)
 Config.SECONDES_VENTE = 60 -- une relique vendue rapporte 60 secondes de ses gains
 Config.MAX_RELIQUES = 60 -- reliques gardées au maximum
 Config.PRESENTOIRS = 8 -- présentoirs dans chaque base

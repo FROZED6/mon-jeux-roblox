@@ -64,11 +64,31 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 		evNotif:FireClient(joueur, "Il te faut " .. formater(prix) .. " pour faire un rebirth.")
 		return
 	end
-	-- on repart de zéro : argent et améliorations de la base. Les pets, les œufs et les bonus restent.
+	-- on repart vraiment de zéro : argent, améliorations de la base, reliques et tous les pets sauf 3
+	-- (tes favoris d'abord, sinon tes meilleurs). Les œufs gagnés, les bonus permanents et l'index restent.
 	stats.Argent.Value = 0
 	ameliorations.Socles.Value = 1
 	ameliorations.Vitesse.Value = 0
-	ameliorations.Enclos.Value = 0
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if inventaire then
+		local gardes = {}
+		for _, nom in Config.petsGardesRebirth(joueur) do
+			gardes[nom] = (gardes[nom] or 0) + 1
+		end
+		for _, compteur in inventaire:GetChildren() do
+			local garde = gardes[compteur.Name] or 0
+			if garde > 0 then
+				compteur.Value = garde
+			else
+				compteur:Destroy()
+			end
+			Config.retirerPetsEnTrop(joueur, compteur.Name)
+		end
+	end
+	local viderReliques = game:GetService("ServerStorage"):FindFirstChild("ViderReliques")
+	if viderReliques then
+		viderReliques:Fire(joueur)
+	end
 	stats.Rebirths.Value = fait + 1
 	evChat:FireAllClients(joueur.DisplayName .. " a fait son rebirth n°" .. (fait + 1) .. " ! (x" .. Config.bonusRebirth(fait + 1) .. " d'argent)",
 		Color3.fromRGB(255, 200, 90))
