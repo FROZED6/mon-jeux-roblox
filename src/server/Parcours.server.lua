@@ -199,13 +199,14 @@ for i, p in PARCOURS do
 		local teinte = p.couleur:Lerp(Color3.new(1, 1, 1), (k % 2) * 0.35)
 		local plateforme
 		local forme = hasardP:NextNumber()
+		-- bord blanc juste en dessous, de la même forme que la plateforme : look « jouet »
 		if forme < 0.3 then
 			plateforme = cylindre(taille, 1.6, cf, { Name = "Plateforme", Color = teinte })
+			cylindre(taille + 0.5, 0.4, cf * CFrame.new(0, -0.9, 0), { Name = "Bord", Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		else
 			plateforme = bloc({ Name = "Plateforme", Size = Vector3.new(taille, 1.6, taille), CFrame = cf, Color = teinte })
+			bloc({ Name = "Bord", Size = Vector3.new(taille + 0.5, 0.4, taille + 0.5), CFrame = cf * CFrame.new(0, -0.9, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		end
-		-- bord blanc : look « jouet »
-		bloc({ Name = "Bord", Size = Vector3.new(taille + 0.4, 0.4, taille + 0.4), CFrame = cf * CFrame.new(0, -0.9, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		table.insert(plateformes, plateforme)
 		if k == 1 then
 			-- en commençant un autre parcours, on oublie le drapeau de l'ancien
