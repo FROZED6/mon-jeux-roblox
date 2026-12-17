@@ -910,16 +910,47 @@ evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 end)
 
 -- ===== L'armurerie sur la place =====
+-- Une vraie forge de marché : socle en pierre, murs à colombages, toit en tuiles, auvent rouge,
+-- râteliers avec les vraies armes du jeu, forgeron derrière le comptoir, forge et cheminée, enclume, tonneaux.
+local Lanterne = require(Shared:WaitForChild("Lanterne"))
+
+-- pose une vraie arme du jeu (même modèle que dans la main) à un endroit, ancrée
+local function exposerArme(numero, cf, parent)
+	local outil = creerArme(nil, numero)
+	local modele = Instance.new("Model")
+	modele.Name = "ArmeExposee"
+	for _, p in outil:GetChildren() do
+		if p:IsA("BasePart") then
+			p.Parent = modele
+		end
+	end
+	outil:Destroy()
+	local manche = modele:FindFirstChild("Handle")
+	modele.PrimaryPart = manche
+	modele:PivotTo(cf)
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+		elseif p:IsA("WeldConstraint") then
+			p:Destroy()
+		end
+	end
+	modele.Parent = parent
+	return modele
+end
+
 task.spawn(function()
 	while workspace:GetAttribute("HauteurPlace") == nil do
 		task.wait(0.1)
 	end
 	local sol = workspace:GetAttribute("HauteurPlace")
 	local angle = math.rad(22.5)
-	local position = Vector3.new(math.sin(angle) * 102, sol, math.cos(angle) * 102)
-	local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0))
+	local position = Vector3.new(math.sin(angle) * 102, sol - 0.25, math.cos(angle) * 102)
+	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0)) -- l'avant (-Z) regarde la statue
 	local modele = Instance.new("Model")
 	modele.Name = "Armurerie"
+	modele.Parent = workspace
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		local p = Instance.new("Part")
 		p.Name = nom
@@ -936,61 +967,283 @@ task.spawn(function()
 		p.Parent = modele
 		return p
 	end
-	local PIERRE = Color3.fromRGB(120, 115, 110)
-	local BOIS = Color3.fromRGB(95, 62, 40)
-	local BLEU = Color3.fromRGB(70, 110, 200)
-	-- petite forge en pierre avec un toit en pente
-	bloc("Socle", Vector3.new(24, 1, 16), CFrame.new(0, 0.5, 2), Color3.fromRGB(105, 100, 96), Enum.Material.Slate)
-	bloc("MurFond", Vector3.new(22, 11, 1.4), CFrame.new(0, 6.5, 9), PIERRE, Enum.Material.Cobblestone)
-	bloc("MurG", Vector3.new(1.4, 11, 12), CFrame.new(-10.3, 6.5, 3.6), PIERRE, Enum.Material.Cobblestone)
-	bloc("MurD", Vector3.new(1.4, 11, 12), CFrame.new(10.3, 6.5, 3.6), PIERRE, Enum.Material.Cobblestone)
-	bloc("Toit", Vector3.new(24, 1, 15), CFrame.new(0, 12.6, 2.5) * CFrame.Angles(math.rad(-12), 0, 0), BLEU, Enum.Material.Slate)
-	bloc("Poutre", Vector3.new(23, 1, 1), CFrame.new(0, 11.4, -3), BOIS, Enum.Material.Wood)
-	bloc("Etabli", Vector3.new(16, 3.4, 3), CFrame.new(0, 2.7, -2.4), BOIS, Enum.Material.WoodPlanks)
-	bloc("DessusEtabli", Vector3.new(16.4, 0.4, 3.4), CFrame.new(0, 4.6, -2.4), Color3.fromRGB(70, 70, 76), Enum.Material.Metal)
-	-- enclume et foyer qui rougeoie
-	bloc("Enclume", Vector3.new(3, 1.2, 1.6), CFrame.new(-6, 5.4, -2.4), Color3.fromRGB(50, 52, 58), Enum.Material.Metal)
-	local foyer = bloc("Foyer", Vector3.new(4, 2, 3), CFrame.new(6.5, 1.5, 6.5), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
+	local function texteSur(partie, face, contenu, couleur, contour)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Parent = partie
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = contenu
+		t.TextColor3 = couleur
+		t.Parent = gui
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 3
+		trait.Color = contour
+		trait.Parent = t
+	end
+	local PIERRE = Color3.fromRGB(150, 146, 140)
+	local PIERRE_FONCEE = Color3.fromRGB(105, 100, 96)
+	local CREPI = Color3.fromRGB(236, 226, 205)
+	local BOIS = Color3.fromRGB(120, 78, 48)
+	local BOIS_CLAIR = Color3.fromRGB(170, 120, 75)
+	local TUILE = Color3.fromRGB(70, 95, 160)
+	local ROUGE = Color3.fromRGB(200, 60, 55)
+	local OR = Color3.fromRGB(230, 185, 70)
+	local ACIER = Color3.fromRGB(70, 72, 80)
+
+	-- socle en pierre avec une marche devant
+	bloc("Socle", Vector3.new(30, 0.8, 24), CFrame.new(0, 0.1, -2), PIERRE, Enum.Material.Slate)
+	bloc("Marche", Vector3.new(26, 0.4, 3), CFrame.new(0, -0.1, -15.2), PIERRE, Enum.Material.Slate)
+	bloc("Plancher", Vector3.new(24, 1, 16), CFrame.new(0, 0.5, 0), PIERRE_FONCEE, Enum.Material.Cobblestone)
+
+	-- murs à colombages : crépi clair avec des poutres en bois apparentes
+	bloc("MurFond", Vector3.new(24, 12, 1), CFrame.new(0, 7, 7.5), CREPI, Enum.Material.Plaster)
+	bloc("MurGauche", Vector3.new(1, 12, 15), CFrame.new(-11.5, 7, -0.5), CREPI, Enum.Material.Plaster)
+	bloc("MurDroit", Vector3.new(1, 12, 15), CFrame.new(11.5, 7, -0.5), CREPI, Enum.Material.Plaster)
+	for _, x in { -11.6, 11.6 } do
+		for _, z in { -7.6, 7.4 } do
+			bloc("Poteau", Vector3.new(1.3, 12.2, 1.3), CFrame.new(x, 7, z), BOIS, Enum.Material.Wood)
+		end
+		bloc("Traverse", Vector3.new(1.3, 1, 15), CFrame.new(x, 7.5, -0.1), BOIS, Enum.Material.Wood)
+		bloc("Diagonale", Vector3.new(1.25, 8.5, 0.9), CFrame.new(x, 7.2, -0.1) * CFrame.Angles(math.rad(48), 0, 0), BOIS, Enum.Material.Wood)
+	end
+	for _, x in { -6, 0, 6 } do
+		bloc("PoutreFond", Vector3.new(0.9, 12, 1.2), CFrame.new(x, 7, 7.2), BOIS, Enum.Material.Wood)
+	end
+	bloc("SoubassementFond", Vector3.new(24.2, 2, 1.3), CFrame.new(0, 2, 7.6), PIERRE_FONCEE, Enum.Material.Cobblestone)
+
+	-- toit en tuiles en deux pans, avec faîtage
+	for _, cote in { -1, 1 } do
+		bloc("PanToit", Vector3.new(27, 0.9, 10.5), CFrame.new(0, 15, -0.5 + cote * 4.4) * CFrame.Angles(math.rad(cote * 28), 0, 0), TUILE, Enum.Material.Slate)
+		for rang = 0, 3 do
+			bloc("RangTuiles", Vector3.new(27.2, 0.3, 0.5), CFrame.new(0, 15, -0.5 + cote * 4.4) * CFrame.Angles(math.rad(cote * 28), 0, 0) * CFrame.new(0, 0.55, -cote * (3.9 - rang * 2.6)),
+				TUILE:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Slate)
+		end
+	end
+	bloc("Faitage", Vector3.new(27.4, 0.8, 0.8), CFrame.new(0, 17.4, -0.5), BOIS, Enum.Material.Wood)
+	bloc("Pignon", Vector3.new(24, 1, 15), CFrame.new(0, 13.4, -0.5), BOIS, Enum.Material.Wood)
+
+	-- cheminée en pierre qui fume au-dessus de la forge
+	bloc("Cheminee", Vector3.new(3, 8, 3), CFrame.new(8, 17, 5), PIERRE_FONCEE, Enum.Material.Cobblestone)
+	local hautCheminee = bloc("HautCheminee", Vector3.new(3.6, 0.6, 3.6), CFrame.new(8, 21.2, 5), PIERRE, Enum.Material.Slate)
+	local fumee = Instance.new("ParticleEmitter")
+	fumee.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	fumee.Color = ColorSequence.new(Color3.fromRGB(200, 200, 205))
+	fumee.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 5) })
+	fumee.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	fumee.Lifetime = NumberRange.new(2, 3)
+	fumee.Speed = NumberRange.new(3, 5)
+	fumee.Rate = 3
+	fumee.EmissionDirection = Enum.NormalId.Top
+	fumee.Parent = hautCheminee
+
+	-- auvent rayé rouge et crème, avec un liseré doré
+	local debutAuvent, finAuvent = Vector3.new(0, 12.8, -8.4), Vector3.new(0, 11.4, -11.6)
+	local longueur = (finAuvent - debutAuvent).Magnitude
+	for k = 0, 7 do
+		local x = -12 + k * 3 + 1.5
+		bloc("BandeAuvent", Vector3.new(3, 0.3, longueur), CFrame.lookAt(Vector3.new(x, 0, 0) + (debutAuvent + finAuvent) / 2, Vector3.new(x, 0, 0) + finAuvent),
+			k % 2 == 0 and ROUGE or CREPI, Enum.Material.Fabric)
+		bloc("Feston", Vector3.new(3, 0.9, 0.2), CFrame.new(x, finAuvent.Y - 0.5, finAuvent.Z), k % 2 == 0 and ROUGE or CREPI, Enum.Material.Fabric)
+	end
+	bloc("BordAuvent", Vector3.new(24.2, 0.3, 0.3), CFrame.new(0, finAuvent.Y - 0.05, finAuvent.Z - 0.1), OR, Enum.Material.Metal)
+
+	-- comptoir en bois massif avec ferrures, et la vitrine des armes dessus
+	bloc("Comptoir", Vector3.new(22, 4, 2), CFrame.new(0, 3, -6.5), BOIS_CLAIR, Enum.Material.WoodPlanks)
+	bloc("DessusComptoir", Vector3.new(22.4, 0.5, 2.8), CFrame.new(0, 5.25, -6.6), BOIS, Enum.Material.Wood)
+	for _, x in { -10.5, -3.5, 3.5, 10.5 } do
+		bloc("Ferrure", Vector3.new(0.5, 4.1, 2.1), CFrame.new(x, 3, -6.5), ACIER, Enum.Material.Metal)
+	end
+	bloc("Tapis", Vector3.new(9, 0.1, 2.2), CFrame.new(-5, 5.55, -6.6), ROUGE:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Fabric)
+	exposerArme(4, repere * CFrame.new(-5, 5.85, -6.6) * CFrame.Angles(0, 0, math.rad(-90)) * CFrame.Angles(0, math.rad(90), 0), modele)
+	bloc("Enclume", Vector3.new(2.6, 1, 1.3), CFrame.new(5, 6.2, -6.6), ACIER, Enum.Material.Metal)
+	bloc("PiedEnclume", Vector3.new(1.2, 0.6, 1), CFrame.new(5, 5.6, -6.6), ACIER:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Metal)
+	bloc("CorneEnclume", Vector3.new(1, 0.6, 0.8), CFrame.new(6.6, 6.4, -6.6), ACIER, Enum.Material.Metal)
+	-- barrière invisible : on ne passe pas derrière le comptoir
+	local barriere = bloc("Barriere", Vector3.new(24, 14, 16.5), CFrame.new(0, 7.5, -0.5), CREPI, Enum.Material.SmoothPlastic)
+	barriere.Transparency = 1
+	barriere.CanQuery = false
+
+	-- râteliers au mur du fond avec toutes les armes du jeu
+	for rang, hauteur in { 6.2, 10 } do
+		bloc("Ratelier", Vector3.new(20, 0.5, 1.4), CFrame.new(0, hauteur - 2.4, 6.6), BOIS, Enum.Material.Wood)
+		bloc("BarreRatelier", Vector3.new(20, 0.35, 0.35), CFrame.new(0, hauteur + 0.6, 6.8), ACIER, Enum.Material.Metal)
+		for i = 1, 4 do
+			local numero = (rang - 1) * 4 + i + 1
+			if Config.ARMES[numero] then
+				exposerArme(numero, repere * CFrame.new(-7.5 + (i - 1) * 5, hauteur - 1.5, 6.6) * CFrame.Angles(0, math.pi, math.rad(-12)), modele)
+			end
+		end
+	end
+	-- écus accrochés aux murs de côté
+	for _, x in { -10.9, 10.9 } do
+		local ecu = bloc("Ecu", Vector3.new(0.4, 3.4, 2.8), CFrame.new(x, 9, -1), ROUGE, Enum.Material.Metal)
+		bloc("BordEcu", Vector3.new(0.3, 3.7, 3.1), CFrame.new(x + (x > 0 and 0.1 or -0.1), 9, -1), OR, Enum.Material.Metal)
+		bloc("CroixEcu", Vector3.new(0.5, 2.6, 0.4), CFrame.new(x, 9, -1), OR, Enum.Material.Metal)
+		bloc("CroixEcu", Vector3.new(0.5, 0.4, 2), CFrame.new(x, 9.4, -1), OR, Enum.Material.Metal)
+		local _ = ecu
+	end
+
+	-- forge qui rougeoie au fond à droite
+	bloc("Forge", Vector3.new(5, 3, 4), CFrame.new(8, 2.5, 4.6), PIERRE_FONCEE, Enum.Material.Cobblestone)
+	local braises = bloc("Braises", Vector3.new(3.6, 0.4, 2.6), CFrame.new(8, 4.1, 4.6), Color3.fromRGB(255, 110, 30), Enum.Material.Neon)
 	local feu = Instance.new("Fire")
 	feu.Size = 4
 	feu.Heat = 6
-	feu.Parent = foyer
+	feu.Color = Color3.fromRGB(255, 140, 50)
+	feu.SecondaryColor = Color3.fromRGB(255, 220, 80)
+	feu.Parent = braises
 	local lueur = Instance.new("PointLight")
 	lueur.Color = Color3.fromRGB(255, 140, 60)
 	lueur.Range = 18
-	lueur.Brightness = 1.5
-	lueur.Parent = foyer
-	-- armes accrochées au mur du fond
-	for i = 1, 5 do
-		local arme = Config.ARMES[i + 2] or Config.ARMES[#Config.ARMES]
-		local x = -8 + (i - 1) * 4
-		bloc("Crochet", Vector3.new(0.3, 0.3, 0.8), CFrame.new(x, 8.6, 8), Color3.fromRGB(40, 40, 45), Enum.Material.Metal)
-		bloc("ArmeMur", Vector3.new(0.5, 4.2, 0.2), CFrame.new(x, 7, 8.1) * CFrame.Angles(0, 0, math.rad(15)), arme.couleur,
-			i >= 3 and Enum.Material.Neon or Enum.Material.Metal)
+	lueur.Brightness = 1.6
+	lueur.Parent = braises
+	bloc("Hotte", Vector3.new(5.4, 2.4, 4.4), CFrame.new(8, 9.5, 4.8), PIERRE, Enum.Material.Cobblestone)
+
+	-- enseigne sur le toit : cadre doré, épées croisées et texte
+	local enseigne = bloc("Enseigne", Vector3.new(20, 5, 0.6), CFrame.new(0, 19.2, -8.4), BOIS, Enum.Material.WoodPlanks)
+	bloc("CadreEnseigne", Vector3.new(21, 6, 0.3), CFrame.new(0, 19.2, -8.05), OR, Enum.Material.Metal)
+	for _, x in { -1, 1 } do
+		bloc("PiedEnseigne", Vector3.new(0.8, 3, 0.8), CFrame.new(x * 8, 16.5, -8.1), BOIS, Enum.Material.Wood)
 	end
-	-- écusson et enseigne
-	local enseigne = bloc("Enseigne", Vector3.new(14, 2.6, 0.4), CFrame.new(0, 13.6, -3.4), BOIS, Enum.Material.WoodPlanks)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.Parent = enseigne
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.LuckiestGuy
-	t.TextScaled = true
-	t.Text = "ARMURERIE"
-	t.TextColor3 = Color3.fromRGB(200, 220, 255)
-	t.Parent = gui
-	local trait = Instance.new("UIStroke")
-	trait.Thickness = 3
-	trait.Color = Color3.fromRGB(20, 30, 60)
-	trait.Parent = t
+	texteSur(enseigne, Enum.NormalId.Front, "ARMURERIE", Color3.fromRGB(215, 230, 255), Color3.fromRGB(20, 30, 60))
+	for _, cote in { -1, 1 } do
+		exposerArme(3, repere * CFrame.new(cote * 12.4, 19.2, -8.9) * CFrame.Angles(0, math.pi, math.rad(cote * 35)), modele)
+	end
+
+	-- tonneaux pleins d'armes et caisses de chaque côté
+	for _, x in { -14.2, 14.2 } do
+		bloc("Tonneau", Vector3.new(3.2, 3, 3), CFrame.new(x, 2, -10.5) * CFrame.Angles(0, 0, math.rad(90)), BOIS_CLAIR, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+		for _, y in { 1, 3 } do
+			bloc("Cerclage", Vector3.new(0.25, 3.15, 3.15), CFrame.new(x, y, -10.5) * CFrame.Angles(0, 0, math.rad(90)), ACIER, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		for k = 0, 2 do
+			exposerArme(2 + k, repere * CFrame.new(x - 0.6 + k * 0.6, 4.2, -10.5 + (k - 1) * 0.5) * CFrame.Angles(math.rad((k - 1) * 12), 0, math.rad((k - 1) * -10)), modele)
+		end
+		bloc("Caisse", Vector3.new(2.6, 2.2, 2.6), CFrame.new(x, 1.6, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS, Enum.Material.WoodPlanks)
+	end
+	-- deux armes légendaires qui tournent sur des colonnes, de chaque côté
+	local tournantes = {}
+	for i, x in { -16.5, 16.5 } do
+		bloc("Colonne", Vector3.new(3, 3.2, 3), CFrame.new(x, 1.9, -3), Color3.fromRGB(225, 220, 210), Enum.Material.Marble)
+		bloc("ChapeauColonne", Vector3.new(3.6, 0.5, 3.6), CFrame.new(x, 3.75, -3), OR, Enum.Material.Metal)
+		local numero = i == 1 and #Config.ARMES or #Config.ARMES - 1
+		local base = repere * CFrame.new(x, 6.3, -3)
+		table.insert(tournantes, { exposerArme(numero, base, modele), base })
+	end
+
+	-- le forgeron derrière le comptoir
+	pcall(function()
+		local description = Instance.new("HumanoidDescription")
+		local PEAU = Color3.fromRGB(205, 150, 110)
+		description.HeadColor = PEAU
+		description.TorsoColor = Color3.fromRGB(90, 70, 60)
+		description.LeftArmColor = PEAU
+		description.RightArmColor = PEAU
+		description.LeftLegColor = Color3.fromRGB(60, 50, 45)
+		description.RightLegColor = Color3.fromRGB(60, 50, 45)
+		description.HeightScale = 1.05
+		description.WidthScale = 1.15
+		description.DepthScale = 1.1
+		local forgeron = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		forgeron.Name = "Forgeron"
+		local humanoide = forgeron:FindFirstChildOfClass("Humanoid")
+		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		forgeron.HumanoidRootPart.Anchored = true
+		bloc("EstradeForgeron", Vector3.new(8, 2.2, 4), CFrame.new(0, 1.6, -3.4), BOIS, Enum.Material.WoodPlanks)
+		forgeron:PivotTo(repere * CFrame.new(0, 2.7 + humanoide.HipHeight + forgeron.HumanoidRootPart.Size.Y / 2, -3.4))
+		-- tablier de cuir, bandeau et grosse barbe
+		local torse = forgeron:FindFirstChild("UpperTorso")
+		local tete = forgeron:FindFirstChild("Head")
+		local function habit(nom, taille, cf, couleur, matiere, accroche)
+			local p = Instance.new("Part")
+			p.Name = nom
+			p.Size = taille
+			p.CFrame = cf
+			p.Color = couleur
+			p.Material = matiere
+			p.CanCollide = false
+			p.Massless = true
+			p.Anchored = false
+			local s = Instance.new("WeldConstraint")
+			s.Part0 = accroche
+			s.Part1 = p
+			s.Parent = p
+			p.Parent = forgeron
+		end
+		if torse and tete then
+			local t, h = torse.Size, tete.Size
+			habit("Tablier", Vector3.new(t.X * 0.85, t.Y * 1.3, 0.14), torse.CFrame * CFrame.new(0, -t.Y * 0.2, -t.Z / 2 - 0.07), Color3.fromRGB(95, 60, 35), Enum.Material.Leather, torse)
+			habit("Bandeau", Vector3.new(h.X * 1.05, h.Y * 0.18, h.Z * 1.05), tete.CFrame * CFrame.new(0, h.Y * 0.3, 0), ROUGE, Enum.Material.Fabric, tete)
+			habit("Barbe", Vector3.new(h.X * 0.85, h.Y * 0.6, h.Z * 0.35), tete.CFrame * CFrame.new(0, -h.Y * 0.4, -h.Z * 0.42), Color3.fromRGB(120, 70, 40), Enum.Material.Fabric, tete)
+		end
+		forgeron.Parent = modele
+		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
+		local repos = Instance.new("Animation")
+		repos.AnimationId = "rbxassetid://507766388"
+		local piste = animateur:LoadAnimation(repos)
+		piste.Looped = true
+		piste:Play()
+		local etiquette = Instance.new("BillboardGui")
+		etiquette.Size = UDim2.fromOffset(220, 46)
+		etiquette.StudsOffset = Vector3.new(0, 3.2, 0)
+		etiquette.MaxDistance = 80
+		etiquette.Parent = tete
+		local nom = Instance.new("TextLabel")
+		nom.Size = UDim2.fromScale(1, 1)
+		nom.BackgroundTransparency = 1
+		nom.Font = Enum.Font.LuckiestGuy
+		nom.TextScaled = true
+		nom.Text = "Le forgeron"
+		nom.TextColor3 = Color3.fromRGB(200, 220, 255)
+		nom.TextStrokeTransparency = 0
+		nom.Parent = etiquette
+	end)
+
+	-- lanternes aux coins de l'auvent
+	for _, x in { -12, 12 } do
+		bloc("Chaine", Vector3.new(0.2, 1.5, 0.2), CFrame.new(x, 11, -11.4), ACIER, Enum.Material.Metal)
+		Lanterne.creer(repere * CFrame.new(x, 9.2, -11.4), modele, 1)
+	end
+
 	-- zone au sol : on entre, l'armurerie s'ouvre (côté joueur)
-	local zone = bloc("ZoneArmes", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -8.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 170, 255),
+	local zone = bloc("ZoneArmes", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 170, 255),
 		Enum.Material.Neon, Enum.PartType.Cylinder)
-	zone.Transparency = 0.5
+	zone.Transparency = 0.45
 	zone.CanCollide = false
-	modele.Parent = workspace
+	local anneau = bloc("AnneauZone", Vector3.new(0.1, 8.8, 8.8), CFrame.new(0, 0.52, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(220, 235, 255),
+		Enum.Material.Neon, Enum.PartType.Cylinder)
+	anneau.Transparency = 0.3
+	anneau.CanCollide = false
+	local texteZone = bloc("TexteZone", Vector3.new(7, 0.05, 2), CFrame.new(0, 0.63, -11.6) * CFrame.Angles(0, math.pi, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	texteZone.Transparency = 1
+	texteZone.CanCollide = false
+	texteSur(texteZone, Enum.NormalId.Top, "ARMURERIE", Color3.fromRGB(30, 50, 110), Color3.fromRGB(220, 235, 255))
+	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
+	arrivee.Transparency = 1
+	arrivee.CanCollide = false
+
+	-- tout est 30 % plus grand, comme la boutique d'œufs (l'armurerie du milieu de la place reste à la même taille)
+	modele.WorldPivot = repere
+	pcall(function()
+		modele:ScaleTo(1.3)
+	end)
+	for _, t in tournantes do
+		t[2] = t[1]:GetPivot()
+	end
+	task.spawn(function()
+		while modele.Parent do
+			local temps = os.clock()
+			for k, t in tournantes do
+				t[1]:PivotTo(t[2] * CFrame.new(0, math.sin(temps * 1.5 + k) * 0.4, 0) * CFrame.Angles(0, temps * 0.9, 0))
+			end
+			task.wait(0.05)
+		end
+	end)
 end)
