@@ -9,6 +9,13 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evNotif = remotes:WaitForChild("Notification")
 
 local PASS_PAR_ID, PRODUIT_PAR_ID = {}, {}
+-- œufs premium de la galerie : des produits comme les autres
+for _, cle in Config.LISTE_OEUFS_PREMIUM do
+	local oeuf = Config.OEUFS_PREMIUM[cle]
+	if oeuf.id ~= 0 then
+		PRODUIT_PAR_ID[oeuf.id] = { cle = "OeufPremium", oeuf = cle, id = oeuf.id, nom = oeuf.nom, robux = oeuf.robux }
+	end
+end
 for _, p in Config.PASS do
 	if p.id ~= 0 then
 		PASS_PAR_ID[p.id] = p
@@ -51,7 +58,14 @@ local function gainDixMinutes(joueur)
 end
 
 local function donnerProduit(joueur, p)
-	if p.cle == "Boost30" then
+	if p.cle == "OeufPremium" then
+		local ev = game:GetService("ServerStorage"):FindFirstChild("OuvrirOeufPremium")
+		if not ev or not joueur:FindFirstChild("Inventaire") then
+			return false
+		end
+		ev:Fire(joueur, p.oeuf)
+		return true
+	elseif p.cle == "Boost30" then
 		local maintenant = workspace:GetServerTimeNow()
 		joueur:SetAttribute("BoostArgent", math.max(joueur:GetAttribute("BoostArgent") or 0, maintenant) + 1800)
 		return true

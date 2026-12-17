@@ -150,6 +150,59 @@ for numero, def in DEFINITIONS_OEUFS do
 	}
 end
 
+-- ===== Œufs premium (Robux) : dans la galerie en demi-cercle des boutiques =====
+-- Chaque œuf premium contient des pets RARES déjà existants (pris dans les œufs les plus loin), avec des
+-- chances affichées en toute transparence. Ce sont des Developer Products (achetables plusieurs fois) :
+-- mets leur numéro (ID) dans « id ». Tant que l'ID vaut 0, l'achat est désactivé (« Bientôt »),
+-- sauf pour l'admin dans Studio qui peut l'ouvrir gratuitement pour tester l'animation.
+Config.GALERIE = { angle = 45, rayon = 50, centre = 119 } -- demi-cercle centré sur le mur de la place, devant l'entrée à 45°
+Config.OEUFS_PREMIUM = {}
+Config.LISTE_OEUFS_PREMIUM = { "Aurore", "Galaxie", "Abysse" }
+do
+	local DEFS = {
+		{ cle = "Aurore", nom = "Œuf Aurore", robux = 99, id = 0, oeufs = { 11, 20 }, rareteMin = 5,
+			style = { couleur = Color3.fromRGB(255, 196, 120), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = { "etoiles", "anneau" },
+				couleur2 = Color3.fromRGB(255, 120, 170), couleur3 = Color3.fromRGB(255, 245, 210) } },
+		{ cle = "Galaxie", nom = "Œuf Galaxie", robux = 249, id = 0, oeufs = { 16, 25 }, rareteMin = 6,
+			style = { couleur = Color3.fromRGB(70, 40, 150), matiere = "Glass", transparence = 0.08, reflet = 0.35, motifs = { "etoiles", "anneau", "fissures" },
+				couleur2 = Color3.fromRGB(120, 220, 255), couleur3 = Color3.fromRGB(255, 255, 255) } },
+		{ cle = "Abysse", nom = "Œuf des Abysses", robux = 499, id = 0, oeufs = { 21, 30 }, rareteMin = 7,
+			style = { couleur = Color3.fromRGB(16, 16, 24), matiere = "Glass", transparence = 0.05, reflet = 0.45, motifs = { "couronne", "fissures", "coeur" },
+				couleur2 = Color3.fromRGB(255, 60, 120), couleur3 = Color3.fromRGB(255, 230, 140) } },
+	}
+	for _, def in DEFS do
+		local pets = {}
+		for numero = def.oeufs[1], def.oeufs[2] do
+			local oeuf = Config.OEUFS[Config.LISTE_OEUFS[numero]]
+			for _, p in oeuf and oeuf.pets or {} do
+				local ordre = Config.RARETES[p.rarete].ordre
+				if ordre >= def.rareteMin then
+					-- même pet que dans son œuf (même nom, même puissance) ; la chance suit sa rareté
+					table.insert(pets, { nom = p.nom, rarete = p.rarete, poids = POIDS_RARETES[ordre], puissance = p.puissance, couleur = p.couleur })
+				end
+			end
+		end
+		Config.OEUFS_PREMIUM[def.cle] = { cle = def.cle, nom = def.nom, robux = def.robux, id = def.id, style = def.style, couleur = def.style.couleur,
+			pets = pets, premium = true, prix = 0 }
+	end
+end
+-- informations d'un œuf (normal ou premium)
+function Config.oeufInfos(cle)
+	return Config.OEUFS[cle] or Config.OEUFS_PREMIUM[cle]
+end
+-- chances exactes d'un œuf premium, par rareté (en %), pour les afficher
+function Config.chancesPremium(cle)
+	local oeuf = Config.OEUFS_PREMIUM[cle]
+	local total, parRarete = 0, {}
+	for _, p in oeuf.pets do
+		total += p.poids
+	end
+	for _, p in oeuf.pets do
+		parRarete[p.rarete] = (parRarete[p.rarete] or 0) + p.poids / total * 100
+	end
+	return parRarete
+end
+
 
 -- ===== Fouille =====
 -- Chaque pet placé dans ta base creuse et trouve des trésors (vendus tout de suite).

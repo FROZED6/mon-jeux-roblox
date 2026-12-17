@@ -86,7 +86,7 @@ local occupe = {}
 local donnerOutilPet -- défini plus bas (pet donné dans la barre du bas)
 
 local function ouvrirGeode(joueur, cle)
-	local geode = Config.OEUFS[cle]
+	local geode = Config.oeufInfos(cle)
 	local stats = joueur:FindFirstChild("leaderstats")
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	stats.Oeufs.Value += 1
@@ -150,6 +150,19 @@ local function ouvrirGeode(joueur, cle)
 	elseif ordre >= ANNONCE_SERVEUR then
 		evAnnonce:FireAllClients(texte, pet.rarete, details)
 	end
+end
+
+-- Œufs premium (Robux) : Robux.server (achat validé) ou la galerie (test admin) demandent l'ouverture ici
+do
+	local ServerStorage = game:GetService("ServerStorage")
+	local evPremium = ServerStorage:FindFirstChild("OuvrirOeufPremium") or Instance.new("BindableEvent")
+	evPremium.Name = "OuvrirOeufPremium"
+	evPremium.Parent = ServerStorage
+	evPremium.Event:Connect(function(joueur, cle)
+		if typeof(cle) == "string" and Config.OEUFS_PREMIUM[cle] and joueur.Parent and joueur:FindFirstChild("Inventaire") then
+			ouvrirGeode(joueur, cle)
+		end
+	end)
 end
 
 -- Achat dans la boutique : la géode s'ouvre tout de suite

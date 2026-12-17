@@ -395,7 +395,8 @@ function Oeuf2D.dessinerPlat(parent, style, z)
 	z = z or 1
 	if typeof(style) == "string" then
 		local Config = require(script.Parent:WaitForChild("Config"))
-		style = Config.OEUFS[style] and Config.OEUFS[style].style
+		local infos = Config.oeufInfos(style)
+		style = infos and infos.style
 	end
 	style = style or { couleur = Color3.fromRGB(245, 236, 214), motifs = { "taches" }, couleur2 = Color3.fromRGB(170, 120, 80) }
 	local couleur = style.couleur

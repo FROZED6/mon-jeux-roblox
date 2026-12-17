@@ -781,6 +781,8 @@ local function endroitLibre(position, marge)
 	return position.Magnitude > RAYON_PLACE + 25 and not surUnChemin(position, rayonRoute) and math.abs(position.Magnitude - rayonRoute) > 22
 		and (position - Config.BOSS.position).Magnitude > 50 -- place libre pour le boss
 		and loinDuLac(position) and loinDesBases(position, marge)
+		and (Vector3.new(position.X, 0, position.Z) - Vector3.new(math.sin(math.rad(Config.GALERIE.angle)), 0, math.cos(math.rad(Config.GALERIE.angle))) * Config.GALERIE.centre).Magnitude
+			> Config.GALERIE.rayon + 10 -- galerie des boutiques
 end
 
 -- pose un point exactement sur le sol, mesuré avec un rayon. Renvoie aussi si le sol est assez plat.
@@ -1584,6 +1586,7 @@ local function dansEntree(a)
 	end
 	return false
 end
+local CENTRE_GALERIE = surPlace(math.rad(Config.GALERIE.angle), Config.GALERIE.centre, 0)
 local ECART_PILIER = 7.5 -- en degrés : les piliers sont à 7,5° de chaque côté du centre de l'entrée
 do
 	local RAYON_MUR = RAYON_PLACE + 1.5
@@ -1596,6 +1599,10 @@ do
 			local a = debutArc + (k + 0.5) / MORCEAUX * (finArc - debutArc)
 			local longueur = (finArc - debutArc) / MORCEAUX * RAYON_MUR + 0.3
 			local cfm = CFrame.lookAt(surPlace(a, RAYON_MUR, 1.3), Vector3.new(0, 1.3, 0))
+			-- la galerie des boutiques traverse le mur : pas de muret à cet endroit
+			if (surPlace(a, RAYON_MUR, 0) - CENTRE_GALERIE).Magnitude < Config.GALERIE.rayon - 0.5 then
+				continue
+			end
 			part({ Name = "Muret", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
 			part({ Name = "Chaperon", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 2.2),
 				Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 115, 112), Parent = place })
@@ -1715,39 +1722,7 @@ do
 				Color = ARDOISE, Parent = deco })
 		end
 	end
-	-- bacs à fleurs en brique entre les allées (avec les fleurs de tes packs)
-	local fleursPlace = modelesDesPacks({ "fleur", "flower" }, "Fleurs")
-	for i, e in ENTREES do
-		local a = math.rad(e + 22.5)
-		local centre = surPlace(a, 58, 0)
-		local repereBac = CFrame.lookAt(centre + Vector3.new(0, hautPave, 0), Vector3.new(0, hautPave, 0))
-		local L, P = 13, 5
-		part({ Name = "FondBac", CFrame = repereBac * CFrame.new(0, 0.9, 0), Size = Vector3.new(L, 1.8, P), Material = Enum.Material.Brick,
-			Color = i % 2 == 0 and TERRE_CUITE or Color3.fromRGB(170, 92, 64), Parent = deco })
-		-- rebord en quatre bandes (un cadre) : la terre se voit au milieu, juste un peu plus bas que le rebord
-		for _, z in { -(P / 2), P / 2 } do
-			part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(0, 1.95, z), Size = Vector3.new(L + 0.6, 0.3, 0.7), Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
-		end
-		for _, x in { -(L / 2), L / 2 } do
-			part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(x, 1.95, 0), Size = Vector3.new(0.7, 0.3, P - 0.1), Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
-		end
-		part({ Name = "TerreBac", CFrame = repereBac * CFrame.new(0, 1.9, 0), Size = Vector3.new(L - 0.5, 0.25, P - 0.5), Material = Enum.Material.Ground,
-			Color = Color3.fromRGB(96, 64, 42), Parent = deco })
-		-- petites mottes de terre bombées : on voit bien que c'est de la terre, pas une dalle
-		for m = 1, 6 do
-			local motte = part({ Name = "MotteBac", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6),
-				CFrame = repereBac * CFrame.new(-L / 2 + 1.4 + (m - 1) * (L - 2.8) / 5, 1.62, (m % 2 == 0) and 0.8 or -0.8),
-				Material = Enum.Material.Ground, Color = Color3.fromRGB(84, 56, 36), Parent = deco })
-			motte.CanCollide = false
-		end
-		if #fleursPlace > 0 then
-			for k = 1, 7 do
-				local source = fleursPlace[(i * 7 + k) % #fleursPlace + 1]
-				poserModele(source, repereBac * CFrame.new(-L / 2 + 1.1 + (k - 1) * (L - 2.2) / 6, 2.02, (k % 2 == 0) and -0.9 or 0.9) * CFrame.Angles(0, k * 1.7, 0),
-					1.4 + (k % 3) * 0.3, deco, "FleurBac", false, true)
-			end
-		end
-	end
+	-- (plus de bacs à fleurs sur la place)
 end
 
 local DECALAGE = SOL + 1.2

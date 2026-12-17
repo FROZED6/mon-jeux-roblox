@@ -822,7 +822,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	local infos = Config.RARETES[rarete] or Config.RARETES.Commun
 	local ordre = infos.ordre
 	local couleur = infos.couleur
-	local couleurOeuf = Config.OEUFS[cleOeuf] and Config.OEUFS[cleOeuf].couleur or Color3.new(1, 1, 1)
+	local couleurOeuf = Config.oeufInfos(cleOeuf) and Config.oeufInfos(cleOeuf).couleur or Color3.new(1, 1, 1)
 	local rapide = (enAttente or 0) > 0 -- d'autres œufs attendent : on va plus vite
 	boutique.Visible = false
 
