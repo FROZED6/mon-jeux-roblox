@@ -197,23 +197,46 @@ local function suivreOutil(perso, outil)
 	end
 	local etat = { outil = outil, debut = -10, numero = 0, valeur = outil:GetAttribute("Coup") or 0, poids = 0, etincelles = etincellesLame(outil) }
 	etats[perso] = etat
+	local function lancer()
+		-- si on enchaîne vite, on passe au coup suivant du combo ; sinon on recommence au premier
+		if os.clock() - etat.debut < 0.9 then
+			etat.numero = etat.numero % #COUPS + 1
+		else
+			etat.numero = 1
+		end
+		etat.debut = os.clock()
+		-- le nouveau coup part de la pose actuelle (pas de saut si on clique pendant le retour)
+		etat.depart = etat.derniere or REPOS
+		etat.departBuste = etat.dernierBuste or 0
+		effetCoup(perso, outil, etat.numero)
+	end
+	etat.lancer = lancer
+	local estAMoi = perso == Players.LocalPlayer.Character
 	outil:GetAttributeChangedSignal("Coup"):Connect(function()
 		local valeur = outil:GetAttribute("Coup") or 0
 		if valeur ~= etat.valeur then
 			etat.valeur = valeur
-			-- si on enchaîne vite, on passe au coup suivant du combo ; sinon on recommence au premier
-			if os.clock() - etat.debut < 0.9 then
-				etat.numero = etat.numero % #COUPS + 1
-			else
-				etat.numero = 1
+			-- mon propre coup est déjà parti au clic (pas d'attente du serveur) : on ne le rejoue pas
+			if estAMoi and os.clock() - (etat.coupLocal or -10) < 0.6 then
+				etat.coupLocal = nil
+				return
 			end
-			etat.debut = os.clock()
-			-- le nouveau coup part de la pose actuelle (pas de saut si on clique pendant le retour)
-			etat.depart = etat.derniere or REPOS
-			etat.departBuste = etat.dernierBuste or 0
-			effetCoup(perso, outil, etat.numero)
+			lancer()
 		end
 	end)
+	if estAMoi then
+		-- au clic, l'animation part tout de suite chez moi (même cadence que le serveur : 0,34 s entre deux coups)
+		outil.Activated:Connect(function()
+			etat.clic(true)
+		end)
+	end
+	etat.clic = function(_)
+		if os.clock() - (etat.coupLocal or -10) < 0.34 or os.clock() - etat.debut < 0.34 then
+			return
+		end
+		etat.coupLocal = os.clock()
+		lancer()
+	end
 	outil.AncestryChanged:Connect(function()
 		if outil.Parent ~= perso and etats[perso] == etat then
 			etats[perso] = nil
@@ -245,8 +268,33 @@ for _, joueur in Players:GetPlayers() do
 end
 Players.PlayerAdded:Connect(suivreJoueur)
 
--- après l'animation de Roblox, juste avant l'affichage : on remplace la pose du bras
-RunService:BindToRenderStep("AnimationArmes", Enum.RenderPriority.Character.Value + 1, function(dt)
+-- Ajout par-dessus l'animation de Roblox. Si l'Animator n'a rien réécrit depuis notre dernier passage,
+-- on repart de la valeur d'avant (sinon la rotation s'additionnerait à chaque image et le buste tournerait sans fin).
+local ecrit, baseDe = {}, {}
+local function ajouter(joint, extra)
+	local base = joint.Transform
+	if ecrit[joint] and base == ecrit[joint] then
+		base = baseDe[joint]
+	end
+	baseDe[joint] = base
+	local nouveau = base * extra
+	joint.Transform = nouveau
+	ecrit[joint] = nouveau
+end
+local function relacher(joint)
+	if ecrit[joint] then
+		if joint.Transform == ecrit[joint] then
+			joint.Transform = baseDe[joint]
+		end
+		ecrit[joint] = nil
+		baseDe[joint] = nil
+	end
+end
+
+-- APRÈS l'Animator de Roblox et AVANT la physique (PreSimulation) : c'est le seul moment où un changement de
+-- Motor6D.Transform se voit vraiment. Avant, c'était fait juste avant l'affichage (RenderStep) : l'Animator
+-- réécrivait les bras avant que la pose soit calculée, et l'animation d'épée ne se voyait jamais.
+RunService.PreSimulation:Connect(function(dt)
 	local maintenant = os.clock()
 	for perso, etat in etats do
 		if not perso.Parent then
@@ -298,16 +346,24 @@ RunService:BindToRenderStep("AnimationArmes", Enum.RenderPriority.Character.Valu
 			etat.etincelles.Enabled = enCoup
 		end
 		appliquer(epaule, CFrame.new():Lerp(rotation, etat.poids))
-		if epauleGauche and gauche ~= 0 then
-			-- ajouté par-dessus l'animation de Roblox (marche...), sans la remplacer
-			local c0 = epauleGauche.C0.Rotation
-			local r = CFrame.new():Lerp(BRAS_GAUCHE_COUP, math.clamp(gauche, -0.3, 1))
-			epauleGauche.Transform = epauleGauche.Transform * (c0:Inverse() * r * c0)
+		if epauleGauche then
+			if gauche ~= 0 then
+				-- ajouté par-dessus l'animation de Roblox (marche...), sans la remplacer
+				local c0 = epauleGauche.C0.Rotation
+				local r = CFrame.new():Lerp(BRAS_GAUCHE_COUP, math.clamp(gauche, -0.3, 1))
+				ajouter(epauleGauche, c0:Inverse() * r * c0)
+			else
+				relacher(epauleGauche)
+			end
 		end
-		if taille and buste ~= 0 then
-			-- R15 : la taille tourne autour de son axe Y ; R6 : la racine (RootJoint) tourne autour de son axe Z
-			local angle = rad(buste) * 0.6
-			taille.Transform = taille.Transform * (taille.Name == "RootJoint" and CFrame.Angles(0, 0, angle) or CFrame.Angles(0, angle, 0))
+		if taille then
+			if buste ~= 0 then
+				-- R15 : la taille tourne autour de son axe Y ; R6 : la racine (RootJoint) tourne autour de son axe Z
+				local angle = rad(buste) * 0.6
+				ajouter(taille, taille.Name == "RootJoint" and CFrame.Angles(0, 0, angle) or CFrame.Angles(0, angle, 0))
+			else
+				relacher(taille)
+			end
 		end
 	end
 end)
@@ -328,6 +384,10 @@ do
 		local perso = joueurLocal.Character
 		local outil = perso and perso:FindFirstChildOfClass("Tool")
 		if outil and outil:GetAttribute("Arme") then
+			local etat = etats[perso]
+			if etat and etat.clic then
+				etat.clic(true)
+			end
 			-- ce qu'on vise sous la souris (ou sous le doigt) : le serveur ne compte les dégâts que si c'est le boss
 			local camera = workspace.CurrentCamera
 			local cible = nil
