@@ -220,6 +220,16 @@ local function chargerJoueur(joueur)
 	end
 	ameliorations.Parent = joueur
 
+	-- reliques déterrées (texte JSON : liste de { t = type, r = rareté, s = taille, p = poids, pose = présentoir })
+	local reliques = Instance.new("StringValue")
+	reliques.Name = "Reliques"
+	reliques.Value = typeof(donnees.Reliques) == "string" and donnees.Reliques or "[]"
+	reliques.Parent = joueur
+
+	-- favoris (pets protégés) et raretés supprimées automatiquement à l'ouverture
+	joueur:SetAttribute("Favoris", typeof(donnees.Favoris) == "string" and donnees.Favoris or "[]")
+	joueur:SetAttribute("AutoSuppr", typeof(donnees.AutoSuppr) == "string" and donnees.AutoSuppr or ",")
+
 	-- cadeau quotidien et roulette
 	joueur:SetAttribute("CadeauDernier", donnees.CadeauDernier or 0)
 	joueur:SetAttribute("CadeauSerie", donnees.CadeauSerie or 0)
@@ -249,6 +259,12 @@ local function sauverJoueur(joueur)
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
+	donnees.Favoris = joueur:GetAttribute("Favoris")
+	donnees.AutoSuppr = joueur:GetAttribute("AutoSuppr")
+	local reliques = joueur:FindFirstChild("Reliques")
+	if reliques then
+		donnees.Reliques = reliques.Value
+	end
 	donnees.Geodes = {}
 	local geodes = joueur:FindFirstChild("Geodes")
 	if geodes then

@@ -90,7 +90,7 @@ local function afficher(valeur, zone, fouille)
 		return
 	end
 	local echelle = (fouille and 1.3 or 1.1) * (pet.taille or 1)
-	local modele = ModelesPets.creer(pet.couleur or Config.RARETES[pet.rarete].couleur, echelle, pet.forme)
+	local modele = ModelesPets.creer(pet.couleur or Config.RARETES[pet.rarete].couleur, echelle, pet.forme, pet)
 	local infos = {
 		modele = modele,
 		zone = zone,

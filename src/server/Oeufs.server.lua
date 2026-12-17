@@ -93,13 +93,21 @@ local function ouvrirGeode(joueur, cle)
 	-- taille au hasard : de Mini à Titan (4 fois un personnage, extrêmement rare)
 	local taille = Config.tirerTaille(Config.effetBonus(joueur, "Taille"))
 	local nomComplet = Config.nomAvecTaille(pet.nom, taille)
-	local compteur = inventaire:FindFirstChild(nomComplet)
-	if not compteur then
-		compteur = Instance.new("IntValue")
-		compteur.Name = nomComplet
-		compteur.Parent = inventaire
+	-- suppression automatique (réglée dans le Sac) : les raretés cochées ne vont pas dans le sac,
+	-- sauf les grandes tailles (Géant et plus) qu'on garde toujours. On rend un peu d'argent à la place.
+	local ordreRarete = Config.RARETES[pet.rarete].ordre
+	local supprime = string.find(joueur:GetAttribute("AutoSuppr") or "", "," .. ordreRarete .. ",", 1, true) ~= nil and taille.echelle < 1.8
+	if supprime then
+		stats.Argent.Value += math.floor((geode.prix or 0) * 0.15)
+	else
+		local compteur = inventaire:FindFirstChild(nomComplet)
+		if not compteur then
+			compteur = Instance.new("IntValue")
+			compteur.Name = nomComplet
+			compteur.Parent = inventaire
+		end
+		compteur.Value += 1
 	end
-	compteur.Value += 1
 	local index = joueur:FindFirstChild("Index")
 	if index and not index:FindFirstChild(pet.nom) then
 		local v = Instance.new("BoolValue")
@@ -108,7 +116,7 @@ local function ouvrirGeode(joueur, cle)
 		v.Parent = index
 	end
 
-	evOeuf:FireClient(joueur, nomComplet, pet.rarete, cle)
+	evOeuf:FireClient(joueur, nomComplet, pet.rarete, cle, supprime)
 
 	-- une taille énorme compte comme une rareté plus haute pour les annonces
 	local ordre = Config.RARETES[pet.rarete].ordre
@@ -181,7 +189,7 @@ evOuvrirGeode.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 	if Config.nombrePets(joueur) >= Config.capaciteSac(joueur) then
-		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne tes pets à la machine.")
+		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne ou supprime des pets (menu Sac).")
 		return
 	end
 	occupe[joueur] = true
@@ -206,7 +214,7 @@ local function ouvrirDepuisLaMain(joueur, cle)
 	end
 	local place = Config.capaciteSac(joueur) - Config.nombrePets(joueur)
 	if place <= 0 then
-		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne tes pets à la machine.")
+		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne ou supprime des pets (menu Sac).")
 		return
 	end
 	occupe[joueur] = true
@@ -347,7 +355,7 @@ evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
 	outil:SetAttribute("Pet", nom)
 	-- dans les mains, un pet garde une taille raisonnable (même un Titan)
 	local echelle = math.clamp(0.45 * infos.taille, 0.3, 0.9)
-	local modele = ModelesPets.creer(infos.couleur or Config.RARETES[infos.rarete].couleur, echelle, infos.forme)
+	local modele = ModelesPets.creer(infos.couleur or Config.RARETES[infos.rarete].couleur, echelle, infos.forme, infos)
 	local corps = modele.PrimaryPart
 	corps.Name = "Handle"
 	for _, morceau in modele:GetDescendants() do

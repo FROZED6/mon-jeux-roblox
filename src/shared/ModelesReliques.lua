@@ -1,0 +1,238 @@
+-- Modèles 3D des reliques que les pets déterrent (vase, crâne, coffre, couronne...).
+-- Utilisé sur les présentoirs des bases (serveur) et dans les portraits de la fenêtre des reliques (joueur).
+local Config = require(script.Parent:WaitForChild("Config"))
+
+local ModelesReliques = {}
+
+local function piece(modele, nom, taille, cf, couleur, matiere, forme)
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Size = taille
+	p.CFrame = cf
+	p.Color = couleur
+	p.Material = matiere or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if forme == "boule" then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+	elseif forme == "cylindre" then
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(taille.Y, taille.X, taille.Z)
+		p.CFrame = cf * CFrame.Angles(0, 0, math.rad(90))
+	elseif forme == "coin" then
+		p.Shape = Enum.PartType.Wedge
+	end
+	p.Parent = modele
+	return p
+end
+
+local function clair(c, k)
+	return c:Lerp(Color3.new(1, 1, 1), k or 0.35)
+end
+local function fonce(c, k)
+	return c:Lerp(Color3.new(0, 0, 0), k or 0.3)
+end
+
+-- chaque forme est construite autour de (0, 0, 0) = le bas de l'objet, haute d'environ 3 studs
+local FORMES = {}
+
+FORMES.vase = function(m, c, mat)
+	piece(m, "Pied", Vector3.new(1.4, 0.3, 1.4), CFrame.new(0, 0.15, 0), fonce(c), mat, "cylindre")
+	piece(m, "Panse", Vector3.new(2.2, 2, 2.2), CFrame.new(0, 1.2, 0), c, mat, "boule")
+	piece(m, "Bande", Vector3.new(2.25, 0.3, 2.25), CFrame.new(0, 1.3, 0), Color3.fromRGB(40, 30, 30), mat, "cylindre")
+	piece(m, "Col", Vector3.new(0.9, 0.9, 0.9), CFrame.new(0, 2.4, 0), c, mat, "cylindre")
+	piece(m, "Levre", Vector3.new(1.3, 0.25, 1.3), CFrame.new(0, 2.9, 0), clair(c), mat, "cylindre")
+	for _, x in { -1, 1 } do
+		piece(m, "Anse", Vector3.new(0.25, 1.1, 0.5), CFrame.new(x * 0.75, 2.2, 0) * CFrame.Angles(0, 0, math.rad(-x * 25)), fonce(c), mat)
+	end
+end
+
+FORMES.crane = function(m, c, mat)
+	piece(m, "Crane", Vector3.new(2.2, 2, 2.4), CFrame.new(0, 1.5, 0.2), c, mat, "boule")
+	piece(m, "Machoire", Vector3.new(1.5, 0.8, 1.2), CFrame.new(0, 0.5, -0.6), fonce(c, 0.1), mat, "boule")
+	for _, x in { -0.45, 0.45 } do
+		piece(m, "Orbite", Vector3.new(0.6, 0.65, 0.3), CFrame.new(x, 1.5, -0.95), Color3.fromRGB(30, 25, 25), Enum.Material.SmoothPlastic, "boule")
+	end
+	piece(m, "Nez", Vector3.new(0.3, 0.35, 0.2), CFrame.new(0, 1.05, -1.05), Color3.fromRGB(30, 25, 25), Enum.Material.SmoothPlastic, "boule")
+	for k = -2, 2 do
+		piece(m, "Dent", Vector3.new(0.18, 0.25, 0.15), CFrame.new(k * 0.2, 0.75, -1.05), Color3.new(1, 1, 1), mat)
+	end
+end
+
+FORMES.coffre = function(m, c, mat)
+	piece(m, "Caisse", Vector3.new(2.6, 1.5, 1.7), CFrame.new(0, 0.75, 0), c, Enum.Material.WoodPlanks)
+	piece(m, "Couvercle", Vector3.new(1.7, 2.6, 1.7), CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), clair(c, 0.1), Enum.Material.WoodPlanks, "cylindre")
+	for _, x in { -1, 0, 1 } do
+		piece(m, "Cerclage", Vector3.new(0.18, 1.55, 1.75), CFrame.new(x * 1.05, 0.75, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Metal)
+	end
+	piece(m, "Serrure", Vector3.new(0.5, 0.6, 0.15), CFrame.new(0, 1.3, -0.9), Color3.fromRGB(255, 210, 70), Enum.Material.Metal)
+	piece(m, "Or", Vector3.new(2, 0.4, 1.2), CFrame.new(0, 1.85, 0), Color3.fromRGB(255, 215, 70), Enum.Material.Neon, "boule")
+end
+
+FORMES.couronne = function(m, c, mat)
+	piece(m, "Anneau", Vector3.new(2.4, 0.9, 2.4), CFrame.new(0, 0.45, 0), c, mat, "cylindre")
+	piece(m, "Velours", Vector3.new(2, 1, 2), CFrame.new(0, 0.9, 0), Color3.fromRGB(180, 30, 60), Enum.Material.Fabric, "boule")
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		piece(m, "Pointe", Vector3.new(0.45, 1.2, 0.3), CFrame.new(math.cos(a) * 1.05, 1.3, math.sin(a) * 1.05) * CFrame.Angles(0, -a + math.pi / 2, 0), c, mat)
+		piece(m, "Perle", Vector3.new(0.35, 0.35, 0.35), CFrame.new(math.cos(a) * 1.05, 2, math.sin(a) * 1.05), Color3.new(1, 1, 1), mat, "boule")
+		local gemme = ({ Color3.fromRGB(240, 50, 80), Color3.fromRGB(60, 140, 255), Color3.fromRGB(60, 220, 120) })[k % 3 + 1]
+		piece(m, "Gemme", Vector3.new(0.35, 0.35, 0.2), CFrame.new(math.cos(a) * 1.22, 0.45, math.sin(a) * 1.22) * CFrame.Angles(0, -a + math.pi / 2, 0), gemme, Enum.Material.Neon, "boule")
+	end
+end
+
+FORMES.meteorite = function(m, c, mat)
+	piece(m, "Roche", Vector3.new(2.4, 2, 2.2), CFrame.new(0, 1, 0) * CFrame.Angles(0.3, 0.5, 0.2), c, Enum.Material.Basalt, "boule")
+	piece(m, "Bosse", Vector3.new(1.3, 1.2, 1.3), CFrame.new(0.7, 1.6, 0.3), fonce(c), Enum.Material.Basalt, "boule")
+	piece(m, "Bosse", Vector3.new(1.1, 1, 1.1), CFrame.new(-0.8, 0.8, -0.4), fonce(c), Enum.Material.Basalt, "boule")
+	for k = 1, 4 do
+		local a = k * 1.7
+		piece(m, "Veine", Vector3.new(0.12, 0.9, 0.12), CFrame.new(math.cos(a) * 0.95, 1 + math.sin(k) * 0.4, math.sin(a) * 0.95) * CFrame.Angles(0.4 * k, a, 0.6),
+			Color3.fromRGB(120, 220, 255), Enum.Material.Neon)
+	end
+end
+
+FORMES.statuette = function(m, c, mat)
+	piece(m, "Socle", Vector3.new(1.6, 0.4, 1.6), CFrame.new(0, 0.2, 0), fonce(c), mat)
+	piece(m, "Corps", Vector3.new(1.1, 1.5, 0.9), CFrame.new(0, 1.1, 0), c, mat, "boule")
+	piece(m, "Tete", Vector3.new(1, 1, 1), CFrame.new(0, 2.15, 0), c, mat, "boule")
+	for _, x in { -0.32, 0.32 } do
+		piece(m, "Oreille", Vector3.new(0.35, 0.6, 0.2), CFrame.new(x, 2.7, 0) * CFrame.Angles(0, 0, math.rad(-x * 50)), c, mat, "boule")
+		piece(m, "Oeil", Vector3.new(0.2, 0.22, 0.1), CFrame.new(x * 0.6, 2.2, -0.48), Color3.fromRGB(255, 220, 90), Enum.Material.Neon, "boule")
+	end
+end
+
+FORMES.trophee = function(m, c, mat)
+	piece(m, "Socle", Vector3.new(1.6, 0.5, 1.6), CFrame.new(0, 0.25, 0), Color3.fromRGB(60, 40, 30), Enum.Material.Wood)
+	piece(m, "Tige", Vector3.new(0.4, 0.9, 0.4), CFrame.new(0, 0.9, 0), c, mat, "cylindre")
+	piece(m, "Coupe", Vector3.new(1.8, 1.6, 1.8), CFrame.new(0, 2, 0), c, mat, "boule")
+	piece(m, "Bord", Vector3.new(1.7, 0.2, 1.7), CFrame.new(0, 2.6, 0), clair(c), mat, "cylindre")
+	for _, x in { -1, 1 } do
+		piece(m, "Anse", Vector3.new(0.6, 0.9, 0.25), CFrame.new(x * 1.05, 2.1, 0), c, mat, "boule")
+	end
+	piece(m, "Etoile", Vector3.new(0.5, 0.5, 0.15), CFrame.new(0, 2, -0.9) * CFrame.Angles(0, 0, math.rad(45)), Color3.new(1, 1, 1), Enum.Material.Neon)
+end
+
+FORMES.lanterne = function(m, c, mat)
+	piece(m, "Base", Vector3.new(1.4, 0.3, 1.4), CFrame.new(0, 0.15, 0), Color3.fromRGB(50, 45, 50), Enum.Material.Metal)
+	local verre = piece(m, "Verre", Vector3.new(1.1, 1.6, 1.1), CFrame.new(0, 1.1, 0), Color3.fromRGB(255, 230, 160), Enum.Material.Glass)
+	verre.Transparency = 0.35
+	piece(m, "Flamme", Vector3.new(0.5, 0.8, 0.5), CFrame.new(0, 1.05, 0), c, Enum.Material.Neon, "boule")
+	for _, x in { -0.6, 0.6 } do
+		for _, z in { -0.6, 0.6 } do
+			piece(m, "Montant", Vector3.new(0.15, 1.7, 0.15), CFrame.new(x, 1.1, z), Color3.fromRGB(50, 45, 50), Enum.Material.Metal)
+		end
+	end
+	piece(m, "Toit", Vector3.new(1.5, 0.6, 1.5), CFrame.new(0, 2.2, 0), Color3.fromRGB(50, 45, 50), Enum.Material.Metal, "boule")
+	piece(m, "Anneau", Vector3.new(0.5, 0.5, 0.12), CFrame.new(0, 2.65, 0), Color3.fromRGB(50, 45, 50), Enum.Material.Metal, "boule")
+end
+
+FORMES.cristal = function(m, c, mat)
+	piece(m, "Roche", Vector3.new(2, 0.7, 1.8), CFrame.new(0, 0.35, 0), Color3.fromRGB(90, 85, 95), Enum.Material.Slate, "boule")
+	local angles = { { 0, 0, 2.8 }, { 25, 0.5, 2 }, { -25, -0.5, 1.8 }, { 10, 0.2, 1.4 } }
+	for k, a in angles do
+		piece(m, "Pointe", Vector3.new(0.6, a[3], 0.6), CFrame.new(a[2], 0.4 + a[3] / 2 - 0.2, (k - 2) * 0.2) * CFrame.Angles(0, math.rad(45), math.rad(a[1])),
+			k == 1 and clair(c, 0.2) or c, Enum.Material.Neon)
+	end
+end
+
+FORMES.bouteille = function(m, c, mat)
+	local verre = piece(m, "Bouteille", Vector3.new(1.1, 2.2, 1.1), CFrame.new(0, 1.1, 0), c, Enum.Material.Glass, "cylindre")
+	verre.Transparency = 0.3
+	piece(m, "Epaule", Vector3.new(1.1, 0.8, 1.1), CFrame.new(0, 2.2, 0), c, Enum.Material.Glass, "boule").Transparency = 0.3
+	piece(m, "Goulot", Vector3.new(0.45, 0.8, 0.45), CFrame.new(0, 2.7, 0), c, Enum.Material.Glass, "cylindre").Transparency = 0.3
+	piece(m, "Bouchon", Vector3.new(0.5, 0.35, 0.5), CFrame.new(0, 3.15, 0), Color3.fromRGB(160, 110, 60), Enum.Material.Wood, "cylindre")
+	piece(m, "Message", Vector3.new(0.5, 1.4, 0.5), CFrame.new(0, 1.1, 0), Color3.fromRGB(245, 230, 190), Enum.Material.Fabric, "cylindre")
+end
+
+FORMES.masque = function(m, c, mat)
+	piece(m, "Support", Vector3.new(0.3, 1, 0.3), CFrame.new(0, 0.5, 0.3), Color3.fromRGB(70, 50, 35), Enum.Material.Wood)
+	piece(m, "Visage", Vector3.new(2, 2.6, 0.6), CFrame.new(0, 1.9, 0), c, mat, "boule")
+	for _, x in { -0.45, 0.45 } do
+		piece(m, "Oeil", Vector3.new(0.5, 0.35, 0.2), CFrame.new(x, 2.2, -0.25), Color3.fromRGB(30, 20, 20), Enum.Material.SmoothPlastic, "boule")
+		piece(m, "Trait", Vector3.new(0.15, 0.6, 0.1), CFrame.new(x * 1.4, 1.7, -0.22), Color3.fromRGB(200, 40, 40), mat)
+	end
+	piece(m, "Bouche", Vector3.new(0.7, 0.25, 0.2), CFrame.new(0, 1.3, -0.25), Color3.fromRGB(30, 20, 20), Enum.Material.SmoothPlastic, "boule")
+	for k = -2, 2 do
+		piece(m, "Plume", Vector3.new(0.25, 1.2, 0.1), CFrame.new(k * 0.35, 3.3, 0.1) * CFrame.Angles(0, 0, math.rad(-k * 14)),
+			({ Color3.fromRGB(230, 60, 60), Color3.fromRGB(60, 160, 230), Color3.fromRGB(250, 200, 60) })[(k % 3) + 1], Enum.Material.Fabric)
+	end
+end
+
+FORMES.oeufdino = function(m, c, mat)
+	piece(m, "Nid", Vector3.new(2.2, 0.6, 2.2), CFrame.new(0, 0.3, 0), Color3.fromRGB(150, 110, 60), Enum.Material.Grass, "boule")
+	piece(m, "Oeuf", Vector3.new(1.6, 2.4, 1.6), CFrame.new(0, 1.6, 0), c, mat, "boule")
+	for k = 1, 6 do
+		local a = k * 1.1
+		piece(m, "Tache", Vector3.new(0.4, 0.35, 0.15), CFrame.new(math.cos(a) * 0.75, 1.2 + (k % 3) * 0.45, math.sin(a) * 0.75) * CFrame.Angles(0, -a + math.pi / 2, 0),
+			fonce(c, 0.4), mat, "boule")
+	end
+	piece(m, "Fissure", Vector3.new(0.08, 0.6, 0.08), CFrame.new(0.3, 2.2, -0.75) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(255, 240, 150), Enum.Material.Neon)
+end
+
+-- Crée le modèle d'une relique { t, r, s, p, m }. Le bas de l'objet est au point d'origine.
+function ModelesReliques.creer(rel, echelleEnPlus)
+	local type_ = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
+	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
+	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
+	local couleur = type_.couleur
+	local matiere = Enum.Material.SmoothPlastic
+	if mutation then
+		couleur = mutation.couleur
+		matiere = mutation.nom == "Diamant" and Enum.Material.Glass or Enum.Material.Foil
+	end
+	local modele = Instance.new("Model")
+	modele.Name = "Relique"
+	local construire = FORMES[type_.forme] or FORMES.vase
+	construire(modele, couleur, matiere)
+	-- arc-en-ciel : chaque morceau prend une couleur de l'arc-en-ciel
+	if mutation and mutation.nom == "Arc-en-ciel" then
+		local k = 0
+		for _, p in modele:GetChildren() do
+			if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
+				k += 1
+				p.Color = Color3.fromHSV((k * 0.13) % 1, 0.6, 1)
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0.15
+			end
+		end
+	end
+	local echelle = taille.echelle * (echelleEnPlus or 1)
+	local racine = Instance.new("Part")
+	racine.Name = "Racine"
+	racine.Size = Vector3.new(0.2, 0.2, 0.2)
+	racine.Transparency = 1
+	racine.Anchored = true
+	racine.CanCollide = false
+	racine.CanQuery = false
+	racine.CFrame = CFrame.new()
+	racine.Parent = modele
+	modele.PrimaryPart = racine
+	if echelle ~= 1 then
+		modele:ScaleTo(echelle)
+	end
+	-- les reliques rares brillent et scintillent
+	local ordre = rel.r or 1
+	if ordre >= 4 or mutation then
+		local etincelles = Instance.new("ParticleEmitter")
+		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		etincelles.Color = ColorSequence.new(mutation and mutation.couleur or Config.RARETES[Config.RARETES_RELIQUES[ordre].rarete].couleur)
+		etincelles.LightEmission = 1
+		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 0) })
+		etincelles.Lifetime = NumberRange.new(0.8, 1.5)
+		etincelles.Rate = 3 + ordre
+		etincelles.Speed = NumberRange.new(0.5, 2)
+		etincelles.SpreadAngle = Vector2.new(180, 180)
+		local centre = modele:FindFirstChildWhichIsA("BasePart")
+		etincelles.Parent = centre
+	end
+	return modele
+end
+
+return ModelesReliques

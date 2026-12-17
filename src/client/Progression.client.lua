@@ -85,7 +85,7 @@ local function portraitPet(parent, nomPet, z)
 	local infos = Config.PETS_PAR_NOM[nomPet]
 	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z, Ambient = Color3.fromRGB(170, 170, 180),
 		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.4, -0.8) })
-	local modele = ModelesPets.creer(infos and infos.couleur or Color3.fromRGB(200, 200, 200), 1, infos and infos.forme or "chat")
+	local modele = ModelesPets.creer(infos and infos.couleur or Color3.fromRGB(200, 200, 200), 1, infos and infos.forme or "chat", infos)
 	modele.Parent = vue
 	ModelesPets.animer(modele, CFrame.Angles(0, 0.55, 0), 0, 0, 0)
 	local camera = Instance.new("Camera")
@@ -549,6 +549,245 @@ do
 	end
 end
 
+-- ===== Machine dorée =====
+-- On choisit un pet et combien d'exemplaires on met (1 à 5) : 20 % par exemplaire, 5 = 100 %.
+local doree = fenetre("Doree", "MACHINE DORÉE", Color3.fromRGB(255, 196, 45))
+do
+	local c = doree.contenu
+	local OR = Color3.fromRGB(255, 196, 45)
+	texte(c, "Mets plusieurs fois le même pet : 1 = 20 %, 2 = 40 %, 3 = 60 %, 4 = 80 %, 5 = 100 %. Un pet doré est 3 fois plus fort !",
+		{ Size = UDim2.fromScale(1, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(255, 230, 160) })
+	local liste = ui("ScrollingFrame", c, { Position = UDim2.fromScale(0, 0.09), Size = UDim2.fromScale(0.55, 0.9), BackgroundTransparency = 1,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = OR, ZIndex = 22 })
+	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.31, 0, 0, 130), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	local vide = texte(c, "Aucun pet à dorer pour l'instant.", { Position = UDim2.fromScale(0.02, 0.45), Size = UDim2.fromScale(0.5, 0.06), ZIndex = 22,
+		TextColor3 = Color3.fromRGB(230, 210, 170) })
+
+	-- panneau de droite : le pet choisi, les 5 emplacements, la chance et le bouton
+	local droite = ui("Frame", c, { Position = UDim2.fromScale(0.57, 0.09), Size = UDim2.fromScale(0.43, 0.9), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+	coin(droite, UDim.new(0, 16))
+	degrade(droite, Color3.fromRGB(90, 66, 24), Color3.fromRGB(40, 30, 16))
+	ui("UIStroke", droite, { Color = OR, Thickness = 2.5 })
+	local cercle = ui("Frame", droite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Size = UDim2.fromScale(0.55, 0.38),
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
+	ui("UIAspectRatioConstraint", cercle, { AspectRatio = 1 })
+	coin(cercle, UDim.new(1, 0))
+	degrade(cercle, Color3.fromRGB(255, 240, 170), Color3.fromRGB(230, 160, 40))
+	ui("UIStroke", cercle, { Color = Color3.fromRGB(120, 70, 10), Thickness = 3 })
+	local zonePortrait = ui("Frame", cercle, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 24 })
+	local nomChoisi = texte(droite, "Choisis un pet", { Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.07), ZIndex = 23 })
+	local emplacements = {}
+	local rangee = ui("Frame", droite, { Position = UDim2.fromScale(0.05, 0.51), Size = UDim2.fromScale(0.9, 0.13), BackgroundTransparency = 1, ZIndex = 23 })
+	for k = 1, 5 do
+		local b = ui("TextButton", rangee, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((k - 0.5) / 5, 0.5), Size = UDim2.fromScale(0.17, 0.9),
+			BackgroundColor3 = Color3.fromRGB(60, 46, 20), Text = "", AutoButtonColor = false, ZIndex = 24 })
+		ui("UIAspectRatioConstraint", b, { AspectRatio = 1 })
+		coin(b, UDim.new(1, 0))
+		ui("UIStroke", b, { Color = OR, Thickness = 2 })
+		local t = texte(b, tostring(k), { Size = UDim2.fromScale(0.7, 0.7), Position = UDim2.fromScale(0.15, 0.15), ZIndex = 25 })
+		emplacements[k] = { bouton = b, texte = t }
+	end
+	local barre = ui("Frame", droite, { Position = UDim2.fromScale(0.08, 0.67), Size = UDim2.fromScale(0.84, 0.08), BackgroundColor3 = Color3.fromRGB(30, 22, 12), ZIndex = 23 })
+	coin(barre, UDim.new(1, 0))
+	local plein = ui("Frame", barre, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 24 })
+	coin(plein, UDim.new(1, 0))
+	degrade(plein, Color3.fromRGB(255, 235, 130), Color3.fromRGB(240, 160, 30), 0)
+	local texteChance = texte(barre, "0 %", { Size = UDim2.fromScale(1, 1), ZIndex = 25 })
+	local dorer, texteDorer = bouton(droite, "DORER", OR, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.7, 0.14), ZIndex = 23 })
+	for _, d in dorer:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 24
+		end
+	end
+
+	local choisi, nombreChoisi, possedes = nil, 0, 0
+	local enAnimation = false
+	local function majDroite()
+		for _, e in zonePortrait:GetChildren() do
+			e:Destroy()
+		end
+		if choisi then
+			portraitPet(zonePortrait, choisi, 24)
+			nomChoisi.Text = choisi .. "  (x" .. possedes .. ")"
+		else
+			nomChoisi.Text = "Choisis un pet à gauche"
+		end
+		for k, e in emplacements do
+			local actif = k <= nombreChoisi
+			e.bouton.BackgroundColor3 = actif and OR or Color3.fromRGB(60, 46, 20)
+			e.texte.TextTransparency = (k <= possedes) and 0 or 0.6
+		end
+		local chance = Config.CHANCES_DORE[nombreChoisi] or 0
+		tween(plein, 0.2, { Size = UDim2.fromScale(chance, 1) })
+		texteChance.Text = math.floor(chance * 100 + 0.5) .. " %"
+		texteDorer.Text = (choisi and nombreChoisi > 0) and ("DORER (" .. math.floor(chance * 100 + 0.5) .. " %)") or "DORER"
+	end
+	for k, e in emplacements do
+		e.bouton.Activated:Connect(function()
+			if not choisi then
+				Sons.jouer("Refus")
+				return
+			end
+			if k > possedes then
+				Sons.jouer("Refus")
+				return
+			end
+			Sons.note(k)
+			nombreChoisi = k
+			majDroite()
+		end)
+	end
+
+	function doree.rafraichir()
+		for _, e in liste:GetChildren() do
+			if e:IsA("GuiObject") then
+				e:Destroy()
+			end
+		end
+		local inventaire = joueur:FindFirstChild("Inventaire")
+		local pets = {}
+		for _, compteur in inventaire and inventaire:GetChildren() or {} do
+			if compteur.Value > 0 and Config.versionDoree(compteur.Name) then
+				table.insert(pets, { nom = compteur.Name, nombre = compteur.Value })
+			end
+		end
+		table.sort(pets, function(a, b)
+			local ra, rb = Config.RARETES[Config.PETS_PAR_NOM[a.nom].rarete].ordre, Config.RARETES[Config.PETS_PAR_NOM[b.nom].rarete].ordre
+			if ra ~= rb then
+				return ra > rb
+			end
+			return a.nombre > b.nombre
+		end)
+		vide.Visible = #pets == 0
+		local encore = false
+		for i, p in pets do
+			if i > 45 then
+				break
+			end
+			if p.nom == choisi then
+				encore = true
+				possedes = p.nombre
+			end
+			local infos = Config.PETS_PAR_NOM[p.nom]
+			local couleur = Config.RARETES[infos.rarete].couleur
+			local carte = ui("TextButton", liste, { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, ZIndex = 23 })
+			coin(carte, UDim.new(0, 12))
+			degrade(carte, couleur:Lerp(Color3.fromRGB(40, 30, 16), 0.5), Color3.fromRGB(40, 30, 16))
+			ui("UIStroke", carte, { Color = p.nom == choisi and OR or couleur, Thickness = p.nom == choisi and 3 or 1.5 })
+			local zone = ui("Frame", carte, { Position = UDim2.fromScale(0.12, 0.02), Size = UDim2.fromScale(0.76, 0.62), BackgroundTransparency = 1, ZIndex = 24 })
+			portraitPet(zone, p.nom, 24)
+			texte(carte, p.nom, { Position = UDim2.fromScale(0.04, 0.64), Size = UDim2.fromScale(0.92, 0.16), ZIndex = 24 })
+			texte(carte, "x" .. p.nombre, { Position = UDim2.fromScale(0.04, 0.8), Size = UDim2.fromScale(0.92, 0.16), ZIndex = 24, TextColor3 = OR })
+			carte.Activated:Connect(function()
+				Sons.jouer("Clic")
+				choisi = p.nom
+				possedes = p.nombre
+				nombreChoisi = math.min(5, p.nombre)
+				doree.rafraichir()
+			end)
+		end
+		if not encore then
+			choisi, possedes, nombreChoisi = nil, 0, 0
+		end
+		nombreChoisi = math.min(nombreChoisi, possedes)
+		majDroite()
+	end
+
+	dorer.Activated:Connect(function()
+		if enAnimation or not choisi or nombreChoisi < 1 then
+			Sons.jouer("Refus")
+			return
+		end
+		remotes.Dorer:FireServer(choisi, nombreChoisi)
+	end)
+
+	-- animation : les exemplaires tombent dans le chaudron, ça chauffe, puis réussite (pluie d'or) ou raté (fumée)
+	remotes:WaitForChild("Dorer").OnClientEvent:Connect(function(reussi, ancien, nouveau, nombre)
+		enAnimation = true
+		local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 14, 4), BackgroundTransparency = 1, ZIndex = 50 })
+		tween(fond, 0.25, { BackgroundTransparency = 0.35 })
+		local halo = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.34, 0.34),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(255, 210, 80), BackgroundTransparency = 0.5, ZIndex = 51 })
+		coin(halo, UDim.new(1, 0))
+		local vue = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.3, 0.3),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 52 })
+		portraitPet(vue, ancien, 52)
+		-- petites copies qui arrivent des côtés (une par exemplaire mis)
+		for k = 1, nombre do
+			local copie = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.15 + (k - 1) * 0.175, 0.85), Size = UDim2.fromScale(0.1, 0.1),
+				SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 53 })
+			portraitPet(copie, ancien, 53)
+			task.delay(0.08 * k, function()
+				Sons.note(k)
+				tween(copie, 0.35, { Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.02, 0.02) }, Enum.EasingStyle.Back)
+				Debris:AddItem(copie, 0.4)
+			end)
+		end
+		-- ça chauffe : le halo pulse de plus en plus vite
+		local debut = os.clock()
+		while os.clock() - debut < 1.1 do
+			local p = (os.clock() - debut) / 1.1
+			halo.Size = UDim2.fromScale(0.34 + math.sin(os.clock() * (8 + p * 20)) * 0.03 * (1 + p), 0.34 + math.sin(os.clock() * (8 + p * 20)) * 0.03 * (1 + p))
+			vue.Rotation = math.sin(os.clock() * 30) * 6 * p
+			task.wait()
+		end
+		vue.Rotation = 0
+		local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = reussi and Color3.fromRGB(255, 230, 140) or Color3.fromRGB(120, 120, 120),
+			BackgroundTransparency = 0.1, ZIndex = 60 })
+		tween(flash, 0.5, { BackgroundTransparency = 1 })
+		Debris:AddItem(flash, 0.6)
+		for _, e in vue:GetChildren() do
+			e:Destroy()
+		end
+		local titre
+		if reussi then
+			Sons.jouer("GrosTirage")
+			Sons.jouer("Fanfare")
+			portraitPet(vue, nouveau, 52)
+			local e = ui("UIScale", vue, { Scale = 0.3 })
+			tween(e, 0.4, { Scale = 1.15 }, Enum.EasingStyle.Back)
+			titre = texte(ecran, "DORÉ !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.4, 0.1),
+				TextColor3 = Color3.fromRGB(255, 215, 70), ZIndex = 55 })
+			-- pluie de pièces d'or
+			for _ = 1, 40 do
+				local piece = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(math.random(), -0.05), Size = UDim2.fromOffset(18, 18),
+					BackgroundColor3 = Color3.fromRGB(255, 200 + math.random(0, 40), 50), ZIndex = 56 })
+				coin(piece, UDim.new(1, 0))
+				ui("UIStroke", piece, { Color = Color3.fromRGB(160, 100, 10), Thickness = 2 })
+				tween(piece, 1 + math.random() * 0.8, { Position = UDim2.fromScale(piece.Position.X.Scale + (math.random() - 0.5) * 0.2, 1.1), Rotation = math.random(-360, 360) },
+					Enum.EasingStyle.Quad)
+				Debris:AddItem(piece, 2)
+			end
+		else
+			Sons.jouer("Refus")
+			Sons.jouer("Impact")
+			titre = texte(ecran, "RATÉ...", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.3, 0.09),
+				TextColor3 = Color3.fromRGB(200, 200, 210), ZIndex = 55 })
+			halo.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+			for _ = 1, 12 do
+				local fumee = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.05, 0.05),
+					SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 150, 160), BackgroundTransparency = 0.3, ZIndex = 54 })
+				coin(fumee, UDim.new(1, 0))
+				tween(fumee, 0.9, { Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.3, 0.45 + (math.random() - 0.5) * 0.3),
+					Size = UDim2.fromScale(0.14, 0.14), BackgroundTransparency = 1 })
+				Debris:AddItem(fumee, 1)
+			end
+		end
+		task.wait(reussi and 2 or 1.2)
+		for _, o in { fond, halo } do
+			tween(o, 0.25, { BackgroundTransparency = 1 })
+			Debris:AddItem(o, 0.3)
+		end
+		tween(titre, 0.25, { TextTransparency = 1 })
+		Debris:AddItem(titre, 0.3)
+		Debris:AddItem(vue, 0.05)
+		enAnimation = false
+		if doree.cadre.Visible then
+			doree.rafraichir()
+		end
+	end)
+end
+
 -- ===== Boutons du HUD (dans Interface) : ils demandent une fenêtre par un attribut =====
 joueur:GetAttributeChangedSignal("OuvrirFenetre"):Connect(function()
 	local demande = joueur:GetAttribute("OuvrirFenetre")
@@ -592,3 +831,4 @@ local function surveillerZone(nomModele, nomZone, nomFenetre)
 end
 surveillerZone("MachineFusion", "ZoneMachine", "Fusion")
 surveillerZone("Armurerie", "ZoneArmes", "Armurerie")
+surveillerZone("MachineDoree", "ZoneDoree", "Doree")

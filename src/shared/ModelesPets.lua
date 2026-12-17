@@ -288,6 +288,7 @@ nouvelleForme("champignon", function(f)
 	end
 end)
 
+
 -- formes sans museau (elles ont un bec, une grande bouche...)
 local SANS_MUSEAU = { oiseau = true, hibou = true, pingouin = true, phenix = true, grenouille = true }
 
@@ -295,6 +296,13 @@ ModelesPets.LISTE_FORMES = {}
 for nom in FORMES do
 	table.insert(ModelesPets.LISTE_FORMES, nom)
 end
+table.sort(ModelesPets.LISTE_FORMES)
+
+-- rang de chaque rareté (même ordre que Config.RARETES)
+local ORDRE = {
+	["Commun"] = 1, ["Peu commun"] = 2, ["Rare"] = 3, ["Épique"] = 4, ["Légendaire"] = 5,
+	["Mythique"] = 6, ["Divin"] = 7, ["Céleste"] = 8, ["Secret"] = 9,
+}
 
 local function teinte(code, couleur)
 	if code == "principale" then
@@ -309,20 +317,68 @@ local function teinte(code, couleur)
 		return couleur:Lerp(Color3.new(0, 0, 0), 0.5)
 	elseif code == "iris" then
 		return couleur:Lerp(Color3.new(0, 0, 0), 0.15)
+	elseif code == "nuance" then
+		-- une teinte voisine, un peu plus chaude : donne du relief aux motifs
+		local h, s, v = couleur:ToHSV()
+		return Color3.fromHSV((h + 0.06) % 1, math.clamp(s * 1.1, 0, 1), math.clamp(v * 0.85, 0, 1))
 	end
 	return code
 end
 
-local function ajouter(modele, piece, couleur, echelle)
+-- Matières des pets : chaque pet a un « grain » qui lui est propre.
+-- vinyle : plastique doux et un peu brillant ; peluche : tissu tout doux ; satin : corps lisse, parties claires en tissu
+-- verni : très brillant ; cristal : verre (pour les plus rares)
+local GRAINS = { "vinyle", "peluche", "satin", "verni" }
+
+local function matiere(code, grain)
+	if code == "neon" or code == "iris" then
+		return Enum.Material.Neon, 0
+	end
+	if typeof(code) ~= "string" then
+		-- couleurs fixes : yeux, nez, cornes...
+		return Enum.Material.SmoothPlastic, (code == NOIR) and 0.3 or 0.05
+	end
+	if grain == "peluche" then
+		return Enum.Material.Fabric, 0
+	elseif grain == "satin" then
+		if code == "claire" then
+			return Enum.Material.Fabric, 0
+		end
+		return Enum.Material.SmoothPlastic, 0.06
+	elseif grain == "verni" then
+		return Enum.Material.SmoothPlastic, 0.16
+	elseif grain == "dore" then
+		if code == "principale" or code == "foncee" or code == "sombre" then
+			return Enum.Material.Foil, 0.1
+		end
+		return Enum.Material.SmoothPlastic, 0.2
+	elseif grain == "cristal" then
+		if code == "principale" or code == "foncee" then
+			return Enum.Material.Glass, 0.2
+		end
+		return Enum.Material.SmoothPlastic, 0.12
+	end
+	return Enum.Material.SmoothPlastic, 0.04
+end
+
+local function ajouter(modele, piece, couleur, echelle, grain)
 	local p = Instance.new("Part")
 	p.Name = piece[1]
 	p.Size = piece[2] * echelle
 	local rotation = piece[4] or Vector3.zero
-	p.CFrame = CFrame.new(piece[3] * echelle) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+	if typeof(rotation) == "CFrame" then
+		p.CFrame = CFrame.new(piece[3] * echelle) * rotation
+	else
+		p.CFrame = CFrame.new(piece[3] * echelle) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+	end
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
-	p.Material = (piece[5] == "neon" or piece[5] == "iris") and Enum.Material.Neon or Enum.Material.SmoothPlastic
+	p.CanTouch = false
+	p.CastShadow = echelle > 0.6
+	local mat, reflet = matiere(piece[5], grain)
+	p.Material = mat
+	p.Reflectance = reflet
 	p.Color = teinte(piece[5], couleur)
 	if typeof(piece[5]) == "string" then
 		p:SetAttribute("Teinte", piece[5])
@@ -334,30 +390,166 @@ local function ajouter(modele, piece, couleur, echelle)
 	return p
 end
 
+-- point à la surface d'une boule (centre, demi-tailles) dans une direction, et l'orientation qui « colle » à la surface
+local function surBoule(centre, demi, direction)
+	local d = direction.Unit
+	local k = 1 / math.sqrt((d.X / demi.X) ^ 2 + (d.Y / demi.Y) ^ 2 + (d.Z / demi.Z) ^ 2)
+	local point = d * k
+	local normale = Vector3.new(point.X / demi.X ^ 2, point.Y / demi.Y ^ 2, point.Z / demi.Z ^ 2).Unit
+	local haut = math.abs(normale.Y) > 0.95 and Vector3.zAxis or Vector3.yAxis
+	local orientation = CFrame.lookAt(Vector3.zero, normale, haut).Rotation
+	return centre + point - normale * 0.06, orientation
+end
+
+local CENTRE_CORPS, DEMI_CORPS = Vector3.new(0, 1.45, 0.25), Vector3.new(1.2, 1.1, 1.45)
+local CENTRE_TETE, DEMI_TETE = Vector3.new(0, 3.1, -0.95), Vector3.new(1.25, 1.15, 1.15)
+
+-- Motifs du pelage : taches, rayures, chaussettes, masque, ventre étoilé... (chaque pet a le sien)
+local MOTIFS = {
+	aucun = function() end,
+	taches = function(liste, hasard)
+		for i = 1, hasard:NextInteger(4, 6) do
+			local direction = Vector3.new(hasard:NextNumber(-1, 1), hasard:NextNumber(0.1, 1), hasard:NextNumber(-0.2, 1))
+			local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, direction)
+			local taille = hasard:NextNumber(0.45, 0.85)
+			table.insert(liste, { "Motif" .. i, Vector3.new(taille, taille * hasard:NextNumber(0.8, 1.2), 0.22), position, orientation, "foncee" })
+		end
+		local position, orientation = surBoule(CENTRE_TETE, DEMI_TETE, Vector3.new(hasard:NextNumber(-0.8, 0.8), 1, 0.3))
+		table.insert(liste, { "MotifTete", Vector3.new(0.7, 0.6, 0.2), position, orientation, "foncee" })
+	end,
+	rayures = function(liste)
+		for i, z in { -0.35, 0.3, 0.95 } do
+			local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, Vector3.new(0, 1, z))
+			table.insert(liste, { "Motif" .. i, Vector3.new(2.0 - i * 0.15, 0.36, 0.25), position, orientation, "foncee" })
+		end
+		for i, x in { -0.45, 0, 0.45 } do
+			local position, orientation = surBoule(CENTRE_TETE, DEMI_TETE, Vector3.new(x, 1, 0.25))
+			table.insert(liste, { "MotifTete" .. i, Vector3.new(0.22, 0.6, 0.2), position, orientation, "foncee" })
+		end
+	end,
+	chaussettes = function(liste)
+		for _, patte in { { "PatteAvBoutG", -0.75, -0.75 }, { "PatteAvBoutD", 0.75, -0.75 }, { "PatteArBoutG", -0.8, 1.05 }, { "PatteArBoutD", 0.8, 1.05 } } do
+			table.insert(liste, { patte[1], Vector3.new(0.82, 0.5, 0.92), Vector3.new(patte[2], 0.27, patte[3]), nil, "claire" })
+		end
+		local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, Vector3.new(0, 0.2, -1))
+		table.insert(liste, { "MotifPlastron", Vector3.new(1.3, 1.5, 0.25), position, orientation, "claire" })
+	end,
+	masque = function(liste)
+		table.insert(liste, { "MasqueG", Vector3.new(0.95, 1.05, 0.3), Vector3.new(-0.6, 3.3, -1.93), Vector3.new(0, 0, 12), "foncee" })
+		table.insert(liste, { "MasqueD", Vector3.new(0.95, 1.05, 0.3), Vector3.new(0.6, 3.3, -1.93), Vector3.new(0, 0, -12), "foncee" })
+		local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, Vector3.new(0, 1, 0.5))
+		table.insert(liste, { "MotifDos", Vector3.new(1.4, 1.8, 0.24), position, orientation, "nuance" })
+	end,
+	degrade = function(liste)
+		-- le dos et le dessus de la tête prennent une teinte voisine : effet dégradé
+		local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, Vector3.new(0, 1, 0.35))
+		table.insert(liste, { "MotifDos", Vector3.new(2.1, 2.4, 0.5), position, orientation, "nuance" })
+		position, orientation = surBoule(CENTRE_TETE, DEMI_TETE, Vector3.new(0, 1, 0.4))
+		table.insert(liste, { "MotifTete", Vector3.new(2.0, 1.7, 0.45), position, orientation, "nuance" })
+	end,
+	etoiles = function(liste, hasard)
+		for i = 1, 5 do
+			local direction = Vector3.new(hasard:NextNumber(-1, 1), hasard:NextNumber(0, 1), hasard:NextNumber(-0.3, 1))
+			local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, direction)
+			table.insert(liste, { "Motif" .. i, Vector3.new(0.3, 0.3, 0.16), position, orientation, "neon" })
+		end
+	end,
+}
+local LISTE_MOTIFS = { "aucun", "taches", "rayures", "chaussettes", "masque", "degrade", "aucun", "degrade" }
+
+local function graineDe(texte)
+	local n = 7
+	for i = 1, #texte do
+		n = (n * 31 + string.byte(texte, i)) % 2147483647
+	end
+	return n
+end
+
 -- Crée un pet. Le bas des pattes est au point d'origine du modèle.
--- forme : "chat", "lapin", "ours", "renard", "oiseau", "dragon" ou "esprit"
-function ModelesPets.creer(couleur, echelle, forme)
+-- forme : "chat", "lapin", "ours", "renard", "oiseau", "dragon", "esprit"...
+-- pet (facultatif) : la fiche du pet (Config.PETS_PAR_NOM) ; elle choisit son motif, sa matière et ses effets de rareté
+function ModelesPets.creer(couleur, echelle, forme, pet)
 	echelle = echelle or 1
 	forme = FORMES[forme] and forme or "chat"
 	local modele = Instance.new("Model")
 	modele.Name = "Pet"
 	modele:SetAttribute("Forme", forme)
+	local ordre = pet and ORDRE[pet.rarete] or 1
+	local hasard = Random.new(graineDe(pet and (pet.base or pet.nom) or forme))
+	local grain = GRAINS[hasard:NextInteger(1, #GRAINS)]
+	if ordre >= 8 then
+		grain = "cristal"
+	elseif ordre >= 5 and grain == "peluche" then
+		grain = "verni"
+	end
+	if pet and pet.dore then
+		grain = "dore"
+	end
+	local motif = pet and LISTE_MOTIFS[hasard:NextInteger(1, #LISTE_MOTIFS)] or "aucun"
+	if pet and ordre >= 7 and hasard:NextNumber() < 0.6 then
+		motif = "etoiles"
+	end
+	modele:SetAttribute("Grain", grain)
+	modele:SetAttribute("Motif", motif)
+
 	for _, piece in CORPS do
-		local p = ajouter(modele, piece, couleur, echelle)
+		local p = ajouter(modele, piece, couleur, echelle, grain)
 		if piece[1] == "Corps" then
 			modele.PrimaryPart = p
 		end
 	end
-	if forme ~= "oiseau" then
+	if not SANS_MUSEAU[forme] then
 		for _, piece in MUSEAU do
-			ajouter(modele, piece, couleur, echelle)
+			ajouter(modele, piece, couleur, echelle, grain)
 		end
 	end
 	for _, piece in FORMES[forme] do
-		ajouter(modele, piece, couleur, echelle)
+		ajouter(modele, piece, couleur, echelle, grain)
+	end
+	local motifs = {}
+	MOTIFS[motif](motifs, hasard)
+	for _, piece in motifs do
+		ajouter(modele, piece, couleur, echelle, grain)
+	end
+
+	-- effets selon la rareté
+	if ordre >= 5 then
+		-- gemme brillante sur le front
+		local position, orientation = surBoule(CENTRE_TETE, DEMI_TETE, Vector3.new(0, 0.85, -0.6))
+		ajouter(modele, { "Gemme", Vector3.new(0.42, 0.52, 0.26), position, orientation, "neon" }, couleur, echelle, grain)
+	end
+	if ordre >= 7 then
+		-- petites orbes qui tournent autour du pet
+		for i = 1, 5 do
+			local angle = (i / 5) * math.pi * 2
+			ajouter(modele, { "Orbe" .. i, Vector3.new(0.38, 0.38, 0.38), Vector3.new(math.cos(angle) * 2.2, 2.6 + math.sin(angle * 2) * 0.25, 0.1 + math.sin(angle) * 2.2), nil, "neon" }, couleur, echelle, grain)
+		end
+	end
+	local corps = modele.PrimaryPart
+	local dore = pet and pet.dore
+	if ordre >= 3 or dore then
+		local etincelles = Instance.new("ParticleEmitter")
+		etincelles.Name = "Etincelles"
+		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		etincelles.Color = ColorSequence.new(dore and Color3.fromRGB(255, 235, 150) or couleur:Lerp(Color3.new(1, 1, 1), 0.4))
+		etincelles.LightEmission = 1
+		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35 * echelle), NumberSequenceKeypoint.new(1, 0) })
+		etincelles.Lifetime = NumberRange.new(0.8, 1.4)
+		etincelles.Rate = dore and 5 or (1 + (ordre - 3) * 1.2)
+		etincelles.Speed = NumberRange.new(0.5, 1.5)
+		etincelles.SpreadAngle = Vector2.new(180, 180)
+		etincelles.Parent = corps
+	end
+	if ordre >= 6 then
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = couleur
+		lumiere.Range = 7 * echelle
+		lumiere.Brightness = 0.8
+		lumiere.Shadows = false
+		lumiere.Parent = corps
 	end
 	-- pivot au sol, sous les pattes (sinon le pet s'enfonce à moitié dans ce qu'il touche)
-	modele.PrimaryPart.PivotOffset = modele.PrimaryPart.CFrame:Inverse()
+	corps.PivotOffset = corps.CFrame:Inverse()
 	modele:SetAttribute("Echelle", echelle)
 	return modele
 end
@@ -369,6 +561,7 @@ local repos = setmetatable({}, { __mode = "k" }) -- [modele] = positions de repo
 local TETE = {
 	Tete = true, Museau = true, Nez = true, RefletNez = true, Bec = true, Masque = true, Disque = true, Moustache = true, Dents = true,
 	Sourcil = true, Bouche = true, GrosNez = true, Chapeau = true, Corne = true, Halo = true, Lumiere = true, Antenne = true,
+	Gemme = true,
 }
 local function groupeDe(p, local_, e)
 	local nom = p.Name
@@ -382,10 +575,20 @@ local function groupeDe(p, local_, e)
 		return "queue"
 	elseif nom:match("^Aile") or nom:match("^BoutAile") or nom:match("^Os") or nom:match("^Nageoire") then
 		return "aile" .. cote
+	elseif nom:match("^Orbe") then
+		return "orbite"
+	elseif nom:match("Oreille") then
+		return "oreille" .. cote
+	elseif nom:match("^Oeil") or nom:match("^Iris") or nom:match("Reflet[GD]$") then
+		return "tete"
+	elseif nom:match("^MotifTete") then
+		return "tete"
+	elseif nom:match("^Motif") then
+		return "corps"
 	end
 	local racine = nom:gsub("[GD]$", ""):gsub("%d+$", "")
 	if TETE[racine] or racine:match("^Oeil") or racine:match("^Iris") or racine:match("Reflet") or racine:match("^Joue")
-		or racine:match("Oreille") or racine:match("^Aigrette") or racine:match("^Crete") or racine:match("^Bois") or racine:match("^Branche")
+		or racine:match("^Aigrette") or racine:match("^Crete") or racine:match("^Bois") or racine:match("^Branche")
 		or racine:match("^Criniere") or racine:match("^Bosse") or racine:match("^Bajoue") or racine:match("^Plumet") or racine:match("^AnneauCorne")
 		or racine:match("^Croc") or racine:match("^Meche") then
 		return "tete"
@@ -400,17 +603,27 @@ end
 local function preparer(modele)
 	local e = modele:GetAttribute("Echelle") or 1
 	local pivot = modele:GetPivot()
-	local infos = { e = e, pieces = {}, decalages = {}, groupes = {}, hanches = {} }
+	local infos = { e = e, pieces = {}, decalages = {}, groupes = {}, hanches = {}, pivots = {}, yeux = {}, pupilles = {} }
 	for _, p in modele:GetChildren() do
 		if p:IsA("BasePart") then
+			local local_ = pivot:ToObjectSpace(p.CFrame)
 			table.insert(infos.pieces, p)
-			table.insert(infos.decalages, pivot:ToObjectSpace(p.CFrame))
-			local groupe = groupeDe(p, pivot:ToObjectSpace(p.CFrame), e)
+			table.insert(infos.decalages, local_)
+			local groupe = groupeDe(p, local_, e)
 			table.insert(infos.groupes, groupe)
 			-- point d'attache de chaque patte (le haut de la patte)
 			if (p.Name:match("^PatteAv") or p.Name:match("^PatteAr") or p.Name:match("^GrossePatte")) and not infos.hanches[groupe] then
-				local local_ = pivot:ToObjectSpace(p.CFrame)
 				infos.hanches[groupe] = CFrame.new(local_.Position + Vector3.new(0, p.Size.Y * 0.4, 0))
+			end
+			-- les oreilles pivotent autour de leur base
+			if groupe:match("^oreille") then
+				infos.pivots[#infos.pieces] = CFrame.new(local_.Position - local_.UpVector * p.Size.Y * 0.45)
+			end
+			-- yeux (pour cligner)
+			if p.Name == "OeilG" or p.Name == "OeilD" then
+				table.insert(infos.yeux, { p, p.Size })
+			elseif p.Name:match("^Iris") or p.Name:match("^Reflet[GD]$") or p.Name:match("^PetitReflet") then
+				table.insert(infos.pupilles, p)
 			end
 		end
 	end
@@ -421,6 +634,12 @@ local function preparer(modele)
 	infos.baseQueue = CFrame.new(0, 1.6 * e, 1.5 * e)
 	infos.epaules = { aileG = CFrame.new(-1.1 * e, 2.1 * e, 0.2 * e), aileD = CFrame.new(1.1 * e, 2.1 * e, 0.2 * e) }
 	infos.avant = CFrame.new(0, 0, -1 * e)
+	infos.centre = CFrame.new(0, 1.4 * e, 0.2 * e)
+	infos.axeOrbite = CFrame.new(0, 0, 0.1 * e)
+	-- chaque pet cligne des yeux à son rythme (jamais à t = 0 : les portraits ont les yeux ouverts)
+	infos.rythme = 3.2 + math.random() * 1.6
+	infos.decalageCligne = 0.5 + math.random() * 2.4
+	infos.cligne = false
 	repos[modele] = infos
 	return infos
 end
@@ -429,50 +648,93 @@ local function tourner(point, rotation)
 	return point * rotation * point:Inverse()
 end
 
+local function cligner(infos, ferme)
+	if infos.cligne == ferme then
+		return
+	end
+	infos.cligne = ferme
+	for _, oeil in infos.yeux do
+		local taille = oeil[2]
+		oeil[1].Size = ferme and Vector3.new(taille.X * 1.1, taille.Y * 0.14, taille.Z) or taille
+	end
+	for _, p in infos.pupilles do
+		p.Transparency = ferme and 1 or 0
+	end
+end
+
 -- Place le pet à « base » et l'anime.
 -- t : le temps ; marche : 0 (arrêté) à 1 (marche) ; creuse : 0 à 1 (le pet gratte le sol)
+-- La marche suit un vrai pas « en diagonale » : patte avant gauche avec arrière droite, puis l'inverse.
+-- La patte qui avance se lève, le corps se balance et rebondit à chaque pas, la tête compense.
 function ModelesPets.animer(modele, base, t, marche, creuse)
 	local infos = repos[modele] or preparer(modele)
 	local e = infos.e
 	marche = marche or 0
 	creuse = creuse or 0
-	local pas = t * 9
-	local balancement = math.sin(pas) * 0.55 * marche
-	local saut = math.abs(math.sin(pas)) * 0.14 * e * marche
-	local respire = math.sin(t * 2) * 0.02 * e * (1 - marche)
+	local pas = t * 8.5
+	local s, c = math.sin(pas), math.cos(pas)
+	local amplitude = 0.62 * marche
+	-- deux petits rebonds par cycle (un à chaque pas)
+	local rebond = (1 - math.abs(c)) * 0.16 * e * marche
+	local respire = math.sin(t * 2.2) * 0.025 * e * (1 - marche)
+	local roulis = s * 0.07 * marche
+	local lacet = s * 0.05 * marche
 	-- en creusant, le pet se penche vers l'avant et gratte vite avec les pattes avant
-	local penche = -0.32 * creuse
+	local penche = -0.32 * creuse - 0.05 * marche
 	local gratte = math.sin(t * 24) * 0.9 * creuse
-	local racine = base * CFrame.new(0, saut + respire, 0) * tourner(infos.avant, CFrame.Angles(penche, 0, 0))
-	local angles = {
-		avantG = balancement + gratte,
-		avantD = -balancement - gratte,
-		arriereG = -balancement,
-		arriereD = balancement,
+	local racine = base * CFrame.new(0, rebond + respire, 0) * tourner(infos.avant, CFrame.Angles(penche, 0, 0))
+		* tourner(infos.centre, CFrame.Angles(0, lacet, roulis))
+	-- angle de chaque patte et hauteur quand elle avance (la patte en appui reste au sol)
+	local leve = 0.3 * e * marche
+	local pattes = {
+		avantG = { s * amplitude + gratte, math.max(0, c) * leve },
+		arriereD = { s * amplitude, math.max(0, c) * leve },
+		avantD = { -s * amplitude - gratte, math.max(0, -c) * leve },
+		arriereG = { -s * amplitude, math.max(0, -c) * leve },
 	}
-	local queue = CFrame.Angles(0, math.sin(t * (marche > 0 and 10 or 4)) * (0.25 + 0.2 * marche), 0)
-	local tete = CFrame.Angles(math.sin(pas * 2) * 0.04 * marche - 0.18 * creuse, math.sin(t * 0.7) * 0.12 * (1 - marche), 0)
-	local battement = math.sin(t * 16) * 0.45 * marche + math.sin(t * 3) * 0.05
+	local vitesseQueue = marche > 0.1 and 11 or 4
+	local queue = CFrame.Angles(math.sin(t * vitesseQueue * 0.5) * 0.12 * marche - 0.1 * marche, math.sin(t * vitesseQueue) * (0.25 + 0.25 * marche), 0)
+	-- la tête compense le balancement du corps (elle reste presque droite) et regarde autour au repos
+	local tete = CFrame.Angles(
+		math.sin(pas * 2) * 0.05 * marche - 0.18 * creuse + math.sin(t * 1.3) * 0.03 * (1 - marche),
+		-lacet * 0.8 + math.sin(t * 0.7) * 0.14 * (1 - marche),
+		-roulis * 0.7 + math.sin(t * 0.5) * 0.04 * (1 - marche)
+	)
+	local cadreTete = racine * tourner(infos.cou, tete)
+	local flop = math.sin(pas * 2 + 0.8) * 0.16 * marche + math.sin(t * 1.7) * 0.05 * (1 - marche)
+	local battement = math.sin(t * 16) * 0.45 * marche + math.sin(t * 3) * 0.06
+	local orbite = CFrame.Angles(0, t * 1.4, 0)
 	local cframes = table.create(#infos.pieces)
 	for i, decalage in infos.decalages do
 		local groupe = infos.groupes[i]
+		local patte = pattes[groupe]
 		local cf
-		if angles[groupe] then
-			cf = racine * tourner(infos.hanches[groupe], CFrame.Angles(angles[groupe], 0, 0)) * decalage
+		if patte then
+			cf = racine * CFrame.new(0, patte[2], 0) * tourner(infos.hanches[groupe], CFrame.Angles(patte[1], 0, 0)) * decalage
+		elseif groupe == "tete" then
+			cf = cadreTete * decalage
+		elseif groupe == "oreilleG" then
+			cf = cadreTete * tourner(infos.pivots[i], CFrame.Angles(0, 0, flop)) * decalage
+		elseif groupe == "oreilleD" then
+			cf = cadreTete * tourner(infos.pivots[i], CFrame.Angles(0, 0, -flop)) * decalage
 		elseif groupe == "queue" then
 			cf = racine * tourner(infos.baseQueue, queue) * decalage
-		elseif groupe == "tete" then
-			cf = racine * tourner(infos.cou, tete) * decalage
 		elseif groupe == "aileG" then
 			cf = racine * tourner(infos.epaules.aileG, CFrame.Angles(0, 0, battement)) * decalage
 		elseif groupe == "aileD" then
 			cf = racine * tourner(infos.epaules.aileD, CFrame.Angles(0, 0, -battement)) * decalage
+		elseif groupe == "orbite" then
+			cf = base * tourner(infos.axeOrbite, orbite) * CFrame.new(0, math.sin(t * 2 + i) * 0.15 * e, 0) * decalage
 		else
 			cf = racine * decalage
 		end
 		cframes[i] = cf
 	end
 	workspace:BulkMoveTo(infos.pieces, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	-- clignement des yeux : un court instant toutes les quelques secondes
+	if #infos.yeux > 0 then
+		cligner(infos, t > 0 and ((t + infos.decalageCligne) % infos.rythme) < 0.12)
+	end
 end
 
 -- Change la couleur d'un pet déjà créé

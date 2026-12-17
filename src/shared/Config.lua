@@ -313,6 +313,10 @@ function Config.nomAvecTaille(nom, taille)
 	return nom .. " (" .. taille.nom .. ")"
 end
 
+-- Pets dorés : couleur et multiplicateur de puissance
+Config.COULEUR_DORE = Color3.fromRGB(255, 196, 45)
+Config.BONUS_DORE = 3
+
 -- Tous les pets, par nom (avec chaque taille possible)
 Config.PETS_PAR_NOM = {}
 for cle, oeuf in Config.OEUFS do
@@ -323,6 +327,13 @@ for cle, oeuf in Config.OEUFS do
 			Config.PETS_PAR_NOM[nom] = {
 				nom = nom, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme,
 				couleur = pet.couleur, taille = taille.echelle, nomTaille = taille.nom, puissance = pet.puissance * taille.bonus,
+			}
+			-- version dorée (machine dorée) : plus forte et toute brillante
+			local nomDore = Config.nomAvecTaille(pet.nom .. " doré", taille)
+			Config.PETS_PAR_NOM[nomDore] = {
+				nom = nomDore, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme,
+				couleur = Config.COULEUR_DORE, taille = taille.echelle, nomTaille = taille.nom, dore = true,
+				puissance = pet.puissance * taille.bonus * Config.BONUS_DORE,
 			}
 		end
 	end
@@ -529,10 +540,165 @@ function Config.tailleSuivante(nomPet)
 	for i, t in Config.TAILLES do
 		if t.nom == infos.nomTaille then
 			local suivante = Config.TAILLES[i + 1]
-			return suivante and Config.nomAvecTaille(infos.base, suivante) or nil
+			return suivante and Config.nomAvecTaille(infos.dore and (infos.base .. " doré") or infos.base, suivante) or nil
 		end
 	end
 	return nil
+end
+
+-- ===== Machine dorée =====
+-- On met de 1 à 5 exemplaires du même pet : plus il y en a, plus la chance d'obtenir sa version dorée est grande.
+-- Tous les exemplaires mis sont utilisés, réussite ou pas.
+Config.CHANCES_DORE = { 0.2, 0.4, 0.6, 0.8, 1 }
+function Config.versionDoree(nomPet)
+	local infos = Config.PETS_PAR_NOM[nomPet]
+	if not infos or infos.dore then
+		return nil
+	end
+	for _, t in Config.TAILLES do
+		if t.nom == infos.nomTaille then
+			return Config.nomAvecTaille(infos.base .. " doré", t)
+		end
+	end
+	return nil
+end
+
+-- ===== Reliques (objets déterrés par les pets) =====
+-- En fouillant, un pet déterre parfois une relique : son type, sa rareté, son poids et sa taille sont tirés au hasard.
+-- Posée sur un présentoir de ta base, elle rapporte de l'argent chaque seconde.
+-- Les pets rares ont plus de chance (luck) de trouver de belles reliques, et tes meilleurs pets augmentent ce qu'elles rapportent.
+Config.RELIQUES = {
+	{ nom = "Vase ancien", forme = "vase", couleur = Color3.fromRGB(205, 120, 70) },
+	{ nom = "Crâne fossile", forme = "crane", couleur = Color3.fromRGB(236, 226, 200) },
+	{ nom = "Coffre au trésor", forme = "coffre", couleur = Color3.fromRGB(150, 95, 50) },
+	{ nom = "Couronne perdue", forme = "couronne", couleur = Color3.fromRGB(255, 205, 60) },
+	{ nom = "Météorite", forme = "meteorite", couleur = Color3.fromRGB(90, 80, 100) },
+	{ nom = "Statuette", forme = "statuette", couleur = Color3.fromRGB(110, 200, 170) },
+	{ nom = "Trophée", forme = "trophee", couleur = Color3.fromRGB(255, 215, 90) },
+	{ nom = "Lanterne", forme = "lanterne", couleur = Color3.fromRGB(255, 170, 60) },
+	{ nom = "Cristal géant", forme = "cristal", couleur = Color3.fromRGB(150, 110, 255) },
+	{ nom = "Bouteille à la mer", forme = "bouteille", couleur = Color3.fromRGB(110, 200, 140) },
+	{ nom = "Masque ancien", forme = "masque", couleur = Color3.fromRGB(230, 160, 60) },
+	{ nom = "Œuf de dinosaure", forme = "oeufdino", couleur = Color3.fromRGB(170, 210, 120) },
+}
+-- rareté des reliques (même noms que les pets) : poids de tirage et argent par seconde de base
+Config.RARETES_RELIQUES = {
+	{ rarete = "Commun", poids = 55, gain = 3 },
+	{ rarete = "Peu commun", poids = 25, gain = 10 },
+	{ rarete = "Rare", poids = 12, gain = 35 },
+	{ rarete = "Épique", poids = 5, gain = 120 },
+	{ rarete = "Légendaire", poids = 2, gain = 500 },
+	{ rarete = "Mythique", poids = 0.7, gain = 2500 },
+	{ rarete = "Divin", poids = 0.2, gain = 15000 },
+	{ rarete = "Céleste", poids = 0.05, gain = 100000 },
+	{ rarete = "Secret", poids = 0.01, gain = 1000000 },
+}
+Config.TAILLES_RELIQUES = {
+	{ nom = "Petite", echelle = 0.8, bonus = 0.8, poids = 30 },
+	{ nom = "Normale", echelle = 1, bonus = 1, poids = 45 },
+	{ nom = "Grande", echelle = 1.25, bonus = 1.6, poids = 18 },
+	{ nom = "Énorme", echelle = 1.55, bonus = 3, poids = 6 },
+	{ nom = "Colossale", echelle = 2, bonus = 8, poids = 1 },
+}
+-- mutations : un effet rare qui multiplie ce que rapporte la relique
+Config.MUTATIONS_RELIQUES = {
+	{ nom = "Dorée", chance = 0.05, bonus = 3, couleur = Color3.fromRGB(255, 200, 50) },
+	{ nom = "Diamant", chance = 0.01, bonus = 10, couleur = Color3.fromRGB(150, 235, 255) },
+	{ nom = "Arc-en-ciel", chance = 0.0015, bonus = 40, couleur = Color3.fromRGB(255, 120, 220) },
+}
+Config.CHANCE_RELIQUE = 0.03 -- par fouille
+Config.SECONDES_VENTE = 60 -- une relique vendue rapporte 60 secondes de ses gains
+Config.MAX_RELIQUES = 60 -- reliques gardées au maximum
+Config.PRESENTOIRS = 8 -- présentoirs dans chaque base
+function Config.presentoirsDebloques(joueur)
+	local stats = joueur:FindFirstChild("leaderstats")
+	local rebirths = stats and stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0
+	return math.min(Config.PRESENTOIRS, 3 + rebirths + (joueur:GetAttribute("PassSac") and 1 or 0))
+end
+
+local hasardRelique = Random.new()
+local function tirerDans(liste, facteur)
+	local total, poids = 0, {}
+	for i, e in liste do
+		poids[i] = e.poids * (facteur or 1) ^ (i - 1)
+		total += poids[i]
+	end
+	local tirage = hasardRelique:NextNumber() * total
+	for i in liste do
+		tirage -= poids[i]
+		if tirage <= 0 then
+			return i
+		end
+	end
+	return 1
+end
+
+-- tire une relique ; chance : 1 = normal, plus c'est haut, plus les raretés et grandes tailles sortent
+function Config.tirerRelique(chance)
+	local r = tirerDans(Config.RARETES_RELIQUES, chance)
+	local t = tirerDans(Config.TAILLES_RELIQUES, math.sqrt(chance))
+	local kilos = math.floor(Config.TAILLES_RELIQUES[t].echelle ^ 3 * hasardRelique:NextNumber(0.6, 1.6) * (2 + r * 1.5) * 10) / 10
+	local m = 0
+	local tirage = hasardRelique:NextNumber()
+	for i = #Config.MUTATIONS_RELIQUES, 1, -1 do
+		if tirage < Config.MUTATIONS_RELIQUES[i].chance * math.sqrt(chance) then
+			m = i
+			break
+		end
+	end
+	return { t = hasardRelique:NextInteger(1, #Config.RELIQUES), r = r, s = t, p = kilos, m = m }
+end
+
+-- argent par seconde d'une relique (sans les bonus du joueur) : la rareté, la taille et le poids comptent
+function Config.gainRelique(rel)
+	local rarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
+	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
+	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
+	return rarete.gain * taille.bonus * (1 + (rel.p or 0) / 40) * (mutation and mutation.bonus or 1)
+end
+
+function Config.prixVenteRelique(rel)
+	return math.floor(Config.gainRelique(rel) * Config.SECONDES_VENTE)
+end
+
+function Config.nomRelique(rel)
+	local type_ = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
+	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
+	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
+	local nom = mutation and (type_.nom .. " " .. string.lower(mutation.nom)) or type_.nom
+	if mutation and mutation.nom == "Diamant" then
+		nom = type_.nom .. " de diamant"
+	end
+	if taille.nom == "Normale" then
+		return nom
+	end
+	return nom .. " (" .. taille.nom .. ")"
+end
+
+-- bonus des pets sur les reliques : chacun de tes 6 meilleurs pets ajoute 4 % par niveau de rareté (dorés : double)
+function Config.bonusPetsReliques(joueur)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if not inventaire then
+		return 1
+	end
+	local meilleurs = {}
+	for _, compteur in inventaire:GetChildren() do
+		local pet = Config.PETS_PAR_NOM[compteur.Name]
+		if pet and compteur.Value > 0 then
+			local points = Config.RARETES[pet.rarete].ordre * (pet.dore and 2 or 1)
+			for _ = 1, math.min(compteur.Value, 6) do
+				table.insert(meilleurs, points)
+			end
+		end
+	end
+	table.sort(meilleurs, function(a, b)
+		return a > b
+	end)
+	local total = 0
+	for i = 1, math.min(6, #meilleurs) do
+		total += meilleurs[i]
+	end
+	return 1 + total * 0.04
 end
 
 -- ===== Armes contre le boss =====

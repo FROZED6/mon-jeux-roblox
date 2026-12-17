@@ -136,6 +136,89 @@ evFusion.OnServerEvent:Connect(function(joueur, nom)
 	end
 end)
 
+-- ===== Gestion du sac : supprimer des pets, favoris, suppression automatique =====
+local evGerer = evenement("GererPets") -- joueur -> serveur : (action, nom, valeur)
+local HttpService = game:GetService("HttpService")
+
+local function lireFavoris(joueur)
+	local ok, liste = pcall(function()
+		return HttpService:JSONDecode(joueur:GetAttribute("Favoris") or "[]")
+	end)
+	local favoris = {}
+	if ok and typeof(liste) == "table" then
+		for _, nom in liste do
+			favoris[nom] = true
+		end
+	end
+	return favoris
+end
+
+local function ecrireFavoris(joueur, favoris)
+	local liste = {}
+	for nom in favoris do
+		table.insert(liste, nom)
+	end
+	joueur:SetAttribute("Favoris", HttpService:JSONEncode(liste))
+end
+
+evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
+	if typeof(action) ~= "string" then
+		return
+	end
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if not inventaire then
+		return
+	end
+	if action == "favori" and typeof(nom) == "string" and Config.PETS_PAR_NOM[nom] then
+		local favoris = lireFavoris(joueur)
+		favoris[nom] = valeur == true or nil
+		ecrireFavoris(joueur, favoris)
+	elseif action == "autoSuppr" and typeof(nom) == "number" then
+		-- on ne peut pas supprimer automatiquement au-dessus de Légendaire (trop risqué)
+		local ordre = math.floor(nom)
+		if ordre < 1 or ordre > 5 then
+			return
+		end
+		local actuel = joueur:GetAttribute("AutoSuppr") or ","
+		actuel = actuel:gsub("," .. ordre .. ",", ",")
+		if valeur == true then
+			actuel ..= ordre .. ","
+		end
+		joueur:SetAttribute("AutoSuppr", actuel)
+	elseif action == "supprimer" and typeof(nom) == "string" and typeof(valeur) == "number" then
+		local compteur = inventaire:FindFirstChild(nom)
+		if not compteur or lireFavoris(joueur)[nom] then
+			return
+		end
+		local nombre = math.clamp(math.floor(valeur), 1, compteur.Value)
+		-- on garde toujours au moins un pet dans le sac
+		if Config.nombrePets(joueur) - nombre < 1 then
+			evNotif:FireClient(joueur, "Garde au moins un pet !")
+			return
+		end
+		compteur.Value -= nombre
+		if compteur.Value <= 0 then
+			compteur:Destroy()
+		end
+		-- les pets tenus en main en trop disparaissent aussi
+		local reste = compteur.Parent and compteur.Value or 0
+		local tenus = 0
+		for _, conteneur in { joueur:FindFirstChild("Backpack"), joueur.Character } do
+			if conteneur then
+				for _, outil in conteneur:GetChildren() do
+					if outil:IsA("Tool") and outil:GetAttribute("Pet") == nom then
+						tenus += 1
+						if tenus > reste then
+							outil:Destroy()
+						end
+					end
+				end
+			end
+		end
+		evNotif:FireClient(joueur, nombre > 1 and (nombre .. " " .. nom .. " supprimés") or (nom .. " supprimé"))
+	end
+end)
+
 -- ===== La machine sur la place =====
 local function hauteurPlace()
 	while workspace:GetAttribute("HauteurPlace") == nil do
