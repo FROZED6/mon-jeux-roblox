@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local Sons = require(Shared:WaitForChild("Sons"))
+local Effets = require(Shared:WaitForChild("Effets"))
 
 local carte = workspace:WaitForChild("Carte")
 local VITESSE = 5 -- studs par seconde (un gros pet marche un peu plus vite)
@@ -127,14 +128,18 @@ local function afficher(valeur, zone, fouille)
 	modele:PivotTo(CFrame.new(infos.position))
 	modele.Parent = workspace
 	if fouille then
-		local poussiere = Instance.new("ParticleEmitter")
-		poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
-		poussiere.Size = NumberSequence.new(0.6 * echelle, 0)
-		poussiere.Lifetime = NumberRange.new(0.4, 0.7)
-		poussiere.Speed = NumberRange.new(6, 10)
-		poussiere.SpreadAngle = Vector2.new(50, 50)
-		poussiere.EmissionDirection = Enum.NormalId.Top
-		poussiere.Rate = 0
+		-- poussière quand le pet creuse : l'effet « Sparks » du pack s'il est là, sinon la nôtre
+		local poussiere = Effets.copie("spark")
+		if not poussiere then
+			poussiere = Instance.new("ParticleEmitter")
+			poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
+			poussiere.Size = NumberSequence.new(0.6 * echelle, 0)
+			poussiere.Lifetime = NumberRange.new(0.4, 0.7)
+			poussiere.Speed = NumberRange.new(6, 10)
+			poussiere.SpreadAngle = Vector2.new(50, 50)
+			poussiere.EmissionDirection = Enum.NormalId.Top
+			poussiere.Rate = 0
+		end
 		poussiere.Parent = modele.PrimaryPart
 		infos.poussiere = poussiere
 	end

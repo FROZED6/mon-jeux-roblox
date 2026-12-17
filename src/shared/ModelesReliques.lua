@@ -1,6 +1,7 @@
 -- Modèles 3D des reliques que les pets déterrent (vase, crâne, coffre, couronne...).
 -- Utilisé sur les présentoirs des bases (serveur) et dans les portraits de la fenêtre des reliques (joueur).
 local Config = require(script.Parent:WaitForChild("Config"))
+local Effets = require(script.Parent:WaitForChild("Effets"))
 
 local ModelesReliques = {}
 
@@ -418,15 +419,18 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 	-- les reliques rares brillent et scintillent
 	local ordre = type_.r or rel.r or 1
 	if ordre >= 4 or mutation then
-		local etincelles = Instance.new("ParticleEmitter")
-		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		local etincelles = Effets.etincelles()
+		if not etincelles then
+			etincelles = Instance.new("ParticleEmitter")
+			etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			etincelles.LightEmission = 1
+			etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 0) })
+			etincelles.Lifetime = NumberRange.new(0.8, 1.5)
+			etincelles.Speed = NumberRange.new(0.5, 2)
+			etincelles.SpreadAngle = Vector2.new(180, 180)
+		end
 		etincelles.Color = ColorSequence.new(mutation and mutation.couleur or Config.RARETES[Config.RARETES_RELIQUES[ordre].rarete].couleur)
-		etincelles.LightEmission = 1
-		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 0) })
-		etincelles.Lifetime = NumberRange.new(0.8, 1.5)
 		etincelles.Rate = 3 + ordre
-		etincelles.Speed = NumberRange.new(0.5, 2)
-		etincelles.SpreadAngle = Vector2.new(180, 180)
 		local centre = modele:FindFirstChildWhichIsA("BasePart")
 		etincelles.Parent = centre
 	end

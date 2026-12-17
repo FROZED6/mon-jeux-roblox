@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Messages = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Messages"))
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
+local Effets = require(Shared:WaitForChild("Effets"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local etat = ReplicatedStorage:WaitForChild("Boss")
 local joueur = Players.LocalPlayer
@@ -189,6 +190,8 @@ remotes:WaitForChild("BossTouche").OnClientEvent:Connect(function(degats, critiq
 		Size = UDim2.new(1, 0, 1, 0),
 		TextColor3 = critique and Color3.fromRGB(255, 220, 60) or Color3.fromRGB(255, 255, 255),
 	})
+	-- gerbe d'étincelles là où le coup touche (effet « Sparks » du pack, s'il est là)
+	Effets.jaillir("spark", position, critique and 40 or 18)
 	local arrivee = position + Vector3.new(math.random(-2, 2), 4 + math.random() * 2, math.random(-2, 2))
 	tween(support, 0.8, { CFrame = CFrame.new(arrivee) })
 	task.delay(0.4, function()

@@ -88,7 +88,7 @@ end
 
 -- on regroupe les packs trouvés
 local EXCLUS = { packarmes = true, packarbres = true }
-local packsPets, packsOeufs, packsObjets, boss = {}, {}, {}, {}
+local packsPets, packsOeufs, packsObjets, boss, effets = {}, {}, {}, {}, {}
 for _, lieu in { ServerStorage, workspace } do
 	for _, enfant in lieu:GetChildren() do
 		local n = minuscule(enfant.Name)
@@ -96,6 +96,8 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsPets, enfant)
 		elseif n:find("oeuf") or n:find("egg") then
 			table.insert(packsOeufs, enfant)
+		elseif n:find("spark") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
+			table.insert(effets, enfant)
 		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
 			table.insert(boss, enfant)
 		elseif n:find("fleur") or n:find("flower") then
@@ -206,6 +208,28 @@ for _, pack in packsObjets do
 	print(("[Objets] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
 end
 dossierObjets.Parent = ReplicatedStorage
+
+-- EFFETS (étincelles des pets et objets rares : voir Shared/Effets.lua)
+local dossierEffets = Instance.new("Folder")
+dossierEffets.Name = "Effets3D"
+for _, e in effets do
+	local liste = e:IsA("ParticleEmitter") and { e } or {}
+	for _, d in e:GetDescendants() do
+		if d:IsA("ParticleEmitter") then
+			table.insert(liste, d)
+		end
+	end
+	for k, emetteur in liste do
+		local copie = emetteur:Clone()
+		copie.Name = k == 1 and e.Name or (e.Name .. " " .. k) -- au nom du pack (Sparks, Sparkle Effect...)
+		copie.Parent = dossierEffets
+	end
+	if e.Parent == workspace then
+		e.Parent = ServerStorage
+	end
+	print(("[Effets] %s : %d effets de particules"):format(e.Name, #liste))
+end
+dossierEffets.Parent = ReplicatedStorage
 
 -- BOSS (le serveur les utilise pour le boss du centre : voir Config.BOSS.types)
 local dossierBoss = Instance.new("Folder")

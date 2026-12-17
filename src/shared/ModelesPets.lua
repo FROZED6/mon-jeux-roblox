@@ -2,6 +2,8 @@
 -- Utilisé pour la statue du centre et pour les pets qui fouillent dans les bases.
 -- Chaque pet a une forme (chat, lapin, ours, renard, oiseau, dragon, esprit) qui change
 -- ses oreilles, sa queue, ses ailes... (On pourra les remplacer par des modèles Blender plus tard.)
+local Effets = require(script.Parent:WaitForChild("Effets"))
+
 local ModelesPets = {}
 
 local NOIR = Color3.fromRGB(25, 20, 30)
@@ -1024,16 +1026,19 @@ end
 -- étincelles et lumière selon la rareté (pets faits à la main et modèles 3D)
 function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 	if ordre >= 3 or dore then
-		local etincelles = Instance.new("ParticleEmitter")
+		local etincelles = Effets.etincelles()
+		if not etincelles then
+			etincelles = Instance.new("ParticleEmitter")
+			etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			etincelles.LightEmission = 1
+			etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35 * echelle), NumberSequenceKeypoint.new(1, 0) })
+			etincelles.Lifetime = NumberRange.new(0.8, 1.4)
+			etincelles.Speed = NumberRange.new(0.5, 1.5)
+			etincelles.SpreadAngle = Vector2.new(180, 180)
+		end
 		etincelles.Name = "Etincelles"
-		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		etincelles.Color = ColorSequence.new(dore and Color3.fromRGB(255, 235, 150) or couleur:Lerp(Color3.new(1, 1, 1), 0.4))
-		etincelles.LightEmission = 1
-		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35 * echelle), NumberSequenceKeypoint.new(1, 0) })
-		etincelles.Lifetime = NumberRange.new(0.8, 1.4)
 		etincelles.Rate = dore and 5 or (1 + (ordre - 3) * 1.2)
-		etincelles.Speed = NumberRange.new(0.5, 1.5)
-		etincelles.SpreadAngle = Vector2.new(180, 180)
 		etincelles.Parent = corps
 	end
 	if ordre >= 6 then
