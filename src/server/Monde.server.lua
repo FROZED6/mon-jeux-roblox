@@ -3121,7 +3121,17 @@ do
 	local evTerre = remotesTerre:FindFirstChild("TerreDansMachine") or Instance.new("RemoteEvent")
 	evTerre.Name = "TerreDansMachine"
 	evTerre.Parent = remotesTerre
+	local derniereTerre = {}
+	Players.PlayerRemoving:Connect(function(joueur)
+		derniereTerre[joueur] = nil
+	end)
 	evTerre.OnServerEvent:Connect(function(joueur)
+		-- anti-triche : au plus 4 mottes par seconde
+		local maintenant = os.clock()
+		if (derniereTerre[joueur] or 0) > maintenant - 0.25 then
+			return
+		end
+		derniereTerre[joueur] = maintenant
 		for _, base in bases do
 			if base.proprietaire == joueur then
 				verserTerre(base, 1)
@@ -3410,16 +3420,39 @@ do
 	evReprendre.Name = "ReprendrePetEnclos" -- joueur -> serveur : (numéro de la place dans l'enclos)
 	evReprendre.Parent = remotes
 	evReprendre.OnServerEvent:Connect(function(joueur, place)
-		if typeof(place) ~= "number" then
+		if typeof(place) ~= "number" or place ~= place then
+			return
+		end
+		place = math.floor(place)
+		-- le pet qui est VRAIMENT à cette place dans l'enclos de sa base (les pets gardent leur place)
+		local nomVoulu = nil
+		for _, base in bases do
+			if base.proprietaire == joueur then
+				local socle = base.socles[place]
+				nomVoulu = socle and socle.valeur and socle.valeur.Value
+			end
+		end
+		if not nomVoulu or nomVoulu == "" then
 			return
 		end
 		local _, valeurs = petsPoses(joueur)
-		local v = valeurs[place]
+		local v = nil
+		for _, valeur in valeurs do
+			if valeur.Value == nomVoulu then
+				v = valeur
+				break
+			end
+		end
 		if not v then
 			return
 		end
 		local nom = v.Value
 		v:Destroy()
+		for _, base in bases do
+			if base.proprietaire == joueur and base.socles[place] and base.socles[place].valeur then
+				base.socles[place].valeur.Value = ""
+			end
+		end
 		local donner = ServerStorage:FindFirstChild("DonnerPetEnMain")
 		local enMain = donner and donner:Invoke(joueur, nom)
 		local notification = remotes:FindFirstChild("Notification")

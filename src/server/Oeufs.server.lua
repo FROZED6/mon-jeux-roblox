@@ -162,6 +162,13 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 	if not stats or not joueur:FindFirstChild("Inventaire") then
 		return
 	end
+	-- anti-triche : on achète seulement en étant devant la boutique
+	local stand = workspace:FindFirstChild("BoutiqueOeufs")
+	local zone = stand and stand:FindFirstChild("ZoneBoutique", true)
+	local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if zone and (not racine or (racine.Position - zone.Position).Magnitude > 45) then
+		return
+	end
 
 	local requis = Config.rebirthRequis(cle)
 	if Config.rebirthsDe(joueur) < requis then

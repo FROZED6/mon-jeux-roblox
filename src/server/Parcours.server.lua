@@ -491,6 +491,10 @@ for i, p in PARCOURS do
 				if joueur and reprise[joueur] and reprise[joueur].cle ~= p.cle then
 					reprise[joueur] = nil
 				end
+				-- anti-triche : on note quand le joueur a commencé CE parcours (il faut le faire pour gagner)
+				if joueur and not (enCours[joueur] and enCours[joueur].cle == p.cle) then
+					enCours[joueur] = { cle = p.cle, debut = os.clock() }
+				end
 			end)
 		end
 		position = position * CFrame.new(taille / 2, 0, 0)
@@ -558,7 +562,13 @@ for i, p in PARCOURS do
 			return
 		end
 		dejaTouche[joueur] = true
-		donnerRecompense(joueur, p)
+		-- anti-triche : pas de récompense sans être parti du début de ce parcours, ni en moins de quelques secondes
+		local course = enCours[joueur]
+		if course and course.cle == p.cle and os.clock() - course.debut >= p.nombre * 0.35 then
+			donnerRecompense(joueur, p)
+		else
+			evNotif:FireClient(joueur, "Fais le parcours depuis le début pour gagner la récompense !")
+		end
 		reprise[joueur] = nil
 		enCours[joueur] = nil
 		task.delay(1.5, function()

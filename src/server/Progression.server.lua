@@ -219,7 +219,7 @@ evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
 		joueur:SetAttribute("AutoSuppr", actuel)
 	elseif action == "supprimer" and typeof(nom) == "string" and typeof(valeur) == "number" and valeur == valeur and valeur >= 1 then
 		local compteur = inventaire:FindFirstChild(nom)
-		if not compteur or lireFavoris(joueur)[nom] then
+		if not compteur or compteur.Value < 1 or lireFavoris(joueur)[nom] then
 			return
 		end
 		local nombre = math.clamp(math.floor(valeur), 1, compteur.Value)
