@@ -8,6 +8,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Effets = require(Shared:WaitForChild("Effets"))
+local AurasPack = require(Shared:WaitForChild("AurasPack"))
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local function remote(nom)
@@ -31,6 +32,50 @@ local function aurasDe(joueur)
 		end
 	end
 	return liste
+end
+
+-- ===== Les auras de ton pack : chacune reçoit une place dans la liste des 50 auras, selon sa note =====
+-- La plus simple va vers les auras communes, la plus impressionnante vers les plus rares.
+-- Parmi les places proches, on prend celle dont la couleur ressemble le plus à l'aura du pack.
+local VISUEL = {} -- [indice de l'aura] = modèle du pack
+do
+	local unites = AurasPack.preparer()
+	local n = #unites
+	local libres = {}
+	for i = 1, #Config.AURAS do
+		libres[i] = true
+	end
+	local function ecart(c1, c2)
+		return (c1.R - c2.R) ^ 2 + (c1.G - c2.G) ^ 2 + (c1.B - c2.B) ^ 2
+	end
+	-- les auras du pack occupent les places de 1 sur 10 environ jusqu'à la toute dernière (s'il y en a assez, toutes)
+	local premiere = n >= 40 and 1 or (n >= 15 and 4 or 8)
+	for rang, unite in unites do
+		local t = n > 1 and (rang - 1) / (n - 1) or 1
+		local cible = math.floor(premiere + t * (#Config.AURAS - premiere) + 0.5)
+		local couleur = unite:GetAttribute("Couleur") or Color3.new(1, 1, 1)
+		local meilleure, meilleurScore = nil, math.huge
+		for i = 1, #Config.AURAS do
+			if libres[i] then
+				local distance = math.abs(i - cible)
+				local score = distance <= 3 and (distance * 0.15 + ecart(couleur, Config.AURAS[i].couleur)) or (10 + distance)
+				if score < meilleurScore then
+					meilleure, meilleurScore = i, score
+				end
+			end
+		end
+		if meilleure then
+			libres[meilleure] = false
+			VISUEL[meilleure] = unite
+			local aura = Config.AURAS[meilleure]
+			unite:SetAttribute("Aura", aura.nom)
+			unite:SetAttribute("Rarete", Config.rareteAura(aura))
+			print(("[Auras] %d. %s  (note %d)  -> %s, aura « %s » (1 sur %s)"):format(rang, unite.Name, unite:GetAttribute("Note"),
+				Config.rareteAura(aura), aura.nom, Config.abreger(aura.un)))
+		else
+			print(("[Auras] %d. %s  (note %d)  -> pas de place (plus de 50 auras)"):format(rang, unite.Name, unite:GetAttribute("Note")))
+		end
+	end
 end
 
 -- ===== Le visuel de l'aura autour du personnage =====
@@ -69,9 +114,12 @@ local function retirerAura(perso)
 			d:Destroy()
 		end
 	end
-	local sol = perso:FindFirstChild("AuraSol")
-	if sol then
-		sol:Destroy()
+	for _, nom in { "AuraSol", "AuraPack" } do
+		local vieux = perso:FindFirstChild(nom)
+		while vieux do
+			vieux:Destroy()
+			vieux = perso:FindFirstChild(nom)
+		end
 	end
 end
 
@@ -82,12 +130,25 @@ local function poserAura(perso, aura)
 		return
 	end
 	local i = aura.indice
-	local force = 0.6 + i / #Config.AURAS * 1.4 -- les auras rares sont plus fournies
+	local force = 1 + i / #Config.AURAS * 1.5 -- les auras rares sont plus fournies
 	local couleur = aura.couleur
 	local couleurs = sequence(couleur, aura.style)
 	local centre = Instance.new("Attachment")
 	centre.Name = "AuraJoueur"
 	centre.Parent = racine
+	-- une aura de ton pack est liée à cette place : on pose la vraie aura du pack
+	if VISUEL[i] then
+		AurasPack.surPersonnage(VISUEL[i], perso)
+		if aura.un >= 1000 then
+			local lumiere = Instance.new("PointLight")
+			lumiere.Color = couleur
+			lumiere.Range = 8 + math.min(8, math.log10(aura.un))
+			lumiere.Brightness = 0.7
+			lumiere.Shadows = false
+			lumiere.Parent = centre
+		end
+		return
+	end
 	-- un disque invisible sous les pieds, soudé au personnage : les particules partent du sol tout autour
 	local sol = Instance.new("Part")
 	sol.Name = "AuraSol"
@@ -109,9 +170,24 @@ local function poserAura(perso, aura)
 	-- base commune : de petites lueurs qui montent doucement autour du corps
 	emetteur(centre, {
 		Texture = SCINTILLE, Color = couleurs, LightEmission = 0.8,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35 * force), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new(0.15), Lifetime = NumberRange.new(1, 1.8), Rate = 6 * force, Speed = NumberRange.new(0.5, 1.5),
-		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 1.5, 0), Drag = 1,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55 * force), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new(0.05), Lifetime = NumberRange.new(1, 1.8), Rate = 14 * force, Speed = NumberRange.new(0.8, 2),
+		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 2, 0), Drag = 1,
+	})
+	-- pour toutes : un anneau de lueurs qui monte du sol autour des pieds (on voit bien qu'on porte une aura)
+	emetteur(sol, {
+		Texture = SCINTILLE, Color = couleurs, LightEmission = 1, EmissionDirection = Enum.NormalId.Right,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 * force), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.8) }),
+		Lifetime = NumberRange.new(0.9, 1.4), Rate = 16 * force, Speed = NumberRange.new(2.5, 4.5), SpreadAngle = Vector2.new(3, 3),
+		Shape = Enum.ParticleEmitterShape.Disc, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+	})
+	emetteur(sol, {
+		Texture = FUMEE, Color = couleurs, LightEmission = 0.8, EmissionDirection = Enum.NormalId.Right,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 2.6) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.8, 1.2), Rate = 5 * force, Speed = NumberRange.new(1, 2), RotSpeed = NumberRange.new(-40, 40),
+		Rotation = NumberRange.new(0, 360), Shape = Enum.ParticleEmitterShape.Disc, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 	})
 	if style == "braise" then
 		emetteur(sol, {
@@ -165,16 +241,17 @@ local function poserAura(perso, aura)
 			RotSpeed = NumberRange.new(-120, 120), Shape = Enum.ParticleEmitterShape.Disc, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		})
 	end
-	-- les auras rares (1/30 000 et plus) éclairent autour d'elles
-	if aura.un >= 30000 then
+	-- les auras à partir de 1 sur 100 éclairent autour d'elles
+	if aura.un >= 100 then
 		local lumiere = Instance.new("PointLight")
 		lumiere.Color = couleur
 		lumiere.Range = 6 + math.min(8, math.log10(aura.un))
-		lumiere.Brightness = 0.6
+		lumiere.Brightness = 0.7
+		lumiere.Shadows = false
 		lumiere.Parent = centre
 	end
-	-- les plus rares (1/10 millions et plus) ont en plus l'aura de lumière de tes packs d'effets
-	if aura.un >= 1e7 then
+	-- les plus rares (1/10 millions et plus) ont en plus l'aura de lumière de tes packs d'effets (pack « Light »)
+	if aura.un >= 1e7 and #AurasPack.liste() == 0 then
 		for _, e in Effets.aura() do
 			if e:IsA("ParticleEmitter") then
 				e.Color = couleurs

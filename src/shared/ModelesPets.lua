@@ -3,6 +3,7 @@
 -- Chaque pet a une forme (chat, lapin, ours, renard, oiseau, dragon, esprit) qui change
 -- ses oreilles, sa queue, ses ailes... (On pourra les remplacer par des modèles Blender plus tard.)
 local Effets = require(script.Parent:WaitForChild("Effets"))
+local AurasPack = require(script.Parent:WaitForChild("AurasPack"))
 
 local ModelesPets = {}
 
@@ -1181,6 +1182,34 @@ function ModelesPets.creer(couleur, echelle, forme, pet)
 	return modele
 end
 
+-- l'aura du pack qui va avec la rareté d'un pet (toujours la même pour un même pet)
+local NOMS_ORDRE = { "Commun", "Peu commun", "Rare", "Épique", "Légendaire", "Mythique", "Divin", "Céleste", "Secret" }
+local ORDRE_NOM = {}
+for i, nom in NOMS_ORDRE do
+	ORDRE_NOM[nom] = i
+end
+function ModelesPets._auraPack(ordre, nomPet)
+	local meilleures, meilleurOrdre = {}, 0
+	for _, unite in AurasPack.liste() do
+		local o = ORDRE_NOM[unite:GetAttribute("Rarete") or ""]
+		if o and o <= ordre and o >= 4 then
+			if o > meilleurOrdre then
+				meilleures, meilleurOrdre = { unite }, o
+			elseif o == meilleurOrdre then
+				table.insert(meilleures, unite)
+			end
+		end
+	end
+	if #meilleures == 0 then
+		return nil
+	end
+	local h = 0
+	for k = 1, #nomPet do
+		h = (h * 31 + string.byte(nomPet, k)) % 100003
+	end
+	return meilleures[h % #meilleures + 1]
+end
+
 -- étincelles et lumière selon la rareté (pets faits à la main et modèles 3D)
 function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 	if ordre >= 3 or dore then
@@ -1199,9 +1228,24 @@ function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 		etincelles.Rate = dore and 5 or (1 + (ordre - 3) * 1.2)
 		etincelles.Parent = corps
 	end
-	-- pets Divin et plus rares : grosse aura de lumière (pack « Light ») dans une pièce invisible
-	-- au milieu du corps ; elle bouge avec le pet comme toutes ses autres pièces
-	if ordre >= 7 then
+	-- pets Légendaire et plus rares : une aura de TON pack, de la même rareté que le pet (voir AurasPack),
+	-- dans une pièce invisible au milieu du corps ; elle bouge avec le pet comme toutes ses autres pièces.
+	-- Sans pack d'auras, les pets Divin et plus gardent l'aura de lumière (pack « Light »).
+	local unite = ordre >= 5 and ModelesPets._auraPack(ordre, modele.Name) or nil
+	if unite then
+		local aura = Instance.new("Part")
+		aura.Name = "Aura"
+		aura.Transparency = 1
+		aura.Anchored = true
+		aura.CanCollide = false
+		aura.CanQuery = false
+		aura.CanTouch = false
+		aura.Massless = true
+		aura.Size = Vector3.new(2.6, 2.6, 2.6) * echelle
+		aura.CFrame = corps.CFrame * CFrame.new(0, (modele:GetAttribute("Modele3D") and 2.2 or 0.4) * echelle, 0)
+		AurasPack.surPiece(unite, aura, echelle, ordre >= 7 and 0.7 or 0.5)
+		aura.Parent = modele
+	elseif ordre >= 7 then
 		local liste = Effets.aura()
 		if #liste > 0 then
 			local aura = Instance.new("Part")

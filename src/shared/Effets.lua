@@ -210,7 +210,8 @@ end
 
 -- aura de lumière (pack « Light ») : particules et lumières du pack, à mettre dans une pièce qui suit le pet
 function Effets.aura()
-	local p = pack("light", "lamp") or pack("aura")
+	-- (pas le pack d'auras : ses auras sont posées une par une, voir AurasPack)
+	local p = pack("light", "lamp")
 	if not p then
 		return {}
 	end
