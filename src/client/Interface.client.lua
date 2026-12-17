@@ -2060,7 +2060,11 @@ local function portraitRelique(parent, rel, z)
 	modele.Parent = vue
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 40
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, 2.6, -6.2), Vector3.new(0, 1.5, 0))
+	-- la caméra cadre l'objet tel qu'il est (petit ou grand), pour qu'on le voie toujours en entier
+	local cadreObjet, tailleObjet = modele:GetBoundingBox()
+	local rayon = math.max(0.5, tailleObjet.Magnitude / 2)
+	local distance = rayon / math.tan(math.rad(20)) * 1.1
+	camera.CFrame = CFrame.lookAt(cadreObjet.Position + Vector3.new(0, rayon * 0.35, -distance), cadreObjet.Position)
 	camera.Parent = vue
 	vue.CurrentCamera = camera
 	return vue

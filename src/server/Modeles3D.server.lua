@@ -279,12 +279,40 @@ for _, pack in packsObjets do
 	if pack:IsA("BasePart") or (#objets == 0 and pack:IsA("Model")) then
 		objets = { pack }
 	end
+	local ignores = {}
 	for _, objet in objets do
 		local copie = copier(objet)
-		ranger(copie, dossierObjets, vusObjets)
-		table.insert(noms, copie.Name)
+		-- les pièces invisibles (boîtes de collision, « Hitbox », racines...) sont enlevées : sinon l'objet est
+		-- mesuré avec elles et devient minuscule (on ne le voyait plus). Le verre très transparent est un peu opacifié.
+		local visibles = 0
+		for _, d in copie:GetDescendants() do
+			if d:IsA("BasePart") then
+				local habille = d:FindFirstChildWhichIsA("Decal") or d:FindFirstChildWhichIsA("SurfaceGui")
+				local nomPiece = string.lower(d.Name)
+				local aide = nomPiece:find("hitbox", 1, true) or nomPiece:find("collision", 1, true) or nomPiece == "humanoidrootpart"
+				if (d.Transparency >= 0.95 and not habille) or aide then
+					d:Destroy()
+				else
+					if d.Transparency > 0.5 then
+						d.Transparency = 0.5
+					end
+					visibles += 1
+				end
+			end
+		end
+		if visibles == 0 then
+			table.insert(ignores, copie.Name)
+			copie:Destroy()
+		else
+			-- tous les objets se mesurent pareil : la plus grande dimension visible
+			ranger(copie, dossierObjets, vusObjets)
+			table.insert(noms, copie.Name)
+		end
 	end
 	print(("[Objets] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
+	if #ignores > 0 then
+		print(("[Objets] ignorés (rien de visible dedans) : %s"):format(table.concat(ignores, ", ")))
+	end
 end
 dossierObjets.Parent = ReplicatedStorage
 
