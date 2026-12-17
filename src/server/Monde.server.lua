@@ -223,11 +223,22 @@ task.spawn(function()
 	local HAUT_MAX = 640
 	local TAILLE_MORCEAU = 32 -- voxels de côté par morceau (petits morceaux = pas de gros ralentissement)
 	local COTE = TAILLE_MORCEAU * RESOLUTION
-	local demiCarte = TAILLE_CARTE / 2
 	local nombre = math.ceil(TAILLE_CARTE / COTE)
+	local demiCarte = nombre * COTE / 2 -- aligné sur la grille du terrain
 	local AIR = Enum.Material.Air
+	-- les morceaux les plus proches du centre d'abord : les montagnes visibles apparaissent en premier
+	local morceaux = {}
 	for mx = 0, nombre - 1 do
 		for mz = 0, nombre - 1 do
+			table.insert(morceaux, { mx, mz })
+		end
+	end
+	table.sort(morceaux, function(a, b)
+		return (a[1] - nombre / 2 + 0.5) ^ 2 + (a[2] - nombre / 2 + 0.5) ^ 2 < (b[1] - nombre / 2 + 0.5) ^ 2 + (b[2] - nombre / 2 + 0.5) ^ 2
+	end)
+	for _, numero in morceaux do
+		local mx, mz = numero[1], numero[2]
+		do
 			local x0 = -demiCarte + mx * COTE
 			local z0 = -demiCarte + mz * COTE
 			-- on saute les morceaux sans montagne (tout le centre de la carte)
@@ -288,7 +299,12 @@ task.spawn(function()
 						end
 					end
 					local region = Region3.new(Vector3.new(x0, 0, z0), Vector3.new(x0 + COTE, ny * RESOLUTION, z0 + COTE))
-					terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
+					local ok, erreur = pcall(function()
+						terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
+					end)
+					if not ok then
+						warn("Montagnes : morceau impossible à écrire :", erreur)
+					end
 					task.wait(0.03)
 				end
 			end
