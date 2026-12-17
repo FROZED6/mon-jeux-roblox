@@ -118,7 +118,7 @@ local function effetCoup(perso, outil, numero)
 			racine.AssemblyLinearVelocity += racine.CFrame.LookVector * 16
 		end
 		local camera = workspace.CurrentCamera
-		if camera then
+		if camera and Players.LocalPlayer:GetAttribute("ReglageSecousses") ~= false then
 			task.spawn(function()
 				for k = 1, 5 do
 					local force = (6 - k) * 0.035

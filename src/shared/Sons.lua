@@ -155,6 +155,18 @@ Sons.sonDuPack = function(mots)
 	return son
 end
 
+-- groupes de volume (côté joueur) : « Interface » (menus, pop-ups), « Monde » (sons du jeu), « Ambiance » (vent)
+function Sons.groupe(nom)
+	local groupe = SoundService:FindFirstChild("Groupe" .. nom)
+	if not groupe then
+		groupe = Instance.new("SoundGroup")
+		groupe.Name = "Groupe" .. nom
+		groupe.Volume = 1
+		groupe.Parent = SoundService
+	end
+	return groupe
+end
+
 -- Joue un son pour ce joueur (à utiliser dans les scripts côté joueur)
 function Sons.jouer(nom, hauteur)
 	local infos = Sons.LISTE[nom]
@@ -172,6 +184,9 @@ function Sons.jouer(nom, hauteur)
 		h = 1
 	end
 	copie.PlaybackSpeed = (hauteur or 1) * h
+	if game:GetService("RunService"):IsClient() then
+		copie.SoundGroup = Sons.groupe("Interface")
+	end
 	copie.Parent = SoundService
 	copie:Play()
 	copie.Ended:Connect(function()

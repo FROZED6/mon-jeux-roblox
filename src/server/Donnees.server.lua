@@ -278,6 +278,9 @@ local function chargerJoueur(joueur)
 	joueur:SetAttribute("ArgentParSeconde", revenu)
 	joueur:SetAttribute("RevenuCumul", 0)
 	joueur:SetAttribute("ArgentStocke", tonumber(donnees.Stocke) or 0) -- argent qui attend dans la machine à cash
+	if typeof(donnees.Reglages) == "string" and #donnees.Reglages < 500 then
+		joueur:SetAttribute("Reglages", donnees.Reglages)
+	end
 	if tonumber(donnees.BoostReste) and donnees.BoostReste > 0 then
 		joueur:SetAttribute("BoostArgent", workspace:GetServerTimeNow() + donnees.BoostReste)
 	end
@@ -359,6 +362,7 @@ local function sauverJoueur(joueur)
 	donnees.Revenu = (joueur:GetAttribute("ArgentParSeconde") or 0) / (donnees.BoostReste > 0 and 2 or 1) / (evenement and evenement.argent or 1)
 	donnees.Sauve = os.time()
 	donnees.Stocke = math.floor(joueur:GetAttribute("ArgentStocke") or 0)
+	donnees.Reglages = joueur:GetAttribute("Reglages")
 	donnees.Parcours = {}
 	for _, cle in { "facile", "moyen", "difficile" } do
 		donnees.Parcours[cle] = joueur:GetAttribute("Parcours_" .. cle) or 0
@@ -663,4 +667,17 @@ while true do
 	for _, c in CLASSEMENTS do
 		rafraichir(c)
 	end
+end
+
+-- réglages du joueur (volumes, annonces...) : le joueur les envoie, ils sont gardés dans la sauvegarde
+do
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local evReglages = remotes:FindFirstChild("Reglages") or Instance.new("RemoteEvent")
+	evReglages.Name = "Reglages"
+	evReglages.Parent = remotes
+	evReglages.OnServerEvent:Connect(function(joueur, texte)
+		if typeof(texte) == "string" and #texte < 500 then
+			joueur:SetAttribute("Reglages", texte)
+		end
+	end)
 end

@@ -75,6 +75,7 @@ local function demarrerVent()
 	vent.SoundId = source.SoundId
 	vent.Looped = true
 	vent.Volume = 0
+	vent.SoundGroup = Sons.groupe("Ambiance")
 	vent.Parent = game:GetService("SoundService")
 	vent:Play()
 	game:GetService("TweenService"):Create(vent, TweenInfo.new(2), { Volume = 0.12 }):Play()

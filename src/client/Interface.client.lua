@@ -153,6 +153,10 @@ local STYLES_TAILLES = {
 	Titan = { arcenciel = true, contour = Color3.fromRGB(25, 20, 40) },
 }
 remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete, details)
+	-- réglage : on peut cacher les annonces des autres joueurs
+	if joueur:GetAttribute("ReglageAnnonces") == false and not (typeof(details) == "table" and details.joueur == joueur.DisplayName) then
+		return
+	end
 	local infos = Config.RARETES[rarete]
 	local couleur = infos and infos.couleur or Color3.new(1, 1, 1)
 	if typeof(details) ~= "table" or typeof(details.pet) ~= "string" then
@@ -1199,7 +1203,7 @@ end
 -- ----- Colonne de gauche : l'argent en haut, puis les boutons ronds en 2 colonnes -----
 local TAILLE_BOUTON = 92
 local ESPACE = 14
-local NB_BOUTONS = 6
+local NB_BOUTONS = 7
 local RANGEES = math.ceil(NB_BOUTONS / 2)
 local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
 local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
@@ -2510,6 +2514,187 @@ boutonHUD(5, "Bonus", Color3.fromRGB(80, 175, 245), iconeBonus, function()
 end)
 boutonHUD(6, "Rebirth", Color3.fromRGB(255, 150, 70), iconeRebirth, function()
 	demanderFenetre("Rebirth")
+end)
+
+
+-- ===== Réglages =====
+-- Volume des menus et pop-ups, des sons du jeu et de l'ambiance ; annonces des autres ; secousses de l'écran.
+-- Gardés dans la sauvegarde (le serveur les reçoit et les remet à la prochaine connexion).
+local function iconeReglages(parent)
+	-- roue dentée : un rond avec 8 dents et un trou au milieu
+	for k = 0, 7 do
+		local dent = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(k * math.pi / 4) * 0.36, 0.5 + math.sin(k * math.pi / 4) * 0.36),
+			Size = UDim2.fromScale(0.22, 0.22), Rotation = k * 45, BackgroundColor3 = Color3.fromRGB(235, 238, 248) })
+		ui("UICorner", dent, { CornerRadius = UDim.new(0.25, 0) })
+	end
+	local roue = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
+		BackgroundColor3 = Color3.fromRGB(235, 238, 248) })
+	rond(roue)
+	local trou = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.3, 0.3),
+		BackgroundColor3 = Color3.fromRGB(120, 130, 160) })
+	rond(trou)
+end
+
+local REGLAGES = {
+	{ cle = "VolumeInterface", nom = "Sons des menus et pop-ups", type = "volume", defaut = 1 },
+	{ cle = "VolumeMonde", nom = "Sons du jeu", type = "volume", defaut = 1 },
+	{ cle = "VolumeAmbiance", nom = "Ambiance (vent)", type = "volume", defaut = 1 },
+	{ cle = "Annonces", nom = "Annonces des autres joueurs", type = "oui", defaut = true },
+	{ cle = "Secousses", nom = "Secousses de l'écran", type = "oui", defaut = true },
+}
+local valeursReglages = {}
+local function appliquerReglages()
+	Sons.groupe("Interface").Volume = valeursReglages.VolumeInterface
+	Sons.groupe("Monde").Volume = valeursReglages.VolumeMonde
+	Sons.groupe("Ambiance").Volume = valeursReglages.VolumeAmbiance
+	joueur:SetAttribute("ReglageAnnonces", valeursReglages.Annonces)
+	joueur:SetAttribute("ReglageSecousses", valeursReglages.Secousses)
+end
+do
+	local HttpService = game:GetService("HttpService")
+	-- les réglages sauvegardés arrivent avec le reste des données (juste après « ArgentStocke »)
+	local debutAttente = os.clock()
+	while joueur:GetAttribute("ArgentStocke") == nil and os.clock() - debutAttente < 6 do
+		task.wait(0.2)
+	end
+	local ok, sauves = pcall(function()
+		return HttpService:JSONDecode(joueur:GetAttribute("Reglages") or "{}")
+	end)
+	for _, r in REGLAGES do
+		local v = ok and type(sauves) == "table" and sauves[r.cle]
+		if r.type == "volume" then
+			valeursReglages[r.cle] = type(v) == "number" and math.clamp(v, 0, 1) or r.defaut
+		else
+			valeursReglages[r.cle] = type(v) == "boolean" and v or (v == nil and r.defaut) or false
+		end
+	end
+	appliquerReglages()
+	-- les sons du monde (créés par le serveur ou par les scripts) passent dans le groupe « Monde »
+	local groupeMonde = Sons.groupe("Monde")
+	workspace.DescendantAdded:Connect(function(objet)
+		if objet:IsA("Sound") and not objet.SoundGroup then
+			objet.SoundGroup = groupeMonde
+		end
+	end)
+end
+
+local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.62),
+	BackgroundColor3 = CREME, Visible = false, ZIndex = 40 })
+ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 1.05 })
+ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 24) })
+contourCartoon(fenetreReglages, 5)
+local echelleReglages = ui("UIScale", fenetreReglages)
+do
+	local bandeau = ui("Frame", fenetreReglages, { Size = UDim2.fromScale(1, 0.15), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 41 })
+	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 24) })
+	degrade(bandeau, Color3.fromRGB(140, 160, 255), Color3.fromRGB(110, 90, 230))
+	texte(bandeau, "RÉGLAGES", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.7, 0.7), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
+	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.97, 0.5),
+		Size = UDim2.fromScale(0.11, 0.7), ZIndex = 43 })
+	fermer.Activated:Connect(function()
+		Sons.jouer("FermerMenu")
+		fenetreReglages.Visible = false
+	end)
+	local HttpService = game:GetService("HttpService")
+	local evReglages = remotes:WaitForChild("Reglages", 20)
+	local envoi = nil
+	local function sauver()
+		appliquerReglages()
+		-- on attend un peu avant d'envoyer (un curseur qu'on glisse envoie une seule fois)
+		if envoi then
+			task.cancel(envoi)
+		end
+		envoi = task.delay(1, function()
+			envoi = nil
+			if evReglages then
+				evReglages:FireServer(HttpService:JSONEncode(valeursReglages))
+			end
+		end)
+	end
+	for k, r in REGLAGES do
+		local ligne = ui("Frame", fenetreReglages, { Position = UDim2.fromScale(0.05, 0.19 + (k - 1) * 0.155), Size = UDim2.fromScale(0.9, 0.13),
+			BackgroundColor3 = Color3.fromRGB(240, 234, 255), ZIndex = 41 })
+		ui("UICorner", ligne, { CornerRadius = UDim.new(0.3, 0) })
+		contourCartoon(ligne, 2.5)
+		local nom = texte(ligne, r.nom, { Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.5, 0.8), TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = CONTOUR, ZIndex = 42 })
+		local trait = nom:FindFirstChildOfClass("UIStroke")
+		if trait then
+			trait.Enabled = false
+		end
+		if r.type == "volume" then
+			-- curseur : on clique ou on glisse sur la barre
+			local rail = ui("TextButton", ligne, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.56, 0.5), Size = UDim2.fromScale(0.3, 0.22),
+				BackgroundColor3 = Color3.fromRGB(200, 195, 220), Text = "", AutoButtonColor = false, ZIndex = 42 })
+			ui("UICorner", rail, { CornerRadius = UDim.new(1, 0) })
+			local plein = ui("Frame", rail, { Size = UDim2.fromScale(valeursReglages[r.cle], 1), BackgroundColor3 = Color3.fromRGB(110, 200, 120), ZIndex = 43 })
+			ui("UICorner", plein, { CornerRadius = UDim.new(1, 0) })
+			local poignee = ui("Frame", rail, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(valeursReglages[r.cle], 0.5), Size = UDim2.fromScale(2.4, 2.4),
+				SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 44 })
+			rond(poignee)
+			contourCartoon(poignee, 2.5)
+			local pourcent = texte(ligne, math.floor(valeursReglages[r.cle] * 100) .. " %", { Position = UDim2.fromScale(0.88, 0.2), Size = UDim2.fromScale(0.11, 0.6), ZIndex = 42,
+				TextColor3 = Color3.fromRGB(110, 90, 160) })
+			local tp = pourcent:FindFirstChildOfClass("UIStroke")
+			if tp then
+				tp.Enabled = false
+			end
+			local glisse = false
+			local function regler(x)
+				local v = math.clamp((x - rail.AbsolutePosition.X) / math.max(rail.AbsoluteSize.X, 1), 0, 1)
+				v = math.floor(v * 20 + 0.5) / 20
+				valeursReglages[r.cle] = v
+				plein.Size = UDim2.fromScale(v, 1)
+				poignee.Position = UDim2.fromScale(v, 0.5)
+				pourcent.Text = math.floor(v * 100) .. " %"
+				sauver()
+			end
+			rail.InputBegan:Connect(function(entree)
+				if entree.UserInputType == Enum.UserInputType.MouseButton1 or entree.UserInputType == Enum.UserInputType.Touch then
+					glisse = true
+					regler(entree.Position.X)
+				end
+			end)
+			game:GetService("UserInputService").InputChanged:Connect(function(entree)
+				if glisse and (entree.UserInputType == Enum.UserInputType.MouseMovement or entree.UserInputType == Enum.UserInputType.Touch) then
+					regler(entree.Position.X)
+				end
+			end)
+			game:GetService("UserInputService").InputEnded:Connect(function(entree)
+				if entree.UserInputType == Enum.UserInputType.MouseButton1 or entree.UserInputType == Enum.UserInputType.Touch then
+					if glisse then
+						Sons.jouer("Clic")
+					end
+					glisse = false
+				end
+			end)
+		else
+			local interrupteur, texteInter = boutonCartoon(ligne, "", Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.97, 0.5),
+				Size = UDim2.fromScale(0.24, 0.7), ZIndex = 42 })
+			local function afficherInter()
+				local actif = valeursReglages[r.cle]
+				texteInter.Text = actif and "OUI" or "NON"
+				interrupteur.BackgroundColor3 = actif and Color3.fromRGB(100, 210, 110) or Color3.fromRGB(235, 100, 100)
+			end
+			afficherInter()
+			interrupteur.Activated:Connect(function()
+				Sons.jouer("Clic")
+				valeursReglages[r.cle] = not valeursReglages[r.cle]
+				afficherInter()
+				sauver()
+			end)
+		end
+	end
+end
+boutonHUD(7, "Réglages", Color3.fromRGB(130, 140, 190), iconeReglages, function()
+	sac.Visible = false
+	index.Visible = false
+	fenetreReglages.Visible = not fenetreReglages.Visible
+	if fenetreReglages.Visible then
+		Sons.jouer("OuvrirMenu")
+		echelleReglages.Scale = 0.85
+		tween(echelleReglages, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 end)
 
 -- ----- Cadeau : petite icône en haut à droite, de la taille des boutons de Roblox -----
