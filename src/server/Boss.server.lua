@@ -138,9 +138,13 @@ local function creerBoss(couleur, forme)
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = modele
-		local s = Instance.new("WeldConstraint")
+		-- soudure avec un décalage écrit en dur (une WeldConstraint se cale au moment où elle s'active,
+		-- et le boss se retrouvait sous la carte, au centre)
+		local s = Instance.new("Weld")
 		s.Part0 = membre
 		s.Part1 = p
+		s.C0 = membre.CFrame:Inverse() * p.CFrame
+		s.C1 = CFrame.new()
 		s.Parent = p
 		return p
 	end

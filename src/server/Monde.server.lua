@@ -94,6 +94,8 @@ spawn.Anchored = true
 spawn.Size = Vector3.new(10, 1, 10)
 spawn.Position = Vector3.new(0, 0, 80)
 spawn.Transparency = 1
+spawn.CanCollide = false -- invisible : on ne doit pas buter dessus
+spawn.CanQuery = false
 spawn.Neutral = true
 spawn.Duration = 0
 spawn.Parent = carte
@@ -920,16 +922,47 @@ local function etage(nom, hauteur, diametre, y, couleur, matiere)
 	local cfp, taillep = debout(hauteur, diametre, Vector3.new(0, hautPave + y + hauteur / 2, 0))
 	part({ Name = nom, CFrame = cfp, Size = taillep, Material = matiere, Color = couleur, Parent = statue })
 end
--- podium épuré : quelques marches, un fût lisse et deux bandes dorées (pas de lignes partout)
+-- podium : marches en marbre, bandes dorées, médaillons et cristaux mauves (sans les cannelures)
 etage("Base", 1.4, 40, 0, Color3.fromRGB(70, 68, 72), Enum.Material.Slate)
-etage("Marche1", 1.4, 36, 1.4, marbre, Enum.Material.SmoothPlastic)
-etage("Marche2", 1.4, 32, 2.8, Color3.fromRGB(228, 222, 212), Enum.Material.SmoothPlastic)
-etage("Plinthe", 3.8, 24, 4.2, marbre, Enum.Material.SmoothPlastic)
+etage("Marche1", 1.4, 36, 1.4, marbre, Enum.Material.Marble)
+etage("BandeOr1", 0.4, 36.4, 2.8, OR, Enum.Material.Metal)
+etage("Marche2", 1.4, 32, 3.2, marbre, Enum.Material.Marble)
+etage("Marche3", 1.4, 28, 4.6, marbre, Enum.Material.Marble)
+etage("Plinthe", 2, 24, 6, marbre, Enum.Material.Marble)
 etage("BandeOr2", 0.5, 24.6, 8, OR, Enum.Material.Metal)
-etage("Fut", 14.5, 19, 8.5, marbre, Enum.Material.SmoothPlastic)
+etage("Fut", 14, 19, 8.5, marbre, Enum.Material.Marble)
+etage("AnneauOr1", 0.4, 19.8, 12.5, OR, Enum.Material.Metal)
+etage("AnneauOr2", 0.4, 19.8, 18.1, OR, Enum.Material.Metal)
 etage("BandeOr3", 0.5, 24.6, 22.5, OR, Enum.Material.Metal)
-etage("Chapiteau", 2.8, 23, 23, marbre, Enum.Material.SmoothPlastic)
-etage("Plateau", 1.4, 28, 25.8, Color3.fromRGB(228, 222, 212), Enum.Material.SmoothPlastic)
+etage("Chapiteau", 2, 23, 23, marbre, Enum.Material.Marble)
+etage("Corniche", 0.8, 27, 25, OR, Enum.Material.Metal)
+etage("Plateau", 1.4, 28, 25.8, marbre, Enum.Material.Marble)
+-- quatre médaillons dorés avec un cristal mauve au centre, sur les côtés du fût
+for k = 0, 3 do
+	local a = k / 4 * math.pi * 2 + math.pi / 4
+	local cfm = CFrame.lookAt(Vector3.new(math.sin(a) * 9.7, hautPave + 15.3, math.cos(a) * 9.7), Vector3.new(0, hautPave + 15.3, 0))
+	part({ Name = "Medaillon", Shape = Enum.PartType.Cylinder, CFrame = cfm * CFrame.Angles(0, math.rad(90), 0), Size = Vector3.new(0.5, 3.6, 3.6),
+		Material = Enum.Material.Metal, Color = OR, Parent = statue })
+	part({ Name = "CristalMedaillon", CFrame = cfm * CFrame.new(0, 0, -0.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1.5, 1.5, 0.6),
+		Material = Enum.Material.Glass, Color = Color3.fromRGB(150, 110, 240), Parent = statue })
+end
+-- huit cristaux taillés posés sur de petits socles dorés tout autour du plateau
+local COULEURS_CRISTAUX = { Color3.fromRGB(160, 110, 245), Color3.fromRGB(90, 200, 255) }
+for k = 0, 7 do
+	local a = (k + 0.5) / 8 * math.pi * 2
+	local pied = Vector3.new(math.sin(a) * 12.4, hautPave + 27.2, math.cos(a) * 12.4)
+	local cfs, tailles = debout(0.5, 1.1, pied + Vector3.new(0, 0.25, 0))
+	part({ Name = "SocleCristal", CFrame = cfs, Size = tailles, Material = Enum.Material.Metal, Color = OR, Parent = statue })
+	local cristal = part({ Name = "Cristal", Size = Vector3.new(0.55, 1.2, 0.55), CFrame = CFrame.new(pied + Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, a + math.rad(45), 0),
+		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
+	part({ Name = "PointeCristal", Size = Vector3.new(0.42, 0.42, 0.42), CFrame = cristal.CFrame * CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
+	local lueur = Instance.new("PointLight")
+	lueur.Color = COULEURS_CRISTAUX[k % 2 + 1]
+	lueur.Range = 5
+	lueur.Brightness = 0.5
+	lueur.Parent = cristal
+end
 local hautSocle = hautPave + 27.2
 
 local ECHELLE_STATUE = 5.8
@@ -1139,7 +1172,10 @@ do
 		for k = 0, SEGMENTS - 1 do
 			local a, b = points[k], points[k + 1]
 			local longueur = (b - a).Magnitude + 0.5
-			local cfs = CFrame.lookAt((a + b) / 2, b)
+			-- le haut de chaque pierre pointe vers l'extérieur de l'arche (sinon les pierres presque
+			-- verticales tournent n'importe comment et l'arche fait des X)
+			local exterieur = ((a + b) / 2 - milieu).Unit
+			local cfs = CFrame.lookAt((a + b) / 2, b, exterieur)
 			part({ Name = "Arche", CFrame = cfs, Size = Vector3.new(2.2, 2.2, longueur), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
 			part({ Name = "BordArche", CFrame = cfs * CFrame.new(0, 1.2, 0), Size = Vector3.new(2.6, 0.3, longueur), Material = Enum.Material.Slate,
 				Color = Color3.fromRGB(120, 115, 112), Parent = place })
@@ -1152,10 +1188,18 @@ do
 		Lanterne.creer(versCentre * CFrame.new(0, -4.2, 0), place, 1)
 		part({ Name = "ChaineLanterne", CFrame = versCentre * CFrame.new(0, -2.3, 0), Size = Vector3.new(0.2, 1.8, 0.2), Material = Enum.Material.Metal,
 			Color = Color3.fromRGB(50, 50, 55), CanCollide = false, Parent = place })
-		-- guirlande de fanions sous l'arche
+		-- guirlande de fanions sous l'arche, accrochés à une corde
+		local function pointCorde(t)
+			return gauche:Lerp(droite, t) + Vector3.new(0, -1.2 - math.sin(t * math.pi) * 1.8, 0)
+		end
+		for k = 0, 9 do
+			local a, b = pointCorde(k / 10), pointCorde((k + 1) / 10)
+			part({ Name = "Corde", CFrame = CFrame.lookAt((a + b) / 2, b), Size = Vector3.new(0.12, 0.12, (b - a).Magnitude + 0.05),
+				Material = Enum.Material.Fabric, Color = Color3.fromRGB(90, 70, 50), CanCollide = false, Parent = place })
+		end
 		for k = 1, 9 do
 			local t = k / 10
-			local point = gauche:Lerp(droite, t) + Vector3.new(0, -1.6 - math.sin(t * math.pi) * 1.8, 0)
+			local point = pointCorde(t) + Vector3.new(0, -0.7, 0)
 			part({ Name = "Fanion", CFrame = CFrame.lookAt(point, point + (point - Vector3.new(0, point.Y, 0))) * CFrame.Angles(0, 0, math.rad(45)),
 				Size = Vector3.new(1, 1, 0.08), Material = Enum.Material.Fabric, Color = k % 2 == 0 and couleurBase or Color3.fromRGB(250, 245, 235),
 				CanCollide = false, Parent = place })
@@ -1252,10 +1296,16 @@ end
 -- (on remplit depuis le sol : le terrain marche par blocs de 4 studs, comme ça la surface tombe à la bonne hauteur)
 do
 	-- la surface est juste sous le dessus du rebord de pierre : le bord arrondi de l'eau du terrain est caché dessous
-	local hautEau = DECALAGE + 1.55
-	terrain:FillCylinder(CFrame.new(0, SOL + (hautEau - SOL) / 2, 0), hautEau - SOL, 29.2, Enum.Material.Water)
+	-- eau plate faite d'une pièce (l'eau du terrain faisait un bourrelet en forme de beigne sur les bords)
+	local hautEau = DECALAGE + 1.4
+	part({ Name = "EauFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.6, 58.6),
+		CFrame = CFrame.new(0, hautEau - 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Glass,
+		Color = Color3.fromRGB(80, 170, 225), Transparency = 0.3, Reflectance = 0.15, CanCollide = false, Parent = place })
+	part({ Name = "FondFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.4, 58.4),
+		CFrame = CFrame.new(0, hautEau - 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(40, 105, 150), CanCollide = false, Parent = place })
 end
-spawn.Position = Vector3.new(0, HAUT_PLACE + 0.5, 80)
+spawn.Position = Vector3.new(0, HAUT_PLACE - 0.4, 80) -- à fleur du sol
 workspace:SetAttribute("HauteurPlace", HAUT_PLACE)
 
 -- ===== Route en cercle qui relie toutes les bases =====

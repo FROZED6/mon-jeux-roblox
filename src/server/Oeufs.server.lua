@@ -843,6 +843,13 @@ local function creerStand(position)
 
 	-- guirlande de fanions colorés sous l'auvent
 	local FANIONS = { Color3.fromRGB(240, 80, 90), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 200, 120), Color3.fromRGB(80, 160, 240), Color3.fromRGB(190, 110, 240) }
+	for k = 0, 14 do
+		local xa, xb = -12 + k * 1.6, -12 + (k + 1) * 1.6
+		local ya, yb = 12.3 - math.sin(k / 15 * math.pi) * 0.7, 12.3 - math.sin((k + 1) / 15 * math.pi) * 0.7
+		local a, b = Vector3.new(xa, ya, -12.15), Vector3.new(xb, yb, -12.15)
+		local corde = bloc("Corde", Vector3.new(0.1, 0.1, (b - a).Magnitude + 0.05), CFrame.lookAt((a + b) / 2, b), Color3.fromRGB(90, 70, 50), Enum.Material.Fabric)
+		corde.CanCollide = false
+	end
 	for k = 0, 15 do
 		local x = -12 + k * 1.6
 		local fanion = bloc("Fanion", Vector3.new(1.1, 1.1, 0.08), CFrame.new(x, 11.55 - math.sin(k / 15 * math.pi) * 0.7, -12.15) * CFrame.Angles(0, 0, math.rad(45)),
