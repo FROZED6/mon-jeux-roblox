@@ -102,6 +102,12 @@ Sons.LISTE = {
 	BossFrappe = { variantes = { { ROCHER_1, 0.8 }, { ROCHER_2, 0.8 } }, volume = 1, distance = 300, distanceMin = 35 },
 	BossOnde = { variantes = { { BOUM, 0.8 } }, volume = 1, fixe = true, distance = 300, distanceMin = 35 },
 	BossTir = { variantes = { { FUSEE, 0.8 }, { LAME_1, 0.7 } }, volume = 0.9, distance = 250, distanceMin = 30 },
+	BossCharge = { variantes = { { MAGIE_FORTE, 0.55 } }, volume = 0.8, fixe = true, distance = 260, distanceMin = 30 }, -- le laser se charge
+	BossLaser = { variantes = { { SOUFFLE_BOUM, 1.35 } }, volume = 1, fixe = true, distance = 300, distanceMin = 35 }, -- le laser part
+	BossCristal = { variantes = { { VERRE, 0.75 }, { VERRE, 0.9 } }, volume = 0.6, distance = 200, distanceMin = 20 }, -- un cristal éclate
+	BossEboulement = { variantes = { { COUP_1, 0.6 }, { COUP_2, 0.55 } }, volume = 0.9, distance = 280, distanceMin = 30 }, -- débris qui retombent
+	BossEnvol = { variantes = { { SOUFFLE_2, 0.5 } }, volume = 0.9, fixe = true, distance = 250, distanceMin = 30 }, -- il saute
+	BossExplosion = { variantes = { { BOUM, 0.9 }, { BOUM, 1.1 } }, volume = 0.9, distance = 400, distanceMin = 50 }, -- il explose en mourant
 	BossMort = { variantes = { { ROCHER_2, 0.6 } }, volume = 1.3, fixe = true, distance = 400, distanceMin = 50 },
 	Coffre = { variantes = { { CRAC_1, 0.7 } }, volume = 0.6, fixe = true },
 	Roulette = { variantes = { { PETIT_CLIC, 1.1 } }, volume = 0.35 },

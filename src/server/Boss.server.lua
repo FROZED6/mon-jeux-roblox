@@ -23,6 +23,7 @@ local evTouche = evenement("BossTouche") -- serveur -> joueur : tes dégâts
 local evOnde = evenement("BossOnde") -- serveur -> tous : onde de choc (saute pour l'éviter !)
 local evResultat = evenement("BossResultat") -- serveur -> joueur : récompenses
 local evCoup = evenement("BossCoup") -- serveur -> joueur : tu as été touché par une attaque (projeté et sonné)
+local evEffet = evenement("BossEffet") -- serveur -> tous : les beaux effets des attaques (dessinés par chaque joueur)
 
 -- État du boss visible par les joueurs (barre de vie, compte à rebours)
 local etat = Instance.new("Configuration")
@@ -471,22 +472,6 @@ local function creerBoss(couleur, forme, source3D, hauteur3D)
 end
 
 -- Onde de choc visible : un anneau qui s'élargit au sol
-local function anneau(centre, rayon, couleur)
-	local a = Instance.new("Part")
-	a.Shape = Enum.PartType.Cylinder
-	a.Anchored = true
-	a.CanCollide = false
-	a.CanQuery = false
-	a.Material = Enum.Material.Neon
-	a.Color = couleur
-	a.Transparency = 0.3
-	a.Size = Vector3.new(0.4, 4, 4)
-	a.CFrame = CFrame.new(centre + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	a.Parent = workspace
-	TweenService:Create(a, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { Size = Vector3.new(0.4, rayon * 2, rayon * 2), Transparency = 1 }):Play()
-	Debris:AddItem(a, 0.7)
-end
-
 -- ===== Combat =====
 local combat = nil -- infos du boss en cours
 local typeForce = nil -- boss choisi depuis le panneau admin (numéro dans Config.BOSS.types)
@@ -567,13 +552,17 @@ local function terminerCombat(gagne)
 
 	-- le boss s'effondre / s'en va
 	local modele = c.modele
+	evEffet:FireAllClients(gagne and "mort" or "fuite", modele, c.couleur)
 	Sons.jouerSur(modele.PrimaryPart, "BossMort")
-	for _, p in modele:GetDescendants() do
-		if p:IsA("BasePart") then
-			TweenService:Create(p, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+	-- vaincu : il tremble et clignote un moment (les joueurs voient les explosions), puis disparaît
+	task.delay(gagne and 1.3 or 0, function()
+		for _, p in modele:GetDescendants() do
+			if p:IsA("BasePart") then
+				TweenService:Create(p, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+			end
 		end
-	end
-	Debris:AddItem(modele, 1.5)
+	end)
+	Debris:AddItem(modele, gagne and 2.6 or 1.5)
 end
 
 -- effets spéciaux des boss (le Roi Slime garde son allure) : aura de particules de tes packs de VFX si le nom
@@ -690,6 +679,7 @@ local function lancerCombat()
 
 	combat = {
 		nom = choix.nom,
+		couleur = choix.couleur,
 		modele = modele,
 		pv = pvMax,
 		pvMax = pvMax,
@@ -722,7 +712,7 @@ local function lancerCombat()
 	Sons.jouerSur(racine, "BossArrivee")
 	modele:SetAttribute("Etat", "marche")
 	modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
-	anneau(base.Position, 45, choix.couleur)
+	evEffet:FireAllClients("arrivee", base.Position, 45, choix.couleur)
 	Sons.jouerSur(modele.PrimaryPart, "Impact", 0.5)
 	evOnde:FireAllClients(base.Position, 30)
 
@@ -908,24 +898,6 @@ local function lancerCombat()
 		end
 		return liste
 	end
-	local function chute(position, couleur, taille)
-		local roc = Instance.new("Part")
-		roc.Anchored = true
-		roc.CanCollide = false
-		roc.CanQuery = false
-		roc.Material = Enum.Material.Neon
-		roc.Color = couleur
-		roc.Size = Vector3.new(taille, taille * 1.6, taille)
-		roc.CFrame = CFrame.new(position + Vector3.new(0, 70, 0)) * CFrame.Angles(0.3, math.random() * 6, 0.2)
-		roc.Parent = workspace
-		TweenService:Create(roc, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(position + Vector3.new(0, taille * 0.5, 0)) }):Play()
-		task.delay(0.35, function()
-			TweenService:Create(roc, TweenInfo.new(0.6), { Transparency = 1, Size = roc.Size * 1.5 }):Play()
-			anneau(position, taille * 2.5, couleur)
-		end)
-		Debris:AddItem(roc, 1.1)
-	end
-
 	local ATTAQUES = {}
 	-- frappe au sol : grand cercle autour du boss
 	ATTAQUES.frappe = function()
@@ -933,13 +905,24 @@ local function lancerCombat()
 		local duree = 1.5
 		local zone = zoneCercle(c.cf.Position, rayon, duree)
 		local debutSaut = os.clock()
+		-- il s'accroupit, monte doucement... puis retombe d'un coup
+		evEffet:FireAllClients("envol", c.cf.Position, choix.couleur, duree)
 		while os.clock() - debutSaut < duree do
-			c.saut = (os.clock() - debutSaut) / duree * 8
+			local t = (os.clock() - debutSaut) / duree
+			if t < 0.15 then
+				c.saut = -t / 0.15 * 1.5
+			elseif t < 0.8 then
+				local m = (t - 0.15) / 0.65
+				c.saut = -1.5 + (1 - (1 - m) * (1 - m)) * 13.5
+			else
+				local d = (t - 0.8) / 0.2
+				c.saut = 12 * (1 - d * d)
+			end
 			task.wait()
 		end
 		c.saut = 0
 		zone:Destroy()
-		anneau(c.cf.Position, rayon, choix.couleur)
+		evEffet:FireAllClients("seisme", c.cf.Position, rayon, choix.couleur)
 		Sons.jouerSur(modele.PrimaryPart, "GrosTirage", 0.8)
 		toucher(function(p)
 			return Vector3.new(p.X - c.cf.Position.X, 0, p.Z - c.cf.Position.Z).Magnitude < rayon
@@ -953,17 +936,21 @@ local function lancerCombat()
 			table.insert(cibles, c.cf.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(15, 45))
 		end
 		local zones = {}
+		local points = {}
 		for i, p in cibles do
 			if i > 12 then
 				break
 			end
-			table.insert(zones, { zoneCercle(p, 8, 1.3), p })
+			local sol = Vector3.new(p.X, SOL_Y, p.Z)
+			table.insert(zones, { zoneCercle(sol, 8, 1.3), sol })
+			table.insert(points, sol)
 		end
+		-- les cristaux (ou la gelée) sont dessinés par chaque joueur : ils tombent du ciel pile à la fin du compte à rebours
+		evEffet:FireAllClients("pluie", points, choix.couleur, 1.3, choix.forme)
 		Sons.jouerSur(modele.PrimaryPart, "Meteorite", 1.2)
 		task.wait(1.3)
 		for _, z in zones do
 			z[1]:Destroy()
-			chute(z[2], choix.couleur, 4)
 			local centre = z[2]
 			toucher(function(p)
 				return Vector3.new(p.X - centre.X, 0, p.Z - centre.Z).Magnitude < 8
@@ -980,19 +967,10 @@ local function lancerCombat()
 		c.tourne = 0
 		local largeur, longueur = 10, 90
 		local zone, cf = zoneRectangle(c.cf.Position, direction, largeur, longueur, 1.3)
+		evEffet:FireAllClients("charge", modele, choix.couleur, 1.3)
 		task.wait(1.3)
 		zone:Destroy()
-		local laser = Instance.new("Part")
-		laser.Anchored = true
-		laser.CanCollide = false
-		laser.CanQuery = false
-		laser.Material = Enum.Material.Neon
-		laser.Color = choix.couleur
-		laser.Size = Vector3.new(largeur * 0.8, 3, longueur)
-		laser.CFrame = cf * CFrame.new(0, 2, -longueur / 2)
-		laser.Parent = workspace
-		TweenService:Create(laser, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.5, 0.5, longueur) }):Play()
-		Debris:AddItem(laser, 0.6)
+		evEffet:FireAllClients("laser", modele, cf, longueur, largeur, choix.couleur)
 		Sons.jouerSur(modele.PrimaryPart, "Fusion", 1.2)
 		toucher(function(p)
 			local local_ = cf:PointToObjectSpace(Vector3.new(p.X, cf.Position.Y, p.Z))
@@ -1034,7 +1012,7 @@ local function lancerCombat()
 			task.wait()
 		end
 		dossier:Destroy()
-		anneau(c.cf.Position, exterieur, choix.couleur)
+		evEffet:FireAllClients("onde", c.cf.Position, interieur, exterieur, choix.couleur)
 		Sons.jouerSur(modele.PrimaryPart, "Impact", 0.6)
 		toucher(function(p)
 			local d = Vector3.new(p.X - c.cf.Position.X, 0, p.Z - c.cf.Position.Z).Magnitude
@@ -1055,6 +1033,7 @@ local function lancerCombat()
 			modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
 			-- un bruitage pour chaque attaque (rugissement, puis le coup)
 			Sons.jouerSur(modele.PrimaryPart, "BossRugit", 0.9 + math.random() * 0.2)
+			evEffet:FireAllClients("rugit", modele, choix.couleur)
 			Sons.jouerSur(modele.PrimaryPart, nomAttaque == "frappe" and "BossFrappe" or (nomAttaque == "anneau" and "BossOnde" or "BossTir"))
 			local ok, erreur = pcall(ATTAQUES[nomAttaque])
 			modele:SetAttribute("Etat", "marche")
