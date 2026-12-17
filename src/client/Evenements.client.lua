@@ -343,7 +343,7 @@ local function arcEnCielGeant()
 	modele.Name = "ArcEnCiel"
 	local couleurs = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 165, 110), Color3.fromRGB(255, 225, 120), Color3.fromRGB(130, 225, 150),
 		Color3.fromRGB(110, 185, 255), Color3.fromRGB(190, 130, 255) }
-	local RAYON, LARGEUR, SEGMENTS = 560, 24, 48
+	local RAYON, LARGEUR, SEGMENTS = 860, 34, 64
 	local function bande(rayon, largeur, couleur, transparence, segments)
 		for m = 0, segments - 1 do
 			local a = (m + 0.5) / segments * math.pi
@@ -374,26 +374,10 @@ local function arcEnCielGeant()
 	modele.WorldPivot = CFrame.new()
 	modele.Parent = workspace
 	table.insert(effets, modele)
-	-- toujours loin devant la caméra (vers le nord de la carte), tourné vers elle ; le pied sous l'horizon
-	local derniere = nil
-	local lien
-	lien = RunService.Heartbeat:Connect(function()
-		if not modele.Parent then
-			lien:Disconnect()
-			return
-		end
-		local camera = workspace.CurrentCamera
-		if not camera then
-			return
-		end
-		local position = camera.CFrame.Position * Vector3.new(1, 0, 1)
-		if derniere and (position - derniere).Magnitude < 15 then
-			return
-		end
-		derniere = position
-		local centre = position + Vector3.new(0, -90, -720)
-		modele:PivotTo(CFrame.lookAt(centre, position + Vector3.new(0, -90, 0)))
-	end)
+	-- posé UNE fois dans le ciel, derrière les montagnes au nord, tourné vers la place : il ne bouge plus
+	-- (on peut marcher vers lui, il reste au même endroit, comme un vrai arc-en-ciel)
+	local centre = Vector3.new(0, -120, -1050)
+	modele:PivotTo(CFrame.lookAt(centre, Vector3.new(0, -120, 0)))
 end
 
 -- pièces d'or qui tombent du ciel autour de toi, rebondissent au sol et disparaissent
