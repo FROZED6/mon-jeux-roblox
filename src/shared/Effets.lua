@@ -17,12 +17,14 @@ end
 
 -- le pack qui convient : nom exact d'abord, sinon un nom qui contient le mot
 -- (sans confondre « Sparks » et « Sparkle », ni « Sparkle » et « Sparkle Effect »)
-local function pack(mot, exclus)
+local function pack(mot: string, exclus: string?)
 	local trouve = nil
-	mot = mot:gsub("%s", "")
-	exclus = exclus and exclus:gsub("%s", "")
+	mot = (string.gsub(mot, "%s", ""))
+	if exclus then
+		exclus = (string.gsub(exclus, "%s", ""))
+	end
 	for _, p in packs() do
-		local nom = string.lower(p.Name):gsub("[%s_%-]", "")
+		local nom = (string.gsub(string.lower(p.Name), "[%s_%-]", ""))
 		if nom == mot then
 			return p
 		end
