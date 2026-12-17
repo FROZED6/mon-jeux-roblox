@@ -1114,6 +1114,36 @@ local function outilDuPack(nom)
 	return trouve and trouve:Clone() or nil
 end
 
+-- Aperçus 3D pour l'armurerie et la barre d'objets : une copie de chaque arme (sans script, ancrée)
+-- dans ReplicatedStorage/ApercuArmes, pour que l'écran du joueur puisse l'afficher en 3D.
+task.spawn(function()
+	local dossier = Instance.new("Folder")
+	dossier.Name = "ApercuArmes"
+	for _, arme in Config.ARMES do
+		local outil = outilDuPack(arme.modele)
+		if outil then
+			local modele = Instance.new("Model")
+			modele.Name = arme.modele
+			for _, enfant in outil:GetChildren() do
+				enfant.Parent = modele
+			end
+			outil:Destroy()
+			for _, d in modele:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+				elseif d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Light") then
+					d:Destroy()
+				end
+			end
+			modele.Parent = dossier
+		end
+	end
+	dossier.Parent = game:GetService("ReplicatedStorage")
+end)
+
 local function creerArme(joueur, numero)
 	local arme = Config.ARMES[numero] or Config.ARMES[1]
 	local outil = outilDuPack(arme.modele)

@@ -115,20 +115,38 @@ local function bloc(classe, props)
 	return p
 end
 
--- support : estrade, deux poteaux en bois et une étoile dorée en haut (pas d'écriteau)
+-- support : estrade, deux poteaux en bois assez écartés pour que la roue tienne DANS le cadre,
+-- une poutre arrière qui tient l'axe, un dos rond qui cache l'arrière de la roue, et une étoile posée sur un socle
 local bois = Color3.fromRGB(120, 80, 50)
-bloc("Part", { Name = "Estrade", Size = Vector3.new(13, 1, 8), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
-for _, x in { -5.3, 5.3 } do
-	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.2, 19.5, 1.2), CFrame = repere * CFrame.new(x, 9.75, 1.2), Material = Enum.Material.Wood, Color = bois })
+local ECART = RAYON + 2 -- les poteaux sont juste à l'extérieur de la jante et des ampoules
+local HAUT_CADRE = 10.2 + RAYON + 3.2
+bloc("Part", { Name = "Estrade", Size = Vector3.new(ECART * 2 + 3, 1, 8), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
+for _, x in { -ECART, ECART } do
+	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.4, HAUT_CADRE, 2.8), CFrame = repere * CFrame.new(x, 1 + HAUT_CADRE / 2, 0.9), Material = Enum.Material.Wood, Color = bois })
+	bloc("Part", { Name = "PiedPoteau", Size = Vector3.new(2.2, 0.8, 3.6), CFrame = repere * CFrame.new(x, 1.4, 0.9), Material = Enum.Material.Wood, Color = bois:Lerp(Color3.new(0, 0, 0), 0.2) })
 end
-bloc("Part", { Name = "Traverse", Size = Vector3.new(11.8, 1, 1.2), CFrame = repere * CFrame.new(0, 19.6, 1.2), Material = Enum.Material.Wood, Color = bois })
-bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 1.1, 1.1), CFrame = centreRoue * CFrame.new(0, 0, 1.4) * CFrame.Angles(0, math.rad(90), 0),
+bloc("Part", { Name = "Traverse", Size = Vector3.new(ECART * 2 + 1.4, 1.2, 2.8), CFrame = repere * CFrame.new(0, 1 + HAUT_CADRE + 0.6, 0.9), Material = Enum.Material.Wood, Color = bois })
+bloc("Part", { Name = "PoutreArriere", Size = Vector3.new(ECART * 2, 1.2, 1), CFrame = centreRoue * CFrame.new(0, 0, 2.2), Material = Enum.Material.Wood, Color = bois })
+bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 1.1, 1.1), CFrame = centreRoue * CFrame.new(0, 0, 1.1) * CFrame.Angles(0, math.rad(90), 0),
 	Material = Enum.Material.Metal, Color = Color3.fromRGB(80, 80, 90) })
+bloc("Part", { Name = "DosRoue", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, RAYON * 2 + 0.6, RAYON * 2 + 0.6),
+	CFrame = centreRoue * CFrame.new(0, 0, 0.72) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(95, 60, 40), CanCollide = false })
+local hautTraverse = 1 + HAUT_CADRE + 1.2
+bloc("Part", { Name = "SocleEtoile", Size = Vector3.new(1.6, 0.5, 1.6), CFrame = repere * CFrame.new(0, hautTraverse + 0.25, 0.9), Material = Enum.Material.Metal, Color = Color3.fromRGB(200, 160, 60) })
 for _, r in { 0, 45 } do
-	bloc("Part", { Name = "Etoile", Size = Vector3.new(1.9, 1.9, 0.4), CFrame = repere * CFrame.new(0, 21.3, 1.2) * CFrame.Angles(0, 0, math.rad(r)),
+	bloc("Part", { Name = "Etoile", Size = Vector3.new(1.9, 1.9, 0.4), CFrame = repere * CFrame.new(0, hautTraverse + 0.5 + 1.2, 0.9) * CFrame.Angles(0, 0, math.rad(r)),
 		Material = Enum.Material.Metal, Color = Color3.fromRGB(240, 200, 80) })
 end
 -- flèche qui montre le gain, en haut de la roue
+-- tige qui accroche la flèche à la traverse (avant, elle flottait)
+do
+	local basTige = 10.2 + RAYON + 1.2 + 1.2
+	local hautTige = 1 + HAUT_CADRE
+	bloc("Part", { Name = "TigeFleche", Size = Vector3.new(0.35, hautTige - basTige, 0.35), CFrame = repere * CFrame.new(0, (basTige + hautTige) / 2, -0.9),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 70, 80), CanCollide = false })
+	bloc("Part", { Name = "AttacheFleche", Size = Vector3.new(0.5, 0.5, 0.9), CFrame = repere * CFrame.new(0, hautTige - 0.25, -0.6),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 70, 80), CanCollide = false })
+end
 bloc("Part", { Name = "Fleche", Size = Vector3.new(1.8, 1.8, 0.5), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 70, 70),
 	CFrame = centreRoue * CFrame.new(0, RAYON + 1.2, -0.9) * CFrame.Angles(0, 0, math.rad(45)) })
 
