@@ -119,7 +119,7 @@ Lighting.ClockTime = 14.5
 -- On utilise l'herbe « LeafyGrass » : elle n'a pas de brins 3D,
 -- donc elle est belle et pareille partout sur la carte, sans zone autour du joueur.
 terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(104, 160, 70))
-terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(120, 115, 110))
+terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(128, 122, 114))
 terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(240, 245, 250))
 terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
 
@@ -128,11 +128,13 @@ terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CAR
 -- avec quelques très grands sommets. Écrit d'un coup dans le terrain.
 local DEBUT_MONTAGNES = RAYON_MONTAGNES[1]
 local GRANDS_SOMMETS = {
-	{ position = Vector3.new(0, 0, -1120), hauteur = 300, rayon = 300 },
-	{ position = Vector3.new(-820, 0, -780), hauteur = 230, rayon = 250 },
-	{ position = Vector3.new(860, 0, -700), hauteur = 250, rayon = 260 },
-	{ position = Vector3.new(-1000, 0, 420), hauteur = 210, rayon = 230 },
-	{ position = Vector3.new(950, 0, 620), hauteur = 220, rayon = 240 },
+	{ position = Vector3.new(0, 0, -1130), hauteur = 540, rayon = 320 },
+	{ position = Vector3.new(-830, 0, -790), hauteur = 420, rayon = 270 },
+	{ position = Vector3.new(870, 0, -710), hauteur = 450, rayon = 280 },
+	{ position = Vector3.new(-1010, 0, 430), hauteur = 370, rayon = 250 },
+	{ position = Vector3.new(960, 0, 630), hauteur = 390, rayon = 260 },
+	{ position = Vector3.new(-380, 0, 1120), hauteur = 330, rayon = 240 },
+	{ position = Vector3.new(450, 0, 1100), hauteur = 300, rayon = 230 },
 }
 
 local function douceur(a, b, x)
@@ -143,20 +145,30 @@ end
 local GRAINE = 17.3
 local function hauteurMontagne(x, z)
 	local distance = math.sqrt(x * x + z * z)
-	local anneau = douceur(DEBUT_MONTAGNES - 60, DEBUT_MONTAGNES + 160, distance)
-	-- crêtes : bruit « ridged » sur plusieurs échelles
-	local crete, amplitude, frequence = 0, 1, 1 / 260
-	for _ = 1, 4 do
-		local n = 1 - math.abs(math.noise(x * frequence, z * frequence, GRAINE))
-		crete += n * n * amplitude
-		amplitude *= 0.5
-		frequence *= 2.1
+	local anneau = douceur(DEBUT_MONTAGNES - 80, DEBUT_MONTAGNES + 200, distance)
+	if anneau <= 0 then
+		return 0
 	end
-	local h = anneau * (30 + crete * 110)
+	-- on « tord » un peu les coordonnées : les crêtes serpentent au lieu d'être des bosses rondes
+	local tx = x + math.noise(x / 400, z / 400, 3.7) * 90
+	local tz = z + math.noise(x / 400, z / 400, 9.1) * 90
+	-- crêtes : bruit « ridged » sur plusieurs échelles
+	local crete, amplitude, frequence = 0, 1, 1 / 300
+	for _ = 1, 5 do
+		local n = 1 - math.abs(math.noise(tx * frequence, tz * frequence, GRAINE))
+		crete += n * n * amplitude
+		amplitude *= 0.48
+		frequence *= 2.05
+	end
+	-- collines douces au pied des montagnes
+	local collines = (math.noise(x / 160, z / 160, 5.5) + 0.6) * 22
+	local h = anneau * (math.max(collines, 0) + crete * crete * 150)
 	for _, sommet in GRANDS_SOMMETS do
-		local d = (Vector3.new(x, 0, z) - sommet.position).Magnitude
-		local forme = math.exp(-(d / sommet.rayon) ^ 2 * 2.2)
-		h += forme * sommet.hauteur * (0.75 + 0.25 * crete)
+		local dx, dz = x - sommet.position.X, z - sommet.position.Z
+		local d2 = (dx * dx + dz * dz) / (sommet.rayon * sommet.rayon)
+		if d2 < 4 then
+			h += math.exp(-d2 * 2.2) * sommet.hauteur * (0.7 + 0.3 * crete)
+		end
 	end
 	return h
 end
@@ -164,23 +176,26 @@ end
 task.spawn(function()
 	task.wait(4) -- on laisse le joueur arriver avant de construire les montagnes
 	local RESOLUTION = 4
-	local HAUT_MAX = 360
+	local HAUT_MAX = 640
 	local TAILLE_MORCEAU = 32 -- voxels de côté par morceau (petits morceaux = pas de gros ralentissement)
+	local COTE = TAILLE_MORCEAU * RESOLUTION
 	local demiCarte = TAILLE_CARTE / 2
-	local nombre = math.ceil(TAILLE_CARTE / (TAILLE_MORCEAU * RESOLUTION))
+	local nombre = math.ceil(TAILLE_CARTE / COTE)
+	local AIR = Enum.Material.Air
 	for mx = 0, nombre - 1 do
 		for mz = 0, nombre - 1 do
-			local x0 = -demiCarte + mx * TAILLE_MORCEAU * RESOLUTION
-			local z0 = -demiCarte + mz * TAILLE_MORCEAU * RESOLUTION
+			local x0 = -demiCarte + mx * COTE
+			local z0 = -demiCarte + mz * COTE
 			-- on saute les morceaux sans montagne (tout le centre de la carte)
-			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + 128, 0, z0).Magnitude,
-				Vector3.new(x0, 0, z0 + 128).Magnitude, Vector3.new(x0 + 128, 0, z0 + 128).Magnitude)
+			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + COTE, 0, z0).Magnitude,
+				Vector3.new(x0, 0, z0 + COTE).Magnitude, Vector3.new(x0 + COTE, 0, z0 + COTE).Magnitude)
 			if coinLoin > DEBUT_MONTAGNES - 120 then
+				-- une rangée de plus de chaque côté pour calculer les pentes
 				local hauteurs = {}
 				local hMax = 0
-				for ix = 1, TAILLE_MORCEAU do
+				for ix = 0, TAILLE_MORCEAU + 1 do
 					hauteurs[ix] = {}
-					for iz = 1, TAILLE_MORCEAU do
+					for iz = 0, TAILLE_MORCEAU + 1 do
 						local h = hauteurMontagne(x0 + (ix - 0.5) * RESOLUTION, z0 + (iz - 0.5) * RESOLUTION)
 						hauteurs[ix][iz] = h
 						hMax = math.max(hMax, h)
@@ -190,43 +205,53 @@ task.spawn(function()
 					local ny = math.min(math.ceil(hMax / RESOLUTION) + 1, HAUT_MAX / RESOLUTION)
 					local matieres, remplissage = {}, {}
 					for ix = 1, TAILLE_MORCEAU do
-						matieres[ix], remplissage[ix] = {}, {}
+						local colonneM, colonneR = {}, {}
+						matieres[ix], remplissage[ix] = colonneM, colonneR
 						for iy = 1, ny do
-							matieres[ix][iy], remplissage[ix][iy] = {}, {}
+							colonneM[iy], colonneR[iy] = {}, {}
 						end
 						for iz = 1, TAILLE_MORCEAU do
 							local h = hauteurs[ix][iz]
-							-- pente : différence avec les voisins
-							local voisin = hauteurs[math.min(ix + 1, TAILLE_MORCEAU)][iz]
-							local voisin2 = hauteurs[ix][math.min(iz + 1, TAILLE_MORCEAU)]
-							local pente = math.max(math.abs(voisin - h), math.abs(voisin2 - h)) / RESOLUTION
-							local matiere
-							if h > 170 + math.noise(ix * 0.2, iz * 0.2, mx + mz) * 30 and pente < 1.6 then
-								matiere = Enum.Material.Snow
-							elseif h < 35 and pente < 0.6 then
-								matiere = Enum.Material.LeafyGrass
-							elseif pente > 0.9 or h > 90 then
-								matiere = Enum.Material.Rock
-							else
-								matiere = Enum.Material.Ground
-							end
+							local px, pz = x0 + (ix - 0.5) * RESOLUTION, z0 + (iz - 0.5) * RESOLUTION
+							-- pente : différence entre les voisins
+							local gx = (hauteurs[ix + 1][iz] - hauteurs[ix - 1][iz]) / (2 * RESOLUTION)
+							local gz = (hauteurs[ix][iz + 1] - hauteurs[ix][iz - 1]) / (2 * RESOLUTION)
+							local pente = math.sqrt(gx * gx + gz * gz)
+							local bruit = math.noise(px / 60, pz / 60, 2.2)
+							local limiteNeige = 290 + bruit * 45
 							for iy = 1, ny do
 								local basVoxel = (iy - 1) * RESOLUTION
 								local plein = math.clamp((h - basVoxel) / RESOLUTION, 0, 1)
-								matieres[ix][iy][iz] = plein > 0 and matiere or Enum.Material.Air
-								remplissage[ix][iy][iz] = plein
+								local matiere = AIR
+								if plein > 0 then
+									local y = basVoxel
+									if y > limiteNeige and pente < 1.5 then
+										matiere = Enum.Material.Snow
+									elseif pente > 1.25 then
+										-- falaises : bandes de roche claire et foncée
+										matiere = (math.floor((y + bruit * 12) / 14) % 3 == 0) and Enum.Material.Slate or Enum.Material.Rock
+									elseif y < 70 + bruit * 25 and pente < 0.75 then
+										matiere = Enum.Material.LeafyGrass
+									elseif y < 140 + bruit * 30 and pente < 1 then
+										matiere = Enum.Material.Ground
+									else
+										matiere = Enum.Material.Rock
+									end
+								end
+								colonneM[iy][iz] = matiere
+								colonneR[iy][iz] = plein
 							end
 						end
 					end
-					local region = Region3.new(Vector3.new(x0, 0, z0),
-						Vector3.new(x0 + TAILLE_MORCEAU * RESOLUTION, ny * RESOLUTION, z0 + TAILLE_MORCEAU * RESOLUTION))
+					local region = Region3.new(Vector3.new(x0, 0, z0), Vector3.new(x0 + COTE, ny * RESOLUTION, z0 + COTE))
 					terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
-					task.wait(0.05)
+					task.wait(0.03)
 				end
 			end
 		end
 	end
 end)
+terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(92, 88, 90))
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(120, 105, 85))
 
 -- un lac avec une plage
@@ -374,40 +399,117 @@ local function endroitLibre(position, marge)
 		and loinDuLac(position) and loinDesBases(position, marge)
 end
 
+-- pose un point au niveau du sol (le terrain monte vers les montagnes)
+local function auSol(position)
+	return Vector3.new(position.X, hauteurMontagne(position.X, position.Z) - 0.4, position.Z)
+end
+-- pente du terrain à cet endroit (0 = plat)
+local function penteSol(position)
+	local h = hauteurMontagne(position.X, position.Z)
+	local hx = hauteurMontagne(position.X + 4, position.Z)
+	local hz = hauteurMontagne(position.X, position.Z + 4)
+	return math.max(math.abs(hx - h), math.abs(hz - h)) / 4
+end
+
+local function fleurs(position)
+	local couleur = ({ Color3.fromRGB(255, 120, 150), Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(190, 140, 255), Color3.fromRGB(255, 160, 80) })[hasard:NextInteger(1, 5)]
+	for _ = 1, hasard:NextInteger(4, 7) do
+		local p = position + Vector3.new(hasard:NextNumber(-2.5, 2.5), 0, hasard:NextNumber(-2.5, 2.5))
+		part({ Name = "Tige", Size = Vector3.new(0.15, 0.9, 0.15), Position = p + Vector3.new(0, 0.45, 0), Material = Enum.Material.Grass,
+			Color = Color3.fromRGB(70, 130, 55), CanCollide = false, CanQuery = false, CastShadow = false, Parent = foret })
+		part({ Name = "Fleur", Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.45, 0.6), Position = p + Vector3.new(0, 0.95, 0),
+			Material = Enum.Material.SmoothPlastic, Color = couleur, CanCollide = false, CanQuery = false, CastShadow = false, Parent = foret })
+	end
+end
+
+local function champignons(position)
+	for _ = 1, hasard:NextInteger(2, 4) do
+		local p = position + Vector3.new(hasard:NextNumber(-1.5, 1.5), 0, hasard:NextNumber(-1.5, 1.5))
+		local taille = hasard:NextNumber(0.6, 1.2)
+		local cft, taillet = debout(1 * taille, 0.4 * taille, p + Vector3.new(0, 0.5 * taille, 0))
+		part({ Name = "Pied", CFrame = cft, Size = taillet, Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(240, 230, 210),
+			CanCollide = false, CastShadow = false, Parent = foret })
+		part({ Name = "Chapeau", Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 0.6, 1.2) * taille, Position = p + Vector3.new(0, 1.05 * taille, 0),
+			Material = Enum.Material.SmoothPlastic, Color = hasard:NextNumber() < 0.6 and Color3.fromRGB(200, 50, 45) or Color3.fromRGB(170, 120, 80),
+			CanCollide = false, CastShadow = false, Parent = foret })
+	end
+end
+
+local function tronc(position)
+	local longueur = hasard:NextNumber(6, 10)
+	local cf = CFrame.new(position + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, hasard:NextNumber(0, 6.28), 0)
+	part({ Name = "TroncCouche", Shape = Enum.PartType.Cylinder, CFrame = cf, Size = Vector3.new(longueur, 1.8, 1.8), Material = Enum.Material.Wood,
+		Color = Color3.fromRGB(95, 68, 46), Parent = foret })
+	part({ Name = "Mousse", Shape = Enum.PartType.Ball, CFrame = cf * CFrame.new(hasard:NextNumber(-2, 2), 0.7, 0), Size = Vector3.new(2.2, 0.8, 1.6),
+		Material = Enum.Material.Grass, Color = Color3.fromRGB(80, 140, 60), CanCollide = false, Parent = foret })
+end
+
 -- les arbres sont construits petit à petit en arrière-plan, pour ne pas bloquer le jeu
 task.spawn(function()
-task.wait(2)
--- forêt dense
-for numero = 1, 260 do
-	if numero % 15 == 0 then
-		task.wait()
-	end
-	local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
-	if endroitLibre(position, 10) then
-		if hasard:NextNumber() < 0.4 then
-			sapin(position, hasard:NextNumber(0.9, 1.8))
-		else
-			feuillu(position, hasard:NextNumber(0.9, 1.9))
+	task.wait(2)
+	local function pause(numero)
+		if numero % 20 == 0 then
+			task.wait()
 		end
 	end
-end
--- arbres isolés et bosquets dans la prairie
-for numero = 1, 60 do
-	if numero % 15 == 0 then
-		task.wait()
-	end
-	local position = pointAuHasard(RAYON_PLACE + 40, RAYON_FORET[1])
-	if endroitLibre(position, 12) then
-		local choix = hasard:NextNumber()
-		if choix < 0.45 then
-			feuillu(position, hasard:NextNumber(0.7, 1.4))
-		elseif choix < 0.65 then
-			sapin(position, hasard:NextNumber(0.7, 1.2))
-		else
-			arbuste(position)
+	-- forêt dense
+	for numero = 1, 460 do
+		pause(numero)
+		local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
+		if endroitLibre(position, 10) and penteSol(position) < 0.5 then
+			position = auSol(position)
+			if hasard:NextNumber() < 0.4 then
+				sapin(position, hasard:NextNumber(0.9, 1.8))
+			else
+				feuillu(position, hasard:NextNumber(0.9, 1.9))
+			end
 		end
 	end
-end
+	-- arbres isolés et bosquets dans la prairie
+	for numero = 1, 120 do
+		pause(numero)
+		local position = pointAuHasard(RAYON_PLACE + 40, RAYON_FORET[1])
+		if endroitLibre(position, 12) then
+			local choix = hasard:NextNumber()
+			if choix < 0.5 then
+				feuillu(position, hasard:NextNumber(0.7, 1.4))
+			elseif choix < 0.75 then
+				sapin(position, hasard:NextNumber(0.7, 1.2))
+			else
+				arbuste(position)
+			end
+		end
+	end
+	-- sapins sur le bas des montagnes
+	for numero = 1, 400 do
+		pause(numero)
+		local position = pointAuHasard(RAYON_FORET[2], TAILLE_CARTE / 2)
+		local h = hauteurMontagne(position.X, position.Z)
+		if h > 4 and h < 110 and penteSol(position) < 0.55 and loinDuLac(position) then
+			sapin(auSol(position) - Vector3.new(0, 0.6, 0), hasard:NextNumber(1, 1.9))
+		end
+	end
+	-- fleurs partout dans l'herbe (jamais dans les bases)
+	for numero = 1, 450 do
+		pause(numero)
+		local position = pointAuHasard(RAYON_PLACE + 15, RAYON_FORET[2])
+		if endroitLibre(position, 6) and penteSol(position) < 0.4 then
+			fleurs(auSol(position) + Vector3.new(0, 0.4, 0))
+		end
+	end
+	-- champignons et troncs couchés dans la forêt
+	for numero = 1, 90 do
+		pause(numero)
+		local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
+		if endroitLibre(position, 8) and penteSol(position) < 0.4 then
+			if hasard:NextNumber() < 0.7 then
+				champignons(auSol(position) + Vector3.new(0, 0.4, 0))
+			else
+				tronc(auSol(position))
+			end
+		end
+	end
 end)
 
 -- ===== Place centrale : un grand cercle en pierre et brique =====
@@ -463,7 +565,16 @@ local ECHELLE_STATUE = 4.2
 local figure = ModelesPets.creer(Color3.fromRGB(220, 220, 225), ECHELLE_STATUE)
 figure.Name = "Pet"
 figure.Parent = statue
-local tete = figure:FindFirstChild("Tete")
+-- point invisible au-dessus de la statue qui porte le texte
+local tete = Instance.new("Part")
+tete.Name = "SupportTexte"
+tete.Size = Vector3.new(1, 1, 1)
+tete.Transparency = 1
+tete.Anchored = true
+tete.CanCollide = false
+tete.CanQuery = false
+tete.Position = Vector3.new(0, hautSocle + 3.1 * ECHELLE_STATUE, 0)
+tete.Parent = statue
 
 local etiquette = Instance.new("BillboardGui")
 etiquette.Size = UDim2.fromOffset(420, 150)
@@ -516,6 +627,16 @@ local function mettreAJourStatue()
 		proprioStatue.Text = ""
 	end
 	rareteStatue.TextColor3 = couleur
+	-- change la forme de la statue si le pet n'a pas la même (lapin, dragon...)
+	local forme = meilleur and meilleur.forme or "chat"
+	if figure:GetAttribute("Forme") ~= forme then
+		local ancienne = figure
+		figure = ModelesPets.creer(couleur, ECHELLE_STATUE, forme)
+		figure.Name = "Pet"
+		figure:PivotTo(ancienne:GetPivot())
+		figure.Parent = statue
+		ancienne:Destroy()
+	end
 	ModelesPets.colorer(figure, couleur)
 end
 
@@ -535,6 +656,216 @@ task.spawn(function()
 		task.wait(3)
 	end
 end)
+
+-- ===== Décor de la place : fontaine, muret, bancs, jardinières, arène du boss =====
+-- Plan de la place (angle 0 = côté du point d'apparition) :
+--   0° entrée principale • 90° boutique • 180° classements • 270° arène du boss
+local BRIQUE = Color3.fromRGB(158, 98, 72)
+local PIERRE = Color3.fromRGB(196, 190, 180)
+local FLEURS = { Color3.fromRGB(255, 120, 150), Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(190, 130, 255), Color3.fromRGB(255, 150, 70) }
+
+local function surPlace(angle, rayon, y)
+	return Vector3.new(math.sin(angle) * rayon, y or 0, math.cos(angle) * rayon)
+end
+
+-- fontaine autour du podium : un bassin d'eau entouré d'un muret en brique
+do
+	local cfe, taillee = debout(1, 41, Vector3.new(0, 0.8, 0))
+	part({ Name = "Eau", CFrame = cfe, Size = taillee, Material = Enum.Material.Glass, Color = Color3.fromRGB(70, 150, 205),
+		Transparency = 0.3, CanCollide = false, Parent = place })
+	local cff, taillef = debout(0.6, 41, Vector3.new(0, 0.2, 0))
+	part({ Name = "FondBassin", CFrame = cff, Size = taillef, Material = Enum.Material.Slate, Color = Color3.fromRGB(50, 70, 85), Parent = place })
+	local SEGMENTS_BASSIN = 28
+	for k = 0, SEGMENTS_BASSIN - 1 do
+		local a = (k + 0.5) / SEGMENTS_BASSIN * math.pi * 2
+		local longueur = 2 * math.pi * 21 / SEGMENTS_BASSIN + 0.4
+		local cfm = CFrame.lookAt(surPlace(a, 21, 1.45), Vector3.new(0, 1.45, 0))
+		part({ Name = "MuretBassin", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+		part({ Name = "Margelle", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 2.2),
+			Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+	end
+	-- 8 jets d'eau qui partent du muret vers la statue
+	for k = 0, 7 do
+		local a = (k + 0.5) / 8 * math.pi * 2
+		local bec = part({ Name = "Jet", Size = Vector3.new(0.8, 0.8, 1.4),
+			CFrame = CFrame.lookAt(surPlace(a, 20.6, 3.1), Vector3.new(0, 9, 0)), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+		local eau = Instance.new("ParticleEmitter")
+		eau.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		eau.Color = ColorSequence.new(Color3.fromRGB(190, 230, 255))
+		eau.LightEmission = 0.3
+		eau.Size = NumberSequence.new(0.45, 0.2)
+		eau.Transparency = NumberSequence.new(0.2, 0.8)
+		eau.Lifetime = NumberRange.new(0.9, 1.1)
+		eau.Speed = NumberRange.new(9, 10)
+		eau.SpreadAngle = Vector2.new(3, 3)
+		eau.Acceleration = Vector3.new(0, -20, 0)
+		eau.Rate = 30
+		eau.EmissionDirection = Enum.NormalId.Front
+		eau.Parent = bec
+	end
+end
+
+-- muret tout autour de la place, avec des entrées
+local ENTREES = { 0, 45, 135, 225, 270, 315 } -- en degrés
+local function dansEntree(a)
+	for _, e in ENTREES do
+		local ecart = math.abs((math.deg(a) - e + 180) % 360 - 180)
+		if ecart < 7 then
+			return true
+		end
+	end
+	return false
+end
+do
+	local RAYON_MUR = RAYON_PLACE + 1.5
+	local NOMBRE = 90
+	for k = 0, NOMBRE - 1 do
+		local a = (k + 0.5) / NOMBRE * math.pi * 2
+		if not dansEntree(a) then
+			local longueur = 2 * math.pi * RAYON_MUR / NOMBRE + 0.3
+			local cfm = CFrame.lookAt(surPlace(a, RAYON_MUR, 1.3), Vector3.new(0, 1.3, 0))
+			part({ Name = "Muret", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+			part({ Name = "Chaperon", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 2.2),
+				Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 115, 112), Parent = place })
+		end
+	end
+	-- piliers de chaque côté des entrées, avec une boule de pierre
+	for _, e in ENTREES do
+		for _, cote in { -8, 8 } do
+			local a = math.rad(e + cote)
+			local cfp = CFrame.lookAt(surPlace(a, RAYON_MUR, 2.4), Vector3.new(0, 2.4, 0))
+			part({ Name = "Pilier", CFrame = cfp, Size = Vector3.new(3, 4.8, 3), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+			part({ Name = "ChapeauPilier", CFrame = cfp + Vector3.new(0, 2.6, 0), Size = Vector3.new(3.6, 0.5, 3.6),
+				Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 115, 112), Parent = place })
+			part({ Name = "Boule", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Position = cfp.Position + Vector3.new(0, 3.8, 0),
+				Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+		end
+	end
+end
+
+-- bancs en bois tournés vers la fontaine
+local function banc(position)
+	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	local bois = Color3.fromRGB(140, 95, 60)
+	for _, x in { -2.6, 2.6 } do
+		part({ Name = "PiedBanc", CFrame = repere * CFrame.new(x, 1, 0), Size = Vector3.new(0.5, 2, 2), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(50, 50, 55), Parent = place })
+	end
+	part({ Name = "Assise", CFrame = repere * CFrame.new(0, 2.1, 0), Size = Vector3.new(6.5, 0.35, 2), Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
+	part({ Name = "Dossier", CFrame = repere * CFrame.new(0, 3.2, 0.9) * CFrame.Angles(math.rad(-12), 0, 0), Size = Vector3.new(6.5, 1.4, 0.3),
+		Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
+end
+
+-- jardinière en brique remplie de fleurs
+local hasardDeco = Random.new(42)
+local function jardiniere(position, longueur)
+	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	part({ Name = "Jardiniere", CFrame = repere * CFrame.new(0, 0.9, 0), Size = Vector3.new(longueur, 1.8, 3.4), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+	part({ Name = "Rebord", CFrame = repere * CFrame.new(0, 1.9, 0), Size = Vector3.new(longueur + 0.3, 0.25, 3.7), Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(120, 115, 112), Parent = place })
+	part({ Name = "Terre", CFrame = repere * CFrame.new(0, 1.95, 0), Size = Vector3.new(longueur - 0.6, 0.2, 2.8), Material = Enum.Material.Ground,
+		Color = Color3.fromRGB(85, 60, 42), Parent = place })
+	for _ = 1, math.floor(longueur * 0.6) do
+		local x = hasardDeco:NextNumber(-longueur / 2 + 0.8, longueur / 2 - 0.8)
+		local z = hasardDeco:NextNumber(-1, 1)
+		part({ Name = "Feuillage", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.1, 1.4), CFrame = repere * CFrame.new(x, 2.4, z),
+			Material = Enum.Material.Grass, Color = Color3.fromRGB(70, 135, 60), CanCollide = false, CastShadow = false, Parent = place })
+		part({ Name = "Fleur", Shape = Enum.PartType.Ball, Size = Vector3.new(0.7, 0.7, 0.7), CFrame = repere * CFrame.new(x + 0.2, 3.0, z - 0.1),
+			Material = Enum.Material.SmoothPlastic, Color = FLEURS[hasardDeco:NextInteger(1, #FLEURS)], CanCollide = false, CastShadow = false, Parent = place })
+	end
+end
+
+for k = 0, 7 do
+	local a = math.rad(22.5 + k * 45)
+	banc(surPlace(a, 31, hautPave))
+	local degres = 22.5 + k * 45
+	if degres ~= 247.5 and degres ~= 292.5 then -- pas dans l'arène du boss
+		jardiniere(surPlace(a, 47, hautPave), 9)
+	end
+end
+-- jardinières le long du muret, entre les entrées
+for k = 0, 23 do
+	local degres = k * 15 + 7.5
+	local a = math.rad(degres)
+	local ecartBoss = math.abs((degres - 270 + 180) % 360 - 180)
+	local ecartBoutique = math.abs((degres - 90 + 180) % 360 - 180)
+	local ecartClassements = math.abs((degres - 180 + 180) % 360 - 180)
+	if not dansEntree(a) and not dansEntree(a + math.rad(6)) and not dansEntree(a - math.rad(6))
+		and ecartBoss > 30 and ecartBoutique > 12 and ecartClassements > 40 then
+		jardiniere(surPlace(a, RAYON_PLACE - 3.5, hautPave), 10)
+	end
+end
+
+-- arène du boss : un cercle de pierre sombre entouré de pierres levées
+do
+	local centre = Config.BOSS.position
+	local cfa, taillea = debout(1, 52, Vector3.new(centre.X, -0.22, centre.Z))
+	part({ Name = "Arene", CFrame = cfa, Size = taillea, Material = Enum.Material.Slate, Color = Color3.fromRGB(60, 56, 64), Parent = place })
+	local cfb, tailleb = debout(1, 54, Vector3.new(centre.X, -0.24, centre.Z))
+	part({ Name = "BordArene", CFrame = cfb, Size = tailleb, Material = Enum.Material.Neon, Color = Color3.fromRGB(150, 50, 60),
+		Transparency = 0.35, Parent = place })
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2 + 0.3
+		local position = centre + Vector3.new(math.sin(a) * 28.5, 0, math.cos(a) * 28.5)
+		local hauteur = 7 + (k % 2) * 2.5
+		local cfp = CFrame.new(position + Vector3.new(0, hauteur / 2, 0)) * CFrame.Angles(0, a, math.rad(3))
+		part({ Name = "PierreLevee", CFrame = cfp, Size = Vector3.new(2.6, hauteur, 1.8), Material = Enum.Material.Slate,
+			Color = Color3.fromRGB(85, 80, 88), Parent = place })
+		part({ Name = "Rune", CFrame = cfp * CFrame.new(0, 0.5, -0.92), Size = Vector3.new(0.9, 2.2, 0.1), Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(255, 90, 90), Parent = place })
+	end
+	local panneauArene = part({ Name = "PanneauArene", Size = Vector3.new(16, 3, 0.6), Transparency = 1, CanCollide = false,
+		CFrame = CFrame.lookAt(centre + Vector3.new(0, 14, 0), Vector3.new(0, 14, 0)), Parent = place })
+	texteSurPart(panneauArene, Enum.NormalId.Front, "⚔️ ARÈNE DU BOSS", Color3.fromRGB(255, 120, 120))
+end
+
+-- estrade des classements : marches en marbre et murs en brique derrière les panneaux
+for _, degres in { 150, 180, 210 } do
+	local a = math.rad(degres)
+	local position = surPlace(a, 79, 0)
+	local repere = CFrame.lookAt(position, Vector3.new(0, 0, 0))
+	part({ Name = "Estrade", CFrame = repere * CFrame.new(0, 0.55, 0.5), Size = Vector3.new(28, 1.1, 10), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+	part({ Name = "Marche", CFrame = repere * CFrame.new(0, 0.3, -5.5), Size = Vector3.new(28, 0.6, 2.5), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+	part({ Name = "MurClassement", CFrame = repere * CFrame.new(0, 16, 4), Size = Vector3.new(26, 32, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+	part({ Name = "Corniche", CFrame = repere * CFrame.new(0, 32.3, 4), Size = Vector3.new(27, 0.8, 2.4), Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(110, 105, 104), Parent = place })
+	for _, x in { -13.5, 13.5 } do
+		part({ Name = "Colonne", Shape = Enum.PartType.Cylinder, CFrame = repere * CFrame.new(x, 16.5, 3) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(32, 2.6, 2.6), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+	end
+	jardiniere((repere * CFrame.new(0, 0, -8.5)).Position + Vector3.new(0, hautPave, 0), 12)
+end
+
+-- deux petits stands vides à côté de la boutique, pour de futurs magasins
+local function standVide(degres)
+	local position = surPlace(math.rad(degres), 80, 0)
+	local repere = CFrame.lookAt(position, Vector3.new(0, 0, 0))
+	local bois = Color3.fromRGB(150, 105, 65)
+	part({ Name = "Plancher", CFrame = repere * CFrame.new(0, 0.5, 0), Size = Vector3.new(12, 0.6, 9), Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
+	part({ Name = "Comptoir", CFrame = repere * CFrame.new(0, 2, -3), Size = Vector3.new(10, 2.6, 1.6), Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
+	for _, x in { -5.5, 5.5 } do
+		for _, z in { -4, 4 } do
+			part({ Name = "Poteau", CFrame = repere * CFrame.new(x, 4.5, z), Size = Vector3.new(0.7, 8, 0.7), Material = Enum.Material.Wood, Color = bois, Parent = place })
+		end
+	end
+	part({ Name = "Toit", CFrame = repere * CFrame.new(0, 8.8, 0) * CFrame.Angles(math.rad(-10), 0, 0), Size = Vector3.new(13, 0.5, 10.5),
+		Material = Enum.Material.Fabric, Color = Color3.fromRGB(80, 140, 200), Parent = place })
+	local enseigne = part({ Name = "Enseigne", CFrame = repere * CFrame.new(0, 6.6, -4.2), Size = Vector3.new(8, 1.6, 0.3), Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromRGB(240, 225, 190), Parent = place })
+	texteSurPart(enseigne, Enum.NormalId.Front, "BIENTÔT", Color3.fromRGB(90, 60, 40))
+end
+standVide(62)
+standVide(118)
+
+-- caisses et tonneaux autour de la boutique
+for _, infos in { { 76, 88 }, { 104, 88 }, { 72, 70 }, { 108, 70 } } do
+	local position = surPlace(math.rad(infos[1]), infos[2], 0)
+	part({ Name = "Caisse", CFrame = CFrame.new(position + Vector3.new(0, 1.25, 0)) * CFrame.Angles(0, hasardDeco:NextNumber(0, 1), 0),
+		Size = Vector3.new(2.5, 2.5, 2.5), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(165, 120, 75), Parent = place })
+	local cft, taillet = debout(3, 2.2, position + Vector3.new(2.6, 1.5, 0.5))
+	part({ Name = "Tonneau", CFrame = cft, Size = taillet, Material = Enum.Material.Wood, Color = Color3.fromRGB(120, 80, 50), Parent = place })
+end
 
 -- ===== Route en cercle qui relie toutes les bases =====
 -- Marcher dessus fait aller plus vite (géré côté joueur).
@@ -833,6 +1164,14 @@ local function lancerFouille(base, joueur, argent)
 						local infos = Config.RARETES[pet.rarete]
 						for _, morceau in socle.pet:GetChildren() do
 							morceau.Transparency = 0
+						end
+						local forme = Config.PETS_PAR_NOM[pet.nom] and Config.PETS_PAR_NOM[pet.nom].forme or "chat"
+						if socle.pet:GetAttribute("Forme") ~= forme then
+							local ancien = socle.pet
+							socle.pet = ModelesPets.creer(infos.couleur, 1.3, forme)
+							socle.pet:PivotTo(socle.positionPet)
+							socle.pet.Parent = socle.trou
+							ancien:Destroy()
 						end
 						ModelesPets.colorer(socle.pet, infos.couleur)
 						socle.etiquette.Text = pet.nom

@@ -455,7 +455,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 
 	Sons.jouer("Craquement")
 	task.delay(0.15, function()
-		Sons.jouer("Revelation", 0.8 + ordre * 0.06)
+		Sons.jouer("Revelation", 0.85 + ordre * 0.02)
 	end)
 	-- Flash à la couleur de la rareté
 	local flash = Instance.new("Frame")

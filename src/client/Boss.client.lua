@@ -1,4 +1,4 @@
--- Écran du boss : barre de vie, compte à rebours, dégâts, ondes de choc, récompenses et cristaux.
+-- Écran du boss : barre de vie, compte à rebours, dégâts, ondes de choc et récompenses.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -269,38 +269,4 @@ remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part,
 		tween(panneau, 0.3, { Size = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		Debris:AddItem(panneau, 0.4)
 	end)
-end)
-
--- ===== Cristal ramassé =====
-remotes:WaitForChild("CristalRamasse").OnClientEvent:Connect(function(rarete, gain, geode)
-	local infos = Config.RARETES[rarete]
-	Sons.jouer(infos.ordre >= 5 and "Revelation" or "Achat", 1.3 - infos.ordre * 0.05)
-	local message = "💠 Cristal " .. rarete .. " : +" .. formater(gain) .. " $"
-	if geode then
-		message ..= "  +  " .. Config.OEUFS[geode].nom .. " !"
-	end
-	local t = texte(ecran, message, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.8, 0),
-		Size = UDim2.new(0.5, 0, 0.045, 0),
-		TextColor3 = infos.couleur,
-		ZIndex = 50,
-	})
-	tween(t, 0.3, { Position = UDim2.new(0.5, 0, 0.76, 0) }, Enum.EasingStyle.Back)
-	task.delay(2.8, function()
-		tween(t, 0.4, { TextTransparency = 1 })
-		Debris:AddItem(t, 0.5)
-	end)
-end)
-
--- Les noms des cristaux flottent doucement (fait par chaque joueur, plus fluide)
-local cristaux = workspace:WaitForChild("CristauxPlace")
-RunService.RenderStepped:Connect(function()
-	local t = os.clock()
-	for _, modele in cristaux:GetChildren() do
-		local panneau = modele.PrimaryPart and modele.PrimaryPart:FindFirstChildOfClass("BillboardGui")
-		if panneau then
-			panneau.StudsOffsetWorldSpace = Vector3.new(0, modele.PrimaryPart.Size.Y / 2 + 1.5 + math.sin(t * 2) * 0.3, 0)
-		end
-	end
 end)

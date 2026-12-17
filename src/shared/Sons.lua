@@ -3,21 +3,22 @@
 -- trouvé dans la Boîte à outils (onglet Audio) de Roblox Studio.
 local Sons = {}
 
+-- hauteur : moins de 1 = plus grave. Les sons sont réglés graves et secs (pas de bruits aigus).
 Sons.LISTE = {
-	Clic = { id = "rbxasset://sounds/clickfast.wav", volume = 0.6 },
-	OuvrirMenu = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4 },
-	FermerMenu = { id = "rbxasset://sounds/clickfast.wav", volume = 0.4 },
-	Achat = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6 },
-	Refus = { id = "rbxasset://sounds/uuhhh.mp3", volume = 0.3 },
-	Secousse = { id = "rbxasset://sounds/snap.wav", volume = 0.5 },
-	Craquement = { id = "rbxasset://sounds/collide.wav", volume = 0.9 },
-	Revelation = { id = "rbxasset://sounds/victory.wav", volume = 0.5 },
-	Meteorite = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 0.8 },
-	Impact = { id = "rbxasset://sounds/collide.wav", volume = 1 },
-	NouveauStock = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7 },
-	Trouvaille = { id = "rbxasset://sounds/clickfast.wav", volume = 0.35 },
-	Teleport = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.5 },
-	Sprint = { id = "rbxasset://sounds/clickfast.wav", volume = 0.3 },
+	Clic = { id = "rbxasset://sounds/button.wav", volume = 0.45, hauteur = 0.8 },
+	OuvrirMenu = { id = "rbxasset://sounds/swoosh.wav", volume = 0.25, hauteur = 1 },
+	FermerMenu = { id = "rbxasset://sounds/swoosh.wav", volume = 0.2, hauteur = 0.8 },
+	Achat = { id = "rbxasset://sounds/button.wav", volume = 0.6, hauteur = 0.65 },
+	Refus = { id = "rbxasset://sounds/clickfast.wav", volume = 0.45, hauteur = 0.45 },
+	Secousse = { id = "rbxasset://sounds/snap.wav", volume = 0.4, hauteur = 0.65 },
+	Craquement = { id = "rbxasset://sounds/collide.wav", volume = 0.7, hauteur = 0.75 },
+	Revelation = { id = "rbxasset://sounds/victory.wav", volume = 0.3, hauteur = 0.9 },
+	Meteorite = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 0.6, hauteur = 0.8 },
+	Impact = { id = "rbxasset://sounds/collide.wav", volume = 0.9, hauteur = 0.55 },
+	NouveauStock = { id = "rbxasset://sounds/button.wav", volume = 0.5, hauteur = 0.7 },
+	Trouvaille = { id = "rbxasset://sounds/clickfast.wav", volume = 0.2, hauteur = 0.7 },
+	Teleport = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35, hauteur = 0.85 },
+	Sprint = { id = "rbxasset://sounds/swoosh.wav", volume = 0.15, hauteur = 1.1 },
 }
 
 local SoundService = game:GetService("SoundService")
@@ -38,7 +39,7 @@ function Sons.jouer(nom, hauteur)
 		enCache[nom] = son
 	end
 	local copie = son:Clone()
-	copie.PlaybackSpeed = hauteur or 1
+	copie.PlaybackSpeed = (hauteur or 1) * (infos.hauteur or 1)
 	copie.Parent = SoundService
 	copie:Play()
 	copie.Ended:Connect(function()
@@ -60,7 +61,7 @@ function Sons.jouerSur(partie, nom, hauteur)
 	local son = Instance.new("Sound")
 	son.SoundId = infos.id
 	son.Volume = infos.volume
-	son.PlaybackSpeed = hauteur or 1
+	son.PlaybackSpeed = (hauteur or 1) * (infos.hauteur or 1)
 	son.RollOffMaxDistance = 80
 	son.Parent = partie
 	son:Play()

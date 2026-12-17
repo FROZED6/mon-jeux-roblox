@@ -1,4 +1,4 @@
--- Boss du centre (toutes les 30 minutes) et cristaux de rareté qui apparaissent sur la place.
+-- Boss du centre (toutes les 30 minutes).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,7 +22,6 @@ end
 local evTouche = evenement("BossTouche") -- serveur -> joueur : tes dégâts
 local evOnde = evenement("BossOnde") -- serveur -> tous : onde de choc (saute pour l'éviter !)
 local evResultat = evenement("BossResultat") -- serveur -> joueur : récompenses
-local evCristal = evenement("CristalRamasse") -- serveur -> joueur : cristal ramassé
 
 -- État du boss visible par les joueurs (barre de vie, compte à rebours)
 local etat = Instance.new("Configuration")
@@ -76,16 +75,6 @@ local function puissance(joueur)
 		total += forces[i]
 	end
 	return math.floor(5 + 3 * math.sqrt(total))
-end
-
-local function formater(n)
-	n = math.floor(n)
-	if n >= 1e6 then
-		return string.format("%.1fM", n / 1e6)
-	elseif n >= 1e3 then
-		return string.format("%.1fk", n / 1e3)
-	end
-	return tostring(n)
 end
 
 -- ===== Modèle du boss =====
@@ -424,193 +413,5 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	if combat then
 		combat.dernierCoup[joueur] = nil
-	end
-end)
-
--- ===== Cristaux de rareté sur la place =====
-local dossierCristaux = Instance.new("Folder")
-dossierCristaux.Name = "CristauxPlace"
-dossierCristaux.Parent = workspace
-
-local ZONES_INTERDITES = {
-	{ Vector3.new(-38, 0, -62), 16 }, -- classements
-	{ Vector3.new(0, 0, -74), 16 },
-	{ Vector3.new(38, 0, -62), 16 },
-	{ Vector3.new(82, 0, 0), 20 }, -- boutique
-	{ BOSS.position, 24 }, -- zone du boss
-}
-
-local function endroitCristal()
-	for _ = 1, 30 do
-		local angle = math.random() * math.pi * 2
-		local rayon = 26 + math.random() * 62
-		local position = Vector3.new(math.cos(angle) * rayon, 0, math.sin(angle) * rayon)
-		local libre = true
-		for _, zone in ZONES_INTERDITES do
-			if (Vector3.new(position.X, 0, position.Z) - Vector3.new(zone[1].X, 0, zone[1].Z)).Magnitude < zone[2] then
-				libre = false
-				break
-			end
-		end
-		for _, autre in dossierCristaux:GetChildren() do
-			if autre.PrimaryPart and (autre.PrimaryPart.Position - position).Magnitude < 10 then
-				libre = false
-			end
-		end
-		if libre then
-			return position
-		end
-	end
-	return nil
-end
-
-local function tirerRarete()
-	local total = 0
-	for _, poids in Config.CRISTAUX.poids do
-		total += poids
-	end
-	local t = math.random() * total
-	for rarete, poids in Config.CRISTAUX.poids do
-		t -= poids
-		if t <= 0 then
-			return rarete
-		end
-	end
-	return "Commun"
-end
-
-local function creerCristal(rarete, position)
-	local infos = Config.RARETES[rarete]
-	local couleur = infos.couleur
-	local taille = 1 + infos.ordre * 0.18
-	local modele = Instance.new("Model")
-	modele.Name = "Cristal_" .. rarete
-	local zone = Instance.new("Part")
-	zone.Name = "Zone"
-	zone.Size = Vector3.new(5, 6, 5) * taille
-	zone.CFrame = CFrame.new(position + Vector3.new(0, SOL + zone.Size.Y / 2, 0))
-	zone.Transparency = 1
-	zone.Anchored = true
-	zone.CanCollide = false
-	zone.Parent = modele
-	modele.PrimaryPart = zone
-	-- petit socle de pierre
-	local socle = Instance.new("Part")
-	socle.Shape = Enum.PartType.Cylinder
-	socle.Size = Vector3.new(0.6, 4.2 * taille, 4.2 * taille)
-	socle.CFrame = CFrame.new(position + Vector3.new(0, SOL + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	socle.Material = Enum.Material.Slate
-	socle.Color = Color3.fromRGB(80, 76, 84)
-	socle.Anchored = true
-	socle.CanCollide = false
-	socle.Parent = modele
-	-- grappe de cristaux
-	local hasard = Random.new()
-	for i = 0, 4 do
-		local hauteur = (i == 0 and 3.6 or hasard:NextNumber(1.6, 2.6)) * taille
-		local angle = i * math.pi * 2 / 4
-		local decalage = i == 0 and Vector3.zero or Vector3.new(math.cos(angle), 0, math.sin(angle)) * 0.9 * taille
-		local penche = i == 0 and CFrame.new() or CFrame.Angles(math.sin(angle) * 0.45, 0, -math.cos(angle) * 0.45)
-		local cf = CFrame.new(position + Vector3.new(0, SOL + 0.6, 0) + decalage) * penche * CFrame.new(0, hauteur / 2, 0)
-		local c = Instance.new("Part")
-		c.Size = Vector3.new(0.9, hauteur, 0.9) * Vector3.new(taille, 1, taille)
-		c.CFrame = cf * CFrame.Angles(0, math.rad(45), 0)
-		c.Material = Enum.Material.Glass
-		c.Transparency = 0.1
-		c.Color = couleur
-		c.Anchored = true
-		c.CanCollide = false
-		c.Parent = modele
-		local pointe = Instance.new("Part")
-		pointe.Size = Vector3.new(0.6, 0.8, 0.6) * taille
-		pointe.CFrame = cf * CFrame.new(0, hauteur / 2 + 0.3 * taille, 0) * CFrame.Angles(0, math.rad(45), 0)
-		pointe.Material = Enum.Material.Neon
-		pointe.Color = couleur
-		pointe.Anchored = true
-		pointe.CanCollide = false
-		pointe.Parent = modele
-	end
-	local lumiere = Instance.new("PointLight")
-	lumiere.Color = couleur
-	lumiere.Range = 6 + infos.ordre * 2
-	lumiere.Brightness = 1.2
-	lumiere.Parent = zone
-	if infos.ordre >= 4 then
-		local brillance = Instance.new("ParticleEmitter")
-		brillance.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		brillance.Color = ColorSequence.new(couleur)
-		brillance.Rate = 4 + infos.ordre * 2
-		brillance.Lifetime = NumberRange.new(1, 1.6)
-		brillance.Speed = NumberRange.new(1, 3)
-		brillance.Size = NumberSequence.new(0.5)
-		brillance.SpreadAngle = Vector2.new(180, 180)
-		brillance.Parent = zone
-	end
-	local panneau = Instance.new("BillboardGui")
-	panneau.Size = UDim2.new(0, 140, 0, 30)
-	panneau.StudsOffsetWorldSpace = Vector3.new(0, zone.Size.Y / 2 + 1.5, 0)
-	panneau.MaxDistance = infos.ordre >= 6 and 300 or 90
-	panneau.Adornee = zone
-	panneau.Parent = zone
-	local etiquette = Instance.new("TextLabel")
-	etiquette.BackgroundTransparency = 1
-	etiquette.Size = UDim2.new(1, 0, 1, 0)
-	etiquette.Font = Enum.Font.FredokaOne
-	etiquette.TextScaled = true
-	etiquette.Text = "Cristal " .. rarete
-	etiquette.TextColor3 = couleur
-	etiquette.TextStrokeTransparency = 0
-	etiquette.Parent = panneau
-	modele.Parent = dossierCristaux
-
-	local ramasse = false
-	zone.Touched:Connect(function(touche)
-		if ramasse then
-			return
-		end
-		local joueur = Players:GetPlayerFromCharacter(touche.Parent)
-		if not joueur then
-			return
-		end
-		ramasse = true
-		local argent = argentDe(joueur)
-		local gain = math.floor(30 * infos.force * (0.8 + math.random() * 0.4))
-		if argent then
-			argent.Value += gain
-		end
-		local geode = nil
-		local bonus = Config.CRISTAUX.geode[rarete]
-		if bonus and math.random() < bonus[1] then
-			geode = bonus[2]
-			ajouterGeode(joueur, geode)
-		end
-		evCristal:FireClient(joueur, rarete, gain, geode)
-		Sons.jouerSur(zone, "Trouvaille", 1.4 - infos.ordre * 0.07)
-		if infos.ordre >= 6 then
-			evChat:FireAllClients("💠 " .. joueur.DisplayName .. " a ramassé un Cristal " .. rarete .. " ! (+" .. formater(gain) .. " $)", infos.ordre >= 8)
-		end
-		modele:Destroy()
-	end)
-	if infos.ordre >= 6 then
-		evChat:FireAllClients("💠 Un Cristal " .. rarete .. " vient d'apparaître sur la place du centre !", infos.ordre >= 8)
-	end
-	-- disparaît après 4 minutes s'il n'est pas ramassé
-	task.delay(240, function()
-		if not ramasse and modele.Parent then
-			modele:Destroy()
-		end
-	end)
-end
-
-task.spawn(function()
-	task.wait(5)
-	while true do
-		if #dossierCristaux:GetChildren() < Config.CRISTAUX.maximum then
-			local position = endroitCristal()
-			if position then
-				creerCristal(tirerRarete(), position)
-			end
-		end
-		task.wait(Config.CRISTAUX.delai)
 	end
 end)

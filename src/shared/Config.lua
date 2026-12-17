@@ -33,6 +33,9 @@ Config.OEUFS = {
 		apparition = 0.85,
 		stock = { 2, 5 },
 		pets = {
+			{ nom = "Lapin de miel", rarete = "Commun", type = "Fouilleur", poids = 30 },
+			{ nom = "Renard doré", rarete = "Rare", type = "Fouilleur", poids = 6 },
+			{ nom = "Aigle de topaze", rarete = "Épique", type = "Fouilleur", poids = 1 },
 			{ nom = "Poussin doré", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Hérisson ambré", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
 			{ nom = "Chat des sables", rarete = "Rare", type = "Fouilleur", poids = 10 },
@@ -49,6 +52,9 @@ Config.OEUFS = {
 		apparition = 0.6,
 		stock = { 2, 4 },
 		pets = {
+			{ nom = "Ourson des mousses", rarete = "Peu commun", type = "Fouilleur", poids = 15 },
+			{ nom = "Lapin trèfle", rarete = "Rare", type = "Fouilleur", poids = 6 },
+			{ nom = "Wyverne de jade", rarete = "Légendaire", type = "Fouilleur", poids = 0.1 },
 			{ nom = "Grenouille de jade", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Tortue moussue", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
 			{ nom = "Caméléon", rarete = "Rare", type = "Fouilleur", poids = 10 },
@@ -65,6 +71,9 @@ Config.OEUFS = {
 		apparition = 0.18,
 		stock = { 1, 2 },
 		pets = {
+			{ nom = "Lapin spectral", rarete = "Rare", type = "Fouilleur", poids = 30 },
+			{ nom = "Chat d'obsidienne", rarete = "Épique", type = "Fouilleur", poids = 15 },
+			{ nom = "Wyverne nocturne", rarete = "Mythique", type = "Fouilleur", poids = 2 },
 			{ nom = "Chauve-souris", rarete = "Rare", type = "Fouilleur", poids = 50 },
 			{ nom = "Corbeau d'onyx", rarete = "Épique", type = "Fouilleur", poids = 30 },
 			{ nom = "Loup d'obsidienne", rarete = "Légendaire", type = "Fouilleur", poids = 15 },
@@ -81,6 +90,9 @@ Config.OEUFS = {
 		apparition = 1,
 		stock = { 3, 6 },
 		pets = {
+			{ nom = "Hamster lilas", rarete = "Commun", type = "Fouilleur", poids = 25 },
+			{ nom = "Ourson violet", rarete = "Peu commun", type = "Fouilleur", poids = 15 },
+			{ nom = "Chaton améthyste", rarete = "Rare", type = "Fouilleur", poids = 6 },
 			{ nom = "Petite taupe", rarete = "Commun", type = "Fouilleur", poids = 30 },
 			{ nom = "Lapin chevalier", rarete = "Commun", type = "Fouilleur", poids = 20 },
 			{ nom = "Poule dorée", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
@@ -98,6 +110,9 @@ Config.OEUFS = {
 		apparition = 0.45,
 		stock = { 1, 3 },
 		pets = {
+			{ nom = "Hibou rubis", rarete = "Peu commun", type = "Fouilleur", poids = 15 },
+			{ nom = "Renard écarlate", rarete = "Rare", type = "Fouilleur", poids = 5 },
+			{ nom = "Ours griffu", rarete = "Épique", type = "Fouilleur", poids = 1 },
 			{ nom = "Écureuil ninja", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Champignon sauteur", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
 			{ nom = "Loup sombre", rarete = "Rare", type = "Fouilleur", poids = 10 },
@@ -114,6 +129,9 @@ Config.OEUFS = {
 		apparition = 0.3,
 		stock = { 1, 2 },
 		pets = {
+			{ nom = "Pingouin saphir", rarete = "Commun", type = "Fouilleur", poids = 30 },
+			{ nom = "Chat des glaces", rarete = "Rare", type = "Fouilleur", poids = 6 },
+			{ nom = "Dragon d'azur", rarete = "Mythique", type = "Fouilleur", poids = 0.01 },
 			{ nom = "Salamandre", rarete = "Commun", type = "Fouilleur", poids = 50 },
 			{ nom = "Tortue de lave", rarete = "Peu commun", type = "Fouilleur", poids = 25 },
 			{ nom = "Crabe magma", rarete = "Rare", type = "Fouilleur", poids = 10 },
@@ -130,6 +148,9 @@ Config.OEUFS = {
 		apparition = 0.08,
 		stock = { 1, 1 },
 		pets = {
+			{ nom = "Ourson galactique", rarete = "Rare", type = "Fouilleur", poids = 30 },
+			{ nom = "Renard stellaire", rarete = "Épique", type = "Fouilleur", poids = 15 },
+			{ nom = "Dragon cosmique", rarete = "Divin", type = "Fouilleur", poids = 0.5 },
 			{ nom = "Comète", rarete = "Rare", type = "Fouilleur", poids = 50 },
 			{ nom = "Alien gluant", rarete = "Épique", type = "Fouilleur", poids = 30 },
 			{ nom = "Chat astronaute", rarete = "Légendaire", type = "Fouilleur", poids = 15 },
@@ -210,10 +231,33 @@ function Config.fouiller(force)
 end
 
 -- Retrouver un pet par son nom (pour la statue, l'inventaire...)
+-- Forme 3D du pet (oreilles, queue, ailes...) devinée d'après son nom
+local MOTS_FORMES = {
+	{ "lapin", "lapin" },
+	{ "ours", "ours" }, { "taupe", "ours" }, { "hamster", "ours" }, { "golem", "ours" }, { "tortue", "ours" }, { "titan", "ours" },
+	{ "renard", "renard" }, { "loup", "renard" }, { "cureuil", "renard" }, { "cerf", "renard" },
+	{ "poussin", "oiseau" }, { "poule", "oiseau" }, { "hibou", "oiseau" }, { "corbeau", "oiseau" }, { "phénix", "oiseau" },
+	{ "aigle", "oiseau" }, { "pingouin", "oiseau" }, { "chauve", "oiseau" }, { "scarabée", "oiseau" },
+	{ "dragon", "dragon" }, { "wyverne", "dragon" }, { "hydre", "dragon" }, { "serpent", "dragon" }, { "salamandre", "dragon" },
+	{ "démon", "dragon" }, { "sphinx", "dragon" }, { "crabe", "dragon" }, { "caméléon", "dragon" },
+	{ "fée", "esprit" }, { "esprit", "esprit" }, { "alien", "esprit" }, { "nébuleuse", "esprit" }, { "comète", "esprit" },
+	{ "gardien", "esprit" }, { "néant", "esprit" }, { "ombre", "esprit" }, { "djinn", "esprit" }, { "dryade", "esprit" },
+	{ "champignon", "esprit" }, { "licorne", "esprit" }, { "faucheur", "esprit" }, { "ent ", "esprit" },
+}
+function Config.formeDe(nom)
+	local minuscule = string.lower(nom) .. " "
+	for _, mot in MOTS_FORMES do
+		if string.find(minuscule, mot[1], 1, true) then
+			return mot[2]
+		end
+	end
+	return "chat"
+end
+
 Config.PETS_PAR_NOM = {}
 for cle, oeuf in Config.OEUFS do
 	for _, pet in oeuf.pets do
-		Config.PETS_PAR_NOM[pet.nom] = { nom = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle }
+		Config.PETS_PAR_NOM[pet.nom] = { nom = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme or Config.formeDe(pet.nom) }
 	end
 end
 
@@ -256,7 +300,7 @@ Config.BOSS = {
 	intervalle = 1800, -- secondes entre deux boss (30 minutes)
 	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
 	duree = 180, -- temps pour le battre (3 minutes)
-	position = Vector3.new(-58, 0, 12), -- sur la place, côté ouest
+	position = Vector3.new(-60, 0, 0), -- sur la place, côté ouest (arène du boss)
 	types = {
 		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255) },
 		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255) },
@@ -293,25 +337,6 @@ function Config.geodeBoss(part)
 	end
 	return Config.GEODES_BOSS[1].cle
 end
-
--- ===== Cristaux qui apparaissent sur la place =====
-Config.CRISTAUX = {
-	delai = 12, -- un nouveau cristal toutes les 12 secondes
-	maximum = 10, -- pas plus de 10 en même temps
-	poids = {
-		["Commun"] = 50, ["Peu commun"] = 25, ["Rare"] = 12, ["Épique"] = 5, ["Légendaire"] = 1.5,
-		["Mythique"] = 0.4, ["Divin"] = 0.08, ["Céleste"] = 0.01, ["Secret"] = 0.001,
-	},
-	-- géode donnée en plus de l'argent (chance, géode)
-	geode = {
-		["Épique"] = { 0.5, "Emeraude" },
-		["Légendaire"] = { 1, "Foret" },
-		["Mythique"] = { 1, "Volcan" },
-		["Divin"] = { 1, "Obsidienne" },
-		["Céleste"] = { 1, "Cosmique" },
-		["Secret"] = { 1, "Cosmique" },
-	},
-}
 
 local aleatoire = Random.new()
 
