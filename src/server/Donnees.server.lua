@@ -133,6 +133,8 @@ local function chargerJoueur(joueur)
 	rebirths.Parent = stats
 	-- meilleure arme achetée (numéro dans Config.ARMES)
 	-- l'arme est gardée par son nom (la liste des armes a grandi) ; les vieilles sauvegardes n'ont que l'ancien numéro
+	-- la liste des armes (avec ton pack Sword) doit être prête avant de retrouver l'arme par son nom
+	Config.appliquerListeArmes(game:GetService("ReplicatedStorage"):WaitForChild("ListeArmes", 20))
 	local numeroArme = donnees.ArmeNom and Config.numeroArme(donnees.ArmeNom)
 	if not numeroArme and donnees.Arme then
 		numeroArme = Config.numeroArme(Config.ANCIENNES_ARMES[donnees.Arme] or "") or 1

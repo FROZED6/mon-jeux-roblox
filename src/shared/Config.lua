@@ -1534,6 +1534,40 @@ function Config.numeroArme(nom)
 	return nil
 end
 
+-- La liste complète des armes (avec les épées de ton pack Sword, classées par beauté) est décidée par le
+-- serveur au démarrage (Boss.server) et envoyée à tout le monde dans ReplicatedStorage/ListeArmes (texte JSON).
+-- On remplace le contenu de Config.ARMES sur place : tous les scripts voient la même liste.
+local listeArmesAppliquee = nil
+function Config.appliquerListeArmes(valeur)
+	if not valeur or not valeur:IsA("StringValue") or valeur.Value == "" or valeur.Value == listeArmesAppliquee then
+		return
+	end
+	local ok, liste = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(valeur.Value)
+	end)
+	if not ok or type(liste) ~= "table" or #liste == 0 then
+		return
+	end
+	listeArmesAppliquee = valeur.Value
+	table.clear(Config.ARMES)
+	for i, a in liste do
+		Config.ARMES[i] = { nom = a.nom, prix = a.prix, degats = a.degats, couleur = Color3.new(a.r or 0.7, a.g or 0.7, a.b or 0.7), forme = a.forme or "epee",
+			modele = a.modele, source = a.source }
+	end
+end
+do
+	local RS = game:GetService("ReplicatedStorage")
+	Config.appliquerListeArmes(RS:FindFirstChild("ListeArmes"))
+	RS.ChildAdded:Connect(function(enfant)
+		if enfant.Name == "ListeArmes" then
+			Config.appliquerListeArmes(enfant)
+			enfant.Changed:Connect(function()
+				Config.appliquerListeArmes(enfant)
+			end)
+		end
+	end)
+end
+
 local aleatoire = Random.new()
 
 -- Tire un pet au hasard dans un œuf, selon les poids.

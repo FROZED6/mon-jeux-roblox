@@ -1392,116 +1392,238 @@ local function outilDuPack(nom)
 	return trouve and trouve:Clone() or nil
 end
 
--- ===== Ton pack « Sword » (un dossier ou modèle avec « sword » dans le nom, dans ServerStorage) =====
--- On MÉLANGE : certaines épées de la liste prennent le modèle d'une épée de ton pack, les autres gardent
--- celui du pack de 22 armes. D'abord par nom (ice, fire, gold, diamond...), puis par couleur proche ;
--- au plus la moitié des épées change. Le choix est écrit dans Output : « [Armes] ... ».
-local REMPLACEMENTS_ARMES = {} -- [numéro de l'arme] = outil modèle du pack Sword
+-- ===== Ton pack « Sword » : de NOUVELLES armes, jugées et classées =====
+-- Chaque épée de ton pack (un dossier ou modèle avec « sword » dans le nom, dans ServerStorage ou Workspace)
+-- devient une arme EN PLUS. Chaque arme (celles du pack de 22 et les tiennes) reçoit une note de beauté
+-- (nombre de pièces, couleurs, néon, textures, effets, taille, mots comme « dragon » ou « void ») et les tiennes
+-- sont glissées dans la liste à la place qui va avec leur note : une épée simple arrive tôt, une épée
+-- magnifique arrive tout en haut. Ensuite dégâts (3 au début) et prix sont recalculés en douceur pour toute
+-- la liste. La liste finale est envoyée à tout le monde (ReplicatedStorage/ListeArmes) et écrite dans Output.
+-- Les armes sont sauvegardées par leur nom : rien n'est perdu quand la liste change.
+local OUTILS_SOURCE = {} -- [clé « source » d'une arme] = outil modèle de ton pack
+local function noterArme(outil)
+	local parts, couleurs, nbCouleurs, neon, verre, texture, effets = 0, {}, 0, 0, 0, 0, 0
+	for _, d in outil:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.95 then
+			parts += 1
+			local c = d.Color
+			local cle = math.floor(c.R * 6) .. "," .. math.floor(c.G * 6) .. "," .. math.floor(c.B * 6)
+			if not couleurs[cle] then
+				couleurs[cle] = true
+				nbCouleurs += 1
+			end
+			if d.Material == Enum.Material.Neon then
+				neon += 1
+			elseif d.Material == Enum.Material.Glass or d.Material == Enum.Material.ForceField then
+				verre += 1
+			end
+			if d:IsA("MeshPart") and d.TextureID ~= "" then
+				texture += 1
+			end
+		elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Light") then
+			effets += 1
+		elseif d:IsA("SurfaceAppearance") then
+			texture += 1
+		end
+	end
+	local taille = 0
+	pcall(function()
+		local _, t = outil:GetBoundingBox()
+		taille = math.max(t.X, t.Y, t.Z)
+	end)
+	local note = math.log(1 + parts) * 5 + math.min(nbCouleurs, 10) * 1.4 + (neon > 0 and 7 or 0) + (verre > 0 and 3 or 0)
+		+ (texture > 0 and 3 or 0) + math.min(effets, 6) * 2 + math.clamp(taille - 3, 0, 4)
+	local n = string.lower(outil.Name)
+	local bonus = 0
+	for _, mot in { "divine", "celest", "galax", "cosmic", "void", "dragon", "demon", "angel", "god", "legend", "ultimate", "rainbow", "infinity", "eternal" } do
+		if n:find(mot, 1, true) then
+			bonus += 12
+		end
+	end
+	for _, mot in { "crystal", "diamond", "fire", "flame", "ice", "frost", "shadow", "dark", "light", "thunder", "storm", "blood", "king", "royal", "magic", "gold", "emerald", "ruby", "sapphire", "plasma" } do
+		if n:find(mot, 1, true) then
+			bonus += 6
+		end
+	end
+	note += math.min(bonus, 24)
+	if bonus == 0 then
+		for _, mot in { "wood", "stick", "rusty", "basic", "training", "stone", "old", "iron" } do
+			if n:find(mot, 1, true) then
+				note -= 6
+				break
+			end
+		end
+	end
+	return math.floor(note * 10 + 0.5) / 10
+end
+local function couleurOutil(outil)
+	local r, g, b, total = 0, 0, 0, 0
+	for _, d in outil:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.9 then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			r += d.Color.R * v
+			g += d.Color.G * v
+			b += d.Color.B * v
+			total += v
+		end
+	end
+	return total > 0 and Color3.new(r / total, g / total, b / total) or Color3.new(0.7, 0.7, 0.7)
+end
+local function nomPropre(nom)
+	nom = nom:gsub("[_%-]+", " "):gsub("%s*%d+$", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+	if nom == "" then
+		nom = "Épée"
+	end
+	return (nom:gsub("^%l", string.upper))
+end
 do
-	local outilsSword = {}
-	for _, lieu in { game:GetService("ServerStorage"), workspace } do
-		for _, enfant in lieu:GetChildren() do
-			local n = string.lower(enfant.Name)
-			if n:find("sword", 1, true) and n ~= "packarmes" then
-				if enfant:IsA("Tool") then
-					table.insert(outilsSword, enfant)
-				end
-				for _, d in enfant:GetDescendants() do
-					if d:IsA("Tool") and d:FindFirstChild("Handle") then
-						table.insert(outilsSword, d)
+	local HttpService = game:GetService("HttpService")
+	local base = table.clone(Config.ARMES)
+	local liste = {}
+	local ok, erreur = pcall(function()
+		-- 1) les épées de ton pack
+		local outilsSword, vus = {}, {}
+		for _, lieu in { game:GetService("ServerStorage"), workspace } do
+			for _, enfant in lieu:GetChildren() do
+				local n = string.lower(enfant.Name)
+				if n:find("sword", 1, true) and n ~= "packarmes" then
+					local candidats = enfant:IsA("Tool") and { enfant } or {}
+					for _, d in enfant:GetDescendants() do
+						if d:IsA("Tool") and d:FindFirstChild("Handle") then
+							table.insert(candidats, d)
+						end
+					end
+					for _, outil in candidats do
+						if not vus[outil] then
+							vus[outil] = true
+							table.insert(outilsSword, outil)
+						end
+					end
+					if lieu == workspace then
+						enfant.Parent = game:GetService("ServerStorage")
 					end
 				end
-				if lieu == workspace then
-					enfant.Parent = game:GetService("ServerStorage")
+			end
+		end
+		-- (une épée qui est déjà dans le pack de 22, même nom, n'est pas ajoutée deux fois)
+		local dejaLa = {}
+		for _, arme in base do
+			dejaLa[string.lower(arme.modele or "")] = true
+			dejaLa[string.lower(arme.nom)] = true
+		end
+		-- 2) les notes des armes du pack de 22 (dans leur ordre actuel)
+		local notesBase = {}
+		for i, arme in base do
+			local outil = outilDuPack(arme.modele)
+			if outil then
+				notesBase[i] = noterArme(outil)
+				outil:Destroy()
+			end
+		end
+		-- 3) les tiennes, notées
+		local nouvelles, noms = {}, {}
+		for _, arme in base do
+			noms[arme.nom] = true
+		end
+		for k, outil in outilsSword do
+			if not dejaLa[string.lower(outil.Name)] then
+				for _, d in outil:GetDescendants() do
+					if d:IsA("LuaSourceContainer") then
+						d:Destroy()
+					end
 				end
+				local nom = nomPropre(outil.Name)
+				local essai, numero = nom, 1
+				while noms[essai] do
+					numero += 1
+					essai = nom .. " " .. ({ "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[math.min(numero - 1, 9)]
+				end
+				noms[essai] = true
+				local cle = "Sword" .. k
+				OUTILS_SOURCE[cle] = outil
+				table.insert(nouvelles, { nom = essai, note = noterArme(outil), couleur = couleurOutil(outil), forme = "epee", modele = "PackSword_" .. k, source = cle,
+					original = outil.Name })
 			end
 		end
-	end
-	local function couleurOutil(outil)
-		local r, g, b, total = 0, 0, 0, 0
-		for _, d in outil:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.9 then
-				local v = d.Size.X * d.Size.Y * d.Size.Z
-				r += d.Color.R * v
-				g += d.Color.G * v
-				b += d.Color.B * v
-				total += v
-			end
+		table.sort(nouvelles, function(x, y)
+			return x.note < y.note
+		end)
+		-- 4) place de chaque nouvelle arme : après la dernière arme de base dont la note est plus petite ou égale
+		--    (sans pack de 22 chargé : réparties régulièrement selon leur rang). Jamais avant l'arme de départ.
+		local nbNotes = 0
+		for _ in notesBase do
+			nbNotes += 1
 		end
-		return total > 0 and Color3.new(r / total, g / total, b / total) or Color3.new(0.7, 0.7, 0.7)
-	end
-	local MOTS = { { "ice", "glace", "frost" }, { "fire", "feu", "flame", "lava" }, { "gold", "dor" }, { "diamond", "diamant", "crystal" },
-		{ "iron", "fer", "steel" }, { "katana" }, { "dagger", "dague" }, { "great", "grande", "claymore" } }
-	local POUR_MOT = { 13, 15, 6, 18, 1, 4, 2, 8 }
-	local epees = {}
-	for i, arme in Config.ARMES do
-		if arme.forme == "epee" then
-			table.insert(epees, i)
-		end
-	end
-	local maximum = math.floor(#epees / 2)
-	local pris = {}
-	local nombre = 0
-	-- 1) par nom
-	for _, outil in outilsSword do
-		local n = string.lower(outil.Name)
-		for k, mots in MOTS do
-			local cible = POUR_MOT[k]
-			if nombre < maximum and not REMPLACEMENTS_ARMES[cible] and not pris[outil] then
-				for _, mot in mots do
-					if n:find(mot, 1, true) then
-						REMPLACEMENTS_ARMES[cible] = outil
-						pris[outil] = true
-						nombre += 1
+		local apres = {} -- [indice de base] = { nouvelles armes à mettre juste après }
+		for r, arme in nouvelles do
+			local position
+			if nbNotes >= #base / 2 then
+				position = 1
+				for i = #base, 1, -1 do
+					if notesBase[i] and notesBase[i] <= arme.note then
+						position = i
 						break
 					end
 				end
+			else
+				position = math.clamp(math.floor(r / (#nouvelles + 1) * #base + 0.5), 1, #base)
+			end
+			position = math.max(position, 1)
+			apres[position] = apres[position] or {}
+			table.insert(apres[position], arme)
+		end
+		for i, arme in base do
+			table.insert(liste, { nom = arme.nom, couleur = arme.couleur, forme = arme.forme, modele = arme.modele, note = notesBase[i] })
+			for _, nouvelle in apres[i] or {} do
+				table.insert(liste, nouvelle)
 			end
 		end
-	end
-	-- 2) les autres par couleur, en commençant par les meilleures épées (une sur deux)
-	for _, outil in outilsSword do
-		if nombre >= maximum then
-			break
-		end
-		if not pris[outil] then
-			local c = couleurOutil(outil)
-			local meilleure, ecart = nil, 0.12
-			for k = #epees, 1, -2 do
-				local i = epees[k]
-				if not REMPLACEMENTS_ARMES[i] then
-					local a = Config.ARMES[i].couleur
-					local e = (a.R - c.R) ^ 2 + (a.G - c.G) ^ 2 + (a.B - c.B) ^ 2
-					if e < ecart then
-						meilleure, ecart = i, e
-					end
-				end
-			end
-			if meilleure then
-				REMPLACEMENTS_ARMES[meilleure] = outil
-				pris[outil] = true
-				nombre += 1
+		-- 5) dégâts et prix pour toute la liste : de 3 dégâts (gratuite) à 30 (ou un de plus par arme
+		--    s'il y en a plus de 28) ; prix qui montent régulièrement jusqu'à celui de la meilleure arme d'avant
+		local n = #liste
+		local degatsMax = math.max(30, 3 + (n - 1))
+		local prixMax = base[#base].prix
+		for k, arme in liste do
+			local t = n > 1 and (k - 1) / (n - 1) or 0
+			arme.degats = math.floor(3 + (degatsMax - 3) * t + 0.5)
+			if k == 1 then
+				arme.prix = 0
+			else
+				local brut = 1000 * (prixMax / 1000) ^ ((k - 2) / math.max(1, n - 2))
+				local puissance = 10 ^ math.max(0, math.floor(math.log10(brut)) - 1)
+				arme.prix = math.floor(brut / puissance + 0.5) * puissance
 			end
 		end
-	end
-	for i, outil in REMPLACEMENTS_ARMES do
-		for _, d in outil:GetDescendants() do
-			if d:IsA("LuaSourceContainer") then
-				d:Destroy()
-			end
+		for k, arme in liste do
+			print(("[Armes] %2d. %s%s  note %s  %d dégâts"):format(k, arme.nom, arme.source and (" (ton pack : « " .. arme.original .. " »)") or "",
+				tostring(arme.note or "?"), arme.degats))
 		end
-		print(("[Armes] pack Sword : « %s » -> %s"):format(outil.Name, Config.ARMES[i].nom))
+		print(("[Armes] pack Sword : %d épées trouvées, %d ajoutées. Total : %d armes"):format(#outilsSword, #nouvelles, n))
+	end)
+	if not ok then
+		warn("[Armes] liste de base gardée :", erreur)
+		liste = {}
+		for _, arme in base do
+			table.insert(liste, { nom = arme.nom, couleur = arme.couleur, forme = arme.forme, modele = arme.modele, degats = arme.degats, prix = arme.prix })
+		end
 	end
-	if #outilsSword > 0 then
-		print(("[Armes] pack Sword : %d épées trouvées, %d utilisées"):format(#outilsSword, nombre))
+	local donnees = {}
+	for _, arme in liste do
+		table.insert(donnees, { nom = arme.nom, prix = arme.prix, degats = arme.degats, r = arme.couleur.R, g = arme.couleur.G, b = arme.couleur.B,
+			forme = arme.forme, modele = arme.modele, source = arme.source })
 	end
+	local valeur = game:GetService("ReplicatedStorage"):FindFirstChild("ListeArmes") or Instance.new("StringValue")
+	valeur.Name = "ListeArmes"
+	valeur.Value = HttpService:JSONEncode(donnees)
+	Config.appliquerListeArmes(valeur)
+	valeur.Parent = game:GetService("ReplicatedStorage")
 end
 local function outilPour(numero)
-	local remplacement = REMPLACEMENTS_ARMES[numero]
-	if remplacement then
-		return remplacement:Clone()
-	end
 	local arme = Config.ARMES[numero]
+	local modele = arme and arme.source and OUTILS_SOURCE[arme.source]
+	if modele then
+		return modele:Clone()
+	end
 	return arme and outilDuPack(arme.modele) or nil
 end
 
