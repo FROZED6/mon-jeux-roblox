@@ -196,6 +196,8 @@ local function triangle(a, b, c, couleur, matiere)
 		coin.Anchored = true
 		coin.CanCollide = false
 		coin.CastShadow = false
+		coin.CanQuery = false
+		coin.CanTouch = false
 		coin.TopSurface = Enum.SurfaceType.Smooth
 		coin.BottomSurface = Enum.SurfaceType.Smooth
 		coin.Material = matiere
@@ -211,44 +213,66 @@ local ROCHE = { Color3.fromRGB(150, 140, 128), Color3.fromRGB(138, 128, 118), Co
 local NEIGE = { Color3.fromRGB(245, 248, 252), Color3.fromRGB(232, 238, 246) }
 local HERBE = { Color3.fromRGB(96, 150, 66), Color3.fromRGB(110, 160, 72), Color3.fromRGB(86, 138, 62) }
 
+-- une couleur un peu plus claire ou plus foncée pour chaque facette : ça donne du relief
+local function nuance(couleur)
+	local t = hasardMontagnes:NextNumber(-0.09, 0.09)
+	return t > 0 and couleur:Lerp(Color3.new(1, 1, 1), t) or couleur:Lerp(Color3.new(0, 0, 0), -t)
+end
+
+-- montagne en anneaux successifs : plus d'anneaux = plus de facettes et plus de détails
+local NIVEAUX = { { 0, 1 }, { 0.22, 0.78 }, { 0.45, 0.56 }, { 0.68, 0.34 }, { 0.86, 0.16 } }
 local function montagne(centre, hauteur, rayon)
-	local cotes = hasardMontagnes:NextInteger(7, 9)
-	local sommet = centre + Vector3.new(hasardMontagnes:NextNumber(-0.12, 0.12) * rayon, hauteur, hasardMontagnes:NextNumber(-0.12, 0.12) * rayon)
-	local bas, milieu, haut = {}, {}, {}
+	local cotes = hasardMontagnes:NextInteger(9, 11)
+	local sommet = centre + Vector3.new(hasardMontagnes:NextNumber(-0.1, 0.1) * rayon, hauteur, hasardMontagnes:NextNumber(-0.1, 0.1) * rayon)
+	local anneaux = {}
 	local depart = hasardMontagnes:NextNumber(0, math.pi * 2)
-	for k = 1, cotes do
-		local a = depart + k / cotes * math.pi * 2 + hasardMontagnes:NextNumber(-0.2, 0.2)
-		local direction = Vector3.new(math.sin(a), 0, math.cos(a))
-		local r = rayon * hasardMontagnes:NextNumber(0.8, 1.15)
-		bas[k] = centre + direction * r + Vector3.new(0, -6, 0)
-		milieu[k] = centre:Lerp(sommet, 0.38) + direction * r * hasardMontagnes:NextNumber(0.55, 0.7) + Vector3.new(0, hasardMontagnes:NextNumber(-0.06, 0.06) * hauteur, 0)
-		haut[k] = centre:Lerp(sommet, 0.72) + direction * r * hasardMontagnes:NextNumber(0.25, 0.36)
-	end
-	local neige = hauteur > 230
-	for k = 1, cotes do
-		local suivant = k % cotes + 1
-		local function choisir(liste)
-			return liste[hasardMontagnes:NextInteger(1, #liste)]
+	for n, niveau in NIVEAUX do
+		anneaux[n] = {}
+		for k = 1, cotes do
+			local a = depart + k / cotes * math.pi * 2 + hasardMontagnes:NextNumber(-0.15, 0.15)
+			local direction = Vector3.new(math.sin(a), 0, math.cos(a))
+			local r = rayon * niveau[2] * hasardMontagnes:NextNumber(0.82, 1.15)
+			local y = niveau[1] * hauteur + (n > 1 and hasardMontagnes:NextNumber(-0.05, 0.05) * hauteur or -6)
+			anneaux[n][k] = centre:Lerp(Vector3.new(sommet.X, centre.Y, sommet.Z), niveau[1]) + direction * r + Vector3.new(0, y, 0)
 		end
-		-- bas : herbe pour les collines, roche pour les grandes montagnes
-		local couleurBas = hauteur < 180 and choisir(HERBE) or choisir(ROCHE)
-		triangle(bas[k], bas[suivant], milieu[k], couleurBas, hauteur < 180 and Enum.Material.Grass or Enum.Material.Rock)
-		triangle(bas[suivant], milieu[suivant], milieu[k], couleurBas, hauteur < 180 and Enum.Material.Grass or Enum.Material.Rock)
-		-- milieu : roche
-		local couleurMilieu = choisir(ROCHE)
-		triangle(milieu[k], milieu[suivant], haut[k], couleurMilieu, Enum.Material.Rock)
-		triangle(milieu[suivant], haut[suivant], haut[k], couleurMilieu, Enum.Material.Rock)
-		-- haut : neige sur les grandes montagnes
-		local couleurHaut = neige and choisir(NEIGE) or choisir(ROCHE)
-		triangle(haut[k], haut[suivant], sommet, couleurHaut, neige and Enum.Material.Snow or Enum.Material.Rock)
+	end
+	local colline = hauteur < 180
+	local function couleurNiveau(n)
+		local t = NIVEAUX[n][1]
+		if colline then
+			if t < 0.6 then
+				return nuance(HERBE[hasardMontagnes:NextInteger(1, #HERBE)])
+			end
+			return nuance(ROCHE[hasardMontagnes:NextInteger(1, #ROCHE)])
+		end
+		if hauteur > 230 and t >= 0.6 then
+			return nuance(NEIGE[hasardMontagnes:NextInteger(1, #NEIGE)])
+		end
+		if t < 0.2 then
+			return nuance(HERBE[hasardMontagnes:NextInteger(1, #HERBE)]:Lerp(ROCHE[1], 0.5))
+		end
+		return nuance(ROCHE[hasardMontagnes:NextInteger(1, #ROCHE)])
+	end
+	for n = 1, #NIVEAUX - 1 do
+		for k = 1, cotes do
+			local suivant = k % cotes + 1
+			local a, b = anneaux[n][k], anneaux[n][suivant]
+			local c, d = anneaux[n + 1][k], anneaux[n + 1][suivant]
+			triangle(a, b, c, couleurNiveau(n), Enum.Material.SmoothPlastic)
+			triangle(b, d, c, couleurNiveau(n), Enum.Material.SmoothPlastic)
+		end
+	end
+	local dernier = anneaux[#NIVEAUX]
+	for k = 1, cotes do
+		triangle(dernier[k], dernier[k % cotes + 1], sommet, couleurNiveau(#NIVEAUX), Enum.Material.SmoothPlastic)
 	end
 end
 
 -- trois rangées tout autour : collines devant, montagnes au milieu, grands sommets derrière
 local RANGEES = {
-	{ rayon = DEBUT_MONTAGNES + 80, nombre = 34, hauteur = { 70, 150 }, largeur = 1.2, collines = true },
-	{ rayon = DEBUT_MONTAGNES + 170, nombre = 26, hauteur = { 180, 320 }, largeur = 0.85 },
-	{ rayon = DEBUT_MONTAGNES + 330, nombre = 18, hauteur = { 330, 560 }, largeur = 0.7 },
+	{ rayon = DEBUT_MONTAGNES + 80, nombre = 24, hauteur = { 70, 150 }, largeur = 1.2, collines = true },
+	{ rayon = DEBUT_MONTAGNES + 170, nombre = 20, hauteur = { 180, 320 }, largeur = 0.85 },
+	{ rayon = DEBUT_MONTAGNES + 330, nombre = 15, hauteur = { 330, 560 }, largeur = 0.7 },
 }
 for _, rangee in RANGEES do
 	for k = 1, rangee.nombre do
@@ -264,6 +288,26 @@ for _, rangee in RANGEES do
 	end
 end
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
+
+-- nuages dans le ciel
+local nuages = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+nuages.Cover = 0.55
+nuages.Density = 0.6
+nuages.Color = Color3.fromRGB(255, 255, 255)
+nuages.Parent = terrain
+
+-- mur invisible tout autour : on ne peut pas sortir de la carte
+do
+	local RAYON_LIMITE = DEBUT_MONTAGNES - 20
+	local NOMBRE = 72
+	for k = 0, NOMBRE - 1 do
+		local a = (k + 0.5) / NOMBRE * math.pi * 2
+		local centreMur = Vector3.new(math.sin(a) * RAYON_LIMITE, 150, math.cos(a) * RAYON_LIMITE)
+		local mur = part({ Name = "LimiteCarte", Size = Vector3.new(2 * math.pi * RAYON_LIMITE / NOMBRE + 2, 400, 4),
+			CFrame = CFrame.lookAt(centreMur, Vector3.new(0, 150, 0)), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false })
+		mur.Parent = carte
+	end
+end
 
 -- un lac avec une plage
 terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -2, 0)), 4, RAYON_LAC + 10, Enum.Material.Sand)
