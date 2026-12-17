@@ -178,12 +178,24 @@ local function construireGalerie(base)
 				(x + z) % 2 == 0 and MARBRE or Color3.fromRGB(205, 196, 184), Enum.Material.Marble)
 		end
 	end
-	bloc("Tapis", Vector3.new(34, 0.22, 5), CFrame.new(28, 0.11, -72), Color3.fromRGB(150, 40, 60), Enum.Material.Fabric)
-	bloc("BordTapis", Vector3.new(34, 0.2, 5.8), CFrame.new(28, 0.1, -72), OR, Enum.Material.Metal)
-	-- panneau de la galerie
-	local poteau = bloc("PoteauPanneau", Vector3.new(0.6, 7, 0.6), CFrame.new(42, 3.5, -82), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
-	local panneau = bloc("PanneauGalerie", Vector3.new(9, 3, 0.4), CFrame.new(42, 7, -82) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(70, 45, 30), Enum.Material.Wood)
-	local _ = poteau
+	-- le tapis part pile du bord de l'allée en pierre (x = 8) et s'arrête pile au bord du dallage
+	local debutTapis, finTapis = 8, centre.X - 3 * 8 - 3.95
+	local longueurTapis = finTapis - debutTapis
+	local milieuTapis = (debutTapis + finTapis) / 2
+	bloc("Tapis", Vector3.new(longueurTapis, 0.24, 5), CFrame.new(milieuTapis, 0.12, -72), Color3.fromRGB(150, 40, 60), Enum.Material.Fabric)
+	for _, z in { -2.75, 2.75 } do
+		bloc("BordTapis", Vector3.new(longueurTapis, 0.26, 0.5), CFrame.new(milieuTapis, 0.13, -72 + z), OR, Enum.Material.Metal)
+	end
+	-- panneau de la galerie : planche entre deux poteaux, sur le côté du tapis (rien devant le texte)
+	local BOIS = Color3.fromRGB(90, 60, 40)
+	local xPanneau, zPanneau = finTapis - 3, -80
+	for _, dz in { -4.9, 4.9 } do
+		bloc("PoteauPanneau", Vector3.new(0.6, 8.6, 0.6), CFrame.new(xPanneau, 4.3, zPanneau + dz), BOIS, Enum.Material.Wood)
+		bloc("BoutPoteau", Vector3.new(0.8, 0.3, 0.8), CFrame.new(xPanneau, 8.75, zPanneau + dz), OR, Enum.Material.Metal)
+	end
+	local panneau = bloc("PanneauGalerie", Vector3.new(9.2, 3, 0.4), CFrame.new(xPanneau, 6.6, zPanneau) * CFrame.Angles(0, math.rad(90), 0),
+		Color3.fromRGB(70, 45, 30), Enum.Material.Wood)
+	bloc("CadrePanneau", Vector3.new(9.6, 3.4, 0.3), CFrame.new(xPanneau, 6.6, zPanneau) * CFrame.Angles(0, math.rad(90), 0), OR, Enum.Material.Metal)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face

@@ -332,7 +332,10 @@ local function construireMachine(repere, parent)
 		fumee.Rate = 4
 		fumee.EmissionDirection = Enum.NormalId.Top
 		fumee.Parent = coude
-		Lanterne.creer(repere * CFrame.new(x * 1.25, 1, -3), modele, 1)
+		-- la lanterne repose sur une petite borne en pierre posée sur le socle (plus rien dans le sol)
+		bloc("BorneLanterne", Vector3.new(1.2, 1.4, 1.2), CFrame.new(x * 1.25, 1.7, -3), Color3.fromRGB(120, 114, 108), Enum.Material.Slate)
+		bloc("ChapeauBorne", Vector3.new(1.5, 0.25, 1.5), CFrame.new(x * 1.25, 2.52, -3), Color3.fromRGB(150, 144, 136), Enum.Material.Slate)
+		Lanterne.creer(repere * CFrame.new(x * 1.25, 2.65 + 1.07, -3), modele, 1)
 	end
 	-- panneau « FUSION » écrit sur le bandeau
 	local enseigne = bloc("Enseigne", Vector3.new(12, 2.6, 0.3), CFrame.new(0, 8.2, -0.1), Color3.fromRGB(30, 28, 40), Enum.Material.SmoothPlastic)

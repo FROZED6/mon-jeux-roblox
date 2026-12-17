@@ -93,8 +93,9 @@ function Messages.afficherMorceaux(morceaux, duree)
 		t.Text = m.texte
 		t.TextColor3 = (m.couleur2 or m.arcenciel) and Color3.new(1, 1, 1) or (m.couleur or Color3.fromRGB(255, 230, 120))
 		t.ZIndex = 50
+		-- le dégradé teinte aussi le contour : un contour clair devient une tache, donc il reste toujours foncé
 		local contour = Instance.new("UIStroke")
-		contour.Thickness = m.contour and 3 or 2.5
+		contour.Thickness = m.contour and 3.2 or 2.5
 		contour.Color = m.contour or Color3.fromRGB(25, 20, 35)
 		contour.Parent = t
 		if m.couleur2 or m.arcenciel then

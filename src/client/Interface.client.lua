@@ -147,9 +147,9 @@ local STYLES_TAILLES = {
 	Mini = { couleur = Color3.fromRGB(220, 220, 230), couleur2 = Color3.fromRGB(170, 175, 190), contour = Color3.fromRGB(60, 60, 75) },
 	Grand = { couleur = Color3.fromRGB(170, 235, 255), couleur2 = Color3.fromRGB(80, 170, 255), contour = Color3.fromRGB(20, 50, 110) },
 	["Énorme"] = { couleur = Color3.fromRGB(255, 220, 120), couleur2 = Color3.fromRGB(255, 130, 40), contour = Color3.fromRGB(110, 45, 10) },
-	["Géant"] = { couleur = Color3.fromRGB(255, 170, 255), couleur2 = Color3.fromRGB(160, 90, 255), contour = Color3.fromRGB(255, 255, 255) },
-	Colossal = { couleur = Color3.fromRGB(255, 90, 90), couleur2 = Color3.fromRGB(255, 215, 80), contour = Color3.fromRGB(255, 250, 220) },
-	Titan = { arcenciel = true, contour = Color3.fromRGB(255, 255, 255) },
+	["Géant"] = { couleur = Color3.fromRGB(255, 170, 255), couleur2 = Color3.fromRGB(160, 90, 255), contour = Color3.fromRGB(45, 15, 80) },
+	Colossal = { couleur = Color3.fromRGB(255, 90, 90), couleur2 = Color3.fromRGB(255, 215, 80), contour = Color3.fromRGB(80, 15, 15) },
+	Titan = { arcenciel = true, contour = Color3.fromRGB(25, 20, 40) },
 }
 remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete, details)
 	local infos = Config.RARETES[rarete]
@@ -172,7 +172,7 @@ remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete, 
 		table.insert(morceaux, { texte = string.upper(details.taille), couleur = style.couleur, couleur2 = style.couleur2, contour = style.contour, arcenciel = style.arcenciel })
 	end
 	table.insert(morceaux, { texte = details.pet, couleur = clair, couleur2 = couleur, contour = fonce })
-	table.insert(morceaux, { texte = "(" .. rarete .. ")", couleur = couleur, couleur2 = ordre >= 6 and clair or nil, contour = ordre >= 6 and Color3.new(1, 1, 1) or fonce,
+	table.insert(morceaux, { texte = "(" .. rarete .. ")", couleur = couleur, couleur2 = ordre >= 6 and clair or nil, contour = fonce,
 		arcenciel = ordre >= 9 })
 	Messages.afficherMorceaux(morceaux, 4)
 end)
@@ -2275,7 +2275,7 @@ local function montrerRelique(rel, vendue, prix)
 	texte(carteR, detail, { Position = UDim2.new(0, x, 0.66, 0), Size = UDim2.new(1, -x - 10, 0.24, 0), TextColor3 = vendue and Color3.fromRGB(80, 210, 100) or couleur,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
 	-- pas de son pour les reliques trouvées
-	tween(carteR, 0.35, { Position = UDim2.new(0.5, 0, 1, -100 * echelleTelephone()) }, Enum.EasingStyle.Back)
+	tween(carteR, 0.35, { Position = UDim2.new(0.5, 0, 0.9, -34) }, Enum.EasingStyle.Back)
 	task.wait(rare and 2.6 or (vendue and 1.1 or 1.8))
 	tween(carteR, 0.25, { Position = UDim2.new(0.5, 0, 1, 160) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	Debris:AddItem(carteR, 0.3)

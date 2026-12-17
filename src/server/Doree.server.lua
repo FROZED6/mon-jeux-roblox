@@ -159,7 +159,10 @@ local function construire()
 		cylindre("Chapiteau", 3.2, 1, CFrame.new(x, 15.5, 7), OR_FONCE, Enum.Material.Metal)
 		local cristal = bloc("Cristal", Vector3.new(1.4, 3, 1.4), CFrame.new(x, 17.8, 7) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(255, 225, 120), Enum.Material.Neon)
 		cristal.CanCollide = false
-		Lanterne.creer(repere * CFrame.new(x * 1.2, 1, -4), modele, 1)
+		-- la lanterne repose sur une borne en marbre (avant, elle était à moitié dans le sol)
+		bloc("BorneLanterne", Vector3.new(1.3, 2.2, 1.3), CFrame.new(x * 1.2, 1.1, -4), MARBRE, Enum.Material.Marble)
+		bloc("ChapeauBorne", Vector3.new(1.6, 0.25, 1.6), CFrame.new(x * 1.2, 2.32, -4), OR, Enum.Material.Metal)
+		Lanterne.creer(repere * CFrame.new(x * 1.2, 2.45 + 1.07, -4), modele, 1)
 	end
 	bloc("Arche", Vector3.new(22, 2, 2.4), CFrame.new(0, 16.6, 7), MARBRE, Enum.Material.Marble)
 	bloc("ListelArche", Vector3.new(22.4, 0.4, 2.6), CFrame.new(0, 15.5, 7), OR, Enum.Material.Metal)
