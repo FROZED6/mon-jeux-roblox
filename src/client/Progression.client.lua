@@ -776,12 +776,68 @@ end
 -- Deux rayons bien séparés : « Pour toujours » (pass) et « Coups de pouce » (achats qu'on peut refaire).
 -- Grandes cartes lisibles : icône dessinée sur un fond de couleur, nom, explication, prix en Robux.
 local MarketplaceService = game:GetService("MarketplaceService")
-local robux = Style.fenetre("Robux", "Boutique", Style.ROND, "Des coups de pouce pour aller plus vite", Color3.fromRGB(96, 200, 118))
+local robux = Style.fenetre("Robux", "BOUTIQUE", Style.ROND, "Des super pouvoirs pour aller beaucoup plus vite !", Color3.fromRGB(255, 220, 80))
 do
+	local RunService = game:GetService("RunService")
 	local corps = robux.corps
-	local COULEURS = { PassArgent = Color3.fromRGB(255, 190, 60), PassChance = Color3.fromRGB(90, 200, 110), PassSac = Color3.fromRGB(205, 135, 80),
-		PassHorsLigne = Color3.fromRGB(110, 120, 230), PassTriple = Color3.fromRGB(185, 110, 245), Boost30 = Color3.fromRGB(70, 200, 170),
-		Roue = Color3.fromRGB(240, 100, 120), Argent = Color3.fromRGB(240, 175, 60) }
+	local COULEURS = { PassArgent = Color3.fromRGB(255, 190, 60), PassChance = Color3.fromRGB(90, 220, 110), PassSac = Color3.fromRGB(235, 140, 70),
+		PassHorsLigne = Color3.fromRGB(110, 120, 255), PassTriple = Color3.fromRGB(200, 100, 255), Boost30 = Color3.fromRGB(40, 215, 190),
+		Roue = Color3.fromRGB(255, 90, 130), Argent = Color3.fromRGB(255, 170, 40), PassAutoCash = Color3.fromRGB(70, 220, 120) }
+	local RUBANS = { PassArgent = { "POPULAIRE", Color3.fromRGB(255, 70, 90) }, PassAutoCash = { "NOUVEAU", Color3.fromRGB(60, 150, 255) },
+		Argent = { "MEILLEURE OFFRE", Color3.fromRGB(255, 70, 90) }, PassChance = { "TOP", Color3.fromRGB(150, 80, 255) } }
+
+	-- fond vif : dégradé violet -> rose -> orange, grands rayons qui tournent lentement et petites étoiles qui scintillent
+	corps.BackgroundColor3 = Color3.new(1, 1, 1)
+	corps.ClipsDescendants = true
+	ui("UIGradient", corps, { Rotation = 35, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 60, 230)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(230, 70, 170)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 150, 60)),
+	}) })
+	local soleil = ui("Frame", corps, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(1.6, 1.6),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundTransparency = 1, ZIndex = 0 })
+	for k = 1, 16 do
+		local bras = ui("Frame", soleil, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.08, 0.5),
+			Rotation = k / 16 * 360, BackgroundTransparency = 1, ZIndex = 0 })
+		local trait = ui("Frame", bras, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, ZIndex = 0 })
+		ui("UIGradient", trait, { Rotation = 90, Transparency = NumberSequence.new(1, 0.2) })
+	end
+	local etoiles = {}
+	for k = 1, 14 do
+		local e = ui("Frame", corps, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(math.random(), math.random()), Size = UDim2.fromScale(0.012, 0.012),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = Color3.fromRGB(255, 250, 210), Rotation = 45, ZIndex = 0 })
+		table.insert(etoiles, { e, math.random() * 6, 0.8 + math.random() * 1.6 })
+		local _ = k
+	end
+	-- tout ce qui bouge dans la boutique (icônes qui sautillent, reflets, boutons qui pulsent)
+	local animes = { icones = {}, reflets = {}, boutons = {}, rubans = {} }
+	RunService.RenderStepped:Connect(function()
+		if not robux.cadre.Visible then
+			return
+		end
+		local t = os.clock()
+		soleil.Rotation = t * 8
+		for _, e in etoiles do
+			local a = (math.sin(t * e[3] + e[2]) + 1) / 2
+			e[1].BackgroundTransparency = 1 - a
+			e[1].Size = UDim2.fromScale(0.006 + a * 0.012, 0.006 + a * 0.012)
+		end
+		for k, ic in animes.icones do
+			ic.Position = UDim2.fromScale(0.5, 0.5 + math.sin(t * 3 + k) * 0.04)
+			ic.Rotation = math.sin(t * 2 + k * 1.3) * 6
+		end
+		for k, r in animes.reflets do
+			-- un éclat de lumière qui traverse la carte toutes les 3 secondes
+			local phase = ((t + k * 0.37) % 3) / 3
+			r.Offset = Vector2.new(phase * 3.2 - 1.6, 0)
+		end
+		for k, e in animes.boutons do
+			e.Scale = 1 + math.max(0, math.sin(t * 4 + k)) * 0.06
+		end
+		for k, r in animes.rubans do
+			r.Rotation = 12 + math.sin(t * 5 + k) * 3
+		end
+	end)
 
 	-- icônes dessinées (pas d'emoji) : chaque pass a son petit dessin
 	local function piece(parent, x, y, t, texte2)
@@ -826,6 +882,24 @@ do
 			Style.rond(lune, COULEURS.PassHorsLigne, { Position = UDim2.fromScale(0.72, 0.36), Size = UDim2.fromScale(0.8, 0.8) })
 			for _, e in { { 0.8, 0.2, 0.1 }, { 0.86, 0.5, 0.07 }, { 0.2, 0.18, 0.06 } } do
 				Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(e[3], e[3]) })
+			end
+		end,
+		PassAutoCash = function(z)
+			-- une liasse de billets avec un aimant
+			for k = 0, 2 do
+				local billet = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.42 + k * 0.04, 0.62 - k * 0.08), Size = UDim2.fromScale(0.62, 0.3),
+					Rotation = -12 + k * 6, BackgroundColor3 = Color3.fromRGB(120, 220, 120) })
+				coin(billet, UDim.new(0.15, 0))
+				ui("UIStroke", billet, { Color = Color3.fromRGB(30, 110, 50), Thickness = 3 })
+				Style.etiquette(billet, "$", Style.INFOS_GRAS, Color3.fromRGB(30, 110, 50), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.8) })
+			end
+			local aimant = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.74, 0.24), Size = UDim2.fromScale(0.3, 0.3), Rotation = 30,
+				BackgroundTransparency = 1 })
+			for _, dx in { -0.3, 0.3 } do
+				local branche = ui("Frame", aimant, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + dx, 0.5), Size = UDim2.fromScale(0.34, 1), BackgroundColor3 = Color3.fromRGB(235, 60, 70) })
+				coin(branche, UDim.new(0.3, 0))
+				ui("UIStroke", branche, { Color = Color3.fromRGB(90, 20, 30), Thickness = 2.5 })
+				ui("Frame", branche, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 0.28), BackgroundColor3 = Color3.fromRGB(220, 225, 235) })
 			end
 		end,
 		PassTriple = function(z)
@@ -884,31 +958,66 @@ do
 	local function carte(parent, ordre, p, estPass)
 		local couleur = COULEURS[p.cle] or Color3.fromRGB(120, 170, 255)
 		local actif = estPass and joueur:GetAttribute(p.cle)
-		local c2 = ui("Frame", parent, { LayoutOrder = ordre, BackgroundColor3 = Style.PANNEAU })
-		coin(c2, UDim.new(0, 18))
-		-- haut de la carte : fond de la couleur du pass avec le dessin
-		local haut = ui("Frame", c2, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0.46, 0), BackgroundColor3 = couleur })
-		coin(haut, UDim.new(0, 14))
-		Style.rond(haut, couleur:Lerp(Color3.new(1, 1, 1), 0.25), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundTransparency = 0.4 })
+		local ombre = ui("Frame", parent, { LayoutOrder = ordre, BackgroundTransparency = 1 })
+		local fondOmbre = ui("Frame", ombre, { Position = UDim2.fromOffset(0, 6), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(40, 10, 60), BackgroundTransparency = 0.45 })
+		coin(fondOmbre, UDim.new(0, 20))
+		local c2 = ui("Frame", ombre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 252, 245) })
+		coin(c2, UDim.new(0, 20))
+		ui("UIStroke", c2, { Color = Color3.fromRGB(40, 20, 60), Thickness = 3.5 })
+		-- haut de la carte : dégradé vif de la couleur du pass, rayons, dessin qui sautille
+		local haut = ui("Frame", c2, { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true })
+		coin(haut, UDim.new(0, 15))
+		ui("UIGradient", haut, { Rotation = 90, Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.35), couleur:Lerp(Color3.new(0, 0, 0), 0.15)) })
+		for k = 1, 8 do
+			local bras = ui("Frame", haut, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.1, 1.2), Rotation = k / 8 * 360,
+				BackgroundTransparency = 1 })
+			local trait = ui("Frame", bras, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8 })
+			ui("UIGradient", trait, { Rotation = 90, Transparency = NumberSequence.new(1, 0.4) })
+		end
+		Style.rond(haut, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundTransparency = 0.6 })
 		local dessin = ui("Frame", haut, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundTransparency = 1 })
 		if DESSINS[p.cle] then
 			DESSINS[p.cle](dessin)
 		end
-		if actif then
-			local puce = ui("Frame", haut, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromScale(0.34, 0.2), BackgroundColor3 = Style.ENCRE,
-				BackgroundTransparency = 0.25 })
-			coin(puce, UDim.new(1, 0))
-			Style.etiquette(puce, "ACTIF", Style.INFOS_GRAS, Style.VERT, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62) })
+		table.insert(animes.icones, dessin)
+		-- éclat de lumière en diagonale qui traverse la carte
+		local eclat = ui("Frame", haut, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, ZIndex = 3 })
+		local degradeEclat = ui("UIGradient", eclat, { Rotation = 25, Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1) }) })
+		table.insert(animes.reflets, degradeEclat)
+		-- ruban en coin (POPULAIRE, NOUVEAU...)
+		local ruban = RUBANS[p.cle]
+		if ruban and not actif then
+			local r = ui("Frame", ombre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -18, 0, 12), Size = UDim2.fromScale(0.56, 0.11), Rotation = 12,
+				BackgroundColor3 = ruban[2], ZIndex = 5 })
+			coin(r, UDim.new(0.3, 0))
+			ui("UIStroke", r, { Color = Color3.fromRGB(40, 20, 60), Thickness = 2.5 })
+			Style.etiquette(r, ruban[1], Style.ROND, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.75), ZIndex = 6 })
+			table.insert(animes.rubans, r)
 		end
-		Style.etiquette(c2, p.nom, Style.ROND, Style.CREME, { Position = UDim2.fromScale(0.07, 0.5), Size = UDim2.fromScale(0.86, 0.1), TextXAlignment = Enum.TextXAlignment.Left })
-		Style.etiquette(c2, p.texte, Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.07, 0.61), Size = UDim2.fromScale(0.86, 0.17), TextWrapped = true,
+		if actif then
+			local puce = ui("Frame", haut, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromScale(0.34, 0.2), BackgroundColor3 = Color3.fromRGB(40, 20, 60),
+				BackgroundTransparency = 0.15, ZIndex = 4 })
+			coin(puce, UDim.new(1, 0))
+			Style.etiquette(puce, "ACTIF", Style.INFOS_GRAS, Color3.fromRGB(120, 255, 140), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62), ZIndex = 5 })
+		end
+		local nom = Style.etiquette(c2, string.upper(p.nom), Style.ROND, Color3.fromRGB(40, 20, 60), { Position = UDim2.fromScale(0.07, 0.535), Size = UDim2.fromScale(0.86, 0.1),
+			TextXAlignment = Enum.TextXAlignment.Left })
+		local _ = nom
+		Style.etiquette(c2, p.texte, Style.INFOS, Color3.fromRGB(110, 90, 130), { Position = UDim2.fromScale(0.07, 0.645), Size = UDim2.fromScale(0.86, 0.15), TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-		local libelle = actif and "Déjà à toi" or (p.id == 0 and "Bientôt" or (p.robux .. "  R$"))
-		local couleurBouton = actif and Color3.fromRGB(78, 82, 110) or (p.id == 0 and Color3.fromRGB(88, 92, 118) or Style.VERT)
-		local _, b, t = Style.boutonPlat(c2, couleurBouton, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0.15, 0) })
+		local libelle = actif and "DÉJÀ À TOI" or (p.id == 0 and "BIENTÔT" or (p.robux .. "  R$"))
+		local couleurBouton = actif and Color3.fromRGB(150, 145, 170) or (p.id == 0 and Color3.fromRGB(160, 150, 185) or Color3.fromRGB(70, 210, 90))
+		local support, b, t = Style.boutonPlat(c2, couleurBouton, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -18, 0.15, 0) })
 		t.Text = libelle
+		t.FontFace = Style.ROND
+		ui("UIStroke", t, { Color = Color3.fromRGB(20, 70, 30), Thickness = 2 })
+		if not actif and p.id ~= 0 then
+			ui("UIGradient", b, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(150, 255, 150), Color3.fromRGB(60, 200, 80)) })
+			table.insert(animes.boutons, ui("UIScale", support))
+		end
 		b.Activated:Connect(function()
 			if actif or p.id == 0 then
 				Sons.jouer("Refus")
@@ -930,12 +1039,18 @@ do
 			end
 		end
 		table.clear(grilles)
+		table.clear(animes.icones)
+		table.clear(animes.reflets)
+		table.clear(animes.boutons)
+		table.clear(animes.rubans)
 		local ordre = 0
 		for _, rayon in { { "Pour toujours", "Tu l'achètes une fois, il reste à toi", Config.PASS, true }, { "Coups de pouce", "Tu peux les reprendre quand tu veux", Config.PRODUITS, false } } do
 			ordre += 1
 			local titre = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
-			Style.etiquette(titre, rayon[1], Style.ROND, Style.CREME, { Size = UDim2.fromScale(0.4, 0.8), TextXAlignment = Enum.TextXAlignment.Left })
-			Style.etiquette(titre, rayon[2], Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.42, 0.25), Size = UDim2.fromScale(0.58, 0.5), TextXAlignment = Enum.TextXAlignment.Right })
+			local grandTitre = Style.etiquette(titre, string.upper(rayon[1]), Style.ROND, Color3.fromRGB(255, 240, 120), { Size = UDim2.fromScale(0.4, 0.9), TextXAlignment = Enum.TextXAlignment.Left })
+			ui("UIStroke", grandTitre, { Color = Color3.fromRGB(60, 20, 80), Thickness = 3 })
+			local sous = Style.etiquette(titre, rayon[2], Style.INFOS, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.42, 0.25), Size = UDim2.fromScale(0.58, 0.5), TextXAlignment = Enum.TextXAlignment.Right })
+			ui("UIStroke", sous, { Color = Color3.fromRGB(60, 20, 80), Thickness = 1.5 })
 			ordre += 1
 			local zone = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
 			local grille = ui("UIGridLayout", zone, { CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder })

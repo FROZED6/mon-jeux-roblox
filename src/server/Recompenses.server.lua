@@ -115,40 +115,85 @@ local function bloc(classe, props)
 	return p
 end
 
--- support : estrade, deux poteaux en bois assez écartés pour que la roue tienne DANS le cadre,
--- une poutre arrière qui tient l'axe, un dos rond qui cache l'arrière de la roue, et une étoile posée sur un socle
-local bois = Color3.fromRGB(120, 80, 50)
-local ECART = RAYON + 2 -- les poteaux sont juste à l'extérieur de la jante et des ampoules
-local HAUT_CADRE = 10.2 + RAYON + 3.2
-bloc("Part", { Name = "Estrade", Size = Vector3.new(ECART * 2 + 3, 1, 8), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
-for _, x in { -ECART, ECART } do
-	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.4, HAUT_CADRE, 2.8), CFrame = repere * CFrame.new(x, 1 + HAUT_CADRE / 2, 0.9), Material = Enum.Material.Wood, Color = bois })
-	bloc("Part", { Name = "PiedPoteau", Size = Vector3.new(2.2, 0.8, 3.6), CFrame = repere * CFrame.new(x, 1.4, 0.9), Material = Enum.Material.Wood, Color = bois:Lerp(Color3.new(0, 0, 0), 0.2) })
+-- support moderne : estrade ronde à deux étages, une colonne derrière la roue qui tient l'axe,
+-- un grand disque de fond violet avec un anneau fixe d'ampoules qui clignotent en chenillard,
+-- la flèche rouge accrochée en haut de l'anneau, et une enseigne arrondie au-dessus
+local VIOLET = Color3.fromRGB(70, 44, 120)
+local OR_ROUE = Color3.fromRGB(255, 205, 70)
+local BLANC = Color3.fromRGB(250, 248, 255)
+local function debout(cf)
+	return cf * CFrame.Angles(0, 0, math.rad(90))
 end
-bloc("Part", { Name = "Traverse", Size = Vector3.new(ECART * 2 + 1.4, 1.2, 2.8), CFrame = repere * CFrame.new(0, 1 + HAUT_CADRE + 0.6, 0.9), Material = Enum.Material.Wood, Color = bois })
-bloc("Part", { Name = "PoutreArriere", Size = Vector3.new(ECART * 2, 1.2, 1), CFrame = centreRoue * CFrame.new(0, 0, 2.2), Material = Enum.Material.Wood, Color = bois })
-bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 1.1, 1.1), CFrame = centreRoue * CFrame.new(0, 0, 1.1) * CFrame.Angles(0, math.rad(90), 0),
-	Material = Enum.Material.Metal, Color = Color3.fromRGB(80, 80, 90) })
-bloc("Part", { Name = "DosRoue", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, RAYON * 2 + 0.6, RAYON * 2 + 0.6),
-	CFrame = centreRoue * CFrame.new(0, 0, 0.72) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(95, 60, 40), CanCollide = false })
-local hautTraverse = 1 + HAUT_CADRE + 1.2
-bloc("Part", { Name = "SocleEtoile", Size = Vector3.new(1.6, 0.5, 1.6), CFrame = repere * CFrame.new(0, hautTraverse + 0.25, 0.9), Material = Enum.Material.Metal, Color = Color3.fromRGB(200, 160, 60) })
-for _, r in { 0, 45 } do
-	bloc("Part", { Name = "Etoile", Size = Vector3.new(1.9, 1.9, 0.4), CFrame = repere * CFrame.new(0, hautTraverse + 0.5 + 1.2, 0.9) * CFrame.Angles(0, 0, math.rad(r)),
-		Material = Enum.Material.Metal, Color = Color3.fromRGB(240, 200, 80) })
+bloc("Part", { Name = "SocleEstrade", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 16, 16), CFrame = debout(repere * CFrame.new(0, 0.4, 1.5)),
+	Material = Enum.Material.SmoothPlastic, Color = VIOLET })
+bloc("Part", { Name = "Estrade", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 14.4, 14.4), CFrame = debout(repere * CFrame.new(0, 1.1, 1.5)),
+	Material = Enum.Material.Marble, Color = BLANC })
+bloc("Part", { Name = "LisereEstrade", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 14.9, 14.9), CFrame = debout(repere * CFrame.new(0, 0.85, 1.5)),
+	Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 120, 200), CanCollide = false })
+bloc("Part", { Name = "Colonne", Shape = Enum.PartType.Cylinder, Size = Vector3.new(9.6, 2.4, 2.4), CFrame = debout(repere * CFrame.new(0, 1.4 + 4.8, 2.6)),
+	Material = Enum.Material.SmoothPlastic, Color = VIOLET })
+for _, y in { 2.2, 6, 9.6 } do
+	bloc("Part", { Name = "BagueColonne", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.35, 2.8, 2.8), CFrame = debout(repere * CFrame.new(0, y, 2.6)),
+		Material = Enum.Material.Metal, Color = OR_ROUE, CanCollide = false })
 end
--- flèche qui montre le gain, en haut de la roue
--- tige qui accroche la flèche à la traverse (avant, elle flottait)
+bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 1.1, 1.1), CFrame = centreRoue * CFrame.new(0, 0, 1.3) * CFrame.Angles(0, math.rad(90), 0),
+	Material = Enum.Material.Metal, Color = OR_ROUE })
+bloc("Part", { Name = "DosRoue", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, RAYON * 2 + 3.4, RAYON * 2 + 3.4),
+	CFrame = centreRoue * CFrame.new(0, 0, 0.95) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.SmoothPlastic, Color = VIOLET, CanCollide = false })
+-- anneau fixe autour de la roue, avec ses ampoules
+local ampoulesFixes = {}
+for k = 0, 47 do
+	local a = math.rad(k * 7.5)
+	local cf = centreRoue * CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 1.05, 0.2)
+	bloc("Part", { Name = "Anneau", Size = Vector3.new(1.45, 0.9, 0.9), CFrame = cf, Material = Enum.Material.SmoothPlastic, Color = BLANC, CanCollide = false })
+	if k % 2 == 0 then
+		table.insert(ampoulesFixes, bloc("Part", { Name = "Ampoule", Shape = Enum.PartType.Ball, Size = Vector3.new(0.62, 0.62, 0.62), CFrame = cf * CFrame.new(0, 0, -0.5),
+			Material = Enum.Material.Neon, Color = OR_ROUE, CanCollide = false }))
+	end
+end
+-- chenillard : une ampoule sur trois s'allume en rose, et ça tourne
+task.spawn(function()
+	local pas = 0
+	while modele.Parent do
+		pas += 1
+		for k, ampoule in ampoulesFixes do
+			ampoule.Color = (k + pas) % 3 == 0 and Color3.fromRGB(255, 110, 200) or OR_ROUE
+		end
+		task.wait(0.18)
+	end
+end)
+-- flèche rouge accrochée en haut de l'anneau (elle ne flotte pas)
+bloc("Part", { Name = "AttacheFleche", Shape = Enum.PartType.Ball, Size = Vector3.new(1.3, 1.3, 1.3), CFrame = centreRoue * CFrame.new(0, RAYON + 1.6, -0.5),
+	Material = Enum.Material.Metal, Color = OR_ROUE, CanCollide = false })
+bloc("Part", { Name = "Fleche", Size = Vector3.new(1.7, 1.7, 0.5), Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(240, 50, 70), CanCollide = false,
+	CFrame = centreRoue * CFrame.new(0, RAYON + 0.95, -0.75) * CFrame.Angles(0, 0, math.rad(45)) })
+-- enseigne arrondie au-dessus
+local enseigneRoue = bloc("Part", { Name = "Enseigne", Size = Vector3.new(11, 2.4, 0.6), CFrame = centreRoue * CFrame.new(0, RAYON + 3.8, 0.6), Material = Enum.Material.SmoothPlastic,
+	Color = Color3.fromRGB(255, 120, 190), CanCollide = false })
+for _, x in { -5.5, 5.5 } do
+	bloc("Part", { Name = "BoutEnseigne", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 2.4, 2.4), CFrame = centreRoue * CFrame.new(x, RAYON + 3.8, 0.6) * CFrame.Angles(0, math.rad(90), 0),
+		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(255, 120, 190), CanCollide = false })
+end
 do
-	local basTige = 10.2 + RAYON + 1.2 + 1.2
-	local hautTige = 1 + HAUT_CADRE
-	bloc("Part", { Name = "TigeFleche", Size = Vector3.new(0.35, hautTige - basTige, 0.35), CFrame = repere * CFrame.new(0, (basTige + hautTige) / 2, -0.9),
-		Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 70, 80), CanCollide = false })
-	bloc("Part", { Name = "AttacheFleche", Size = Vector3.new(0.5, 0.5, 0.9), CFrame = repere * CFrame.new(0, hautTige - 0.25, -0.6),
-		Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 70, 80), CanCollide = false })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	gui.LightInfluence = 0
+	gui.Parent = enseigneRoue
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = "ROUE DE LA CHANCE"
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.Parent = gui
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 4
+	trait.Color = Color3.fromRGB(110, 30, 80)
+	trait.Parent = t
 end
-bloc("Part", { Name = "Fleche", Size = Vector3.new(1.8, 1.8, 0.5), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 70, 70),
-	CFrame = centreRoue * CFrame.new(0, RAYON + 1.2, -0.9) * CFrame.Angles(0, 0, math.rad(45)) })
 
 -- la roue : 8 parts triangulaires (2 coins chacune), une jante et des étiquettes
 local morceauxRoue = {} -- { partie, position par rapport au centre de la roue }
@@ -176,7 +221,7 @@ for k = 0, SEGMENTS - 1 do
 		return Vector3.new(math.sin(a) * r, math.cos(a) * r, 0)
 	end
 	-- chaque case est faite de 4 petites tranches : la roue est bien ronde
-	local TRANCHES = 4
+	local TRANCHES = 6
 	local largeur = 2 * demi / TRANCHES
 	for tranche = 0, TRANCHES - 1 do
 		local milieu = angle - demi + (tranche + 0.5) * largeur
@@ -246,16 +291,14 @@ end
 -- jante et moyeu
 for k = 0, 47 do
 	local a = math.rad(k * 7.5)
-	local jante = bloc("Part", { Name = "Jante", Size = Vector3.new(1.35, 0.8, 1.1), Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 205, 60), CanCollide = false })
-	morceau(jante, CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 0.3, 0))
-	if k % 3 == 0 then
-		local ampoule = bloc("Part", { Name = "Ampoule", Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6), Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(255, 245, 200), CanCollide = false })
-		morceau(ampoule, CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 0.3, -0.6))
-	end
+	local jante = bloc("Part", { Name = "Jante", Size = Vector3.new(1.3, 0.5, 0.9), Material = Enum.Material.SmoothPlastic, Color = OR_ROUE, CanCollide = false })
+	morceau(jante, CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 0.2, -0.05))
 end
-local moyeu = bloc("Part", { Name = "Moyeu", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.8, 2.8), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
-morceau(moyeu, CFrame.new(0, 0, -0.4) * CFrame.Angles(0, math.rad(90), 0))
+local moyeu = bloc("Part", { Name = "Moyeu", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 3, 3), Material = Enum.Material.SmoothPlastic, Color = BLANC, CanCollide = false })
+morceau(moyeu, CFrame.new(0, 0, -0.45) * CFrame.Angles(0, math.rad(90), 0))
+local capuchon = bloc("Part", { Name = "Capuchon", Shape = Enum.PartType.Ball, Size = Vector3.new(1.8, 1.8, 1.2), Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(255, 110, 190),
+	CanCollide = false })
+morceau(capuchon, CFrame.new(0, 0, -0.85))
 
 local angleRoue = 0
 local function placerRoue()
