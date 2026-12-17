@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
+local ApercuArme = require(Shared:WaitForChild("ApercuArme"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local joueur = Players.LocalPlayer
 
@@ -419,14 +420,227 @@ do
 end
 
 -- ===== Armurerie =====
-local armurerie = fenetre("Armurerie", "ARMURERIE", Color3.fromRGB(120, 170, 255))
+-- Design à part : fond uni, ombre portée pleine, vitrine à gauche avec l'arme en 3D qui tourne,
+-- grille des 21 armes à droite (aperçus 3D du pack). Trois polices qui vont ensemble :
+-- Grenze Gotisch (titre, côté forge médiévale), Fredoka One (noms, rond et mignon), Builder Sans (chiffres et infos, net et lisible).
+local armurerie = {}
 do
-	local c = armurerie.contenu
-	texte(c, "Chaque arme multiplie les dégâts que tu fais au boss. Tiens-la en main et clique sur le boss !", { Size = UDim2.fromScale(1, 0.08), ZIndex = 22,
-		TextColor3 = Color3.fromRGB(200, 220, 255) })
-	local liste = ui("ScrollingFrame", c, { Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.9), BackgroundTransparency = 1,
-		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = Color3.fromRGB(120, 170, 255), ZIndex = 22 })
-	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.31, 0, 0, 160), CellPadding = UDim2.new(0.02, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+	local TITRE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
+	local NOMS = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	local INFOS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+	local INFOS_FINES = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
+	local FOND = Color3.fromRGB(38, 40, 58)
+	local PANNEAU = Color3.fromRGB(50, 53, 77)
+	local CREUX = Color3.fromRGB(30, 32, 47)
+	local ENCRE = Color3.fromRGB(16, 16, 26)
+	local CREME = Color3.fromRGB(255, 236, 205)
+	local GRIS = Color3.fromRGB(165, 170, 196)
+	local OR = Color3.fromRGB(255, 200, 85)
+	local VERT = Color3.fromRGB(96, 200, 118)
+
+	local function etiquette(parent, contenu, police, couleur, props)
+		local t = ui("TextLabel", parent, { BackgroundTransparency = 1, FontFace = police, Text = contenu, TextColor3 = couleur, TextScaled = true })
+		for cle, valeur in props or {} do
+			t[cle] = valeur
+		end
+		return t
+	end
+	-- bouton plat avec une lèvre plus foncée en dessous (effet « posé », sans dégradé)
+	local function boutonPlat(parent, couleur, props)
+		local support = ui("Frame", parent, { BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35) })
+		coin(support, UDim.new(0, 14))
+		for cle, valeur in props or {} do
+			support[cle] = valeur
+		end
+		local b = ui("TextButton", support, { Size = UDim2.new(1, 0, 1, -5), BackgroundColor3 = couleur, Text = "", AutoButtonColor = false })
+		coin(b, UDim.new(0, 14))
+		local t = etiquette(b, "", INFOS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.5) })
+		b.MouseButton1Down:Connect(function()
+			b.Position = UDim2.fromOffset(0, 3)
+		end)
+		b.MouseButton1Up:Connect(function()
+			b.Position = UDim2.new()
+		end)
+		b.MouseLeave:Connect(function()
+			b.Position = UDim2.new()
+		end)
+		return support, b, t
+	end
+	local function court(n)
+		local suffixes = { "", "K", "M", "B", "T", "Qa" }
+		local i = 1
+		while n >= 1000 and i < #suffixes do
+			n /= 1000
+			i += 1
+		end
+		if i == 1 then
+			return tostring(math.floor(n)) .. " $"
+		end
+		return (string.format(n < 10 and "%.1f" or "%.0f", n):gsub("%.0$", "")) .. suffixes[i] .. " $"
+	end
+	-- petit cadenas dessiné (anse + corps)
+	local function cadenas(parent, taille)
+		local zone = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(taille, taille),
+			BackgroundTransparency = 1 })
+		ui("UIAspectRatioConstraint", zone)
+		local anse = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.56, 0.6), BackgroundTransparency = 1 })
+		coin(anse, UDim.new(0.5, 0))
+		ui("UIStroke", anse, { Color = GRIS, Thickness = 3 })
+		local corps = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.82, 0.58), BackgroundColor3 = GRIS })
+		coin(corps, UDim.new(0.2, 0))
+		local trou = ui("Frame", corps, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.16, 0.38), BackgroundColor3 = CREUX })
+		coin(trou, UDim.new(1, 0))
+		return zone
+	end
+	local function apercu(parent, arme, options)
+		local vue = ApercuArme.creer(parent, arme, nil, options)
+		if not vue then
+			local icone = iconeArme(parent, arme, 1)
+			if options and options.sombre then
+				for _, d in icone:GetDescendants() do
+					if d:IsA("Frame") then
+						d.BackgroundColor3 = CREUX
+					end
+				end
+			end
+			return icone
+		end
+		return vue
+	end
+
+	-- la fenêtre
+	local cadre = ui("Frame", ecran, { Name = "Armurerie", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.78),
+		BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
+	ui("UIAspectRatioConstraint", cadre, { AspectRatio = 1.62 })
+	local echelle = ui("UIScale", cadre)
+	local ombre = ui("Frame", cadre, { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromScale(1, 1), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.25 })
+	coin(ombre, UDim.new(0, 28))
+	local corps = ui("Frame", cadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND })
+	coin(corps, UDim.new(0, 28))
+	ui("UIStroke", corps, { Color = ENCRE, Thickness = 3 })
+
+	-- en-tête : titre gothique avec ombre décalée, sous-titre, argent, bouton fermer
+	etiquette(corps, "Armurerie", TITRE, ENCRE, { Position = UDim2.new(0.035, 3, 0.025, 4), Size = UDim2.fromScale(0.42, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	etiquette(corps, "Armurerie", TITRE, CREME, { Position = UDim2.fromScale(0.035, 0.025), Size = UDim2.fromScale(0.42, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	etiquette(corps, "Tiens ton arme en main et clique sur le boss", INFOS_FINES, GRIS, { Position = UDim2.fromScale(0.037, 0.145), Size = UDim2.fromScale(0.5, 0.042),
+		TextXAlignment = Enum.TextXAlignment.Left })
+	local pastilleArgent = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = CREUX })
+	coin(pastilleArgent, UDim.new(1, 0))
+	local rond = ui("Frame", pastilleArgent, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.7, 0.7), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = OR })
+	coin(rond, UDim.new(1, 0))
+	etiquette(rond, "$", INFOS, Color3.fromRGB(120, 80, 10), { Size = UDim2.fromScale(1, 1) })
+	local texteArgent = etiquette(pastilleArgent, "", INFOS, CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6), TextXAlignment = Enum.TextXAlignment.Right })
+	local fermer = ui("TextButton", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.095, 0.095), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.fromRGB(232, 92, 104), Text = "", AutoButtonColor = true })
+	coin(fermer, UDim.new(1, 0))
+	ui("UIStroke", fermer, { Color = ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	for _, r in { 45, -45 } do
+		local barre = ui("Frame", fermer, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.12), Rotation = r,
+			BackgroundColor3 = Color3.new(1, 1, 1) })
+		coin(barre, UDim.new(1, 0))
+	end
+
+	-- vitrine (gauche)
+	local vitrine = ui("Frame", corps, { Position = UDim2.fromScale(0.035, 0.22), Size = UDim2.fromScale(0.37, 0.74), BackgroundColor3 = PANNEAU })
+	coin(vitrine, UDim.new(0, 22))
+	local halo = ui("Frame", vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.72, 0.72), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		BackgroundColor3 = OR, BackgroundTransparency = 0.86 })
+	coin(halo, UDim.new(1, 0))
+	local socle = ui("Frame", vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromScale(0.56, 0.045), BackgroundColor3 = CREUX })
+	coin(socle, UDim.new(1, 0))
+	local scene = ui("Frame", vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.92, 0.5), BackgroundTransparency = 1 })
+	local puce = ui("Frame", vitrine, { Position = UDim2.fromScale(0.05, 0.035), Size = UDim2.fromScale(0.3, 0.065), BackgroundColor3 = CREUX })
+	coin(puce, UDim.new(1, 0))
+	local textePuce = etiquette(puce, "", INFOS, GRIS, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62) })
+	local nomVitrine = etiquette(vitrine, "", NOMS, CREME, { Position = UDim2.fromScale(0.06, 0.6), Size = UDim2.fromScale(0.88, 0.085) })
+	local function caseStat(x, titre)
+		local c2 = ui("Frame", vitrine, { Position = UDim2.fromScale(x, 0.705), Size = UDim2.fromScale(0.42, 0.135), BackgroundColor3 = CREUX })
+		coin(c2, UDim.new(0, 12))
+		etiquette(c2, titre, INFOS, GRIS, { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.3) })
+		return etiquette(c2, "", NOMS, OR, { Position = UDim2.fromScale(0.08, 0.42), Size = UDim2.fromScale(0.84, 0.48) })
+	end
+	local texteDegats = caseStat(0.06, "DÉGÂTS")
+	local texteGain = caseStat(0.52, "PAR RAPPORT À TA LAME")
+	local supportAchat, boutonAchat, texteAchat = boutonPlat(vitrine, VERT, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.965), Size = UDim2.fromScale(0.88, 0.1) })
+
+	-- grille (droite)
+	local liste = ui("ScrollingFrame", corps, { Position = UDim2.fromScale(0.43, 0.22), Size = UDim2.fromScale(0.54, 0.74), BackgroundTransparency = 1,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = GRIS, ScrollingDirection = Enum.ScrollingDirection.Y })
+	local grille = ui("UIGridLayout", liste, { CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+	ui("UIPadding", liste, { PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 6) })
+	local function tailleCases()
+		local l = math.floor((liste.AbsoluteSize.X - 10 - 3 * 10) / 4)
+		grille.CellSize = UDim2.fromOffset(math.max(l, 20), math.max(l, 20))
+	end
+	liste:GetPropertyChangedSignal("AbsoluteSize"):Connect(tailleCases)
+	tailleCases()
+
+	local choisie = nil
+	local function etatDe(i)
+		local possede = joueur:GetAttribute("Arme") or 1
+		if i == possede then
+			return "equipee"
+		elseif i < possede then
+			return "possedee"
+		elseif i == possede + 1 then
+			return "suivante"
+		end
+		return "bloquee"
+	end
+	local function montrer(i)
+		choisie = i
+		local arme = Config.ARMES[i]
+		local possede = joueur:GetAttribute("Arme") or 1
+		local actuelle = Config.ARMES[possede] or Config.ARMES[1]
+		local etat = etatDe(i)
+		for _, d in scene:GetChildren() do
+			d:Destroy()
+		end
+		apercu(scene, arme, { tourne = true, sombre = etat == "bloquee" })
+		halo.BackgroundColor3 = arme.couleur:Lerp(OR, 0.3)
+		textePuce.Text = "N° " .. i .. " / " .. #Config.ARMES
+		nomVitrine.Text = etat == "bloquee" and "???" or arme.nom
+		texteDegats.Text = "x" .. arme.degats
+		local ecart = math.floor((arme.degats / actuelle.degats - 1) * 100 + 0.5)
+		texteGain.Text = ecart == 0 and "=" or ((ecart > 0 and "+" or "") .. ecart .. " %")
+		texteGain.TextColor3 = ecart > 0 and VERT or (ecart < 0 and GRIS or CREME)
+		local couleur, libelle = VERT, ""
+		if etat == "equipee" then
+			couleur, libelle = Color3.fromRGB(92, 120, 210), "Équipée"
+		elseif etat == "possedee" then
+			couleur, libelle = Color3.fromRGB(78, 82, 110), "Déjà à toi"
+		elseif etat == "suivante" then
+			if argent() >= arme.prix then
+				couleur, libelle = VERT, "Acheter  ·  " .. court(arme.prix)
+			else
+				couleur, libelle = Color3.fromRGB(88, 92, 118), "Il manque " .. court(arme.prix - argent())
+			end
+		else
+			couleur, libelle = Color3.fromRGB(70, 72, 96), "Achète d'abord la n° " .. (possede + 1)
+		end
+		boutonAchat.BackgroundColor3 = couleur
+		supportAchat.BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35)
+		texteAchat.Text = libelle
+		for _, case in liste:GetChildren() do
+			local trait = case:IsA("GuiObject") and case:FindFirstChild("Choix")
+			if trait then
+				trait.Enabled = case.LayoutOrder == i
+			end
+		end
+	end
+	boutonAchat.Activated:Connect(function()
+		if not choisie then
+			return
+		end
+		if etatDe(choisie) == "suivante" and argent() >= Config.ARMES[choisie].prix then
+			Sons.jouer("Degainer")
+			remotes.AcheterArme:FireServer(choisie)
+		else
+			Sons.jouer("Refus")
+		end
+	end)
+
 	function armurerie.rafraichir()
 		for _, e in liste:GetChildren() do
 			if e:IsA("GuiObject") then
@@ -435,49 +649,87 @@ do
 		end
 		local possede = joueur:GetAttribute("Arme") or 1
 		for i, arme in Config.ARMES do
-			local etat = i <= possede and "possede" or (i == possede + 1 and "suivante" or "bloquee")
-			local carte = ui("Frame", liste, { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
-			coin(carte, UDim.new(0, 14))
-			degrade(carte, arme.couleur:Lerp(Color3.fromRGB(20, 24, 38), 0.55), Color3.fromRGB(20, 24, 38))
-			ui("UIStroke", carte, { Color = i == possede and Color3.fromRGB(255, 230, 120) or arme.couleur, Thickness = i == possede and 3 or 2 })
-			local zone = ui("Frame", carte, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.42, 0.42),
-				SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 24 })
-			iconeArme(zone, arme, 24)
+			local etat = etatDe(i)
+			local case = ui("TextButton", liste, { LayoutOrder = i, BackgroundColor3 = etat == "bloquee" and CREUX or PANNEAU, Text = "", AutoButtonColor = false })
+			coin(case, UDim.new(0, 14))
+			ui("UIStroke", case, { Name = "Choix", Color = CREME, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Enabled = false })
+			local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.72), BackgroundTransparency = 1 })
+			apercu(zone, arme, { sombre = etat == "bloquee" })
 			if etat == "bloquee" then
-				zone.Visible = true
-				for _, d in zone:GetDescendants() do
-					if d:IsA("Frame") then
-						d.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-					end
-				end
+				cadenas(case, 0.3)
 			end
-			texte(carte, arme.nom, { Position = UDim2.fromScale(0.04, 0.48), Size = UDim2.fromScale(0.92, 0.14), ZIndex = 24 })
-			texte(carte, "Dégâts x" .. arme.degats, { Position = UDim2.fromScale(0.04, 0.63), Size = UDim2.fromScale(0.92, 0.1), ZIndex = 24,
-				TextColor3 = Color3.fromRGB(255, 200, 120) })
-			local libelle = etat == "possede" and (i == possede and "ÉQUIPÉE" or "Possédée") or formater(arme.prix)
-			local couleurBouton = etat == "suivante" and Color3.fromRGB(70, 200, 100) or (etat == "possede" and Color3.fromRGB(90, 120, 200) or Color3.fromRGB(90, 85, 100))
-			local b = bouton(carte, libelle, couleurBouton, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.84, 0.17), ZIndex = 24 })
-			for _, d in b:GetDescendants() do
-				if d:IsA("GuiObject") then
-					d.ZIndex = 25
-				end
+			if etat == "equipee" or etat == "possedee" then
+				-- coche verte en haut à droite
+				local pastille = ui("Frame", case, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromScale(0.24, 0.24),
+					BackgroundColor3 = etat == "equipee" and Color3.fromRGB(92, 120, 210) or VERT })
+				coin(pastille, UDim.new(1, 0))
+				local a = ui("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.58), Size = UDim2.fromScale(0.32, 0.12), Rotation = 45,
+					BackgroundColor3 = Color3.new(1, 1, 1) })
+				coin(a, UDim.new(1, 0))
+				local b2 = ui("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.58, 0.48), Size = UDim2.fromScale(0.52, 0.12), Rotation = -50,
+					BackgroundColor3 = Color3.new(1, 1, 1) })
+				coin(b2, UDim.new(1, 0))
 			end
-			b.Activated:Connect(function()
-				if etat == "suivante" then
-					Sons.jouer("Degainer")
-					remotes.AcheterArme:FireServer(i)
-					task.delay(0.4, armurerie.rafraichir)
-				elseif etat == "bloquee" then
-					Sons.jouer("Refus")
-				end
+			local bas = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -10, 0.2, 0),
+				BackgroundColor3 = etat == "suivante" and VERT or CREUX, BackgroundTransparency = etat == "suivante" and 0 or 0.2 })
+			coin(bas, UDim.new(0, 9))
+			local libelle = etat == "equipee" and "Équipée" or (etat == "possedee" and "À toi" or court(arme.prix))
+			etiquette(bas, libelle, INFOS, etat == "suivante" and Color3.new(1, 1, 1) or (etat == "bloquee" and GRIS or CREME),
+				{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.72) })
+			case.Activated:Connect(function()
+				Sons.jouer("Clic")
+				montrer(i)
 			end)
 		end
+		local cible = choisie
+		if not cible or cible > #Config.ARMES then
+			cible = math.min(possede + 1, #Config.ARMES)
+		end
+		montrer(cible)
 	end
+
+	local function majArgent()
+		texteArgent.Text = court(argent())
+		if cadre.Visible and choisie then
+			montrer(choisie)
+		end
+	end
+	task.spawn(function()
+		local stats = joueur:WaitForChild("leaderstats", 30)
+		local a = stats and stats:WaitForChild("Argent", 30)
+		if a then
+			a.Changed:Connect(majArgent)
+			majArgent()
+		end
+	end)
 	joueur:GetAttributeChangedSignal("Arme"):Connect(function()
-		if armurerie.cadre.Visible then
+		choisie = nil
+		if cadre.Visible then
 			armurerie.rafraichir()
 		end
 	end)
+
+	armurerie.cadre = cadre
+	function armurerie.ouvrir()
+		for autre, f in fenetres do
+			if autre ~= "Armurerie" then
+				f.cadre.Visible = false
+			end
+		end
+		if not cadre.Visible then
+			Sons.jouer("OuvrirMenu")
+		end
+		armurerie.rafraichir()
+		texteArgent.Text = court(argent())
+		cadre.Visible = true
+		echelle.Scale = 0.9
+		tween(echelle, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	fermer.Activated:Connect(function()
+		Sons.jouer("FermerMenu")
+		cadre.Visible = false
+	end)
+	fenetres["Armurerie"] = armurerie
 end
 
 -- ===== Boutique Robux =====
