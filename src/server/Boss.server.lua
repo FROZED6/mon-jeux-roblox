@@ -934,7 +934,7 @@ end
 -- (Armes.client) : à chaque clic, le serveur augmente l'attribut « Coup » de l'outil.
 local OR_ARME = Color3.fromRGB(230, 185, 80)
 local CUIR = Color3.fromRGB(80, 50, 35)
-local function creerArme(joueur, numero)
+local function creerArmeMaison(joueur, numero)
 	local arme = Config.ARMES[numero] or Config.ARMES[1]
 	local outil = Instance.new("Tool")
 	outil.Name = arme.nom
@@ -1021,6 +1021,128 @@ local function creerArme(joueur, numero)
 	-- tenue : lame vers le haut quand le bras est devant (l'attache de la main de Roblox est déjà tournée de -90°,
 	-- donc sans rotation ici la lame pointe vers le haut ; l'ancienne rotation la faisait pointer vers l'arrière)
 	outil.Grip = CFrame.new(0, -0.4, 0)
+	local dernier = 0
+	outil.Activated:Connect(function()
+		local maintenant = os.clock()
+		if maintenant - dernier < 0.34 then
+			return
+		end
+		dernier = maintenant
+		outil:SetAttribute("Coup", (outil:GetAttribute("Coup") or 0) + 1)
+		Sons.jouerSur(manche, "Epee")
+		if combat and combat.frapper then
+			combat.frapper(joueur, true)
+		end
+	end)
+	return outil
+end
+
+-- ===== Armes du Creator Store =====
+-- Le pack d'armes est chargé une seule fois. Il faut cocher dans Studio :
+-- Paramètres du jeu > Sécurité > « Autoriser le chargement d'assets tiers » (Allow Loading Third Party Assets).
+-- Sinon, on garde les armes fabriquées par le jeu.
+local AssetService = game:GetService("AssetService")
+local packArmes, packEssaye = nil, false
+local function outilDuPack(nom)
+	if not nom then
+		return nil
+	end
+	if not packEssaye then
+		packEssaye = true
+		local ok, resultat = pcall(function()
+			return AssetService:LoadAssetAsync(Config.PACK_ARMES)
+		end)
+		if ok and resultat then
+			-- par sécurité, aucun script venu de l'extérieur
+			for _, d in resultat:GetDescendants() do
+				if d:IsA("LuaSourceContainer") then
+					d:Destroy()
+				end
+			end
+			packArmes = resultat
+		else
+			warn("Pack d'armes non chargé (coche « Allow Loading Third Party Assets » dans les paramètres du jeu) :", resultat)
+		end
+	end
+	if not packArmes then
+		return nil
+	end
+	local cherche = string.lower(nom)
+	local trouve = nil
+	for _, d in packArmes:GetDescendants() do
+		if d:IsA("Tool") and string.lower(d.Name) == cherche then
+			trouve = d
+			break
+		end
+	end
+	if not trouve then
+		for _, d in packArmes:GetDescendants() do
+			if d:IsA("Tool") and string.find(string.lower(d.Name), cherche, 1, true) then
+				trouve = d
+				break
+			end
+		end
+	end
+	return trouve and trouve:Clone() or nil
+end
+
+local function creerArme(joueur, numero)
+	local arme = Config.ARMES[numero] or Config.ARMES[1]
+	local outil = outilDuPack(arme.modele)
+	local manche = outil and outil:FindFirstChild("Handle")
+	if not outil or not manche or not manche:IsA("BasePart") then
+		if outil then
+			outil:Destroy()
+		end
+		return creerArmeMaison(joueur, numero)
+	end
+	outil.Name = arme.nom
+	outil.CanBeDropped = false
+	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
+	outil:SetAttribute("Arme", numero)
+	outil:SetAttribute("Coup", 0)
+	for _, p in outil:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide = false
+			p.Massless = true
+		end
+	end
+	-- traînée : du milieu jusqu'au bout de l'arme (le point le plus loin de la poignée)
+	local bout, distance = nil, 0
+	for _, p in outil:GetDescendants() do
+		if p:IsA("BasePart") and p ~= manche then
+			local l = manche.CFrame:PointToObjectSpace(p.Position)
+			local d = l.Magnitude + p.Size.Magnitude * 0.3
+			if d > distance then
+				bout, distance = l + (l.Magnitude > 0.01 and l.Unit or Vector3.yAxis) * p.Size.Magnitude * 0.3, d
+			end
+		end
+	end
+	if not bout then
+		local t = manche.Size
+		local axe = (t.X >= t.Y and t.X >= t.Z) and Vector3.xAxis or ((t.Y >= t.Z) and Vector3.yAxis or Vector3.zAxis)
+		bout = axe * (axe:Dot(t) / 2)
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Name = "TraineeBas"
+	a0.Position = bout * 0.35
+	a0.Parent = manche
+	local a1 = Instance.new("Attachment")
+	a1.Name = "TraineeHaut"
+	a1.Position = bout
+	a1.Parent = manche
+	local trainee = Instance.new("Trail")
+	trainee.Name = "Trainee"
+	trainee.Attachment0 = a0
+	trainee.Attachment1 = a1
+	trainee.Lifetime = 0.16
+	trainee.LightEmission = 0.6
+	trainee.Color = ColorSequence.new(Color3.new(1, 1, 1), arme.couleur:Lerp(Color3.new(1, 1, 1), 0.3))
+	trainee.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	trainee.FaceCamera = false
+	trainee.Enabled = false
+	trainee.Parent = manche
 	local dernier = 0
 	outil.Activated:Connect(function()
 		local maintenant = os.clock()

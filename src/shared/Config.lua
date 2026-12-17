@@ -1040,16 +1040,19 @@ end
 
 -- ===== Armes contre le boss =====
 -- Chaque arme multiplie les dégâts de tes pets sur le boss. On les achète dans l'ordre à l'armurerie.
+-- « modele » : nom de l'arme dans le pack de 22 armes du Creator Store (Config.PACK_ARMES).
+-- Si le pack ne se charge pas, le jeu fabrique l'arme lui-même avec « forme » et « couleur ».
+Config.PACK_ARMES = 78581087360444 -- « 22 Stylized Weapons | Sword Pack Stud Style » (outils prêts, sans scripts)
 Config.ARMES = {
-	{ nom = "Épée d'entraînement", prix = 0, degats = 1, couleur = Color3.fromRGB(175, 180, 190), forme = "epee" },
-	{ nom = "Épée en bois", prix = 2500, degats = 1.6, couleur = Color3.fromRGB(190, 140, 85), forme = "epee" },
-	{ nom = "Épée de fer", prix = 30000, degats = 2.6, couleur = Color3.fromRGB(190, 195, 205), forme = "epee" },
-	{ nom = "Hache de guerre", prix = 300000, degats = 4.2, couleur = Color3.fromRGB(150, 155, 165), forme = "hache" },
-	{ nom = "Marteau runique", prix = 3000000, degats = 7, couleur = Color3.fromRGB(90, 170, 255), forme = "marteau" },
-	{ nom = "Lame de cristal", prix = 35000000, degats = 12, couleur = Color3.fromRGB(170, 120, 255), forme = "epee" },
-	{ nom = "Hache de lave", prix = 400000000, degats = 20, couleur = Color3.fromRGB(255, 110, 40), forme = "hache" },
-	{ nom = "Faux du vide", prix = 5000000000, degats = 34, couleur = Color3.fromRGB(60, 30, 90), forme = "faux" },
-	{ nom = "Épée divine", prix = 60000000000, degats = 60, couleur = Color3.fromRGB(255, 230, 120), forme = "epee" },
+	{ nom = "Épée de fer", prix = 0, degats = 1, couleur = Color3.fromRGB(175, 180, 190), forme = "epee", modele = "Iron Sword" },
+	{ nom = "Katana", prix = 2500, degats = 1.6, couleur = Color3.fromRGB(200, 205, 215), forme = "epee", modele = "Katana" },
+	{ nom = "Épée dorée", prix = 30000, degats = 2.6, couleur = Color3.fromRGB(255, 200, 70), forme = "epee", modele = "Golden Sword" },
+	{ nom = "Hache de guerre", prix = 300000, degats = 4.2, couleur = Color3.fromRGB(150, 155, 165), forme = "hache", modele = "Battle Axe" },
+	{ nom = "Marteau de guerre", prix = 3000000, degats = 7, couleur = Color3.fromRGB(90, 170, 255), forme = "marteau", modele = "War Hammer" },
+	{ nom = "Épée de glace", prix = 35000000, degats = 12, couleur = Color3.fromRGB(140, 220, 255), forme = "epee", modele = "Ice Sword" },
+	{ nom = "Épée de feu", prix = 400000000, degats = 20, couleur = Color3.fromRGB(255, 110, 40), forme = "epee", modele = "Fire Sword" },
+	{ nom = "Faux du vide", prix = 5000000000, degats = 34, couleur = Color3.fromRGB(120, 60, 200), forme = "faux", modele = "Reaper Scythe" },
+	{ nom = "Sabre de diamant", prix = 60000000000, degats = 60, couleur = Color3.fromRGB(150, 235, 255), forme = "epee", modele = "Diamond Cutlass" },
 }
 
 local aleatoire = Random.new()
