@@ -164,16 +164,19 @@ local function enneiger(actif)
 	local terrain = workspace.Terrain
 	if actif and not enneige then
 		enneige = { terrain = {}, pieces = {} }
-		for _, m in { Enum.Material.LeafyGrass, Enum.Material.Grass } do
+		for _, m in { Enum.Material.LeafyGrass, Enum.Material.Grass, Enum.Material.Ground, Enum.Material.Mud, Enum.Material.Rock, Enum.Material.Slate } do
 			enneige.terrain[m] = terrain:GetMaterialColor(m)
 		end
-		local montagnes = workspace:FindFirstChild("Montagnes", true)
+		-- toute la carte : l'herbe, les arbres, les buissons et les pentes vertes (pas les joueurs, les pets, les outils ni le néon)
+		local compagnons = workspace:FindFirstChild("Compagnons")
+		local IGNORES = { [Enum.Material.Neon] = true, [Enum.Material.ForceField] = true, [Enum.Material.Glass] = true }
 		for _, d in workspace:GetDescendants() do
-			if d:IsA("BasePart") and not d:FindFirstAncestorWhichIsA("Tool") and not (d.Parent and d.Parent:FindFirstChildOfClass("Humanoid")) then
+			if d:IsA("BasePart") and not IGNORES[d.Material] and d.Transparency < 0.9 and not d:FindFirstAncestorWhichIsA("Tool")
+				and not (d.Parent and d.Parent:FindFirstChildOfClass("Humanoid")) and not (compagnons and d:IsDescendantOf(compagnons)) then
 				if d.Material == Enum.Material.Grass or d.Material == Enum.Material.LeafyGrass then
-					enneige.pieces[d] = { d.Color, 0.85 }
-				elseif montagnes and d:IsDescendantOf(montagnes) and estVert(d.Color) then
-					enneige.pieces[d] = { d.Color, 0.7 } -- pentes d'herbe et sapins : un peu de neige dessus
+					enneige.pieces[d] = { d.Color, 0.88 }
+				elseif estVert(d.Color) then
+					enneige.pieces[d] = { d.Color, 0.75 } -- feuillages, sapins, pentes d'herbe : bien enneigés
 				end
 			end
 		end
@@ -191,7 +194,8 @@ local function enneiger(actif)
 			local a = math.clamp((os.clock() - debut) / duree, 0, 1)
 			local force = actif and a or 1 - a
 			for m, c in etat.terrain do
-				terrain:SetMaterialColor(m, c:Lerp(NEIGE, 0.9 * force))
+				local quantite = (m == Enum.Material.Grass or m == Enum.Material.LeafyGrass) and 0.92 or 0.45
+				terrain:SetMaterialColor(m, c:Lerp(NEIGE, quantite * force))
 			end
 			for piece, infos in etat.pieces do
 				if piece.Parent then
@@ -261,6 +265,175 @@ local function nuage(texture, couleur, taux, vitesse, taille, effetDuPack)
 		local camera = workspace.CurrentCamera
 		if camera then
 			p.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 35, 0))
+		end
+	end)
+end
+
+-- des particules sur TOUTE la carte (pas seulement autour de la caméra) : une grande zone fixe au-dessus de la carte
+local function cielEntier(texture, couleur, taux, vitesse, taille, effetDuPack)
+	local p = Instance.new("Part")
+	p.Name = "CielEvenement"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1500, 1, 1500)
+	p.CFrame = CFrame.new(0, 170, 0)
+	local emetteur = effetDuPack
+	if emetteur then
+		emetteur.Rate = taux
+		emetteur.Lifetime = NumberRange.new(9, 12)
+		emetteur.EmissionDirection = Enum.NormalId.Bottom
+	else
+		emetteur = Instance.new("ParticleEmitter")
+		emetteur.Texture = texture
+		emetteur.Color = ColorSequence.new(couleur)
+		emetteur.Rate = taux
+		emetteur.Lifetime = NumberRange.new(9, 12)
+		emetteur.Speed = NumberRange.new(vitesse, vitesse * 1.4)
+		emetteur.EmissionDirection = Enum.NormalId.Bottom
+		emetteur.SpreadAngle = Vector2.new(12, 12)
+		emetteur.Size = NumberSequence.new(taille)
+		emetteur.LightEmission = 0.4
+	end
+	emetteur.Parent = p
+	p.Parent = workspace
+	table.insert(effets, p)
+	return p
+end
+
+-- une brume douce qui change la couleur de l'air (rendue à la fin)
+local function brume(couleur, densite, eclat)
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		return
+	end
+	local avant = { Color = atmosphere.Color, Decay = atmosphere.Decay, Density = atmosphere.Density, Glare = atmosphere.Glare, Haze = atmosphere.Haze }
+	tween(atmosphere, 3, { Color = couleur, Decay = couleur:Lerp(Color3.new(0, 0, 0), 0.3), Density = densite, Haze = eclat or atmosphere.Haze })
+	local marqueur = Instance.new("Folder")
+	marqueur.Name = "BrumeEvenement"
+	marqueur.Destroying:Connect(function()
+		if atmosphere.Parent then
+			tween(atmosphere, 2.5, avant)
+		end
+	end)
+	marqueur.Parent = workspace
+	table.insert(effets, marqueur)
+end
+
+local function teinte(nom, couleur, saturation, luminosite)
+	local c = Instance.new("ColorCorrectionEffect")
+	c.Name = nom
+	c.TintColor = Color3.new(1, 1, 1)
+	c.Saturation = 0
+	c.Brightness = 0
+	c.Parent = Lighting
+	tween(c, 3, { TintColor = couleur, Saturation = saturation or 0, Brightness = luminosite or 0 })
+	table.insert(effets, c)
+	return c
+end
+
+-- ===== Arc-en-ciel géant =====
+-- Comme un vrai arc-en-ciel, il reste toujours face à toi, loin devant, et il couvre tout le ciel au-dessus de la carte.
+-- Couleurs pastel tirées vers le rose, une lueur rose autour, et un deuxième arc pâle au-dessus.
+local ROSE_ARC = Color3.fromRGB(255, 150, 215)
+local function arcEnCielGeant()
+	local modele = Instance.new("Model")
+	modele.Name = "ArcEnCiel"
+	local couleurs = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 165, 110), Color3.fromRGB(255, 225, 120), Color3.fromRGB(130, 225, 150),
+		Color3.fromRGB(110, 185, 255), Color3.fromRGB(190, 130, 255) }
+	local RAYON, LARGEUR, SEGMENTS = 560, 24, 48
+	local function bande(rayon, largeur, couleur, transparence, segments)
+		for m = 0, segments - 1 do
+			local a = (m + 0.5) / segments * math.pi
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = couleur
+			p.Transparency = transparence
+			p.Size = Vector3.new(largeur, rayon * math.pi / segments + 2, 1)
+			p.CFrame = CFrame.new(math.cos(a) * rayon, math.sin(a) * rayon, 0) * CFrame.Angles(0, 0, a)
+			p.Parent = modele
+		end
+	end
+	-- lueur rose large derrière, puis les 6 bandes (de l'extérieur vers l'intérieur), puis une lueur claire dedans
+	bande(RAYON + LARGEUR * 1.2, LARGEUR * 2, ROSE_ARC, 0.82, SEGMENTS)
+	for k, c in couleurs do
+		bande(RAYON - (k - 1) * LARGEUR, LARGEUR + 0.5, c:Lerp(ROSE_ARC, 0.22):Lerp(Color3.new(1, 1, 1), 0.12), 0.38, SEGMENTS)
+	end
+	bande(RAYON - #couleurs * LARGEUR - LARGEUR * 0.5, LARGEUR * 1.6, Color3.fromRGB(255, 225, 245), 0.85, SEGMENTS)
+	-- deuxième arc, plus grand et très pâle, couleurs inversées
+	for k, c in couleurs do
+		bande(RAYON * 1.28 + (k - 1) * LARGEUR * 0.6, LARGEUR * 0.6 + 0.5, c:Lerp(ROSE_ARC, 0.35), 0.78, 36)
+	end
+	modele.WorldPivot = CFrame.new()
+	modele.Parent = workspace
+	table.insert(effets, modele)
+	-- toujours loin devant la caméra (vers le nord de la carte), tourné vers elle ; le pied sous l'horizon
+	local derniere = nil
+	local lien
+	lien = RunService.Heartbeat:Connect(function()
+		if not modele.Parent then
+			lien:Disconnect()
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local position = camera.CFrame.Position * Vector3.new(1, 0, 1)
+		if derniere and (position - derniere).Magnitude < 15 then
+			return
+		end
+		derniere = position
+		local centre = position + Vector3.new(0, -90, -720)
+		modele:PivotTo(CFrame.lookAt(centre, position + Vector3.new(0, -90, 0)))
+	end)
+end
+
+-- pièces d'or qui tombent du ciel autour de toi, rebondissent au sol et disparaissent
+local function pluieDePieces(marqueur)
+	task.spawn(function()
+		while marqueur.Parent do
+			local camera = workspace.CurrentCamera
+			local perso = joueur.Character
+			local centre = perso and perso:FindFirstChild("HumanoidRootPart") and perso.HumanoidRootPart.Position or (camera and camera.CFrame.Position)
+			if centre then
+				for _ = 1, 3 do
+					local piece = Instance.new("Part")
+					piece.Name = "PieceOr"
+					piece.Shape = Enum.PartType.Cylinder
+					piece.Size = Vector3.new(0.25, 1.3, 1.3)
+					piece.Material = Enum.Material.Metal
+					piece.Color = Color3.fromRGB(255, 200, 60)
+					piece.Reflectance = 0.25
+					piece.CanQuery = false
+					piece.CanTouch = false
+					piece.CastShadow = false
+					local angle = math.random() * math.pi * 2
+					local distance = 6 + math.random() * 45
+					piece.CFrame = CFrame.new(centre + Vector3.new(math.cos(angle) * distance, 45 + math.random() * 20, math.sin(angle) * distance))
+						* CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+					piece.Parent = workspace
+					piece.AssemblyAngularVelocity = Vector3.new(math.random(-10, 10), math.random(-10, 10), math.random(-10, 10))
+					local eclat = Instance.new("Sparkles")
+					eclat.SparkleColor = Color3.fromRGB(255, 230, 120)
+					eclat.Parent = piece
+					task.delay(4, function()
+						eclat.Enabled = false
+						tween(piece, 0.5, { Transparency = 1 })
+						task.delay(0.55, function()
+							piece:Destroy()
+						end)
+					end)
+				end
+			end
+			task.wait(0.35)
 		end
 	end)
 end
@@ -596,43 +769,48 @@ end
 local function lancerEffets(e)
 	arreterEffets()
 	if e.cle == "neige" then
+		-- de gros flocons tout près de toi, et de la neige qui tombe sur toute la carte
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), 160, 6, 0.5, Effets.active("snow"))
+		cielEntier("rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), 900, 10, 1.1, Effets.active("snow"))
 		enneiger(true)
+		brume(Color3.fromRGB(225, 235, 250), 0.42, 1.6)
+		teinte("TeinteNeige", Color3.fromRGB(235, 243, 255), -0.1, 0.03)
 		lumiereAvant = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 2, { OutdoorAmbient = Color3.fromRGB(170, 190, 215) })
 	elseif e.cle == "or" then
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 215, 80), 90, 10, 0.6)
+		cielEntier("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 210, 70), 500, 14, 1.2)
+		teinte("TeinteOr", Color3.fromRGB(255, 244, 215), 0.12, 0.02)
+		brume(Color3.fromRGB(255, 225, 160), 0.33, 1.2)
+		local marqueur = Instance.new("Folder")
+		marqueur.Name = "PluieOrActive"
+		marqueur.Parent = workspace
+		table.insert(effets, marqueur)
+		pluieDePieces(marqueur)
 	elseif e.cle == "cosmos" then
 		lumiereAvant = { ClockTime = Lighting.ClockTime, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 3, { ClockTime = 0, Ambient = Color3.fromRGB(80, 60, 135), OutdoorAmbient = Color3.fromRGB(100, 85, 165) })
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(200, 160, 255), 25, 2, 0.6)
 		cielDeNuit()
 	elseif e.cle == "arcenciel" then
-		-- un grand arc-en-ciel dans le ciel, au-dessus de la place
-		local modele = Instance.new("Model")
-		modele.Name = "ArcEnCiel"
-		local couleurs = { Color3.fromRGB(255, 80, 90), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80), Color3.fromRGB(90, 210, 110),
-			Color3.fromRGB(80, 160, 255), Color3.fromRGB(170, 100, 255) }
-		for k, c in couleurs do
-			local rayon = 260 - k * 9
-			for m = 0, 35 do
-				local a = m / 35 * math.pi
-				local p = Instance.new("Part")
-				p.Anchored = true
-				p.CanCollide = false
-				p.CanQuery = false
-				p.CanTouch = false
-				p.Material = Enum.Material.Neon
-				p.Color = c
-				p.Transparency = 0.35
-				p.Size = Vector3.new(9, rayon * math.pi / 35 + 1, 2)
-				p.CFrame = CFrame.new(math.cos(a) * rayon, math.sin(a) * rayon - 20, -380) * CFrame.Angles(0, 0, a)
-				p.Parent = modele
+		-- un arc-en-ciel géant sur tout le ciel, l'air devient rose, des paillettes pastel flottent partout
+		arcEnCielGeant()
+		teinte("TeinteArcEnCiel", Color3.fromRGB(255, 236, 248), 0.22, 0.03)
+		brume(Color3.fromRGB(255, 200, 235), 0.32, 1.4)
+		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 180, 240), 80, 3, 0.7)
+		local paillettes = cielEntier("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 190, 235), 500, 5, 1)
+		local e2 = paillettes:FindFirstChildOfClass("ParticleEmitter")
+		if e2 then
+			local points = {}
+			for k = 0, 6 do
+				table.insert(points, ColorSequenceKeypoint.new(k / 6, Color3.fromHSV(k / 6, 0.45, 1):Lerp(ROSE_ARC, 0.3)))
 			end
+			e2.Color = ColorSequence.new(points)
+			e2.LightEmission = 1
+			e2.RotSpeed = NumberRange.new(-90, 90)
 		end
-		modele.Parent = workspace
-		table.insert(effets, modele)
-		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 180, 240), 60, 4, 0.6)
+		lumiereAvant = { OutdoorAmbient = Lighting.OutdoorAmbient }
+		tween(Lighting, 3, { OutdoorAmbient = Color3.fromRGB(190, 160, 185) })
 	elseif e.cle == "fouille" then
 		grandeFouille()
 	end
