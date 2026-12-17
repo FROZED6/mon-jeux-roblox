@@ -802,10 +802,93 @@ task.spawn(function()
 			task.wait()
 		end
 	end
+	-- Arbres en 3D du Creator Store (gratuits) : si un modèle « PackArbres » est dans ServerStorage ou Workspace,
+	-- on prend ses arbres pour une bonne partie de la forêt (on garde aussi les nôtres pour varier).
+	local ServerStorage = game:GetService("ServerStorage")
+	local packArbres = ServerStorage:FindFirstChild("PackArbres") or workspace:FindFirstChild("PackArbres")
+	local arbresDuPack = {}
+	if packArbres then
+		packArbres.Parent = ServerStorage
+		for _, d in packArbres:GetDescendants() do
+			if d:IsA("LuaSourceContainer") then
+				d:Destroy()
+			end
+		end
+		for _, d in packArbres:GetDescendants() do
+			if d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) then
+				-- un modèle « du haut » (pas un morceau d'un autre arbre)
+				local parent, dansModele = d.Parent, false
+				while parent and parent ~= packArbres do
+					if parent:IsA("Model") then
+						dansModele = true
+						break
+					end
+					parent = parent.Parent
+				end
+				if not dansModele then
+					local _, taille = d:GetBoundingBox()
+					if taille.Y >= 8 then
+						table.insert(arbresDuPack, d)
+					end
+				end
+			end
+		end
+		print(("PackArbres : %d arbres trouvés"):format(#arbresDuPack))
+	end
+	-- feuillages naturels : surtout des verts, parfois un cerisier rose ou un arbre d'automne
+	local FEUILLAGES = {
+		Color3.fromRGB(96, 168, 74), Color3.fromRGB(118, 182, 82), Color3.fromRGB(78, 146, 72), Color3.fromRGB(132, 190, 92), Color3.fromRGB(88, 158, 96),
+		Color3.fromRGB(96, 168, 74), Color3.fromRGB(240, 172, 200), Color3.fromRGB(232, 150, 70),
+	}
+	local function estFeuillage(p)
+		local nom = string.lower(p.Name)
+		return p:FindFirstChildWhichIsA("Decal") ~= nil or p:FindFirstChildWhichIsA("Texture") ~= nil
+			or nom:find("leaf") ~= nil or nom:find("leaves") ~= nil or nom:find("canop") ~= nil or nom:find("foliage") ~= nil or nom:find("bush") ~= nil
+	end
+	local function arbreDuPack(sol, echelle)
+		local modele = arbresDuPack[hasard:NextInteger(1, #arbresDuPack)]:Clone()
+		local _, taille = modele:GetBoundingBox()
+		local hauteur = 15 * echelle * hasard:NextNumber(0.9, 1.15)
+		pcall(function()
+			modele:ScaleTo(modele:GetScale() * hauteur / math.max(taille.Y, 1))
+		end)
+		local teinte = FEUILLAGES[hasard:NextInteger(1, #FEUILLAGES)]
+		for _, p in modele:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				if estFeuillage(p) then
+					local c = teinte:Lerp(Color3.new(1, 1, 1), hasard:NextNumber(0, 0.08))
+					p.Color = c
+					p.CanCollide = false
+					-- les textures de feuilles sont sans couleur : on les teinte aussi
+					for _, e in p:GetChildren() do
+						if e:IsA("Decal") then
+							e.Color3 = c
+						elseif e:IsA("SurfaceAppearance") then
+							pcall(function()
+								(e :: any).Color = c
+							end)
+						end
+					end
+				end
+			end
+		end
+		-- posé pile sur le sol (le bas du modèle un peu enfoncé pour que les racines ne flottent pas)
+		modele:PivotTo(CFrame.new(sol) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0))
+		local boite, tailleFinale = modele:GetBoundingBox()
+		local bas = boite.Position.Y - tailleFinale.Y / 2
+		modele:PivotTo(modele:GetPivot() + Vector3.new(0, sol.Y - bas - 0.4, 0))
+		modele.Name = "Arbre"
+		modele.Parent = foret
+	end
 	local function planter(position, echelle, plat)
 		local sol, normale = surLeSol(position)
 		if sol and normale > (plat or 0.9) then
-			arbre(sol - Vector3.new(0, 0.2, 0), echelle, sorteAuHasard())
+			if #arbresDuPack > 0 and hasard:NextNumber() < 0.65 then
+				arbreDuPack(sol, echelle)
+			else
+				arbre(sol - Vector3.new(0, 0.2, 0), echelle, sorteAuHasard())
+			end
 			return true
 		end
 		return false
