@@ -67,7 +67,99 @@ local BOIS = Color3.fromRGB(150, 92, 48)
 local BOIS_FONCE = Color3.fromRGB(110, 66, 34)
 local OR = Color3.fromRGB(255, 196, 60)
 
+-- coffre de tes packs (un modèle dont le nom contient chest / coffre / treasure) : plus de coffre fait à la main
+local function chercherCoffre()
+	for _, lieu in { game:GetService("ServerStorage"), ReplicatedStorage:FindFirstChild("ModelesObjets3D") } do
+		if lieu then
+			for _, d in lieu:GetDescendants() do
+				local nom = string.lower(d.Name)
+				if (d:IsA("Model") or d:IsA("MeshPart")) and (nom:find("chest") or nom:find("coffre") or nom:find("treasure")) then
+					return d
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function creerCoffreDuPack(source, position)
+	local modele = Instance.new("Model")
+	modele.Name = "CoffreTresor"
+	local visuel = source:Clone()
+	if visuel:IsA("BasePart") then
+		visuel.Parent = modele
+	else
+		for _, enfant in visuel:GetChildren() do
+			enfant.Parent = modele
+		end
+		visuel:Destroy()
+	end
+	for _, d in modele:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+		end
+	end
+	local _, taille = modele:GetBoundingBox()
+	pcall(function()
+		modele:ScaleTo(modele:GetScale() * 3.6 / math.max(taille.Y, 0.05))
+	end)
+	local cf = CFrame.new(position) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0)
+	modele:PivotTo(cf * (modele:GetPivot() - modele:GetPivot().Position))
+	local boite, tailleFinale = modele:GetBoundingBox()
+	modele:PivotTo(modele:GetPivot() + (position - (boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0))))
+	boite = modele:GetBoundingBox()
+	local centre = bloc(modele, { Name = "Centre", Size = Vector3.new(1, 1, 1), CFrame = boite, Transparency = 1, CanCollide = false, CanQuery = false })
+	local rayon = bloc(modele, { Name = "Rayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(120, 3, 3), CFrame = CFrame.new(position) * CFrame.new(0, 62, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 110), Transparency = 0.6, CanCollide = false, CanQuery = false, CastShadow = false })
+	TweenService:Create(rayon, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.85 }):Play()
+	local lueur = Instance.new("PointLight")
+	lueur.Color = Color3.fromRGB(255, 210, 120)
+	lueur.Range = 12
+	lueur.Brightness = 1.2
+	lueur.Parent = centre
+	local invite = Instance.new("ProximityPrompt")
+	invite.ActionText = "Ouvrir le coffre"
+	invite.ObjectText = "Coffre au trésor"
+	invite.HoldDuration = 1
+	invite.MaxActivationDistance = 12
+	invite.RequiresLineOfSight = false
+	invite.Parent = centre
+	modele.Parent = workspace
+	local coffre = { modele = modele, invite = invite }
+	function coffre.ouvrir()
+		Sons.jouerSur(centre, "Fanfare")
+		TweenService:Create(lueur, TweenInfo.new(0.5), { Brightness = 3 }):Play()
+		local eclat = Instance.new("ParticleEmitter")
+		eclat.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		eclat.Color = ColorSequence.new(Color3.fromRGB(255, 230, 130))
+		eclat.LightEmission = 1
+		eclat.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+		eclat.Lifetime = NumberRange.new(0.8, 1.4)
+		eclat.Speed = NumberRange.new(10, 18)
+		eclat.SpreadAngle = Vector2.new(30, 30)
+		eclat.Acceleration = Vector3.new(0, -20, 0)
+		eclat.Rate = 0
+		eclat.EmissionDirection = Enum.NormalId.Top
+		eclat.Parent = centre
+		eclat:Emit(45)
+		TweenService:Create(rayon, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+	end
+	return coffre
+end
+
 local function creerCoffre(position)
+	local source = chercherCoffre()
+	if source then
+		return creerCoffreDuPack(source, position)
+	end
+	-- pas de coffre dans tes packs : pas d'événement coffre (plus de coffre fait à la main)
+	if true then
+		return nil
+	end
 	local modele = Instance.new("Model")
 	modele.Name = "CoffreTresor"
 	local cf = CFrame.new(position) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0)
@@ -258,6 +350,10 @@ while true do
 	local position = pointAuSol()
 	if position and #Players:GetPlayers() > 0 then
 		local coffre = creerCoffre(position)
+		if not coffre then
+			task.wait(hasard:NextNumber(240, 360))
+			continue
+		end
 		local modele, invite = coffre.modele, coffre.invite
 		evChat:FireAllClients("Un coffre au trésor est apparu entre la place et les bases ! Cherche le rayon de lumière.", Color3.fromRGB(255, 210, 90))
 		for _, j in Players:GetPlayers() do

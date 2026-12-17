@@ -1122,13 +1122,102 @@ function Config.prixVenteRelique(rel)
 	return math.floor(Config.gainRelique(rel) * Config.SECONDES_VENTE)
 end
 
+
+-- ===== Modèles 3D des objets (packs copiés dans ReplicatedStorage/ModelesObjets3D) =====
+-- Un objet prend le modèle indiqué ici : [nom de l'objet] = "nom du modèle",
+-- ou { modele = "nom", teinte = true } pour le recolorer de la couleur de l'objet.
+Config.CORRESPONDANCES_OBJETS = {
+	["Bague en fer"] = { modele = "Ring", teinte = true },
+	["Bague d'argent"] = { modele = "Ring", teinte = true },
+	["Bague d'or"] = { modele = "Ring", teinte = true },
+	["Anneau de bois"] = { modele = "Ring", teinte = true, matiere = Enum.Material.Wood },
+	["Anneau de sorcier"] = { modele = "Ring", teinte = true },
+	["Bague de diamant"] = "Diamond Ring",
+	-- « Prop Gem » : le diamant tel quel, et les autres pierres précieuses recolorées
+	["Pelure de banane"] = "Banana Peel",
+	["Sauce piquante"] = "Tabasco",
+	["Diamant brut"] = "Prop Gem",
+	["Saphir brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Rubis brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Émeraude brute"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Topaze dorée"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Opale de feu"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Larme de sirène"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+}
+
+local function normaliserNom(texte)
+	texte = string.lower(texte)
+	for avant, apres in pairs({ ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["à"] = "a", ["â"] = "a", ["î"] = "i", ["ô"] = "o",
+		["û"] = "u", ["ù"] = "u", ["ç"] = "c", ["œ"] = "oe", ["É"] = "e" }) do
+		texte = texte:gsub(avant, apres)
+	end
+	return (texte:gsub("[%s%p_]", ""))
+end
+local cacheObjets, compteObjets = {}, -1
+-- Renvoie le modèle du pack pour un objet : d'abord par nom (CORRESPONDANCES ou même nom),
+-- sinon un modèle de tes packs choisi dans l'ordre (toujours le même pour un objet donné).
+-- Le 3e résultat est vrai quand le modèle a été choisi dans l'ordre (l'objet prend alors le nom du modèle).
+function Config.sourceObjet(nom, t)
+	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesObjets3D")
+	if not dossier then
+		return nil, nil, false
+	end
+	local choix = Config.CORRESPONDANCES_OBJETS[nom]
+	local options = type(choix) == "table" and choix or nil
+	local cible = options and options.modele or choix or nom
+	local direct = dossier:FindFirstChild(cible)
+	if direct then
+		return direct, options, false
+	end
+	local n = normaliserNom(cible)
+	local enfants = dossier:GetChildren()
+	for _, enfant in enfants do
+		if normaliserNom(enfant.Name) == n then
+			return enfant, options, false
+		end
+	end
+	if not t then
+		return nil, nil, false
+	end
+	if #enfants ~= compteObjets then
+		compteObjets = #enfants
+		cacheObjets = {}
+		-- les modèles déjà réservés par nom ne sont pas redonnés
+		local reserves = {}
+		for _, v in Config.CORRESPONDANCES_OBJETS do
+			reserves[normaliserNom(type(v) == "table" and v.modele or v)] = true
+		end
+		for _, enfant in enfants do
+			if not reserves[normaliserNom(enfant.Name)] then
+				table.insert(cacheObjets, enfant)
+			end
+		end
+		table.sort(cacheObjets, function(a, b)
+			return a.Name < b.Name
+		end)
+	end
+	if #cacheObjets == 0 then
+		return nil, nil, false
+	end
+	return cacheObjets[(t - 1) % #cacheObjets + 1], nil, true
+end
+-- nom affiché d'un type d'objet : le nom du modèle de ton pack quand il a été choisi dans l'ordre
+function Config.nomObjet(t)
+	local type_ = Config.RELIQUES[t] or Config.RELIQUES[1]
+	local source, _, auto = Config.sourceObjet(type_.nom, t)
+	if auto and source then
+		return (source.Name:gsub("_", " "):gsub("%s+%d+$", ""))
+	end
+	return type_.nom
+end
+
 function Config.nomRelique(rel)
-	local type_ = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
 	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
 	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
-	local nom = mutation and (type_.nom .. " " .. string.lower(mutation.nom)) or type_.nom
+	local nomBase = Config.nomObjet(rel.t)
+	local nom = mutation and (nomBase .. " " .. string.lower(mutation.nom)) or nomBase
 	if mutation and mutation.nom == "Diamant" then
-		nom = type_.nom .. " de diamant"
+		nom = nomBase .. " de diamant"
 	end
 	if taille.nom == "Normale" then
 		return nom

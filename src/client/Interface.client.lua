@@ -2113,9 +2113,8 @@ local function rafraichirReliques()
 			contourCartoon(puce, 2)
 			texte(puce, "N°" .. rel.pose, { Size = UDim2.fromScale(0.9, 0.8), Position = UDim2.fromScale(0.05, 0.1), ZIndex = 27 })
 		end
-		local type_ = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
 		local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
-		local t1 = texte(fond, type_.nom, { Position = UDim2.fromScale(0.05, 0.51), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24, TextColor3 = CONTOUR })
+		local t1 = texte(fond, Config.nomObjet(rel.t), { Position = UDim2.fromScale(0.05, 0.51), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24, TextColor3 = CONTOUR })
 		local tr1 = t1:FindFirstChildOfClass("UIStroke")
 		if tr1 then
 			tr1.Enabled = false

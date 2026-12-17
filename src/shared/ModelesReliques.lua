@@ -280,55 +280,12 @@ end
 -- Un objet prend un modèle du pack quand son nom est dans CORRESPONDANCES : [nom de l'objet] = "nom du modèle",
 -- ou quand un modèle du pack porte le même nom (majuscules et accents ignorés). Sinon il garde sa forme faite à la main.
 -- valeur : le nom du modèle, ou { modele = "nom", teinte = true } pour le recolorer de la couleur de l'objet
-ModelesReliques.CORRESPONDANCES = {
-	["Bague en fer"] = { modele = "Ring", teinte = true },
-	["Bague d'argent"] = { modele = "Ring", teinte = true },
-	["Bague d'or"] = { modele = "Ring", teinte = true },
-	["Anneau de bois"] = { modele = "Ring", teinte = true, matiere = Enum.Material.Wood },
-	["Anneau de sorcier"] = { modele = "Ring", teinte = true },
-	["Bague de diamant"] = "Diamond Ring",
-	-- « Prop Gem » : le diamant tel quel, et les autres pierres précieuses recolorées
-	["Pelure de banane"] = "Banana Peel",
-	["Sauce piquante"] = "Tabasco",
-	["Diamant brut"] = "Prop Gem",
-	["Saphir brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-	["Rubis brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-	["Émeraude brute"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-	["Topaze dorée"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-	["Opale de feu"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-	["Larme de sirène"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
-}
+ModelesReliques.CORRESPONDANCES = Config.CORRESPONDANCES_OBJETS
 
 local TAILLE_3D = 2.2 -- plus grande dimension d'un objet de poids normal
 
-local function normaliser(texte)
-	texte = string.lower(texte)
-	for avant, apres in pairs({ ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["à"] = "a", ["â"] = "a", ["î"] = "i", ["ô"] = "o",
-		["û"] = "u", ["ù"] = "u", ["ç"] = "c", ["œ"] = "oe", ["É"] = "e" }) do
-		texte = texte:gsub(avant, apres)
-	end
-	return (texte:gsub("[%s%p_]", ""))
-end
-
-local function trouver3D(nom)
-	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesObjets3D")
-	if not dossier then
-		return nil
-	end
-	local choix = ModelesReliques.CORRESPONDANCES[nom]
-	local options = type(choix) == "table" and choix or nil
-	local cible = options and options.modele or choix or nom
-	local direct = dossier:FindFirstChild(cible)
-	if direct then
-		return direct, options
-	end
-	local n = normaliser(cible)
-	for _, enfant in dossier:GetChildren() do
-		if normaliser(enfant.Name) == n then
-			return enfant, options
-		end
-	end
-	return nil
+local function trouver3D(nom, t)
+	return Config.sourceObjet(nom, t)
 end
 
 -- copie le modèle du pack dans « modele », posé sur le sol à l'origine, à la taille normale
@@ -382,7 +339,7 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "Relique"
-	local source, options = trouver3D(type_.nom)
+	local source, options = trouver3D(type_.nom, rel.t)
 	if source then
 		construire3D(modele, source, mutation, couleur, matiere, options)
 	else
