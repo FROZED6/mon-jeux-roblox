@@ -110,6 +110,7 @@ local function fusionner(joueur, nom)
 		return false
 	end
 	compteur.Value -= Config.FUSION_NOMBRE
+	Config.retirerPetsEnTrop(joueur, nom)
 	local nouveau = inventaire:FindFirstChild(suivant)
 	if not nouveau then
 		nouveau = Instance.new("IntValue")
@@ -185,7 +186,7 @@ evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
 			actuel ..= ordre .. ","
 		end
 		joueur:SetAttribute("AutoSuppr", actuel)
-	elseif action == "supprimer" and typeof(nom) == "string" and typeof(valeur) == "number" then
+	elseif action == "supprimer" and typeof(nom) == "string" and typeof(valeur) == "number" and valeur == valeur and valeur >= 1 then
 		local compteur = inventaire:FindFirstChild(nom)
 		if not compteur or lireFavoris(joueur)[nom] then
 			return
@@ -201,20 +202,7 @@ evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
 			compteur:Destroy()
 		end
 		-- les pets tenus en main en trop disparaissent aussi
-		local reste = compteur.Parent and compteur.Value or 0
-		local tenus = 0
-		for _, conteneur in { joueur:FindFirstChild("Backpack"), joueur.Character } do
-			if conteneur then
-				for _, outil in conteneur:GetChildren() do
-					if outil:IsA("Tool") and outil:GetAttribute("Pet") == nom then
-						tenus += 1
-						if tenus > reste then
-							outil:Destroy()
-						end
-					end
-				end
-			end
-		end
+		Config.retirerPetsEnTrop(joueur, nom)
 		evNotif:FireClient(joueur, nombre > 1 and (nombre .. " " .. nom .. " supprimés") or (nom .. " supprimé"))
 	end
 end)
@@ -366,3 +354,76 @@ local function construireMachine()
 	end)
 end
 task.spawn(construireMachine)
+
+-- ===== Compagnon : ton meilleur pet (ou ton favori le plus fort) te suit partout =====
+-- Le serveur choisit le pet et le met dans l'attribut « Compagnon » ; chaque joueur l'affiche et l'anime chez lui.
+local function choisirCompagnon(joueur)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	if not inventaire then
+		return
+	end
+	local favoris = lireFavoris(joueur)
+	local meilleur, meilleurFavori = nil, nil
+	for _, compteur in inventaire:GetChildren() do
+		local pet = Config.PETS_PAR_NOM[compteur.Name]
+		if pet and compteur.Value > 0 then
+			if Config.plusRare(pet, meilleur) then
+				meilleur = pet
+			end
+			if favoris[compteur.Name] and Config.plusRare(pet, meilleurFavori) then
+				meilleurFavori = pet
+			end
+		end
+	end
+	local choix = meilleurFavori or meilleur
+	joueur:SetAttribute("Compagnon", choix and choix.nom or "")
+end
+
+local enAttenteCompagnon = {}
+local function bientotCompagnon(joueur)
+	if enAttenteCompagnon[joueur] then
+		return
+	end
+	enAttenteCompagnon[joueur] = true
+	task.delay(1, function()
+		enAttenteCompagnon[joueur] = nil
+		if joueur.Parent then
+			choisirCompagnon(joueur)
+		end
+	end)
+end
+
+local function suivreCompagnon(joueur)
+	task.spawn(function()
+		local inventaire = joueur:WaitForChild("Inventaire", 60)
+		if not inventaire then
+			return
+		end
+		local function brancher(compteur)
+			compteur.Changed:Connect(function()
+				bientotCompagnon(joueur)
+			end)
+		end
+		for _, compteur in inventaire:GetChildren() do
+			brancher(compteur)
+		end
+		inventaire.ChildAdded:Connect(function(compteur)
+			brancher(compteur)
+			bientotCompagnon(joueur)
+		end)
+		inventaire.ChildRemoved:Connect(function()
+			bientotCompagnon(joueur)
+		end)
+		joueur:GetAttributeChangedSignal("Favoris"):Connect(function()
+			bientotCompagnon(joueur)
+		end)
+		choisirCompagnon(joueur)
+	end)
+end
+for _, joueur in Players:GetPlayers() do
+	suivreCompagnon(joueur)
+end
+Players.PlayerAdded:Connect(suivreCompagnon)
+Players.PlayerRemoving:Connect(function(joueur)
+	enAttenteCompagnon[joueur] = nil
+end)

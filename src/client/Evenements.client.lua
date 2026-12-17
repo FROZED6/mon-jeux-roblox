@@ -107,17 +107,18 @@ DESSINS.arcenciel = function(z, p)
 end
 
 -- ===== Le logo en haut de l'écran =====
-local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(64, 64),
+-- en haut à droite, sous le cadeau (le haut au centre est pris par la barre de vie du boss)
+local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -60, 0, 70), Size = UDim2.fromOffset(64, 64),
 	BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, Visible = false, ZIndex = 10 })
 rond(logo)
 ui("UIStroke", logo, { Color = CONTOUR, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 local degradeLogo = ui("UIGradient", logo, { Rotation = 90 })
 local zoneDessin = ui("Frame", logo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66),
 	BackgroundTransparency = 1, ZIndex = 11 })
-local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 124), Size = UDim2.fromOffset(110, 22), ZIndex = 10, Visible = false })
+local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -60, 0, 136), Size = UDim2.fromOffset(110, 22), ZIndex = 10, Visible = false })
 
 -- bulle d'information (survol ou toucher)
-local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(300, 120),
+local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 162), Size = UDim2.fromOffset(300, 120),
 	BackgroundColor3 = Color3.fromRGB(255, 248, 236), Visible = false, ZIndex = 12 })
 ui("UICorner", bulle, { CornerRadius = UDim.new(0, 18) })
 ui("UIStroke", bulle, { Color = CONTOUR, Thickness = 3.5 })

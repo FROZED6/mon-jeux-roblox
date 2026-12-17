@@ -421,7 +421,7 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 		changer(joueur)
 		return
 	end
-	if typeof(id) ~= "number" then
+	if typeof(id) ~= "number" or id ~= id then
 		return
 	end
 	local rel, indice = chercher(d, id)
@@ -437,7 +437,8 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 		rel.pose = nil
 	elseif action == "poser" then
 		local debloques = Config.presentoirsDebloques(joueur)
-		local emplacement = typeof(valeur) == "number" and math.floor(valeur) or nil
+		-- (valeur == valeur écarte les nombres invalides envoyés par un tricheur)
+		local emplacement = (typeof(valeur) == "number" and valeur == valeur) and math.floor(valeur) or nil
 		if not emplacement then
 			-- premier présentoir libre
 			local pris = {}

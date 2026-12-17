@@ -517,6 +517,26 @@ function Config.nombrePets(joueur)
 	return total
 end
 
+-- Enlève les pets tenus en main qu'on ne possède plus (après une fusion, la machine dorée ou une suppression)
+function Config.retirerPetsEnTrop(joueur, nom)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local compteur = inventaire and inventaire:FindFirstChild(nom)
+	local reste = compteur and compteur.Value or 0
+	local tenus = 0
+	for _, conteneur in { joueur:FindFirstChild("Backpack"), joueur.Character } do
+		if conteneur then
+			for _, outil in conteneur:GetChildren() do
+				if outil:IsA("Tool") and outil:GetAttribute("Pet") == nom then
+					tenus += 1
+					if tenus > reste then
+						outil:Destroy()
+					end
+				end
+			end
+		end
+	end
+end
+
 -- ===== Revenu passif (fouille, enclos, reliques) =====
 -- Chaque gain passif est compté ici : ça sert à afficher l'argent par seconde et à calculer les gains hors ligne.
 function Config.compterRevenu(joueur, montant)

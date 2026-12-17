@@ -160,7 +160,13 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 	if stats.Argent.Value < geode.prix then
-		evNotif:FireClient(joueur, "Pas assez d'argent ! Il te faut " .. geode.prix .. " $")
+		local manque = geode.prix - stats.Argent.Value
+		local suffixes, i = { "", "K", "M", "B", "T" }, 1
+		while manque >= 1000 and i < #suffixes do
+			manque /= 1000
+			i += 1
+		end
+		evNotif:FireClient(joueur, "Pas assez d'argent ! Il te manque " .. (i == 1 and tostring(math.ceil(manque)) or string.format("%.1f%s", manque, suffixes[i])) .. " $")
 		return
 	end
 

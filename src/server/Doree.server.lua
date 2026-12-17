@@ -22,7 +22,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 evDorer.OnServerEvent:Connect(function(joueur, nom, nombre)
-	if typeof(nom) ~= "string" or typeof(nombre) ~= "number" or occupe[joueur] then
+	if typeof(nom) ~= "string" or typeof(nombre) ~= "number" or nombre ~= nombre or occupe[joueur] then
 		return
 	end
 	nombre = math.floor(nombre)
@@ -40,6 +40,7 @@ evDorer.OnServerEvent:Connect(function(joueur, nom, nombre)
 		occupe[joueur] = nil
 	end)
 	compteur.Value -= nombre
+	Config.retirerPetsEnTrop(joueur, nom)
 	local reussi = hasard:NextNumber() < chance
 	if reussi then
 		local nouveau = inventaire:FindFirstChild(dore)

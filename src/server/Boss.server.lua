@@ -868,7 +868,13 @@ evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 		return
 	end
 	if argent.Value < arme.prix then
-		evNotif:FireClient(joueur, "Il te manque " .. (arme.prix - argent.Value) .. " $ pour " .. arme.nom .. ".")
+		local manque, suffixes, i = arme.prix - argent.Value, { "", "K", "M", "B", "T" }, 1
+		while manque >= 1000 and i < #suffixes do
+			manque /= 1000
+			i += 1
+		end
+		local texteManque = i == 1 and tostring(math.ceil(manque)) or string.format("%.1f%s", manque, suffixes[i])
+		evNotif:FireClient(joueur, "Il te manque " .. texteManque .. " $ pour " .. arme.nom .. ".")
 		return
 	end
 	argent.Value -= arme.prix

@@ -41,7 +41,12 @@ local function donner(joueur, recompense)
 		if stats then
 			stats.Argent.Value += montant
 		end
-		table.insert(morceaux, "+" .. montant .. " $")
+		local n, suffixes, i = montant, { "", "K", "M", "B", "T" }, 1
+		while n >= 1000 and i < #suffixes do
+			n /= 1000
+			i += 1
+		end
+		table.insert(morceaux, "+" .. (i == 1 and tostring(n) or string.format("%.1f%s", n, suffixes[i])) .. " $")
 	end
 	if recompense.boost then
 		local maintenant = workspace:GetServerTimeNow()

@@ -230,6 +230,9 @@ local function chargerJoueur(joueur)
 	local revenu = tonumber(donnees.Revenu) or 0
 	joueur:SetAttribute("ArgentParSeconde", revenu)
 	joueur:SetAttribute("RevenuCumul", 0)
+	if tonumber(donnees.BoostReste) and donnees.BoostReste > 0 then
+		joueur:SetAttribute("BoostArgent", workspace:GetServerTimeNow() + donnees.BoostReste)
+	end
 	if donnees.Sauve and revenu > 0 then
 		-- le pass « Hors ligne illimité » enlève la limite (2 h de base, 8 h avec le bonus)
 		local passIllimite = false
@@ -287,6 +290,8 @@ local function sauverJoueur(joueur)
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
+	-- temps qui reste au boost x2 (roue, parcours, Robux) : il est gardé si on quitte
+	donnees.BoostReste = math.max(0, (joueur:GetAttribute("BoostArgent") or 0) - workspace:GetServerTimeNow())
 	donnees.Revenu = joueur:GetAttribute("ArgentParSeconde") or 0
 	donnees.Sauve = os.time()
 	donnees.Parcours = {}
@@ -332,7 +337,10 @@ local function sauverJoueur(joueur)
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	if inventaire then
 		for _, compteur in inventaire:GetChildren() do
-			donnees.Pets[compteur.Name] = compteur.Value
+			-- on ne garde pas les pets à 0 (fusionnés, dorés ou supprimés)
+			if compteur.Value > 0 then
+				donnees.Pets[compteur.Name] = compteur.Value
+			end
 		end
 	end
 	donnees.Index = {}

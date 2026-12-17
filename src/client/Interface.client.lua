@@ -1111,7 +1111,11 @@ remotes:WaitForChild("MessageChat").OnClientEvent:Connect(function(message, impo
 	local canaux = TextChatService:FindFirstChild("TextChannels")
 	local general = canaux and canaux:FindFirstChild("RBXGeneral")
 	if general then
+		-- les serveurs envoient soit une couleur, soit « important » (vrai / faux)
 		local couleur = important and "#B48CFF" or "#FFD84A"
+		if typeof(important) == "Color3" then
+			couleur = "#" .. important:ToHex()
+		end
 		general:DisplaySystemMessage('<font color="' .. couleur .. '"><b>' .. message .. "</b></font>")
 	end
 end)
