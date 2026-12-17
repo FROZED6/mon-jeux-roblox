@@ -113,36 +113,10 @@ local function portraitPet(parent, nomPet, z, noir)
 	return vue
 end
 
--- ===== Messages au milieu de l'écran =====
--- les anciens messages montent pour laisser la place au nouveau
-local messagesAffiches = {}
+-- ===== Messages au milieu de l'écran (tous pareils, voir Messages) =====
+local Messages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Messages"))
 local function notifier(message, couleur)
-	for _, ancien in messagesAffiches do
-		if ancien.Parent then
-			tween(ancien, 0.2, { Position = ancien.Position - UDim2.fromScale(0, 0.055) })
-		end
-	end
-	local t = texte(ecran, message, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.42, 0),
-		Size = UDim2.new(0.5, 0, 0.05, 0),
-		TextColor3 = couleur or Color3.fromRGB(255, 230, 120),
-		ZIndex = 50,
-	})
-	table.insert(messagesAffiches, t)
-	local echelle = Instance.new("UIScale")
-	echelle.Scale = 0.6
-	echelle.Parent = t
-	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-	task.delay(2.6, function()
-		tween(t, 0.4, { TextTransparency = 1 })
-		task.wait(0.45)
-		local i = table.find(messagesAffiches, t)
-		if i then
-			table.remove(messagesAffiches, i)
-		end
-		t:Destroy()
-	end)
+	Messages.afficher(message, couleur)
 end
 -- prévient si la sauvegarde ne marche pas (souvent : accès aux API désactivé dans Studio)
 task.delay(6, function()
@@ -159,30 +133,10 @@ remotes:WaitForChild("AchatReussi").OnClientEvent:Connect(function(cle)
 	notifier("" .. Config.OEUFS[cle].nom .. " dans tes mains ! Clique pour l'ouvrir.", Color3.fromRGB(190, 255, 170))
 end)
 
--- ===== Annonces en haut de l'écran =====
+-- ===== Annonces : même texte simple, même taille et même endroit que les autres messages =====
 remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete)
 	local couleur = Config.RARETES[rarete] and Config.RARETES[rarete].couleur or Color3.new(1, 1, 1)
-	local bandeau = Instance.new("Frame")
-	bandeau.AnchorPoint = Vector2.new(0.5, 0)
-	bandeau.Position = UDim2.new(0.5, 0, -0.1, 0)
-	bandeau.Size = UDim2.new(0.6, 0, 0.07, 0)
-	bandeau.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-	bandeau.BackgroundTransparency = 0.15
-	bandeau.ZIndex = 60
-	bandeau.Parent = ecran
-	arrondir(bandeau, 14)
-	contour(bandeau, couleur, 3)
-	texte(bandeau, message, {
-		Size = UDim2.new(0.94, 0, 0.7, 0),
-		Position = UDim2.new(0.03, 0, 0.15, 0),
-		TextColor3 = couleur,
-		ZIndex = 61,
-	})
-	tween(bandeau, 0.5, { Position = UDim2.new(0.5, 0, 0.04, 0) }, Enum.EasingStyle.Back)
-	task.delay(5, function()
-		tween(bandeau, 0.4, { Position = UDim2.new(0.5, 0, -0.1, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Debris:AddItem(bandeau, 0.5)
-	end)
+	notifier(message, couleur)
 end)
 
 -- ===== Boutique d'œufs =====
@@ -1527,21 +1481,9 @@ remotes:WaitForChild("ParcoursFini").OnClientEvent:Connect(function(cle, gain, m
 		return
 	end
 	Sons.jouer("Fanfare")
-	Sons.jouer("GrosTirage")
-	local bandeau = texte(ecran, "PARCOURS " .. string.upper(cle) .. " RÉUSSI !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.25),
-		Size = UDim2.fromScale(0.55, 0.09), TextColor3 = Color3.fromRGB(255, 215, 70), ZIndex = 65 })
-	local detail = texte(ecran, "+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("   +   x2 argent " .. minutesBoost .. " min") or ""), {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromScale(0.45, 0.06), TextColor3 = Color3.fromRGB(120, 255, 140), ZIndex = 65 })
-	for _, t in { bandeau, detail } do
-		local e = ui("UIScale", t, { Scale = 0 })
-		tween(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-	end
-	task.delay(3, function()
-		for _, t in { bandeau, detail } do
-			tween(t, 0.3, { TextTransparency = 1 })
-			Debris:AddItem(t, 0.35)
-		end
-	end)
+	notifier("Parcours " .. cle .. " réussi !", Color3.fromRGB(255, 215, 70))
+	notifier("+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("  et  x2 argent pendant " .. minutesBoost .. " min") or ""),
+		Color3.fromRGB(120, 255, 140))
 end)
 
 -- ----- Sac à dos : onglets Pets et Reliques, style cartoon -----
@@ -2614,23 +2556,10 @@ local function majHUD()
 end
 boutique:GetPropertyChangedSignal("Visible"):Connect(majHUD)
 
--- ===== Grand affichage du nouveau stock =====
+-- ===== Nouveau stock : un message comme les autres =====
 remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function()
 	Sons.jouer("NouveauStock")
-	local panneau = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),
-		Size = UDim2.fromScale(0.36, 0.11), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
-	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 4.5 })
-	ui("UICorner", panneau, { CornerRadius = UDim.new(0.25, 0) })
-	degrade(panneau, Color3.fromRGB(60, 45, 100), Color3.fromRGB(26, 20, 44))
-	ui("UIStroke", panneau, { Color = Color3.fromRGB(190, 140, 255), Thickness = 3 })
-	local echelle = ui("UIScale", panneau, { Scale = 0 })
-	texte(panneau, "NOUVEAU STOCK !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7),
-		ZIndex = 41, TextColor3 = Color3.fromRGB(255, 225, 120) })
-	tween(echelle, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
-	task.delay(3, function()
-		tween(echelle, 0.3, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
-		Debris:AddItem(panneau, 0.4)
-	end)
+	notifier("Nouveau stock dans la boutique !", Color3.fromRGB(255, 225, 120))
 end)
 
 -- ===== Barre d'objets maison (remplace celle de Roblox) =====

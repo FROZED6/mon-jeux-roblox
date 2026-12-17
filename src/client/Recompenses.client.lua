@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Messages = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Messages"))
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -53,19 +54,7 @@ end
 -- ===== Messages de gain =====
 remotes:WaitForChild("Gain").OnClientEvent:Connect(function(message, refus)
 	Sons.jouer(refus and "Refus" or "Revelation")
-	local t = texte(ecran, message, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.72),
-		Size = UDim2.fromScale(0.55, 0.055),
-		TextColor3 = refus and Color3.fromRGB(255, 200, 120) or Color3.fromRGB(150, 255, 140),
-		ZIndex = 50,
-	})
-	local echelle = ui("UIScale", t, { Scale = 0.5 })
-	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-	task.delay(3, function()
-		tween(t, 0.4, { TextTransparency = 1 })
-		Debris:AddItem(t, 0.5)
-	end)
+	Messages.afficher(message, refus and Color3.fromRGB(255, 200, 120) or Color3.fromRGB(150, 255, 140))
 end)
 
 -- ===== Fenêtre du cadeau quotidien =====

@@ -336,37 +336,160 @@ local function montagne(centre, hauteur, rayon, detail)
 	end
 end
 
--- trois rangées tout autour : collines devant, montagnes au milieu, grands sommets derrière
-local RANGEES = {
-	{ rayon = DEBUT_MONTAGNES + 80, nombre = 24, hauteur = { 90, 170 }, largeur = 1.1, collines = true, detail = 3 },
-	{ rayon = DEBUT_MONTAGNES + 170, nombre = 20, hauteur = { 200, 340 }, largeur = 0.8, detail = 2 },
-	{ rayon = DEBUT_MONTAGNES + 330, nombre = 15, hauteur = { 340, 580 }, largeur = 0.7, detail = 1 },
+-- ===== Chaîne de montagnes continue tout autour de la carte =====
+-- Une seule grande muraille de montagnes, sans trou : le pied touche l'herbe partout et ferme la carte.
+-- Elle monte doucement (pentes d'herbe avec des sapins), devient rocheuse puis enneigée en haut.
+local HERBE_PIED = { Color3.fromRGB(98, 150, 66), Color3.fromRGB(92, 142, 62), Color3.fromRGB(104, 154, 70) }
+local SAPIN = { Color3.fromRGB(46, 96, 58), Color3.fromRGB(40, 86, 52), Color3.fromRGB(54, 104, 62) }
+local CHAINE = {
+	segments = 120,
+	-- distance depuis le début des montagnes, et part de la hauteur de la crête
+	profil = { { -14, -0.04 }, { 18, 0.05 }, { 50, 0.13 }, { 92, 0.25 }, { 142, 0.4 }, { 200, 0.56 }, { 266, 0.72 }, { 340, 0.87 }, { 420, 1 } },
 }
-for _, rangee in RANGEES do
-	for k = 1, rangee.nombre do
-		local a = (k + hasardMontagnes:NextNumber(-0.3, 0.3)) / rangee.nombre * math.pi * 2
-		local r = rangee.rayon + hasardMontagnes:NextNumber(-30, 30)
-		local centre = Vector3.new(math.sin(a) * r, 0, math.cos(a) * r)
-		local hauteur = hasardMontagnes:NextNumber(rangee.hauteur[1], rangee.hauteur[2])
-		local rayon = hauteur * rangee.largeur + 40
-		-- aucune montagne ne doit recouvrir le lac et sa plage
-		local presDuLac = (centre - LAC).Magnitude < RAYON_LAC + 20 + rayon * 1.25
-		if presDuLac then
-			-- à la place, une montagne plus petite et plus loin derrière le lac
-			local recul = (centre - LAC).Unit
-			centre = centre + recul * (RAYON_LAC + 20 + rayon * 1.25 - (centre - LAC).Magnitude)
-		end
-		montagne(centre, hauteur, rayon, rangee.detail)
+local hasardChaine = Random.new(4242)
+local phases = { hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28) }
+local function hauteurCrete(a)
+	-- grandes vagues + petites : des sommets, des cols, jamais deux fois la même forme
+	local h = 225 + 55 * math.sin(a * 3 + phases[1]) + 32 * math.sin(a * 7 + phases[2]) + 18 * math.sin(a * 13 + phases[3])
+	return math.clamp(h, 140, 330)
+end
+local sommets = {} -- [segment][rang] = point
+for i = 0, CHAINE.segments - 1 do
+	sommets[i] = {}
+	local aBase = i / CHAINE.segments * math.pi * 2
+	local crete = hauteurCrete(aBase)
+	-- éperons : un segment sur trois avance un peu, ça fait des arêtes qui descendent vers la vallée
+	local eperon = (i % 3 == 0) and 1 or 0
+	for j, rang in CHAINE.profil do
+		local a = aBase + ((j > 1 and j < #CHAINE.profil) and hasardChaine:NextNumber(-0.006, 0.006) or 0)
+		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-7, 7) or 0) - eperon * 10 * math.min(1, rang[1] / 200)
+		local y = rang[2] * crete * (j > 1 and hasardChaine:NextNumber(0.93, 1.07) or 1)
+		sommets[i][j] = Vector3.new(math.sin(a) * r, y, math.cos(a) * r)
 	end
+end
+local function couleurChaine(a, b, c)
+	local y = (a.Y + b.Y + c.Y) / 3
+	local normale = (b - a):Cross(c - a).Unit
+	local raide = math.abs(normale.Y) < 0.55
+	if y > 205 and not (raide and y < 235) then
+		return nuance(auHasard(NEIGE))
+	elseif y > 190 then
+		return nuance(auHasard(ROCHE_CLAIRE))
+	elseif y < 34 then
+		return nuance(auHasard(HERBE_PIED))
+	elseif y < 70 and not raide then
+		return nuance(auHasard(HERBE))
+	elseif y < 90 then
+		return nuance(auHasard(HERBE):Lerp(TERRE, 0.5))
+	end
+	return nuance(auHasard(ROCHE))
+end
+for i = 0, CHAINE.segments - 1 do
+	local suivant = (i + 1) % CHAINE.segments
+	for j = 1, #CHAINE.profil - 1 do
+		local a, b = sommets[i][j], sommets[suivant][j]
+		local c, d = sommets[i][j + 1], sommets[suivant][j + 1]
+		triangle(a, b, c, couleurChaine(a, b, c), Enum.Material.SmoothPlastic)
+		triangle(b, d, c, couleurChaine(b, d, c), Enum.Material.SmoothPlastic)
+	end
+end
+
+-- sapins sur les pentes d'herbe (pyramides en coins, trois étages)
+local function sapin(position, taille)
+	local modele = Instance.new("Model")
+	modele.Name = "Sapin"
+	local tronc = Instance.new("Part")
+	tronc.Anchored = true
+	tronc.CastShadow = false
+	tronc.Size = Vector3.new(taille * 0.18, taille * 0.35, taille * 0.18)
+	tronc.CFrame = CFrame.new(position + Vector3.new(0, taille * 0.15, 0))
+	tronc.Color = Color3.fromRGB(96, 66, 44)
+	tronc.Material = Enum.Material.Wood
+	tronc.Parent = modele
+	local couleur = auHasard(SAPIN)
+	local tourne = hasardChaine:NextNumber(0, math.pi / 2)
+	for etage = 0, 1 do
+		local largeur = taille * (0.5 - etage * 0.14)
+		local base = position + Vector3.new(0, taille * (0.22 + etage * 0.32), 0)
+		local pointe = base + Vector3.new(0, taille * (0.6 - etage * 0.08), 0)
+		local coins = {}
+		for k = 0, 3 do
+			local angle = tourne + k * math.pi / 2
+			coins[k] = base + Vector3.new(math.cos(angle), 0, math.sin(angle)) * largeur
+		end
+		for k = 0, 3 do
+			triangle(coins[k], coins[(k + 1) % 4], pointe, nuance(couleur:Lerp(Color3.new(1, 1, 1), etage * 0.05)), Enum.Material.SmoothPlastic)
+		end
+	end
+	modele.Parent = montagnes
+end
+for i = 0, CHAINE.segments - 1 do
+	for j = 2, 5 do
+		local p = sommets[i][j]
+		if p.Y > 6 and p.Y < 85 and hasardChaine:NextNumber() < 0.3 then
+			local suivant = sommets[(i + 1) % CHAINE.segments][j]
+			local point = p:Lerp(suivant, hasardChaine:NextNumber(0.2, 0.8))
+			-- un peu enfoncé dans la pente pour ne pas flotter
+			sapin(point - Vector3.new(0, 3, 0), hasardChaine:NextNumber(16, 26))
+		end
+	end
+end
+
+-- cascade qui tombe de la montagne, en face du lac, avec un petit bassin au pied
+do
+	local a = math.rad(67.5 + 180)
+	local direction = Vector3.new(math.sin(a), 0, math.cos(a))
+	local i = math.floor((a % (math.pi * 2)) / (math.pi * 2) * CHAINE.segments + 0.5) % CHAINE.segments
+	local hautCascade = sommets[i][6]
+	local pied = direction * (DEBUT_MONTAGNES + 10)
+	local longueur = (hautCascade - pied).Magnitude
+	local eau = Instance.new("Part")
+	eau.Name = "Cascade"
+	eau.Anchored = true
+	eau.CanCollide = false
+	eau.CastShadow = false
+	eau.Material = Enum.Material.Glass
+	eau.Color = Color3.fromRGB(150, 210, 255)
+	eau.Transparency = 0.25
+	eau.Size = Vector3.new(14, 1.2, longueur)
+	eau.CFrame = CFrame.lookAt((hautCascade + pied) / 2 - direction * 3, hautCascade - direction * 3)
+	eau.Parent = montagnes
+	local ecume = Instance.new("ParticleEmitter")
+	ecume.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	ecume.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	ecume.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	ecume.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 9) })
+	ecume.Lifetime = NumberRange.new(1, 1.6)
+	ecume.Rate = 14
+	ecume.Speed = NumberRange.new(2, 5)
+	ecume.SpreadAngle = Vector2.new(60, 60)
+	local pierreEcume = Instance.new("Part")
+	pierreEcume.Name = "Ecume"
+	pierreEcume.Anchored = true
+	pierreEcume.CanCollide = false
+	pierreEcume.Transparency = 1
+	pierreEcume.Size = Vector3.new(12, 1, 12)
+	pierreEcume.CFrame = CFrame.new(pied - direction * 12 + Vector3.new(0, 1, 0))
+	pierreEcume.Parent = montagnes
+	ecume.Parent = pierreEcume
+	terrain:FillCylinder(CFrame.new(pied - direction * 18 + Vector3.new(0, -2, 0)), 4, 22, Enum.Material.Sand)
+	terrain:FillCylinder(CFrame.new(pied - direction * 18 + Vector3.new(0, -2.6, 0)), 4, 18, Enum.Material.Water)
+end
+
+-- grands sommets enneigés au loin, derrière la chaîne
+for k = 1, 16 do
+	local a = (k + hasardMontagnes:NextNumber(-0.3, 0.3)) / 16 * math.pi * 2
+	local r = DEBUT_MONTAGNES + 620 + hasardMontagnes:NextNumber(-40, 40)
+	local hauteur = hasardMontagnes:NextNumber(400, 620)
+	montagne(Vector3.new(math.sin(a) * r, 0, math.cos(a) * r), hauteur, hauteur * 0.6 + 60, 1)
 end
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
 
--- nuages dans le ciel
-local nuages = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-nuages.Cover = 0.55
-nuages.Density = 0.6
-nuages.Color = Color3.fromRGB(255, 255, 255)
-nuages.Parent = terrain
+-- pas de nuages Roblox : vus d'en bas ils ressemblaient à de la fumée
+local anciensNuages = terrain:FindFirstChildOfClass("Clouds")
+if anciensNuages then
+	anciensNuages:Destroy()
+end
 
 -- mur invisible tout autour : on ne peut pas sortir de la carte
 do
@@ -795,52 +918,16 @@ local function etage(nom, hauteur, diametre, y, couleur, matiere)
 	local cfp, taillep = debout(hauteur, diametre, Vector3.new(0, hautPave + y + hauteur / 2, 0))
 	part({ Name = nom, CFrame = cfp, Size = taillep, Material = matiere, Color = couleur, Parent = statue })
 end
+-- podium épuré : quelques marches, un fût lisse et deux bandes dorées (pas de lignes partout)
 etage("Base", 1.4, 40, 0, Color3.fromRGB(70, 68, 72), Enum.Material.Slate)
-etage("Marche1", 1.4, 36, 1.4, marbre, Enum.Material.Marble)
-etage("BandeOr1", 0.4, 36.4, 2.8, OR, Enum.Material.Metal)
-etage("Marche2", 1.4, 32, 3.2, marbre, Enum.Material.Marble)
-etage("Marche3", 1.4, 28, 4.6, marbre, Enum.Material.Marble)
-etage("Plinthe", 2, 24, 6, marbre, Enum.Material.Marble)
+etage("Marche1", 1.4, 36, 1.4, marbre, Enum.Material.SmoothPlastic)
+etage("Marche2", 1.4, 32, 2.8, Color3.fromRGB(228, 222, 212), Enum.Material.SmoothPlastic)
+etage("Plinthe", 3.8, 24, 4.2, marbre, Enum.Material.SmoothPlastic)
 etage("BandeOr2", 0.5, 24.6, 8, OR, Enum.Material.Metal)
-etage("Fut", 14, 19, 8.5, marbre, Enum.Material.Marble)
-etage("AnneauOr1", 0.4, 19.8, 12.5, OR, Enum.Material.Metal)
-etage("AnneauOr2", 0.4, 19.8, 18.1, OR, Enum.Material.Metal)
+etage("Fut", 14.5, 19, 8.5, marbre, Enum.Material.SmoothPlastic)
 etage("BandeOr3", 0.5, 24.6, 22.5, OR, Enum.Material.Metal)
-etage("Chapiteau", 2, 23, 23, marbre, Enum.Material.Marble)
-etage("Corniche", 0.8, 27, 25, OR, Enum.Material.Metal)
-etage("Plateau", 1.4, 28, 25.8, marbre, Enum.Material.Marble)
--- cannelures : fines colonnes collées tout autour du fût (comme un vrai pilier antique)
-for k = 0, 15 do
-	local a = k / 16 * math.pi * 2
-	local cfc, taillec = debout(14, 1.3, Vector3.new(math.sin(a) * 9.6, hautPave + 8.5 + 7, math.cos(a) * 9.6))
-	part({ Name = "Cannelure", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(250, 248, 242), Parent = statue })
-end
--- quatre médaillons dorés avec un cristal au centre, sur les côtés du fût
-for k = 0, 3 do
-	local a = k / 4 * math.pi * 2 + math.pi / 4
-	local cfm = CFrame.lookAt(Vector3.new(math.sin(a) * 10.4, hautPave + 15.3, math.cos(a) * 10.4), Vector3.new(0, hautPave + 15.3, 0))
-	part({ Name = "Medaillon", Shape = Enum.PartType.Cylinder, CFrame = cfm * CFrame.Angles(0, math.rad(90), 0), Size = Vector3.new(0.5, 3.6, 3.6),
-		Material = Enum.Material.Metal, Color = OR, Parent = statue })
-	part({ Name = "CristalMedaillon", CFrame = cfm * CFrame.new(0, 0, 0.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1.5, 1.5, 0.6),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(150, 110, 240), Parent = statue })
-end
--- huit cristaux taillés posés sur de petits socles dorés tout autour du plateau
-local COULEURS_CRISTAUX = { Color3.fromRGB(160, 110, 245), Color3.fromRGB(90, 200, 255) }
-for k = 0, 7 do
-	local a = (k + 0.5) / 8 * math.pi * 2
-	local pied = Vector3.new(math.sin(a) * 12.4, hautPave + 27.2, math.cos(a) * 12.4)
-	local cfs, tailles = debout(0.5, 1.1, pied + Vector3.new(0, 0.25, 0))
-	part({ Name = "SocleCristal", CFrame = cfs, Size = tailles, Material = Enum.Material.Metal, Color = OR, Parent = statue })
-	local cristal = part({ Name = "Cristal", Size = Vector3.new(0.55, 1.2, 0.55), CFrame = CFrame.new(pied + Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, a + math.rad(45), 0),
-		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
-	part({ Name = "PointeCristal", Size = Vector3.new(0.42, 0.42, 0.42), CFrame = cristal.CFrame * CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
-		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
-	local lueur = Instance.new("PointLight")
-	lueur.Color = COULEURS_CRISTAUX[k % 2 + 1]
-	lueur.Range = 5
-	lueur.Brightness = 0.9
-	lueur.Parent = cristal
-end
+etage("Chapiteau", 2.8, 23, 23, marbre, Enum.Material.SmoothPlastic)
+etage("Plateau", 1.4, 28, 25.8, Color3.fromRGB(228, 222, 212), Enum.Material.SmoothPlastic)
 local hautSocle = hautPave + 27.2
 
 local ECHELLE_STATUE = 5.8
@@ -1473,7 +1560,8 @@ local function construireBase(i)
 	petsFouille.Name = "PetsFouille" -- chaque joueur affiche et anime ces pets chez lui
 	petsFouille.Parent = modele
 	for s = 1, #SOCLES do
-		local position = (repere * CFrame.new((s - 3) * 30, 0, TAILLE_BASE * 0.3)).Position
+		-- assez loin de l'allée pour que les pets ne marchent pas sur le chemin
+		local position = (repere * CFrame.new((s - 3) * 30, 0, TAILLE_BASE * 0.3 + 7)).Position
 		-- piquet en bois avec l'étiquette du coin (nom du pet ou prix)
 		local piquet = part({ Name = "Piquet" .. s, Size = Vector3.new(0.6, 4, 0.6), CFrame = repere.Rotation + position + (repere.LookVector * 12) + Vector3.new(0, 2.5, 0),
 			Material = Enum.Material.Wood, Color = Color3.fromRGB(120, 82, 50), Parent = modele })
@@ -1650,7 +1738,7 @@ local function activerSocle(base, s)
 	local valeur = Instance.new("StringValue")
 	valeur.Name = tostring(s)
 	valeur:SetAttribute("Centre", centre + Vector3.new(0, 1.25, 0))
-	valeur:SetAttribute("Rayon", 9)
+	valeur:SetAttribute("Rayon", 8)
 	valeur:SetAttribute("Fouilles", 0)
 	valeur.Parent = base.petsFouille
 	socle.valeur = valeur

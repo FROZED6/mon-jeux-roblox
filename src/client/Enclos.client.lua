@@ -95,7 +95,7 @@ local function afficher(valeur, zone, fouille)
 		modele = modele,
 		zone = zone,
 		centre = fouille and valeur:GetAttribute("Centre"),
-		rayon = fouille and math.max(2, (valeur:GetAttribute("Rayon") or 8) - (pet.taille or 1) * 1.2),
+		rayon = fouille and math.max(1, (valeur:GetAttribute("Rayon") or 8) - (pet.taille or 1) * 2) or nil,
 		pause = math.random() * 2,
 		direction = CFrame.new(),
 		phase = math.random() * 10,

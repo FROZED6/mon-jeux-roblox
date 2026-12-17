@@ -77,30 +77,6 @@ local function puissance(joueur)
 	return math.floor(5 + 3 * math.sqrt(total))
 end
 
--- Argent gagné contre le boss : vient de la puissance des 5 meilleurs pets (œuf, rareté, taille)
-local function puissanceArgent(joueur)
-	local liste = {}
-	local inventaire = joueur:FindFirstChild("Inventaire")
-	if inventaire then
-		for _, compteur in inventaire:GetChildren() do
-			local pet = Config.PETS_PAR_NOM[compteur.Name]
-			if pet and compteur.Value > 0 then
-				for _ = 1, math.min(compteur.Value, 5) do
-					table.insert(liste, pet.puissance or 1)
-				end
-			end
-		end
-	end
-	table.sort(liste, function(a, b)
-		return a > b
-	end)
-	local total = 0
-	for i = 1, math.min(5, #liste) do
-		total += liste[i]
-	end
-	return math.max(1, total)
-end
-
 -- ===== Modèle du boss =====
 local function creerBoss(couleur, forme)
 	local modele = Instance.new("Model")
@@ -311,7 +287,11 @@ local function terminerCombat(gagne)
 	for rang, ligne in classement do
 		local part = ligne.degats / total
 		local argent = argentDe(ligne.joueur)
-		local gain = math.floor(puissanceArgent(ligne.joueur) * 400 * (1 + 6 * part) * (gagne and 1 or 0.3) * Config.multiplicateur(ligne.joueur))
+		-- la récompense suit où le joueur est rendu : 2 à 6 minutes de son argent par seconde
+		-- (qui compte déjà ses bonus), avec un minimum pour les débutants
+		local revenu = ligne.joueur:GetAttribute("ArgentParSeconde") or 0
+		local minimum = 1500 * Config.multiplicateur(ligne.joueur)
+		local gain = math.floor(math.max(minimum, revenu * 120 * (1 + 2 * part)) * (gagne and 1 or 0.3))
 		if argent then
 			argent.Value += gain
 		end

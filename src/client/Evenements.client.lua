@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
+local Messages = require(Shared:WaitForChild("Messages"))
 local joueur = Players.LocalPlayer
 
 local POLICE = Enum.Font.LuckiestGuy
@@ -107,18 +108,19 @@ DESSINS.arcenciel = function(z, p)
 end
 
 -- ===== Le logo en haut de l'écran =====
--- en haut à droite, sous le cadeau (le haut au centre est pris par la barre de vie du boss)
-local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -60, 0, 70), Size = UDim2.fromOffset(64, 64),
-	BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, Visible = false, ZIndex = 10 })
+-- en haut à gauche, sous les boutons de Roblox (en haut à droite, la liste des joueurs le cachait)
+-- toujours visible : pendant un événement son logo, sinon le temps avant le prochain
+local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0, 50, 0, 62), Size = UDim2.fromOffset(64, 64),
+	BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, Visible = true, ZIndex = 10 })
 rond(logo)
 ui("UIStroke", logo, { Color = CONTOUR, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 local degradeLogo = ui("UIGradient", logo, { Rotation = 90 })
 local zoneDessin = ui("Frame", logo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66),
 	BackgroundTransparency = 1, ZIndex = 11 })
-local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -60, 0, 136), Size = UDim2.fromOffset(110, 22), ZIndex = 10, Visible = false })
+local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0, 50, 0, 128), Size = UDim2.fromOffset(120, 20), ZIndex = 10, Visible = true })
 
 -- bulle d'information (survol ou toucher)
-local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 162), Size = UDim2.fromOffset(300, 120),
+local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 14, 0, 154), Size = UDim2.fromOffset(300, 120),
 	BackgroundColor3 = Color3.fromRGB(255, 248, 236), Visible = false, ZIndex = 12 })
 ui("UICorner", bulle, { CornerRadius = UDim.new(0, 18) })
 ui("UIStroke", bulle, { Color = CONTOUR, Thickness = 3.5 })
@@ -238,7 +240,7 @@ local function lancerEffets(e)
 end
 
 -- ===== Boucle =====
-local actuel = nil
+local actuel = false -- false : rien affiché encore (nil = pas d'événement)
 local function format(secondes)
 	secondes = math.max(0, math.floor(secondes))
 	return string.format("%d:%02d", math.floor(secondes / 60), secondes % 60)
@@ -253,8 +255,6 @@ while true do
 			enfant:Destroy()
 		end
 		if e then
-			logo.Visible = true
-			minuteur.Visible = true
 			degradeLogo.Color = ColorSequence.new(e.couleur:Lerp(Color3.new(1, 1, 1), 0.5), e.couleur)
 			local dessiner = DESSINS[e.cle]
 			if dessiner then
@@ -272,10 +272,25 @@ while true do
 			Sons.jouer("Fanfare")
 			lancerEffets(e)
 		else
-			logo.Visible = false
-			minuteur.Visible = false
-			bulle.Visible = false
+			-- pas d'événement : logo gris avec une horloge, et le temps avant le prochain
+			degradeLogo.Color = ColorSequence.new(Color3.fromRGB(200, 200, 215), Color3.fromRGB(130, 128, 150))
+			local cadran = ui("Frame", zoneDessin, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86),
+				BackgroundColor3 = Color3.fromRGB(255, 250, 240), ZIndex = 12 })
+			rond(cadran)
+			ui("UIStroke", cadran, { Color = CONTOUR, Thickness = 2 })
+			ui("Frame", cadran, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.1, 0.36),
+				BackgroundColor3 = CONTOUR, BorderSizePixel = 0, ZIndex = 13 })
+			ui("Frame", cadran, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.48, 0.5), Size = UDim2.fromScale(0.28, 0.1),
+				BackgroundColor3 = CONTOUR, BorderSizePixel = 0, ZIndex = 13 })
+			titreBulle.Text = "PROCHAIN ÉVÉNEMENT"
+			titreBulle.TextColor3 = Color3.fromRGB(120, 100, 200)
+			rareteBulle.Text = "Toutes les 30 minutes, pendant 10 minutes"
+			rareteBulle.TextColor3 = Color3.fromRGB(150, 140, 180)
+			bonusBulle.Text = "Neige, pluie d'or, grande fouille, nuit cosmique ou arc-en-ciel !"
 			arreterEffets()
+		end
+		if e and Messages then
+			Messages.afficher("Événement : " .. e.nom .. " ! " .. e.texte, e.couleur, 5)
 		end
 	end
 	if e then
@@ -283,6 +298,10 @@ while true do
 		tempsBulle.Text = "Se termine dans " .. format(fin - maintenant) .. " (tous les serveurs)"
 		-- le logo respire doucement
 		logo.Rotation = math.sin(os.clock() * 2) * 6
+	else
+		minuteur.Text = "Dans " .. format(fin - maintenant)
+		tempsBulle.Text = "Commence dans " .. format(fin - maintenant) .. " (tous les serveurs)"
+		logo.Rotation = 0
 	end
 	task.wait(0.25)
 end

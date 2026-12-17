@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Messages = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Messages"))
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -234,44 +235,18 @@ end)
 -- ===== Résultat du combat =====
 remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part, rang, gain, geodes)
 	Sons.jouer(gagne and "Revelation" or "Refus")
-	local panneau = ui("Frame", ecran, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.45, 0),
-		Size = UDim2.new(0, 0, 0, 0),
-		BackgroundColor3 = Color3.fromRGB(26, 20, 34),
-		BackgroundTransparency = 0.05,
-		ZIndex = 40,
-	})
-	arrondir(panneau, UDim.new(0, 20))
-	ui("UIStroke", panneau, { Thickness = 4, Color = gagne and Color3.fromRGB(255, 205, 60) or Color3.fromRGB(150, 150, 160) })
-	local lignes = {
-		{ gagne and "BOSS VAINCU !" or "Le boss s'est enfui...", 0.06, 0.2, gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230) },
-		{ string.format("Rang %d  •  %d%% des dégâts", rang, math.floor(part * 100 + 0.5)), 0.3, 0.13, Color3.new(1, 1, 1) },
-		{ "+" .. formater(gain) .. " $", 0.46, 0.15, Color3.fromRGB(150, 255, 130) },
-	}
+	-- mêmes messages simples que le reste du jeu, au milieu de l'écran
+	Messages.afficher(gagne and "Boss vaincu !" or "Le boss s'est enfui...", gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230), 5)
+	Messages.afficher(string.format("Rang %d  -  %d%% des dégâts  -  +%s $", rang, math.floor(part * 100 + 0.5), formater(gain)), Color3.fromRGB(150, 255, 130), 5)
 	if #geodes > 0 then
 		local noms = {}
 		for _, cle in geodes do
 			table.insert(noms, Config.OEUFS[cle] and Config.OEUFS[cle].nom or cle)
 		end
-		table.insert(lignes, { "" .. table.concat(noms, " + "), 0.64, 0.13, Config.OEUFS[geodes[#geodes]].couleur })
-		table.insert(lignes, { "dans tes mains !", 0.78, 0.1, Color3.fromRGB(220, 220, 230) })
+		Messages.afficher(table.concat(noms, " + ") .. " dans tes mains !", Config.OEUFS[geodes[#geodes]].couleur, 5)
 	elseif gagne then
-		table.insert(lignes, { "Fais au moins 1% des dégâts pour gagner un œuf", 0.66, 0.1, Color3.fromRGB(220, 220, 230) })
+		Messages.afficher("Fais au moins 1% des dégâts pour gagner un œuf", Color3.fromRGB(220, 220, 230), 5)
 	end
-	for _, l in lignes do
-		texte(panneau, l[1], {
-			Position = UDim2.new(0.06, 0, l[2], 0),
-			Size = UDim2.new(0.88, 0, l[3], 0),
-			TextColor3 = l[4],
-			ZIndex = 41,
-		})
-	end
-	tween(panneau, 0.45, { Size = UDim2.new(0, 440, 0, 260) }, Enum.EasingStyle.Back)
-	task.delay(6, function()
-		tween(panneau, 0.3, { Size = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Debris:AddItem(panneau, 0.4)
-	end)
 end)
 
 -- ===== Touché par une attaque du boss (zone rouge) : projeté et sonné 2 secondes =====
