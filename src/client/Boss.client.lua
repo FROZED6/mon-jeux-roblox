@@ -273,3 +273,23 @@ remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part,
 		Debris:AddItem(panneau, 0.4)
 	end)
 end)
+
+-- ===== Touché par une attaque du boss (zone rouge) : projeté et sonné 2 secondes =====
+remotes:WaitForChild("BossCoup").OnClientEvent:Connect(function(direction)
+	local perso = joueur.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if racine then
+		racine.AssemblyLinearVelocity = direction * 75 + Vector3.new(0, 50, 0)
+	end
+	Sons.jouer("Impact", 0.7)
+	secouer(0.5, 3)
+	local voile = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 40, 40), BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 45 })
+	tween(voile, 0.6, { BackgroundTransparency = 1 })
+	Debris:AddItem(voile, 0.7)
+	local t = texte(ecran, "SONNÉ !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.3, 0.08),
+		TextColor3 = Color3.fromRGB(255, 90, 90), ZIndex = 46 })
+	task.delay(2, function()
+		tween(t, 0.3, { TextTransparency = 1 })
+		Debris:AddItem(t, 0.4)
+	end)
+end)

@@ -732,100 +732,253 @@ local function meteorite(couleur)
 end
 
 -- ===== Animation d'ouverture d'un œuf =====
-local function animerOuverture(nomPet, rarete, cleOeuf)
-	local infos = Config.RARETES[rarete]
+-- Rapide et fluide : l'œuf bouge une fois par niveau de rareté (1 = Commun, 2 = Peu commun, 3 = Rare...),
+-- et à chaque secousse sa lueur prend la couleur de la rareté atteinte. Les gros tirages ont droit au grand spectacle.
+local ORDRE_NOMS = { "Commun", "Peu commun", "Rare", "Épique", "Légendaire", "Mythique", "Divin", "Céleste", "Secret" }
+local COULEURS_CONFETTIS = { Color3.fromRGB(255, 90, 100), Color3.fromRGB(255, 210, 70), Color3.fromRGB(90, 220, 120),
+	Color3.fromRGB(80, 170, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 255, 255) }
+
+local function cercle(parent, z, taille, couleur, transparence)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, 0.45)
+	f.Size = UDim2.fromScale(taille, taille)
+	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	f.BackgroundColor3 = couleur
+	f.BackgroundTransparency = transparence
+	f.BorderSizePixel = 0
+	f.ZIndex = z
+	f.Parent = parent
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = f
+	return f
+end
+
+-- onde de couleur qui part de l'œuf
+local function onde(couleur, taille)
+	local o = cercle(ecran, 31, 0.3, couleur, 1)
+	local trait = Instance.new("UIStroke")
+	trait.Color = couleur
+	trait.Thickness = 6
+	trait.Parent = o
+	tween(o, 0.4, { Size = UDim2.fromScale(taille, taille) })
+	tween(trait, 0.4, { Transparency = 1, Thickness = 1 })
+	Debris:AddItem(o, 0.45)
+end
+
+-- pluie de confettis
+local function confettis(nombre, couleurPrincipale)
+	for _ = 1, nombre do
+		local c = Instance.new("Frame")
+		c.AnchorPoint = Vector2.new(0.5, 0.5)
+		c.Position = UDim2.fromScale(math.random(), -0.05 - math.random() * 0.2)
+		c.Size = UDim2.fromOffset(math.random(8, 14), math.random(14, 22))
+		c.BackgroundColor3 = math.random() < 0.4 and couleurPrincipale or COULEURS_CONFETTIS[math.random(1, #COULEURS_CONFETTIS)]
+		c.BorderSizePixel = 0
+		c.Rotation = math.random(0, 360)
+		c.ZIndex = 36
+		c.Parent = ecran
+		local duree = 1.6 + math.random() * 1.2
+		tween(c, duree, { Position = UDim2.fromScale(c.Position.X.Scale + (math.random() - 0.5) * 0.3, 1.1), Rotation = c.Rotation + math.random(-540, 540) },
+			Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+		Debris:AddItem(c, duree + 0.1)
+	end
+end
+
+-- éclats de coquille qui volent quand l'œuf casse
+local function eclats(couleur)
+	for k = 1, 12 do
+		local a = k / 12 * math.pi * 2 + math.random() * 0.4
+		local e = Instance.new("Frame")
+		e.AnchorPoint = Vector2.new(0.5, 0.5)
+		e.Position = UDim2.fromScale(0.5, 0.45)
+		e.Size = UDim2.fromOffset(math.random(14, 26), math.random(10, 20))
+		e.BackgroundColor3 = couleur:Lerp(Color3.new(1, 1, 1), math.random() * 0.3)
+		e.BorderSizePixel = 0
+		e.Rotation = math.random(0, 360)
+		e.ZIndex = 34
+		e.Parent = ecran
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(0.3, 0)
+		coin.Parent = e
+		local d = 0.18 + math.random() * 0.15
+		tween(e, 0.45, { Position = UDim2.fromScale(0.5 + math.cos(a) * d, 0.45 + math.sin(a) * d * 1.6 + 0.08), Rotation = e.Rotation + math.random(-300, 300),
+			BackgroundTransparency = 1 })
+		Debris:AddItem(e, 0.5)
+	end
+end
+
+local function animerOuverture(nomPet, rarete, cleOeuf, enAttente)
+	local infos = Config.RARETES[rarete] or Config.RARETES.Commun
 	local ordre = infos.ordre
 	local couleur = infos.couleur
 	local couleurOeuf = Config.OEUFS[cleOeuf] and Config.OEUFS[cleOeuf].couleur or Color3.new(1, 1, 1)
+	local rapide = (enAttente or 0) > 0 -- d'autres œufs attendent : on va plus vite
 	boutique.Visible = false
 
-	-- Changements du ciel pour les très gros tirages
-	local effet = Instance.new("ColorCorrectionEffect")
-	effet.Parent = Lighting
-	local heureAvant = Lighting.ClockTime
-	if ordre >= 6 then
-		tween(effet, 1, { TintColor = Color3.fromRGB(255, 120, 120), Contrast = 0.2 })
-	end
-	if ordre >= 8 then
-		tween(Lighting, 1.2, { ClockTime = 0 })
-	end
-	if ordre >= 7 then
-		meteorite(couleur)
-	end
-
-	local fond = Instance.new("Frame")
+	-- fond sombre : un clic n'importe où passe l'animation
+	local fond = Instance.new("TextButton")
 	fond.Size = UDim2.fromScale(1, 1)
-	fond.BackgroundColor3 = Color3.new(0, 0, 0)
+	fond.Text = ""
+	fond.AutoButtonColor = false
+	fond.BackgroundColor3 = Color3.fromRGB(8, 6, 16)
 	fond.BackgroundTransparency = 1
 	fond.ZIndex = 30
 	fond.Parent = ecran
-	tween(fond, 0.4, { BackgroundTransparency = 0.45 })
+	local passer = false
+	fond.Activated:Connect(function()
+		passer = true
+	end)
+	tween(fond, 0.18, { BackgroundTransparency = 0.45 })
+
+	local halo = cercle(ecran, 30, 0.42, Color3.new(1, 1, 1), 1)
+	local degradeHalo = Instance.new("UIGradient")
+	degradeHalo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	degradeHalo.Parent = halo
 
 	local oeuf = Instance.new("Frame")
 	oeuf.AnchorPoint = Vector2.new(0.5, 0.5)
-	oeuf.Position = UDim2.fromScale(0.5, 0.5)
-	oeuf.Size = UDim2.fromScale(0.22, 0.32)
+	oeuf.Position = UDim2.fromScale(0.5, 0.45)
+	oeuf.Size = UDim2.fromScale(0.3, 0.3)
+	oeuf.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	oeuf.BackgroundTransparency = 1
 	oeuf.ZIndex = 31
 	oeuf.Parent = ecran
-	local carre = Instance.new("UIAspectRatioConstraint")
-	carre.Parent = oeuf
 	dessinerGeode(oeuf, cleOeuf, 31)
+	local echelleOeuf = Instance.new("UIScale")
+	echelleOeuf.Scale = 0
+	echelleOeuf.Parent = oeuf
+	Sons.jouer("Pop")
+	tween(echelleOeuf, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(rapide and 0.12 or 0.22)
 
-	-- L'œuf tremble de plus en plus fort selon la rareté
-	local secousses = 4 + ordre * 2
-	for i = 1, secousses do
-		local angle = (i % 2 == 0 and 1 or -1) * (6 + ordre * 2 + i)
-		if i % 2 == 0 then
-			Sons.jouer("Secousse", 0.9 + i * 0.03)
+	-- une secousse par niveau de rareté
+	for i = 1, ordre do
+		if passer then
+			break
 		end
-		tween(oeuf, 0.07, { Rotation = angle }).Completed:Wait()
-		if i == secousses - 2 and ordre >= 4 then
-			task.spawn(secouerCamera, 0.5, 0.6 + ordre * 0.2)
+		local c = Config.RARETES[ORDRE_NOMS[i]].couleur
+		Sons.jouer("Secousse", 0.9 + i * 0.03)
+		Sons.note(i)
+		halo.BackgroundColor3 = c
+		halo.BackgroundTransparency = 0.15
+		onde(c, 0.5 + i * 0.05)
+		echelleOeuf.Scale = 1.12 + i * 0.015
+		tween(echelleOeuf, 0.18, { Scale = 1 + i * 0.015 })
+		local force = 12 + i * 2
+		tween(oeuf, 0.05, { Rotation = -force }).Completed:Wait()
+		tween(oeuf, 0.07, { Rotation = force }).Completed:Wait()
+		tween(oeuf, 0.05, { Rotation = 0 }).Completed:Wait()
+		if i >= 5 then
+			task.spawn(secouerCamera, 0.2, 0.3 + i * 0.1)
 		end
+		-- plus on monte, plus on fait durer le suspense (un tout petit peu)
+		task.wait(rapide and 0.04 or (i >= 4 and 0.16 or 0.08))
 	end
-	oeuf.Rotation = 0
 
+	-- l'œuf casse
 	Sons.jouer("Craquement")
-	task.delay(0.15, function()
-		Sons.jouer("Revelation", 0.85 + ordre * 0.02)
+	eclats(couleurOeuf)
+	tween(echelleOeuf, 0.12, { Scale = 1.35 })
+	task.delay(0.12, function()
+		oeuf:Destroy()
 	end)
-	-- Flash à la couleur de la rareté
 	local flash = Instance.new("Frame")
 	flash.Size = UDim2.fromScale(1, 1)
 	flash.BackgroundColor3 = ordre >= 3 and couleur or Color3.new(1, 1, 1)
-	flash.ZIndex = 32
+	flash.BackgroundTransparency = ordre >= 5 and 0 or 0.35
+	flash.BorderSizePixel = 0
+	flash.ZIndex = 35
 	flash.Parent = ecran
-	tween(flash, 0.8, { BackgroundTransparency = 1 })
-	Debris:AddItem(flash, 1)
-	oeuf:Destroy()
+	tween(flash, ordre >= 5 and 0.7 or 0.35, { BackgroundTransparency = 1 })
+	Debris:AddItem(flash, 0.8)
+	halo.BackgroundColor3 = couleur
+	tween(halo, 0.3, { Size = UDim2.fromScale(0.75, 0.75), BackgroundTransparency = 0.2 })
 
-	-- Rayons qui tournent derrière le pet (Rare et plus)
-	local rayons
-	if ordre >= 3 then
-		rayons = texte(ecran, "✦", {
+	-- le grand spectacle pour les tirages rares
+	local effet = Instance.new("ColorCorrectionEffect")
+	effet.Parent = Lighting
+	local heureAvant = Lighting.ClockTime
+	local banniere
+	if ordre >= 5 then
+		Sons.jouer("GrosTirage")
+		Sons.jouer("Basse")
+		task.delay(0.1, function()
+			Sons.jouer("Fanfare")
+		end)
+		task.spawn(secouerCamera, 0.5, 1 + ordre * 0.3)
+		confettis(30 + ordre * 10, couleur)
+		tween(effet, 0.6, { TintColor = couleur:Lerp(Color3.new(1, 1, 1), 0.6), Contrast = 0.15, Saturation = 0.25 })
+		banniere = texte(ecran, string.upper(rarete) .. " !", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
-			Size = UDim2.fromScale(0.5, 0.6),
+			Position = UDim2.fromScale(0.5, 0.13),
+			Size = UDim2.fromScale(0.7, 0.13),
 			TextColor3 = couleur,
-			TextTransparency = 0.3,
-			ZIndex = 31,
+			ZIndex = 37,
 		})
-		TweenService:Create(rayons, TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+		banniere.UIStroke.Thickness = 4
+		local e = Instance.new("UIScale")
+		e.Scale = 3
+		e.Parent = banniere
+		tween(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		if ordre >= 7 then
+			task.spawn(meteorite, couleur)
+		end
+		if ordre >= 8 then
+			tween(Lighting, 1, { ClockTime = 0 })
+		end
+	elseif ordre >= 3 then
+		Sons.jouer("Revelation", 0.9 + ordre * 0.03)
+		if ordre == 4 then
+			confettis(25, couleur)
+		end
+	else
+		Sons.jouer("Revelation", 0.8)
 	end
 
-	-- le vrai pet en 3D qui apparaît et tourne sur lui-même
+	-- rayons qui tournent derrière le pet (Peu commun et plus)
+	local rayons = {}
+	if ordre >= 2 then
+		local nombre = 8 + ordre * 2
+		for k = 1, nombre do
+			-- chaque rayon est dans un grand cadre carré centré sur le pet : on tourne le cadre
+			local support = Instance.new("Frame")
+			support.AnchorPoint = Vector2.new(0.5, 0.5)
+			support.Position = UDim2.fromScale(0.5, 0.45)
+			support.Size = UDim2.fromScale(1.3, 1.3)
+			support.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			support.BackgroundTransparency = 1
+			support.ZIndex = 30
+			support.Parent = ecran
+			local r = Instance.new("Frame")
+			r.AnchorPoint = Vector2.new(0.5, 0)
+			r.Position = UDim2.fromScale(0.5, 0.5)
+			r.Size = UDim2.new(0, 10 + ordre * 3, 0.5, 0)
+			r.BackgroundColor3 = couleur
+			r.BorderSizePixel = 0
+			r.ZIndex = 30
+			r.Parent = support
+			local d = Instance.new("UIGradient")
+			d.Rotation = 90
+			d.Transparency = NumberSequence.new(0.35, 1)
+			d.Parent = r
+			table.insert(rayons, { support, k / nombre * 360, r })
+		end
+	end
+
+	-- le vrai pet en 3D qui apparaît
 	local vuePet = Instance.new("ViewportFrame")
 	vuePet.AnchorPoint = Vector2.new(0.5, 0.5)
-	vuePet.Position = UDim2.fromScale(0.5, 0.4)
+	vuePet.Position = UDim2.fromScale(0.5, 0.42)
 	vuePet.Size = UDim2.fromScale(0, 0)
+	vuePet.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	vuePet.BackgroundTransparency = 1
 	vuePet.ZIndex = 33
 	vuePet.Ambient = Color3.fromRGB(175, 175, 185)
 	vuePet.LightColor = Color3.fromRGB(255, 250, 240)
 	vuePet.LightDirection = Vector3.new(-1, -1.5, -1)
 	vuePet.Parent = ecran
-	ui_carre(vuePet)
 	local infosPet = Config.PETS_PAR_NOM[nomPet]
 	local modelePet = ModelesPets.creer(infosPet and infosPet.couleur or couleur, 1, infosPet and infosPet.forme or "chat")
 	modelePet.Parent = vuePet
@@ -834,73 +987,94 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	cameraPet.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -10), Vector3.new(0, 2.6, 0))
 	cameraPet.Parent = vuePet
 	vuePet.CurrentCamera = cameraPet
-	tween(vuePet, 0.5, { Size = UDim2.fromScale(0.4, 0.4) }, Enum.EasingStyle.Back)
+	tween(vuePet, 0.35, { Size = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Back)
 	local angle = -0.6
-	local rotation = RunService.RenderStepped:Connect(function(dt)
-		-- il se balance doucement de gauche à droite, toujours de face, et respire
+	local animation = RunService.RenderStepped:Connect(function(dt)
 		angle += dt * 1.6
 		ModelesPets.animer(modelePet, CFrame.Angles(0, math.sin(angle) * 0.7, 0), os.clock(), 0, 0)
+		for _, r in rayons do
+			r[1].Rotation = r[2] + os.clock() * 25
+		end
 	end)
-	-- la taille du pet (Mini, Géant, Titan...) s'affiche en grand si elle est spéciale
+
+	-- la taille du pet (Mini, Géant, Titan...) en grand si elle est spéciale
+	local texteTaille
 	if infosPet and infosPet.nomTaille ~= "" then
 		local grosse = infosPet.taille >= 1.8
-		local texteTaille = texte(ecran, string.upper(infosPet.nomTaille), {
+		texteTaille = texte(ecran, string.upper(infosPet.nomTaille), {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.2),
-			Size = UDim2.fromScale(0, 0),
-			TextColor3 = grosse and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(180, 220, 255),
-			ZIndex = 34,
+			Position = UDim2.fromScale(0.5, ordre >= 5 and 0.25 or 0.18),
+			Size = UDim2.fromScale(grosse and 0.4 or 0.25, grosse and 0.09 or 0.06),
+			TextColor3 = grosse and Color3.fromRGB(255, 130, 60) or Color3.fromRGB(180, 220, 255),
+			ZIndex = 37,
 		})
-		tween(texteTaille, 0.5, { Size = UDim2.fromScale(grosse and 0.4 or 0.25, grosse and 0.1 or 0.07) }, Enum.EasingStyle.Back)
+		local e = Instance.new("UIScale")
+		e.Scale = 0
+		e.Parent = texteTaille
+		tween(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		if grosse then
-			task.spawn(secouerCamera, 0.6, infosPet.taille)
+			Sons.jouer("Basse")
+			task.spawn(secouerCamera, 0.4, infosPet.taille * 0.8)
 		end
-		task.delay(1.8 + ordre * 0.35, function()
-			tween(texteTaille, 0.3, { TextTransparency = 1 })
-			Debris:AddItem(texteTaille, 0.4)
-		end)
 	end
 
 	local nom = texte(ecran, nomPet, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.64),
-		Size = UDim2.fromScale(0, 0),
-		ZIndex = 33,
+		Position = UDim2.fromScale(0.5, 0.71),
+		Size = UDim2.fromScale(0.5, 0.08),
+		ZIndex = 34,
 	})
 	local etiquette = texte(ecran, string.upper(rarete), {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.72),
-		Size = UDim2.fromScale(0, 0),
+		Position = UDim2.fromScale(0.5, 0.785),
+		Size = UDim2.fromScale(0.3, 0.05),
 		TextColor3 = couleur,
-		ZIndex = 33,
+		ZIndex = 34,
 	})
-	tween(nom, 0.45, { Size = UDim2.fromScale(0.5, 0.09) }, Enum.EasingStyle.Back)
-	tween(etiquette, 0.45, { Size = UDim2.fromScale(0.3, 0.055) }, Enum.EasingStyle.Back)
+	for _, t in { nom, etiquette } do
+		local e = Instance.new("UIScale")
+		e.Scale = 0
+		e.Parent = t
+		tween(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 
-	task.wait(1.8 + ordre * 0.35)
+	-- temps d'affichage : court pour un commun, plus long pour un gros tirage ; un clic passe
+	passer = false
+	local duree = (0.9 + ordre * 0.3) * (rapide and 0.5 or 1)
+	local fin = os.clock() + duree
+	while os.clock() < fin and not passer do
+		task.wait()
+	end
 
-	for _, objet in { nom, etiquette, rayons } do
+	-- on range tout en douceur
+	for _, objet in { nom, etiquette, banniere, texteTaille } do
 		if objet then
-			tween(objet, 0.3, { TextTransparency = 1 })
-			Debris:AddItem(objet, 0.4)
+			tween(objet, 0.2, { TextTransparency = 1 })
+			Debris:AddItem(objet, 0.25)
 		end
 	end
-	tween(vuePet, 0.3, { Size = UDim2.fromScale(0, 0) })
-	task.delay(0.35, function()
-		rotation:Disconnect()
+	for _, r in rayons do
+		tween(r[3], 0.2, { BackgroundTransparency = 1 })
+		Debris:AddItem(r[1], 0.25)
+	end
+	tween(vuePet, 0.2, { Size = UDim2.fromScale(0, 0) })
+	tween(halo, 0.2, { BackgroundTransparency = 1 })
+	Debris:AddItem(halo, 0.25)
+	task.delay(0.25, function()
+		animation:Disconnect()
 		vuePet:Destroy()
 	end)
-	tween(fond, 0.4, { BackgroundTransparency = 1 })
-	Debris:AddItem(fond, 0.5)
-	tween(effet, 0.8, { TintColor = Color3.new(1, 1, 1), Contrast = 0 })
-	Debris:AddItem(effet, 1)
+	tween(fond, 0.25, { BackgroundTransparency = 1 })
+	Debris:AddItem(fond, 0.3)
+	tween(effet, 0.6, { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	Debris:AddItem(effet, 0.7)
 	if ordre >= 8 then
-		tween(Lighting, 1.5, { ClockTime = heureAvant })
+		tween(Lighting, 1.2, { ClockTime = heureAvant })
 	end
-	task.wait(0.4)
+	task.wait(0.2)
 end
 
--- Les ouvertures passent une par une, même si on achète vite
+-- Les ouvertures passent une par une, même si on achète vite (et plus vite quand il y en a plusieurs)
 local file = {}
 local enCours = false
 remotes:WaitForChild("OeufOuvert").OnClientEvent:Connect(function(nomPet, rarete, cleOeuf)
@@ -911,7 +1085,10 @@ remotes:WaitForChild("OeufOuvert").OnClientEvent:Connect(function(nomPet, rarete
 	enCours = true
 	while #file > 0 do
 		local suivant = table.remove(file, 1)
-		animerOuverture(suivant[1], suivant[2], suivant[3])
+		local ok, erreur = pcall(animerOuverture, suivant[1], suivant[2], suivant[3], #file)
+		if not ok then
+			warn("Animation d'ouverture :", erreur)
+		end
 	end
 	enCours = false
 end)
@@ -969,76 +1146,128 @@ end
 
 local function iconeMaison(parent)
 	local toit = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.fromScale(0.52, 0.52), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+		Size = UDim2.fromScale(0.54, 0.54), Rotation = 45, BackgroundColor3 = Color3.fromRGB(235, 80, 70) })
 	ui("UICorner", toit, { CornerRadius = UDim.new(0, 4) })
-	local murs = ui("Frame", parent, { Position = UDim2.fromScale(0.2, 0.45), Size = UDim2.fromScale(0.6, 0.42),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+	local murs = ui("Frame", parent, { Position = UDim2.fromScale(0.2, 0.45), Size = UDim2.fromScale(0.6, 0.45),
+		BackgroundColor3 = Color3.fromRGB(255, 240, 210) })
 	ui("UICorner", murs, { CornerRadius = UDim.new(0, 4) })
-	local porte = ui("Frame", murs, { Position = UDim2.fromScale(0.38, 0.35), Size = UDim2.fromScale(0.26, 0.65),
-		BackgroundColor3 = Color3.fromRGB(40, 110, 200) })
+	local porte = ui("Frame", murs, { Position = UDim2.fromScale(0.38, 0.38), Size = UDim2.fromScale(0.26, 0.62),
+		BackgroundColor3 = Color3.fromRGB(150, 95, 55) })
 	ui("UICorner", porte, { CornerRadius = UDim.new(0, 3) })
+	local fenetre = ui("Frame", murs, { Position = UDim2.fromScale(0.08, 0.2), Size = UDim2.fromScale(0.22, 0.3),
+		BackgroundColor3 = Color3.fromRGB(140, 215, 255) })
+	ui("UICorner", fenetre, { CornerRadius = UDim.new(0, 2) })
 end
 
 local function iconeSac(parent)
-	local anse = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1),
+	local anse = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08),
 		Size = UDim2.fromScale(0.4, 0.34), BackgroundTransparency = 1 })
 	rond(anse)
-	ui("UIStroke", anse, { Color = Color3.new(1, 1, 1), Thickness = 4 })
-	local sac = ui("Frame", parent, { Position = UDim2.fromScale(0.16, 0.3), Size = UDim2.fromScale(0.68, 0.6),
-		BackgroundColor3 = Color3.new(1, 1, 1) })
+	ui("UIStroke", anse, { Color = Color3.fromRGB(110, 65, 35), Thickness = 4 })
+	local sac = ui("Frame", parent, { Position = UDim2.fromScale(0.14, 0.28), Size = UDim2.fromScale(0.72, 0.64),
+		BackgroundColor3 = Color3.fromRGB(205, 135, 75) })
 	ui("UICorner", sac, { CornerRadius = UDim.new(0.3, 0) })
-	local poche = ui("Frame", sac, { Position = UDim2.fromScale(0.2, 0.45), Size = UDim2.fromScale(0.6, 0.38),
-		BackgroundColor3 = Color3.fromRGB(150, 95, 230) })
-	ui("UICorner", poche, { CornerRadius = UDim.new(0.3, 0) })
+	local rabat = ui("Frame", sac, { Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.38),
+		BackgroundColor3 = Color3.fromRGB(170, 105, 55) })
+	ui("UICorner", rabat, { CornerRadius = UDim.new(0.3, 0) })
+	local boucle = ui("Frame", sac, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.22, 0.2),
+		BackgroundColor3 = Color3.fromRGB(255, 210, 80) })
+	ui("UICorner", boucle, { CornerRadius = UDim.new(0.3, 0) })
 end
 
--- ----- Colonne de gauche : l'argent en haut, puis les boutons -----
-local TAILLE_BOUTON = 96
-local NB_BOUTONS = 4
-local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.53, 0),
-	Size = UDim2.fromOffset(TAILLE_BOUTON, 56 + NB_BOUTONS * TAILLE_BOUTON + (NB_BOUTONS - 1) * 10), BackgroundTransparency = 1, ZIndex = 20 })
+-- ----- Colonne de gauche : l'argent en haut, puis les boutons ronds en 2 colonnes -----
+local TAILLE_BOUTON = 92
+local ESPACE = 14
+local NB_BOUTONS = 6
+local RANGEES = math.ceil(NB_BOUTONS / 2)
+local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
+local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
+local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0),
+	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS), BackgroundTransparency = 1, ZIndex = 20 })
 -- sur petit écran (téléphone), tout rapetisse pour ne rien cacher
 local echelleGauche = ui("UIScale", gauche)
 local function adapterGauche()
 	local camera = workspace.CurrentCamera
 	if camera then
-		local hauteur = camera.ViewportSize.Y
-		echelleGauche.Scale = math.clamp((hauteur - 170) / gauche.Size.Y.Offset, 0.45, 1)
+		local taille = camera.ViewportSize
+		echelleGauche.Scale = math.clamp(math.min((taille.Y - 150) / gauche.Size.Y.Offset, taille.X * 0.3 / LARGEUR_GAUCHE), 0.42, 1)
 	end
 end
 adapterGauche()
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(adapterGauche)
 
-local barre = ui("Frame", gauche, { Name = "Boutons", Position = UDim2.fromOffset(0, 56),
-	Size = UDim2.fromOffset(TAILLE_BOUTON, NB_BOUTONS * TAILLE_BOUTON + (NB_BOUTONS - 1) * 10), BackgroundTransparency = 1, ZIndex = 20 })
-ui("UIListLayout", barre, { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+local barre = ui("Frame", gauche, { Name = "Boutons", Position = UDim2.fromOffset(0, 58),
+	Size = UDim2.fromOffset(LARGEUR_GAUCHE, HAUTEUR_BOUTONS), BackgroundTransparency = 1, ZIndex = 20 })
+ui("UIGridLayout", barre, { CellSize = UDim2.fromOffset(TAILLE_BOUTON, TAILLE_BOUTON + 14), CellPadding = UDim2.fromOffset(ESPACE, ESPACE),
+	SortOrder = Enum.SortOrder.LayoutOrder })
 
+-- contour sombre autour de chaque forme d'une icône : style dessin animé
+local function contourIcone(zone, couleur)
+	for _, objet in zone:GetDescendants() do
+		if objet:IsA("Frame") and objet.BackgroundTransparency < 1 and not objet:FindFirstChildOfClass("UIStroke") then
+			ui("UIStroke", objet, { Color = couleur, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		end
+	end
+end
+
+-- bouton rond et bombé : bulle colorée, anneau clair, grosse icône et nom écrit par-dessus le bas de la bulle
 local function boutonHUD(ordre, nom, couleur, dessiner, action)
-	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromOffset(TAILLE_BOUTON, TAILLE_BOUTON), BackgroundColor3 = Color3.new(1, 1, 1),
+	local case = ui("Frame", barre, { LayoutOrder = ordre, BackgroundTransparency = 1, ZIndex = 20 })
+	local bouton = ui("TextButton", case, { Size = UDim2.fromOffset(TAILLE_BOUTON, TAILLE_BOUTON), BackgroundColor3 = Color3.new(1, 1, 1),
 		Text = "", AutoButtonColor = false, ZIndex = 20 })
-	ui("UICorner", bouton, { CornerRadius = UDim.new(0.28, 0) })
-	degrade(bouton, couleur:Lerp(Color3.new(1, 1, 1), 0.25), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
-	ui("UIStroke", bouton, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 3 })
-	-- reflet en haut
-	local reflet = ui("Frame", bouton, { Position = UDim2.fromScale(0.08, 0.05), Size = UDim2.fromScale(0.84, 0.3),
-		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.82 })
-	ui("UICorner", reflet, { CornerRadius = UDim.new(0.5, 0) })
-	local zone = ui("Frame", bouton, { Position = UDim2.fromScale(0.18, 0.08), Size = UDim2.fromScale(0.64, 0.64), BackgroundTransparency = 1 })
+	rond(bouton)
+	local sombre = couleur:Lerp(Color3.fromRGB(10, 20, 50), 0.6)
+	ui("UIGradient", bouton, { Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, couleur:Lerp(Color3.new(1, 1, 1), 0.45)),
+		ColorSequenceKeypoint.new(0.55, couleur),
+		ColorSequenceKeypoint.new(1, couleur:Lerp(Color3.new(0, 0, 0), 0.22)),
+	}) })
+	ui("UIStroke", bouton, { Color = sombre, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	-- anneau intérieur plus clair
+	local anneau = ui("Frame", bouton, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86),
+		BackgroundTransparency = 1, ZIndex = 20 })
+	rond(anneau)
+	ui("UIStroke", anneau, { Color = couleur:Lerp(Color3.new(1, 1, 1), 0.55), Thickness = 2.5, Transparency = 0.25 })
+	-- reflet brillant en haut à gauche
+	local reflet = ui("Frame", bouton, { Position = UDim2.fromScale(0.2, 0.1), Size = UDim2.fromScale(0.32, 0.16), Rotation = -20,
+		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, ZIndex = 21 })
+	rond(reflet)
+	local zone = ui("Frame", bouton, { Position = UDim2.fromScale(0.17, 0.1), Size = UDim2.fromScale(0.66, 0.66), BackgroundTransparency = 1, ZIndex = 22 })
 	dessiner(zone)
-	local etiquette = texte(bouton, nom, { Position = UDim2.fromScale(0, 0.7), Size = UDim2.fromScale(1, 0.26) })
-	etiquette.UIStroke.Color = couleur:Lerp(Color3.new(0, 0, 0), 0.6)
+	contourIcone(zone, sombre)
+	for _, objet in zone:GetDescendants() do
+		if objet:IsA("GuiObject") then
+			objet.ZIndex = math.max(objet.ZIndex, 22)
+		end
+	end
+	local etiquette = texte(case, nom, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, TAILLE_BOUTON - 22),
+		Size = UDim2.fromOffset(TAILLE_BOUTON + 16, 32), ZIndex = 25 })
+	etiquette.UIStroke.Color = sombre
+	etiquette.UIStroke.Thickness = 3
 
-	local echelle = ui("UIScale", bouton)
+	local echelle = ui("UIScale", case)
+	local function survol(actif)
+		tween(echelle, 0.12, { Scale = actif and 1.08 or 1 })
+	end
 	bouton.MouseEnter:Connect(function()
-		tween(echelle, 0.12, { Scale = 1.08 })
+		survol(true)
 	end)
 	bouton.MouseLeave:Connect(function()
-		tween(echelle, 0.12, { Scale = 1 })
+		survol(false)
+	end)
+	-- la bulle respire très doucement
+	task.spawn(function()
+		local decale = ordre * 0.7
+		while bouton.Parent do
+			anneau.Rotation = math.sin(os.clock() * 2 + decale) * 4
+			zone.Position = UDim2.fromScale(0.17, 0.1 + math.sin(os.clock() * 2.2 + decale) * 0.015)
+			task.wait(0.05)
+		end
 	end)
 	bouton.Activated:Connect(function()
 		Sons.jouer("Clic")
-		tween(echelle, 0.06, { Scale = 0.9 }).Completed:Wait()
-		tween(echelle, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		tween(echelle, 0.06, { Scale = 0.88 }).Completed:Wait()
+		tween(echelle, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		action()
 	end)
 	return bouton
@@ -1066,7 +1295,7 @@ local function teleporter(cible)
 end
 
 -- ----- Argent : en haut de la colonne de gauche, petit et bien centré -----
-local barreArgent = ui("Frame", gauche, { Name = "Argent", Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(172, 44),
+local barreArgent = ui("Frame", gauche, { Name = "Argent", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 44),
 	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
 ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
 degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
@@ -1449,18 +1678,57 @@ local function iconeIndex(parent)
 	rond(patte)
 end
 
-boutonHUD(1, "Boutique", Color3.fromRGB(240, 90, 90), iconeBoutique, function()
+boutonHUD(1, "Boutique", Color3.fromRGB(255, 178, 60), iconeBoutique, function()
 	local stand = workspace:FindFirstChild("BoutiqueOeufs")
 	teleporter(stand and stand:FindFirstChild("Arrivee"))
 end)
-boutonHUD(2, "Ma base", Color3.fromRGB(70, 160, 240), iconeMaison, function()
+boutonHUD(2, "Ma base", Color3.fromRGB(80, 175, 245), iconeMaison, function()
 	local nomBase = joueur:GetAttribute("Base")
 	local dossierCarte = workspace:FindFirstChild("Carte")
 	local base = nomBase and dossierCarte and dossierCarte:FindFirstChild(nomBase)
 	teleporter(base and base:FindFirstChild("Arrivee"))
 end)
-boutonHUD(3, "Sac", Color3.fromRGB(150, 95, 230), iconeSac, ouvrirSac)
-boutonHUD(4, "Index", Color3.fromRGB(40, 185, 190), iconeIndex, ouvrirIndex)
+boutonHUD(3, "Sac", Color3.fromRGB(80, 175, 245), iconeSac, ouvrirSac)
+boutonHUD(4, "Index", Color3.fromRGB(80, 175, 245), iconeIndex, ouvrirIndex)
+
+local function demanderFenetre(nom)
+	sac.Visible = false
+	index.Visible = false
+	joueur:SetAttribute("OuvrirFenetre", nom .. os.clock())
+end
+local function iconeBonus(parent)
+	-- une flèche verte qui monte
+	local tige = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.28, 0.5),
+		BackgroundColor3 = Color3.fromRGB(90, 220, 110) })
+	ui("UICorner", tige, { CornerRadius = UDim.new(0.2, 0) })
+	local pointe = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.5, 0.5),
+		Rotation = 45, BackgroundColor3 = Color3.fromRGB(90, 220, 110) })
+	ui("UICorner", pointe, { CornerRadius = UDim.new(0.15, 0) })
+	local etoile = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.82, 0.18), Size = UDim2.fromScale(0.2, 0.2),
+		Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 225, 90) })
+	ui("UICorner", etoile, { CornerRadius = UDim.new(0.2, 0) })
+end
+local function iconeRebirth(parent)
+	-- deux flèches en cercle autour d'une étoile
+	local cercleRebirth = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.82),
+		BackgroundTransparency = 1 })
+	rond(cercleRebirth)
+	ui("UIStroke", cercleRebirth, { Color = Color3.fromRGB(255, 200, 70), Thickness = 6 })
+	for _, p in { { 0.86, 0.22, 20 }, { 0.14, 0.78, 200 } } do
+		local f = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(0.26, 0.26),
+			Rotation = p[3] + 45, BackgroundColor3 = Color3.fromRGB(255, 200, 70) })
+		ui("UICorner", f, { CornerRadius = UDim.new(0.15, 0) })
+	end
+	local centre = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34),
+		Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+	ui("UICorner", centre, { CornerRadius = UDim.new(0.2, 0) })
+end
+boutonHUD(5, "Bonus", Color3.fromRGB(80, 175, 245), iconeBonus, function()
+	demanderFenetre("Bonus")
+end)
+boutonHUD(6, "Rebirth", Color3.fromRGB(255, 150, 70), iconeRebirth, function()
+	demanderFenetre("Rebirth")
+end)
 
 -- ----- Cadeau : petite icône en haut à droite, de la taille des boutons de Roblox -----
 local GuiService = game:GetService("GuiService")
@@ -1582,15 +1850,15 @@ local function outilsDuJoueur()
 	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
 		if endroit then
 			for _, outil in endroit:GetChildren() do
-				if outil:IsA("Tool") and (outil:GetAttribute("Geode") or outil:GetAttribute("Pet")) then
+				if outil:IsA("Tool") and (outil:GetAttribute("Geode") or outil:GetAttribute("Pet") or outil:GetAttribute("Arme")) then
 					table.insert(liste, outil)
 				end
 			end
 		end
 	end
 	table.sort(liste, function(a, b)
-		local oa = table.find(Config.LISTE_OEUFS, a:GetAttribute("Geode")) or 99
-		local ob = table.find(Config.LISTE_OEUFS, b:GetAttribute("Geode")) or 99
+		local oa = a:GetAttribute("Arme") and 0 or table.find(Config.LISTE_OEUFS, a:GetAttribute("Geode")) or 99
+		local ob = b:GetAttribute("Arme") and 0 or table.find(Config.LISTE_OEUFS, b:GetAttribute("Geode")) or 99
 		if oa ~= ob then
 			return oa < ob
 		end
@@ -1623,7 +1891,8 @@ local function rafraichirBarre()
 		local cle = outil:GetAttribute("Geode")
 		local nomPet = outil:GetAttribute("Pet")
 		local infosPet = nomPet and Config.PETS_PAR_NOM[nomPet]
-		local geode = Config.OEUFS[cle] or { couleur = infosPet and Config.RARETES[infosPet.rarete].couleur or Color3.new(1, 1, 1) }
+		local arme = outil:GetAttribute("Arme") and Config.ARMES[outil:GetAttribute("Arme")]
+		local geode = Config.OEUFS[cle] or { couleur = arme and arme.couleur or (infosPet and Config.RARETES[infosPet.rarete].couleur) or Color3.new(1, 1, 1) }
 		local enMain = outil.Parent == joueur.Character
 		local case = ui("TextButton", barreObjets, { LayoutOrder = numero, Size = UDim2.fromScale(0.13, 1), Text = "", AutoButtonColor = false,
 			BackgroundColor3 = enMain and Color3.fromRGB(70, 60, 110) or Color3.fromRGB(32, 28, 48), BackgroundTransparency = 0.1 })
@@ -1633,13 +1902,22 @@ local function rafraichirBarre()
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
 			BackgroundTransparency = 1 })
-		if nomPet then
+		if arme then
+			-- petite épée dessinée aux couleurs de l'arme
+			local lame = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.16, 0.62),
+				Rotation = 40, BackgroundColor3 = arme.couleur, ZIndex = 3 })
+			ui("UICorner", lame, { CornerRadius = UDim.new(0.3, 0) })
+			ui("UIStroke", lame, { Color = Color3.fromRGB(30, 25, 35), Thickness = 1.5 })
+			local garde = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.66), Size = UDim2.fromScale(0.44, 0.1),
+				Rotation = 40, BackgroundColor3 = Color3.fromRGB(220, 180, 80), ZIndex = 3 })
+			ui("UICorner", garde, { CornerRadius = UDim.new(0.3, 0) })
+		elseif nomPet then
 			portraitPet(zone, nomPet, 2)
 		else
 			dessinerGeode(zone, geode.style, 2)
 		end
 		local nombre = string.match(outil.Name, "x(%d+)$") or "1"
-		texte(case, nomPet and "" or ("x" .. nombre), { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.95, 0.98), Size = UDim2.fromScale(0.6, 0.32),
+		texte(case, (nomPet or arme) and "" or ("x" .. nombre), { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.95, 0.98), Size = UDim2.fromScale(0.6, 0.32),
 			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5 })
 		texte(case, tostring(numero), { Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.3, 0.26),
 			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(200, 200, 210), ZIndex = 5 })

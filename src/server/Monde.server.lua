@@ -1670,7 +1670,8 @@ local function lancerFouille(base, joueur, argent)
 						valeur.Value = pet.nom
 						socle.etiquette.Text = pet.nom
 						socle.etiquette.TextColor3 = Config.RARETES[pet.rarete].couleur
-						local tresor, gain, geode = Config.fouiller(Config.RARETES[pet.rarete].force, pet.puissance)
+						local tresor, gain, geode = Config.fouiller(Config.RARETES[pet.rarete].force, pet.puissance, 1 + Config.effetBonus(joueur, "Trouvailles"))
+						gain = math.floor(gain * Config.multiplicateur(joueur)) -- bonus des rebirths
 						argent.Value += gain
 						if geode then
 							local geodes = joueur:FindFirstChild("Geodes")
@@ -1746,7 +1747,7 @@ local function lancerEnclos(base, joueur, argent)
 				for _, pet in choisis do
 					gain += math.ceil((pet.puissance or 1) * 0.6)
 				end
-				argent.Value += gain
+				argent.Value += math.floor(gain * Config.multiplicateur(joueur))
 			end
 			task.wait(2)
 		end
@@ -1776,6 +1777,21 @@ local function donnerBase(joueur)
 					local socle = base.socles[s]
 					if s <= nombreSocles.Value then
 						activerSocle(base, s)
+					elseif socle.trou then
+						-- coin refermé (après un rebirth)
+						socle.trou:Destroy()
+						socle.trou = nil
+						if socle.valeur then
+							socle.valeur:Destroy()
+							socle.valeur = nil
+						end
+						socle.partie.Transparency = 0
+						if s == nombreSocles.Value + 1 then
+							socle.etiquette.Text = "Coin " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
+							socle.etiquette.TextColor3 = Color3.fromRGB(255, 220, 120)
+						else
+							socle.etiquette.Text = ""
+						end
 					elseif s == nombreSocles.Value + 1 then
 						socle.etiquette.Text = "Coin " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
 						socle.etiquette.TextColor3 = Color3.fromRGB(255, 220, 120)

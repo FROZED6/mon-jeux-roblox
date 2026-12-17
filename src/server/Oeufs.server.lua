@@ -89,9 +89,9 @@ local function ouvrirGeode(joueur, cle)
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	stats.Oeufs.Value += 1
 
-	local pet = Config.tirer(geode)
+	local pet = Config.tirer(geode, Config.effetBonus(joueur, "Chance"))
 	-- taille au hasard : de Mini à Titan (4 fois un personnage, extrêmement rare)
-	local taille = Config.tirerTaille()
+	local taille = Config.tirerTaille(Config.effetBonus(joueur, "Taille"))
 	local nomComplet = Config.nomAvecTaille(pet.nom, taille)
 	local compteur = inventaire:FindFirstChild(nomComplet)
 	if not compteur then

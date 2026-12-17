@@ -133,6 +133,13 @@ local function chargerJoueur(joueur)
 	oeufs.Value = donnees.Oeufs or 0
 	oeufs.Parent = stats
 
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Value = donnees.Rebirths or 0
+	rebirths.Parent = stats
+	-- meilleure arme achetée (numéro dans Config.ARMES)
+	joueur:SetAttribute("Arme", donnees.Arme or 1)
+
 	tempsDeJeu[joueur] = donnees.Temps or 0
 
 	-- Inventaire des pets : un compteur par pet obtenu
@@ -204,6 +211,13 @@ local function chargerJoueur(joueur)
 	enclos.Name = "Enclos" -- niveau de l'enclos (nombre de pets qui se baladent)
 	enclos.Value = donnees.Enclos or 0
 	enclos.Parent = ameliorations
+	-- améliorations permanentes (gardées après un rebirth)
+	for _, b in Config.BONUS do
+		local v = Instance.new("IntValue")
+		v.Name = b.cle
+		v.Value = (donnees.Bonus and donnees.Bonus[b.cle]) or 0
+		v.Parent = ameliorations
+	end
 	ameliorations.Parent = joueur
 
 	-- cadeau quotidien et roulette
@@ -230,6 +244,8 @@ local function sauverJoueur(joueur)
 	local donnees = {
 		Argent = stats.Argent.Value,
 		Oeufs = stats.Oeufs.Value,
+		Rebirths = stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0,
+		Arme = joueur:GetAttribute("Arme") or 1,
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
@@ -246,6 +262,11 @@ local function sauverJoueur(joueur)
 		donnees.Fontaine = ameliorations.Fontaine.Value
 		donnees.Vitesse = ameliorations.Vitesse.Value
 		donnees.Enclos = ameliorations.Enclos.Value
+		donnees.Bonus = {}
+		for _, b in Config.BONUS do
+			local v = ameliorations:FindFirstChild(b.cle)
+			donnees.Bonus[b.cle] = v and v.Value or 0
+		end
 	end
 	donnees.CadeauDernier = joueur:GetAttribute("CadeauDernier")
 	donnees.CadeauSerie = joueur:GetAttribute("CadeauSerie")

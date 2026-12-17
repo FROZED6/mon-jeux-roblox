@@ -1,0 +1,285 @@
+-- Progression : rebirth, améliorations permanentes et machine à fusion (sur la place).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Sons = require(Shared:WaitForChild("Sons"))
+local Lanterne = require(Shared:WaitForChild("Lanterne"))
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local function evenement(nom)
+	local e = remotes:FindFirstChild(nom) or Instance.new("RemoteEvent")
+	e.Name = nom
+	e.Parent = remotes
+	return e
+end
+local evRebirth = evenement("Rebirth") -- joueur -> serveur
+local evBonus = evenement("AcheterBonus") -- joueur -> serveur : (clé)
+local evFusion = evenement("Fusionner") -- joueur -> serveur : (nom du pet) ; serveur -> joueur : (ancien, nouveau)
+local evNotif = remotes:WaitForChild("Notification")
+local evChat = remotes:WaitForChild("MessageChat")
+
+local occupe = {}
+local function verrou(joueur)
+	if occupe[joueur] then
+		return false
+	end
+	occupe[joueur] = true
+	task.delay(0.25, function()
+		occupe[joueur] = nil
+	end)
+	return true
+end
+Players.PlayerRemoving:Connect(function(joueur)
+	occupe[joueur] = nil
+end)
+
+local function formater(n)
+	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
+	local i = 1
+	while n >= 1000 and i < #suffixes do
+		n /= 1000
+		i += 1
+	end
+	if i == 1 then
+		return tostring(math.floor(n)) .. " $"
+	end
+	return string.format("%.1f%s $", n, suffixes[i])
+end
+
+-- ===== Rebirth =====
+evRebirth.OnServerEvent:Connect(function(joueur)
+	if not verrou(joueur) then
+		return
+	end
+	local stats = joueur:FindFirstChild("leaderstats")
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	if not stats or not ameliorations or not stats:FindFirstChild("Rebirths") then
+		return
+	end
+	local fait = stats.Rebirths.Value
+	local prix = Config.prixRebirth(fait)
+	if stats.Argent.Value < prix then
+		evNotif:FireClient(joueur, "Il te faut " .. formater(prix) .. " pour faire un rebirth.")
+		return
+	end
+	-- on repart de zéro : argent et améliorations de la base. Les pets, les œufs et les bonus restent.
+	stats.Argent.Value = 0
+	ameliorations.Socles.Value = 1
+	ameliorations.Vitesse.Value = 0
+	ameliorations.Enclos.Value = 0
+	stats.Rebirths.Value = fait + 1
+	evChat:FireAllClients(joueur.DisplayName .. " a fait son rebirth n°" .. (fait + 1) .. " ! (x" .. Config.bonusRebirth(fait + 1) .. " d'argent)",
+		Color3.fromRGB(255, 200, 90))
+	local perso = joueur.Character
+	if perso and perso.PrimaryPart then
+		Sons.jouerSur(perso.PrimaryPart, "Rebirth")
+	end
+end)
+
+-- ===== Améliorations permanentes =====
+evBonus.OnServerEvent:Connect(function(joueur, cle)
+	if typeof(cle) ~= "string" or not Config.BONUS_PAR_CLE[cle] or not verrou(joueur) then
+		return
+	end
+	local stats = joueur:FindFirstChild("leaderstats")
+	local dossier = joueur:FindFirstChild("Ameliorations")
+	local niveau = dossier and dossier:FindFirstChild(cle)
+	if not stats or not niveau then
+		return
+	end
+	local prix = Config.prixBonus(cle, niveau.Value)
+	if not prix then
+		return
+	end
+	if stats.Argent.Value < prix then
+		evNotif:FireClient(joueur, "Pas assez d'argent : il te manque " .. formater(prix - stats.Argent.Value))
+		return
+	end
+	stats.Argent.Value -= prix
+	niveau.Value += 1
+end)
+
+-- ===== Machine à fusion =====
+local function fusionner(joueur, nom)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local compteur = inventaire and inventaire:FindFirstChild(nom)
+	local suivant = Config.tailleSuivante(nom)
+	if not compteur or not suivant or compteur.Value < Config.FUSION_NOMBRE then
+		return false
+	end
+	compteur.Value -= Config.FUSION_NOMBRE
+	local nouveau = inventaire:FindFirstChild(suivant)
+	if not nouveau then
+		nouveau = Instance.new("IntValue")
+		nouveau.Name = suivant
+		nouveau.Parent = inventaire
+	end
+	nouveau.Value += 1
+	return true, suivant
+end
+
+evFusion.OnServerEvent:Connect(function(joueur, nom)
+	if typeof(nom) ~= "string" or not verrou(joueur) then
+		return
+	end
+	local ok, nouveau = fusionner(joueur, nom)
+	if ok then
+		evFusion:FireClient(joueur, nom, nouveau)
+		local infos = Config.PETS_PAR_NOM[nouveau]
+		if infos and infos.taille >= 3 then
+			evChat:FireAllClients(joueur.DisplayName .. " a fusionné un " .. nouveau .. " !", Color3.fromRGB(255, 140, 220))
+		end
+	else
+		evNotif:FireClient(joueur, "Il faut " .. Config.FUSION_NOMBRE .. " pets pareils (même taille) pour fusionner.")
+	end
+end)
+
+-- ===== La machine sur la place =====
+local function hauteurPlace()
+	while workspace:GetAttribute("HauteurPlace") == nil do
+		task.wait(0.1)
+	end
+	return workspace:GetAttribute("HauteurPlace")
+end
+
+local function construireMachine()
+	local sol = hauteurPlace()
+	local angle = math.rad(292.5) -- entre deux entrées de la place
+	local position = Vector3.new(math.sin(angle) * 102, sol, math.cos(angle) * 102)
+	local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
+
+	local modele = Instance.new("Model")
+	modele.Name = "MachineFusion"
+	local function bloc(nom, taille, cf, couleur, matiere, forme)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = repere * cf
+		p.Color = couleur
+		p.Material = matiere
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if forme then
+			p.Shape = forme
+		end
+		p.Parent = modele
+		return p
+	end
+	local METAL = Color3.fromRGB(70, 74, 86)
+	local CUIVRE = Color3.fromRGB(205, 130, 70)
+	local ROSE = Color3.fromRGB(255, 110, 210)
+
+	-- socle et corps de la machine
+	bloc("Socle", Vector3.new(22, 1, 16), CFrame.new(0, 0.5, 2), Color3.fromRGB(110, 105, 100), Enum.Material.Slate)
+	bloc("Corps", Vector3.new(14, 9, 8), CFrame.new(0, 5.5, 4), METAL, Enum.Material.DiamondPlate)
+	bloc("Bandeau", Vector3.new(14.4, 1, 8.4), CFrame.new(0, 9.5, 4), CUIVRE, Enum.Material.Metal)
+	bloc("Bandeau", Vector3.new(14.4, 0.6, 8.4), CFrame.new(0, 2.2, 4), CUIVRE, Enum.Material.Metal)
+	-- 5 tubes en verre devant : les pets « entrent » ici
+	for k = -2, 2 do
+		local tube = bloc("Tube", Vector3.new(1.8, 4.4, 1.8), CFrame.new(k * 2.6, 4.9, -0.6), Color3.fromRGB(200, 240, 255), Enum.Material.Glass)
+		tube.Transparency = 0.5
+		bloc("Liquide", Vector3.new(1.4, 2.4, 1.4), CFrame.new(k * 2.6, 3.9, -0.6), ROSE, Enum.Material.Neon).Transparency = 0.25
+		bloc("Bague", Vector3.new(2.2, 0.4, 2.2), CFrame.new(k * 2.6, 7.2, -0.6), CUIVRE, Enum.Material.Metal)
+		bloc("Bague", Vector3.new(2.2, 0.4, 2.2), CFrame.new(k * 2.6, 2.6, -0.6), CUIVRE, Enum.Material.Metal)
+	end
+	-- grande sphère au sommet où le nouveau pet apparaît
+	local sphere = bloc("Sphere", Vector3.new(7, 7, 7), CFrame.new(0, 13.5, 4), Color3.fromRGB(220, 200, 255), Enum.Material.Glass, Enum.PartType.Ball)
+	sphere.Transparency = 0.45
+	local coeur = bloc("CoeurSphere", Vector3.new(3, 3, 3), CFrame.new(0, 13.5, 4), ROSE, Enum.Material.Neon, Enum.PartType.Ball)
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = ROSE
+	lumiere.Range = 22
+	lumiere.Brightness = 1.6
+	lumiere.Parent = coeur
+	bloc("SupportSphere", Vector3.new(5, 1.4, 5), CFrame.new(0, 10.6, 4), CUIVRE, Enum.Material.Metal, Enum.PartType.Cylinder).CFrame =
+		repere * CFrame.new(0, 10.6, 4) * CFrame.Angles(0, 0, math.rad(90))
+	-- anneaux qui tournent autour de la sphère
+	local anneaux = {}
+	for k = 1, 2 do
+		local a = Instance.new("Model")
+		a.Name = "Anneau"
+		for m = 0, 15 do
+			local t = m / 16 * math.pi * 2
+			local p = bloc("Morceau", Vector3.new(0.35, 0.35, 1.6), CFrame.new(0, 13.5, 4) * CFrame.new(math.cos(t) * 5, 0, math.sin(t) * 5)
+				* CFrame.Angles(0, -t, 0), k == 1 and Color3.fromRGB(120, 220, 255) or ROSE, Enum.Material.Neon)
+			p.CanCollide = false
+			p.Parent = a
+		end
+		a.Parent = modele
+		local centre = repere * CFrame.new(0, 13.5, 4)
+		local morceaux = {}
+		for _, p in a:GetChildren() do
+			table.insert(morceaux, { p, centre:ToObjectSpace(p.CFrame) })
+		end
+		anneaux[k] = { morceaux = morceaux, centre = centre }
+	end
+	-- tuyaux et cheminées sur les côtés
+	for _, x in { -8, 8 } do
+		bloc("Tuyau", Vector3.new(1.4, 10, 1.4), CFrame.new(x, 5.5, 6), CUIVRE, Enum.Material.Metal, Enum.PartType.Cylinder).CFrame =
+			repere * CFrame.new(x, 5.5, 6) * CFrame.Angles(0, 0, math.rad(90))
+		local coude = bloc("Coude", Vector3.new(2, 2, 2), CFrame.new(x, 10.6, 6), CUIVRE, Enum.Material.Metal, Enum.PartType.Ball)
+		local fumee = Instance.new("ParticleEmitter")
+		fumee.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		fumee.Color = ColorSequence.new(Color3.fromRGB(255, 200, 240))
+		fumee.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3) })
+		fumee.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		fumee.Lifetime = NumberRange.new(1.5, 2.5)
+		fumee.Speed = NumberRange.new(2, 3)
+		fumee.Rate = 4
+		fumee.EmissionDirection = Enum.NormalId.Top
+		fumee.Parent = coude
+		Lanterne.creer(repere * CFrame.new(x * 1.25, 1, -3), modele, 1)
+	end
+	-- panneau « FUSION » écrit sur le bandeau
+	local enseigne = bloc("Enseigne", Vector3.new(12, 2.6, 0.3), CFrame.new(0, 8.2, -0.1), Color3.fromRGB(30, 28, 40), Enum.Material.SmoothPlastic)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = enseigne
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = "FUSION"
+	t.TextColor3 = ROSE
+	t.Parent = gui
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 3
+	trait.Color = Color3.fromRGB(80, 20, 60)
+	trait.Parent = t
+
+	-- zone au sol devant la machine : on entre, la fenêtre de fusion s'ouvre (côté joueur)
+	local zone = bloc("ZoneMachine", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -6) * CFrame.Angles(0, 0, math.rad(90)), ROSE, Enum.Material.Neon,
+		Enum.PartType.Cylinder)
+	zone.Transparency = 0.5
+	zone.CanCollide = false
+	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -9), METAL, Enum.Material.SmoothPlastic)
+	arrivee.Transparency = 1
+	arrivee.CanCollide = false
+	modele.Parent = workspace
+
+	-- les anneaux tournent, le cœur pulse
+	task.spawn(function()
+		while modele.Parent do
+			local temps = os.clock()
+			local liste, positions = {}, {}
+			for k, a in anneaux do
+				local rotation = a.centre * CFrame.Angles(k == 1 and 0.4 or -0.5, temps * (k == 1 and 1.2 or -0.9), k == 1 and 0.2 or -0.3)
+				for _, m in a.morceaux do
+					table.insert(liste, m[1])
+					table.insert(positions, rotation * m[2])
+				end
+			end
+			workspace:BulkMoveTo(liste, positions, Enum.BulkMoveMode.FireCFrameChanged)
+			coeur.Size = Vector3.one * (3 + math.sin(temps * 3) * 0.3)
+			task.wait(0.05)
+		end
+	end)
+end
+task.spawn(construireMachine)

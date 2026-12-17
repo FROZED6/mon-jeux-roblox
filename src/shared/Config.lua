@@ -211,7 +211,7 @@ local hasardFouille = Random.new()
 
 -- force = force de la rareté du pet (pour la chance de trésors rares)
 -- puissance = puissance du pet (multiplie l'argent : œuf cher, rareté et taille)
-function Config.fouiller(force, puissance)
+function Config.fouiller(force, puissance, bonusOeuf)
 	local chance = 1 + 0.15 * math.log(force, 2) -- les pets rares favorisent les trésors rares
 	local total = 0
 	local poids = {}
@@ -231,7 +231,7 @@ function Config.fouiller(force, puissance)
 	local valeur = math.max(1, math.floor(trouve.valeur * (puissance or 1)))
 
 	local geode = nil
-	if hasardFouille:NextNumber() < Config.CHANCE_GEODE * chance then
+	if hasardFouille:NextNumber() < Config.CHANCE_GEODE * chance * (bonusOeuf or 1) then
 		local totalG = 0
 		for _, g in Config.GEODES_TROUVEES do
 			totalG += g.poids
@@ -288,14 +288,17 @@ Config.TAILLES = {
 	{ nom = "Titan", echelle = 3.8, poids = 0.3, bonus = 50 },
 }
 local hasardTaille = Random.new()
-function Config.tirerTaille()
-	local total = 0
-	for _, t in Config.TAILLES do
-		total += t.poids
+function Config.tirerTaille(bonus)
+	-- bonus : 0 = normal ; plus il est grand, plus les grosses tailles sortent
+	local facteur = 1 + (bonus or 0)
+	local poids, total = {}, 0
+	for i, t in Config.TAILLES do
+		poids[i] = t.poids * (i >= 3 and facteur ^ (i - 2) or 1)
+		total += poids[i]
 	end
 	local tirage = hasardTaille:NextNumber() * total
-	for _, t in Config.TAILLES do
-		tirage -= t.poids
+	for i, t in Config.TAILLES do
+		tirage -= poids[i]
 		if tirage <= 0 then
 			return t
 		end
@@ -368,11 +371,16 @@ Config.BOSS = {
 	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
 	duree = 180, -- temps pour le battre (3 minutes)
 	position = Vector3.new(-88, 0, -212), -- dans la prairie entre la place et les bases, entre deux bases
+	-- forme : golem (frappe le sol, lance des cristaux), araignee (toiles, charges en ligne), slime (sauts, pluie de gelée)
 	types = {
-		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255) },
-		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255) },
-		{ nom = "Colosse de rubis", couleur = Color3.fromRGB(255, 70, 90) },
-		{ nom = "Gardien d'émeraude", couleur = Color3.fromRGB(60, 230, 130) },
+		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255), forme = "golem" },
+		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255), forme = "golem" },
+		{ nom = "Colosse de rubis", couleur = Color3.fromRGB(255, 70, 90), forme = "golem" },
+		{ nom = "Gardien d'émeraude", couleur = Color3.fromRGB(60, 230, 130), forme = "golem" },
+		{ nom = "Reine araignée", couleur = Color3.fromRGB(160, 255, 90), forme = "araignee" },
+		{ nom = "Araignée d'obsidienne", couleur = Color3.fromRGB(255, 120, 40), forme = "araignee" },
+		{ nom = "Roi Slime", couleur = Color3.fromRGB(90, 230, 255), forme = "slime" },
+		{ nom = "Slime de lave", couleur = Color3.fromRGB(255, 100, 50), forme = "slime" },
 	},
 }
 
@@ -427,17 +435,97 @@ Config.ROULETTE = {
 	{ nom = "JACKPOT", geode = "Cosmique", poids = 1, couleur = Color3.fromRGB(40, 100, 255) },
 }
 
+-- ===== Rebirth =====
+-- On repart de zéro (argent et améliorations de la base), mais on garde ses pets et on gagne
+-- un bonus permanent sur tout l'argent gagné. Chaque rebirth coûte plus cher.
+function Config.prixRebirth(fait)
+	return math.floor(1000000 * 6 ^ fait)
+end
+function Config.bonusRebirth(fait)
+	return 1 + 0.5 * fait
+end
+-- ===== Améliorations permanentes (gardées même après un rebirth) =====
+Config.BONUS = {
+	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 5000, facteur = 2.6, max = 20, effet = 0.1 },
+	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 8000, facteur = 3, max = 12, effet = 0.06 },
+	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 15000, facteur = 3.2, max = 10, effet = 0.12 },
+	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus d'œufs", prix = 10000, facteur = 2.8, max = 10, effet = 0.2 },
+}
+Config.BONUS_PAR_CLE = {}
+for _, b in Config.BONUS do
+	Config.BONUS_PAR_CLE[b.cle] = b
+end
+function Config.prixBonus(cle, niveau)
+	local b = Config.BONUS_PAR_CLE[cle]
+	if not b or niveau >= b.max then
+		return nil
+	end
+	local prix = b.prix * b.facteur ^ niveau
+	local puissance = 10 ^ math.max(0, math.floor(math.log10(prix)) - 1)
+	return math.floor(prix / puissance + 0.5) * puissance
+end
+-- niveau d'un bonus pour un joueur
+function Config.niveauBonus(joueur, cle)
+	local dossier = joueur and joueur:FindFirstChild("Ameliorations")
+	local v = dossier and dossier:FindFirstChild(cle)
+	return v and v.Value or 0
+end
+function Config.effetBonus(joueur, cle)
+	return Config.niveauBonus(joueur, cle) * Config.BONUS_PAR_CLE[cle].effet
+end
+
+-- multiplicateur d'argent d'un joueur (rebirths et bonus « Plus d'argent »)
+function Config.multiplicateur(joueur)
+	local stats = joueur and joueur:FindFirstChild("leaderstats")
+	local rebirths = stats and stats:FindFirstChild("Rebirths")
+	return Config.bonusRebirth(rebirths and rebirths.Value or 0) * (1 + Config.effetBonus(joueur, "Gain"))
+end
+
+-- ===== Machine à fusion =====
+-- 5 pets pareils (même pet, même taille) donnent ce pet une taille au-dessus.
+Config.FUSION_NOMBRE = 5
+function Config.tailleSuivante(nomPet)
+	local infos = Config.PETS_PAR_NOM[nomPet]
+	if not infos then
+		return nil
+	end
+	for i, t in Config.TAILLES do
+		if t.nom == infos.nomTaille then
+			local suivante = Config.TAILLES[i + 1]
+			return suivante and Config.nomAvecTaille(infos.base, suivante) or nil
+		end
+	end
+	return nil
+end
+
+-- ===== Armes contre le boss =====
+-- Chaque arme multiplie les dégâts de tes pets sur le boss. On les achète dans l'ordre à l'armurerie.
+Config.ARMES = {
+	{ nom = "Bâton", prix = 0, degats = 1, couleur = Color3.fromRGB(140, 95, 55), forme = "baton" },
+	{ nom = "Épée en bois", prix = 2500, degats = 1.6, couleur = Color3.fromRGB(190, 140, 85), forme = "epee" },
+	{ nom = "Épée de fer", prix = 30000, degats = 2.6, couleur = Color3.fromRGB(190, 195, 205), forme = "epee" },
+	{ nom = "Hache de guerre", prix = 300000, degats = 4.2, couleur = Color3.fromRGB(150, 155, 165), forme = "hache" },
+	{ nom = "Marteau runique", prix = 3000000, degats = 7, couleur = Color3.fromRGB(90, 170, 255), forme = "marteau" },
+	{ nom = "Lame de cristal", prix = 35000000, degats = 12, couleur = Color3.fromRGB(170, 120, 255), forme = "epee" },
+	{ nom = "Hache de lave", prix = 400000000, degats = 20, couleur = Color3.fromRGB(255, 110, 40), forme = "hache" },
+	{ nom = "Faux du vide", prix = 5000000000, degats = 34, couleur = Color3.fromRGB(60, 30, 90), forme = "faux" },
+	{ nom = "Épée divine", prix = 60000000000, degats = 60, couleur = Color3.fromRGB(255, 230, 120), forme = "epee" },
+}
+
 local aleatoire = Random.new()
 
 -- Tire un pet au hasard dans un œuf, selon les poids.
-function Config.tirer(oeuf)
-	local total = 0
-	for _, pet in oeuf.pets do
-		total += pet.poids
+-- chance : 0 = normal ; plus elle est grande, plus les pets rares sortent
+function Config.tirer(oeuf, chance)
+	local facteur = 1 + (chance or 0)
+	local poids, total = {}, 0
+	for i, pet in oeuf.pets do
+		poids[i] = pet.poids * facteur ^ (Config.RARETES[pet.rarete].ordre - 1)
+		total += poids[i]
 	end
 	local tirage = aleatoire:NextNumber() * total
-	for _, pet in oeuf.pets do
-		tirage -= pet.poids
+	for i, pet in oeuf.pets do
+		tirage -= poids[i]
 		if tirage <= 0 then
 			return pet
 		end

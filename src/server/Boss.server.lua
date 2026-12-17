@@ -22,6 +22,7 @@ end
 local evTouche = evenement("BossTouche") -- serveur -> joueur : tes dégâts
 local evOnde = evenement("BossOnde") -- serveur -> tous : onde de choc (saute pour l'éviter !)
 local evResultat = evenement("BossResultat") -- serveur -> joueur : récompenses
+local evCoup = evenement("BossCoup") -- serveur -> joueur : tu as été touché par une attaque (projeté et sonné)
 
 -- État du boss visible par les joueurs (barre de vie, compte à rebours)
 local etat = Instance.new("Configuration")
@@ -101,7 +102,7 @@ local function puissanceArgent(joueur)
 end
 
 -- ===== Modèle du boss =====
-local function creerBoss(couleur)
+local function creerBoss(couleur, forme)
 	local modele = Instance.new("Model")
 	modele.Name = "Boss"
 	local pierre = Color3.fromRGB(70, 66, 78)
@@ -122,39 +123,100 @@ local function creerBoss(couleur)
 		return p
 	end
 	local boule = Enum.PartType.Ball
-	local corps = morceau("Corps", Vector3.new(16, 16, 16), CFrame.new(0, 17, 0), pierre, nil, boule)
-	morceau("Ventre", Vector3.new(13, 12, 13), CFrame.new(0, 11, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.2), nil, boule)
-	local tete = morceau("Tete", Vector3.new(9, 9, 9), CFrame.new(0, 27.5, -2), pierre, nil, boule)
-	-- yeux qui brillent
-	for _, x in { -2, 2 } do
-		morceau("Oeil", Vector3.new(1.8, 1.4, 1), CFrame.new(x, 28.3, -6.2), couleur, Enum.Material.Neon, boule)
-	end
-	-- jambes
-	for _, x in { -4.5, 4.5 } do
-		morceau("Jambe", Vector3.new(5, 8, 5), CFrame.new(x, 4, 0), pierre, nil, Enum.PartType.Block)
-		morceau("Pied", Vector3.new(6.5, 3, 7.5), CFrame.new(x, 1.5, -0.8), pierre:Lerp(Color3.new(0, 0, 0), 0.25), nil, boule)
-	end
-	-- bras et poings
-	for _, x in { -1, 1 } do
-		morceau("Epaule", Vector3.new(7, 7, 7), CFrame.new(x * 9.5, 21, 0), pierre, nil, boule)
-		morceau("Bras", Vector3.new(4.5, 10, 4.5), CFrame.new(x * 11, 15, -0.5) * CFrame.Angles(0, 0, x * 0.2), pierre, nil, Enum.PartType.Block)
-		morceau("Poing", Vector3.new(7, 7, 7), CFrame.new(x * 12.5, 9, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.15), nil, boule)
-		-- cristal sur le poing
-		morceau("Cristal", Vector3.new(1.4, 4, 1.4), CFrame.new(x * 13, 12.5, -1) * CFrame.Angles(0, 0, x * -0.5), couleur, Enum.Material.Glass)
-	end
-	-- cristaux qui sortent du dos et de la tête
-	local hasard = Random.new()
-	for i = 1, 9 do
-		local angle = (i / 9) * math.pi - math.pi / 2
-		local hauteur = hasard:NextNumber(4, 9)
-		local cf = CFrame.new(0, 19, 3) * CFrame.Angles(0, 0, angle * 0.9) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 7 + hauteur / 2, 0)
-		local c = morceau("Cristal", Vector3.new(2, hauteur, 2), cf, couleur, Enum.Material.Glass)
-		c.Transparency = 0.15
-		local pointe = morceau("Pointe", Vector3.new(1.2, 1.6, 1.2), cf * CFrame.new(0, hauteur / 2 + 0.6, 0) * CFrame.Angles(0, math.rad(45), 0), couleur, Enum.Material.Neon)
-		pointe.Transparency = 0.2
-	end
-	for _, x in { -2.5, 0, 2.5 } do
-		morceau("Couronne", Vector3.new(1.4, 3.5, 1.4), CFrame.new(x, 32.5, -2) * CFrame.Angles(0, 0, -x * 0.15), couleur, Enum.Material.Neon)
+	local corps, tete
+	if forme == "araignee" then
+		-- araignée géante : gros abdomen, tête avec plein d'yeux, 8 pattes articulées, pics de cristal
+		local carapace = pierre:Lerp(couleur, 0.15)
+		corps = morceau("Corps", Vector3.new(18, 14, 22), CFrame.new(0, 13, 6), carapace, Enum.Material.Basalt, boule)
+		morceau("Motif", Vector3.new(9, 2, 12), CFrame.new(0, 19.6, 6) * CFrame.Angles(0.15, 0, 0), couleur, Enum.Material.Neon, boule)
+		local thorax = morceau("Thorax", Vector3.new(12, 10, 12), CFrame.new(0, 11, -6), carapace, Enum.Material.Basalt, boule)
+		local _ = thorax
+		tete = morceau("Tete", Vector3.new(8, 7, 8), CFrame.new(0, 11, -12.5), carapace:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Basalt, boule)
+		for k = 0, 7 do
+			local x = (k % 4 - 1.5) * 1.6
+			local y = 12 + (k < 4 and 1.2 or -0.2)
+			morceau("Oeil", Vector3.new(1.2, 1.2, 1), CFrame.new(x, y, -16.2), couleur, Enum.Material.Neon, boule)
+		end
+		for _, x in { -1.4, 1.4 } do
+			morceau("Croc", Vector3.new(1, 3.4, 1), CFrame.new(x, 8.2, -15.5) * CFrame.Angles(0.3, 0, 0), Color3.fromRGB(230, 225, 210), Enum.Material.Marble)
+		end
+		for cote = -1, 1, 2 do
+			for k = 0, 3 do
+				local z = -8 + k * 4.5
+				local hanche = Vector3.new(cote * 5, 12, z)
+				local genou = Vector3.new(cote * 15, 20, z + (k - 1.5) * 3)
+				local pied = Vector3.new(cote * 22, 0.5, z + (k - 1.5) * 6)
+				for _, seg in { { hanche, genou, 2.6 }, { genou, pied, 2 } } do
+					local longueur = (seg[2] - seg[1]).Magnitude
+					morceau("Patte", Vector3.new(seg[3], seg[3], longueur), CFrame.lookAt((seg[1] + seg[2]) / 2, seg[2]), carapace, Enum.Material.Basalt)
+				end
+				morceau("Articulation", Vector3.new(3, 3, 3), CFrame.new(genou), couleur, Enum.Material.Neon, boule)
+			end
+		end
+		for i = 1, 6 do
+			local c = morceau("Cristal", Vector3.new(1.6, 5, 1.6), CFrame.new((i - 3.5) * 2.4, 20, 6 + (i % 2) * 3) * CFrame.Angles(0.4, 0, (i - 3.5) * 0.2), couleur, Enum.Material.Glass)
+			c.Transparency = 0.15
+		end
+	elseif forme == "slime" then
+		-- slime géant : gelée transparente, cœur lumineux, gros yeux et couronne dorée
+		corps = morceau("Corps", Vector3.new(26, 20, 26), CFrame.new(0, 10, 0), couleur, Enum.Material.Glass, boule)
+		corps.Transparency = 0.35
+		morceau("Coeur", Vector3.new(9, 9, 9), CFrame.new(0, 9, 0), couleur:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon, boule)
+		morceau("Ombre", Vector3.new(24, 1, 24), CFrame.new(0, 0.5, 0), couleur:Lerp(Color3.new(0, 0, 0), 0.5), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder).CFrame =
+			CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90))
+		for _, x in { -4.5, 4.5 } do
+			morceau("Oeil", Vector3.new(5, 6, 2), CFrame.new(x, 13, -11.6), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, boule)
+			morceau("Pupille", Vector3.new(2.4, 3.2, 1), CFrame.new(x, 12.6, -12.6), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic, boule)
+		end
+		morceau("Bouche", Vector3.new(7, 1.2, 1), CFrame.new(0, 7.5, -12.4), Color3.fromRGB(30, 20, 40), Enum.Material.SmoothPlastic)
+		-- des bulles prises dans la gelée
+		local h = Random.new()
+		for _ = 1, 8 do
+			morceau("Bulle", Vector3.one * h:NextNumber(1, 2.4), CFrame.new(h:NextNumber(-8, 8), h:NextNumber(4, 16), h:NextNumber(-8, 8)), Color3.new(1, 1, 1),
+				Enum.Material.Glass, boule).Transparency = 0.5
+		end
+		tete = morceau("Tete", Vector3.new(10, 1.4, 10), CFrame.new(0, 20, 0), Color3.fromRGB(230, 185, 70), Enum.Material.Metal, Enum.PartType.Cylinder)
+		tete.CFrame = CFrame.new(0, 20, 0) * CFrame.Angles(0, 0, math.rad(90))
+		for k = 0, 6 do
+			local a = k / 7 * math.pi * 2
+			morceau("Couronne", Vector3.new(1.6, 4, 1.6), CFrame.new(math.cos(a) * 4.3, 22.4, math.sin(a) * 4.3), Color3.fromRGB(240, 200, 80), Enum.Material.Metal)
+			morceau("Joyau", Vector3.new(1.2, 1.2, 1.2), CFrame.new(math.cos(a) * 4.3, 24.8, math.sin(a) * 4.3), couleur, Enum.Material.Neon, boule)
+		end
+	else
+		corps = morceau("Corps", Vector3.new(16, 16, 16), CFrame.new(0, 17, 0), pierre, nil, boule)
+		morceau("Ventre", Vector3.new(13, 12, 13), CFrame.new(0, 11, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.2), nil, boule)
+		tete = morceau("Tete", Vector3.new(9, 9, 9), CFrame.new(0, 27.5, -2), pierre, nil, boule)
+		-- yeux qui brillent
+		for _, x in { -2, 2 } do
+			morceau("Oeil", Vector3.new(1.8, 1.4, 1), CFrame.new(x, 28.3, -6.2), couleur, Enum.Material.Neon, boule)
+		end
+		-- jambes
+		for _, x in { -4.5, 4.5 } do
+			morceau("Jambe", Vector3.new(5, 8, 5), CFrame.new(x, 4, 0), pierre, nil, Enum.PartType.Block)
+			morceau("Pied", Vector3.new(6.5, 3, 7.5), CFrame.new(x, 1.5, -0.8), pierre:Lerp(Color3.new(0, 0, 0), 0.25), nil, boule)
+		end
+		-- bras et poings
+		for _, x in { -1, 1 } do
+			morceau("Epaule", Vector3.new(7, 7, 7), CFrame.new(x * 9.5, 21, 0), pierre, nil, boule)
+			morceau("Bras", Vector3.new(4.5, 10, 4.5), CFrame.new(x * 11, 15, -0.5) * CFrame.Angles(0, 0, x * 0.2), pierre, nil, Enum.PartType.Block)
+			morceau("Poing", Vector3.new(7, 7, 7), CFrame.new(x * 12.5, 9, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.15), nil, boule)
+			-- cristal sur le poing
+			morceau("Cristal", Vector3.new(1.4, 4, 1.4), CFrame.new(x * 13, 12.5, -1) * CFrame.Angles(0, 0, x * -0.5), couleur, Enum.Material.Glass)
+		end
+		-- cristaux qui sortent du dos et de la tête
+		local hasard = Random.new()
+		for i = 1, 9 do
+			local angle = (i / 9) * math.pi - math.pi / 2
+			local hauteur = hasard:NextNumber(4, 9)
+			local cf = CFrame.new(0, 19, 3) * CFrame.Angles(0, 0, angle * 0.9) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 7 + hauteur / 2, 0)
+			local c = morceau("Cristal", Vector3.new(2, hauteur, 2), cf, couleur, Enum.Material.Glass)
+			c.Transparency = 0.15
+			local pointe = morceau("Pointe", Vector3.new(1.2, 1.6, 1.2), cf * CFrame.new(0, hauteur / 2 + 0.6, 0) * CFrame.Angles(0, math.rad(45), 0), couleur, Enum.Material.Neon)
+			pointe.Transparency = 0.2
+		end
+		for _, x in { -2.5, 0, 2.5 } do
+			morceau("Couronne", Vector3.new(1.4, 3.5, 1.4), CFrame.new(x, 32.5, -2) * CFrame.Angles(0, 0, -x * 0.15), couleur, Enum.Material.Neon)
+		end
 	end
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = couleur
@@ -249,7 +311,7 @@ local function terminerCombat(gagne)
 	for rang, ligne in classement do
 		local part = ligne.degats / total
 		local argent = argentDe(ligne.joueur)
-		local gain = math.floor(puissanceArgent(ligne.joueur) * 400 * (1 + 6 * part) * (gagne and 1 or 0.3))
+		local gain = math.floor(puissanceArgent(ligne.joueur) * 400 * (1 + 6 * part) * (gagne and 1 or 0.3) * Config.multiplicateur(ligne.joueur))
 		if argent then
 			argent.Value += gain
 		end
@@ -294,7 +356,7 @@ end
 
 local function lancerCombat()
 	local choix = BOSS.types[math.random(#BOSS.types)]
-	local modele, clic, etiquette, barre = creerBoss(choix.couleur)
+	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme)
 	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
 	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
 	modele:PivotTo(base * CFrame.new(0, 80, 0))
@@ -314,6 +376,9 @@ local function lancerCombat()
 		pvMax = pvMax,
 		degats = {},
 		dernierCoup = {},
+		sonne = {},
+		saut = 0,
+		tourne = 0,
 		fin = workspace:GetServerTimeNow() + BOSS.duree,
 	}
 	local c = combat
@@ -324,7 +389,7 @@ local function lancerCombat()
 	etat:SetAttribute("Fin", c.fin)
 	etat:SetAttribute("Actif", true)
 
-	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Clique dessus pour le frapper. Saute pour éviter ses ondes de choc !", true)
+	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Frappe-le avec ton arme ou clique dessus. Sors des zones rouges pour esquiver ses attaques !", true)
 	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans la prairie !", "Mythique")
 
 	-- arrivée : il tombe du ciel
@@ -341,22 +406,26 @@ local function lancerCombat()
 	Sons.jouerSur(modele.PrimaryPart, "Impact", 0.5)
 	evOnde:FireAllClients(base.Position, 30)
 
-	-- frapper le boss
-	clic.MouseClick:Connect(function(joueur)
+	-- frapper le boss (clic sur le boss, ou coup d'arme quand on en tient une)
+	c.frapper = function(joueur, depuisArme)
 		if combat ~= c or c.pv <= 0 then
 			return
 		end
 		local maintenant = os.clock()
-		if (c.dernierCoup[joueur] or 0) > maintenant - 0.12 then
+		if (c.dernierCoup[joueur] or 0) > maintenant - (depuisArme and 0.3 or 0.12) then
 			return
+		end
+		if (c.sonne[joueur] or 0) > maintenant then
+			return -- sonné par une attaque : il faut attendre un peu
 		end
 		c.dernierCoup[joueur] = maintenant
 		local perso = joueur.Character
 		local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-		if not racine or (racine.Position - base.Position).Magnitude > 100 then
+		if not racine or (racine.Position - base.Position).Magnitude > (depuisArme and 45 or 100) then
 			return
 		end
-		local degats = puissance(joueur)
+		local arme = Config.ARMES[joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]
+		local degats = math.floor(puissance(joueur) * arme.degats * (depuisArme and 2.5 or 1))
 		local critique = math.random() < 0.1
 		if critique then
 			degats *= 2
@@ -370,6 +439,9 @@ local function lancerCombat()
 		if c.pv <= 0 then
 			terminerCombat(true)
 		end
+	end
+	clic.MouseClick:Connect(function(joueur)
+		c.frapper(joueur, false)
 	end)
 
 	-- un joueur qui arrive pendant le combat rend le boss un peu plus solide
@@ -383,10 +455,8 @@ local function lancerCombat()
 		end
 	end)
 
-	-- animation : il respire, se tourne un peu et frappe le sol de temps en temps
+	-- animation : il respire, se tourne un peu, se soulève avant ses attaques
 	local debut = os.clock()
-	local prochaineOnde = os.clock() + 6
-	local saut = 0 -- hauteur du saut avant l'onde
 	local connexion
 	connexion = RunService.Heartbeat:Connect(function()
 		if combat ~= c then
@@ -395,21 +465,246 @@ local function lancerCombat()
 			return
 		end
 		local t = os.clock() - debut
-		local avant = prochaineOnde - os.clock()
-		if avant < 0.8 and avant > 0 then
-			saut = (1 - avant / 0.8) * 7 -- il se soulève...
-		elseif avant <= 0 then
-			saut = 0 -- ... et retombe
-			prochaineOnde = os.clock() + math.random(6, 9)
-			anneau(base.Position, 34, choix.couleur)
-			Sons.jouerSur(modele.PrimaryPart, "Impact", 0.7)
-			evOnde:FireAllClients(base.Position, 34)
-		end
 		local respiration = math.sin(t * 2) * 0.4
-		modele:PivotTo(base * CFrame.new(0, saut + respiration, 0) * CFrame.Angles(0, math.sin(t * 0.5) * 0.35, 0))
+		local ecrase = choix.forme == "slime" and math.sin(t * 3) * 0.6 or 0
+		modele:PivotTo(base * CFrame.new(0, c.saut + respiration + ecrase, 0) * CFrame.Angles(0, math.sin(t * 0.5) * 0.35 + c.tourne, 0))
 		barre.Size = UDim2.new(math.clamp(c.pv / c.pvMax, 0, 1), 0, 1, 0)
 		if workspace:GetServerTimeNow() >= c.fin then
 			terminerCombat(false)
+		end
+	end)
+
+	-- ===== Attaques à esquiver : une zone rouge apparaît au sol, puis le coup tombe dedans =====
+	local SOL_Y = base.Position.Y
+	local ROUGE = Color3.fromRGB(255, 40, 40)
+	local function zoneCercle(centre, rayon, duree)
+		local dossier = Instance.new("Model")
+		dossier.Name = "ZoneDanger"
+		local function disque(nom, d, transparence, y)
+			local p = Instance.new("Part")
+			p.Name = nom
+			p.Shape = Enum.PartType.Cylinder
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = ROUGE
+			p.Transparency = transparence
+			p.Size = Vector3.new(0.2, d, d)
+			p.CFrame = CFrame.new(centre.X, SOL_Y + y, centre.Z) * CFrame.Angles(0, 0, math.rad(90))
+			p.Parent = dossier
+			return p
+		end
+		disque("Bord", rayon * 2, 0.55, 0.25)
+		local remplissage = disque("Remplissage", 0.5, 0.35, 0.3)
+		dossier.Parent = workspace
+		TweenService:Create(remplissage, TweenInfo.new(duree, Enum.EasingStyle.Linear), { Size = Vector3.new(0.2, rayon * 2, rayon * 2) }):Play()
+		return dossier
+	end
+	local function zoneRectangle(depart, direction, largeur, longueur, duree)
+		local dossier = Instance.new("Model")
+		dossier.Name = "ZoneDanger"
+		local cf = CFrame.lookAt(Vector3.new(depart.X, SOL_Y + 0.28, depart.Z), Vector3.new(depart.X, SOL_Y + 0.28, depart.Z) + direction)
+		local function plaque(nom, l, transparence, y)
+			local p = Instance.new("Part")
+			p.Name = nom
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = ROUGE
+			p.Transparency = transparence
+			p.Size = Vector3.new(largeur, 0.2, l)
+			p.CFrame = cf * CFrame.new(0, y, -l / 2)
+			p.Parent = dossier
+			return p
+		end
+		plaque("Bord", longueur, 0.55, 0)
+		local remplissage = plaque("Remplissage", 0.5, 0.35, 0.03)
+		dossier.Parent = workspace
+		local fin = cf * CFrame.new(0, 0.03, -longueur / 2)
+		TweenService:Create(remplissage, TweenInfo.new(duree, Enum.EasingStyle.Linear), { Size = Vector3.new(largeur, 0.2, longueur), CFrame = fin }):Play()
+		return dossier, cf
+	end
+	-- les joueurs touchés sont projetés et sonnés 2 secondes (ils ne peuvent plus frapper)
+	local function toucher(test, centreCoup)
+		if combat ~= c then
+			return
+		end
+		for _, joueur in Players:GetPlayers() do
+			local perso = joueur.Character
+			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+			if racine and test(racine.Position) then
+				c.sonne[joueur] = os.clock() + 2
+				local ecart = Vector3.new(racine.Position.X - centreCoup.X, 0, racine.Position.Z - centreCoup.Z)
+				evCoup:FireClient(joueur, ecart.Magnitude > 0.1 and ecart.Unit or Vector3.new(1, 0, 0))
+			end
+		end
+	end
+	local function joueursProches(distance)
+		local liste = {}
+		for _, joueur in Players:GetPlayers() do
+			local perso = joueur.Character
+			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+			if racine and (racine.Position - base.Position).Magnitude < distance then
+				table.insert(liste, racine.Position)
+			end
+		end
+		return liste
+	end
+	local function chute(position, couleur, taille)
+		local roc = Instance.new("Part")
+		roc.Anchored = true
+		roc.CanCollide = false
+		roc.CanQuery = false
+		roc.Material = Enum.Material.Neon
+		roc.Color = couleur
+		roc.Size = Vector3.new(taille, taille * 1.6, taille)
+		roc.CFrame = CFrame.new(position + Vector3.new(0, 70, 0)) * CFrame.Angles(0.3, math.random() * 6, 0.2)
+		roc.Parent = workspace
+		TweenService:Create(roc, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(position + Vector3.new(0, taille * 0.5, 0)) }):Play()
+		task.delay(0.35, function()
+			TweenService:Create(roc, TweenInfo.new(0.6), { Transparency = 1, Size = roc.Size * 1.5 }):Play()
+			anneau(position, taille * 2.5, couleur)
+		end)
+		Debris:AddItem(roc, 1.1)
+	end
+
+	local ATTAQUES = {}
+	-- frappe au sol : grand cercle autour du boss
+	ATTAQUES.frappe = function()
+		local rayon = choix.forme == "slime" and 36 or 30
+		local duree = 1.5
+		local zone = zoneCercle(base.Position, rayon, duree)
+		local debutSaut = os.clock()
+		while os.clock() - debutSaut < duree do
+			c.saut = (os.clock() - debutSaut) / duree * 8
+			task.wait()
+		end
+		c.saut = 0
+		zone:Destroy()
+		anneau(base.Position, rayon, choix.couleur)
+		Sons.jouerSur(modele.PrimaryPart, "GrosTirage", 0.8)
+		toucher(function(p)
+			return Vector3.new(p.X - base.Position.X, 0, p.Z - base.Position.Z).Magnitude < rayon
+		end, base.Position)
+	end
+	-- pluie : des cercles sous les joueurs, puis des cristaux (ou de la gelée) tombent du ciel
+	ATTAQUES.pluie = function()
+		local cibles = joueursProches(130)
+		for _ = 1, 4 do
+			local a = math.random() * math.pi * 2
+			table.insert(cibles, base.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(15, 45))
+		end
+		local zones = {}
+		for i, p in cibles do
+			if i > 12 then
+				break
+			end
+			table.insert(zones, { zoneCercle(p, 8, 1.3), p })
+		end
+		Sons.jouerSur(modele.PrimaryPart, "Meteorite", 1.2)
+		task.wait(1.3)
+		for _, z in zones do
+			z[1]:Destroy()
+			chute(z[2], choix.couleur, 4)
+			local centre = z[2]
+			toucher(function(p)
+				return Vector3.new(p.X - centre.X, 0, p.Z - centre.Z).Magnitude < 8
+			end, centre)
+		end
+		Sons.jouerSur(modele.PrimaryPart, "Impact", 0.8)
+	end
+	-- rayon : une longue bande rouge vers un joueur, puis un laser qui la traverse
+	ATTAQUES.rayon = function()
+		local cibles = joueursProches(110)
+		local cible = cibles[math.random(1, math.max(1, #cibles))] or (base.Position + base.LookVector * 40)
+		local direction = Vector3.new(cible.X - base.Position.X, 0, cible.Z - base.Position.Z)
+		direction = direction.Magnitude > 0.1 and direction.Unit or base.LookVector
+		c.tourne = 0
+		local largeur, longueur = 10, 90
+		local zone, cf = zoneRectangle(base.Position, direction, largeur, longueur, 1.3)
+		task.wait(1.3)
+		zone:Destroy()
+		local laser = Instance.new("Part")
+		laser.Anchored = true
+		laser.CanCollide = false
+		laser.CanQuery = false
+		laser.Material = Enum.Material.Neon
+		laser.Color = choix.couleur
+		laser.Size = Vector3.new(largeur * 0.8, 3, longueur)
+		laser.CFrame = cf * CFrame.new(0, 2, -longueur / 2)
+		laser.Parent = workspace
+		TweenService:Create(laser, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.5, 0.5, longueur) }):Play()
+		Debris:AddItem(laser, 0.6)
+		Sons.jouerSur(modele.PrimaryPart, "Fusion", 1.2)
+		toucher(function(p)
+			local local_ = cf:PointToObjectSpace(Vector3.new(p.X, cf.Position.Y, p.Z))
+			return math.abs(local_.X) < largeur / 2 and local_.Z < 0 and local_.Z > -longueur
+		end, base.Position)
+	end
+	-- anneau : tout près du boss on est à l'abri, plus loin ça tape
+	ATTAQUES.anneau = function()
+		local interieur, exterieur = 20, 50
+		local dossier = Instance.new("Model")
+		dossier.Name = "ZoneDanger"
+		local SEGMENTS = 36
+		for k = 0, SEGMENTS - 1 do
+			local a = (k + 0.5) / SEGMENTS * math.pi * 2
+			local r = (interieur + exterieur) / 2
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = ROUGE
+			p.Transparency = 0.5
+			p.Size = Vector3.new(exterieur - interieur, 0.2, 2 * math.pi * exterieur / SEGMENTS + 0.5)
+			local position = base.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			p.CFrame = CFrame.lookAt(Vector3.new(position.X, SOL_Y + 0.28, position.Z), Vector3.new(base.Position.X, SOL_Y + 0.28, base.Position.Z))
+				* CFrame.Angles(0, math.rad(90), 0)
+			p.Parent = dossier
+		end
+		dossier.Parent = workspace
+		local debutZone = os.clock()
+		while os.clock() - debutZone < 1.7 do
+			-- la zone clignote de plus en plus vite
+			local t = os.clock() - debutZone
+			for _, p in dossier:GetChildren() do
+				p.Transparency = 0.35 + math.abs(math.sin(t * (4 + t * 6))) * 0.4
+			end
+			task.wait()
+		end
+		dossier:Destroy()
+		anneau(base.Position, exterieur, choix.couleur)
+		Sons.jouerSur(modele.PrimaryPart, "Impact", 0.6)
+		toucher(function(p)
+			local d = Vector3.new(p.X - base.Position.X, 0, p.Z - base.Position.Z).Magnitude
+			return d > interieur and d < exterieur
+		end, base.Position)
+	end
+	local LISTE = {
+		golem = { "frappe", "pluie", "anneau", "frappe" },
+		araignee = { "rayon", "pluie", "rayon", "frappe" },
+		slime = { "frappe", "pluie", "anneau" },
+	}
+	task.spawn(function()
+		task.wait(3)
+		while combat == c do
+			local liste = LISTE[choix.forme] or LISTE.golem
+			local ok, erreur = pcall(ATTAQUES[liste[math.random(1, #liste)]])
+			if not ok then
+				warn("Attaque du boss :", erreur)
+			end
+			-- plus le boss est blessé, plus il attaque vite
+			local vie = c.pv / c.pvMax
+			task.wait(2 + vie * 2.5 + math.random())
 		end
 	end)
 end
@@ -438,4 +733,231 @@ Players.PlayerRemoving:Connect(function(joueur)
 	if combat then
 		combat.dernierCoup[joueur] = nil
 	end
+end)
+
+
+-- ===== Armes =====
+-- Le joueur tient toujours sa meilleure arme. Clic avec l'arme près du boss = gros coup.
+local evAcheterArme = evenement("AcheterArme")
+local evNotif = remotes:WaitForChild("Notification")
+
+local function piece(outil, nom, taille, cf, couleur, matiere, poignee, forme)
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Size = taille
+	p.Color = couleur
+	p.Material = matiere
+	p.CanCollide = false
+	p.Massless = true
+	p.CastShadow = false
+	if forme then
+		p.Shape = forme
+	end
+	p.CFrame = poignee and (poignee.CFrame * cf) or cf
+	if poignee then
+		local soudure = Instance.new("WeldConstraint")
+		soudure.Part0 = poignee
+		soudure.Part1 = p
+		soudure.Parent = p
+	end
+	p.Parent = outil
+	return p
+end
+
+local function creerArme(joueur, numero)
+	local arme = Config.ARMES[numero] or Config.ARMES[1]
+	local outil = Instance.new("Tool")
+	outil.Name = arme.nom
+	outil.CanBeDropped = false
+	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
+	outil:SetAttribute("Arme", numero)
+	local bois = Color3.fromRGB(110, 70, 40)
+	local manche = piece(outil, "Handle", Vector3.new(0.4, 2.2, 0.4), CFrame.new(), bois, Enum.Material.Wood)
+	local lumineux = numero >= 5
+	local matiere = lumineux and Enum.Material.Neon or Enum.Material.Metal
+	if arme.forme == "baton" then
+		piece(outil, "Bout", Vector3.new(0.5, 2.6, 0.5), CFrame.new(0, 2.4, 0), arme.couleur, Enum.Material.Wood, manche)
+		piece(outil, "Noeud", Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, 3.8, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Wood, manche, Enum.PartType.Ball)
+	elseif arme.forme == "epee" then
+		piece(outil, "Garde", Vector3.new(1.8, 0.3, 0.5), CFrame.new(0, 1.2, 0), Color3.fromRGB(220, 180, 80), Enum.Material.Metal, manche)
+		piece(outil, "Lame", Vector3.new(0.5, 4, 0.15), CFrame.new(0, 3.3, 0), arme.couleur, numero == 2 and Enum.Material.Wood or matiere, manche)
+		piece(outil, "Pointe", Vector3.new(0.36, 0.36, 0.15), CFrame.new(0, 5.3, 0) * CFrame.Angles(0, 0, math.rad(45)), arme.couleur, numero == 2 and Enum.Material.Wood or matiere, manche)
+		piece(outil, "Pommeau", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, -1.2, 0), Color3.fromRGB(220, 180, 80), Enum.Material.Metal, manche, Enum.PartType.Ball)
+	elseif arme.forme == "hache" then
+		piece(outil, "Manche2", Vector3.new(0.4, 2.4, 0.4), CFrame.new(0, 2.2, 0), bois, Enum.Material.Wood, manche)
+		piece(outil, "Fer", Vector3.new(0.2, 1.8, 1.6), CFrame.new(0, 3, 0.8), arme.couleur, matiere, manche)
+		piece(outil, "Contre", Vector3.new(0.25, 0.7, 0.6), CFrame.new(0, 3, -0.4), arme.couleur, matiere, manche)
+	elseif arme.forme == "marteau" then
+		piece(outil, "Manche2", Vector3.new(0.4, 2.4, 0.4), CFrame.new(0, 2.2, 0), bois, Enum.Material.Wood, manche)
+		piece(outil, "Tete", Vector3.new(1.4, 1.4, 2.6), CFrame.new(0, 3.6, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Slate, manche)
+		piece(outil, "Rune", Vector3.new(1.5, 0.4, 2.7), CFrame.new(0, 3.6, 0), arme.couleur, Enum.Material.Neon, manche)
+	else
+		piece(outil, "Manche2", Vector3.new(0.35, 3.6, 0.35), CFrame.new(0, 2.8, 0), Color3.fromRGB(40, 30, 50), Enum.Material.Wood, manche)
+		piece(outil, "Lame", Vector3.new(0.15, 0.6, 3.4), CFrame.new(0, 4.6, 1.5) * CFrame.Angles(math.rad(-15), 0, 0), arme.couleur:Lerp(Color3.fromRGB(180, 120, 255), 0.4), Enum.Material.Neon, manche)
+	end
+	if lumineux then
+		local lueur = Instance.new("PointLight")
+		lueur.Color = arme.couleur
+		lueur.Range = 8
+		lueur.Brightness = 1
+		lueur.Parent = manche
+	end
+	outil.Grip = CFrame.new(0, -0.6, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+	local repos = outil.Grip
+	local enCoup = false
+	outil.Activated:Connect(function()
+		if enCoup then
+			return
+		end
+		enCoup = true
+		Sons.jouerSur(manche, "Epee")
+		-- petit coup : l'arme part vers l'avant puis revient
+		outil.Grip = repos * CFrame.Angles(math.rad(70), 0, 0)
+		task.delay(0.18, function()
+			outil.Grip = repos
+			enCoup = false
+		end)
+		if combat and combat.frapper then
+			combat.frapper(joueur, true)
+		end
+	end)
+	return outil
+end
+
+-- donne au joueur sa meilleure arme (et enlève l'ancienne)
+local function donnerArme(joueur)
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	if not sac then
+		return
+	end
+	for _, endroit in { sac, joueur.Character } do
+		for _, outil in endroit and endroit:GetChildren() or {} do
+			if outil:IsA("Tool") and outil:GetAttribute("Arme") then
+				outil:Destroy()
+			end
+		end
+	end
+	creerArme(joueur, joueur:GetAttribute("Arme") or 1).Parent = sac
+end
+
+local function suivreJoueur(joueur)
+	joueur.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		donnerArme(joueur)
+	end)
+	joueur:GetAttributeChangedSignal("Arme"):Connect(function()
+		donnerArme(joueur)
+	end)
+	if joueur.Character then
+		task.defer(donnerArme, joueur)
+	end
+end
+Players.PlayerAdded:Connect(suivreJoueur)
+for _, j in Players:GetPlayers() do
+	suivreJoueur(j)
+end
+
+evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
+	local possede = joueur:GetAttribute("Arme") or 1
+	if typeof(numero) ~= "number" or numero ~= possede + 1 then
+		return
+	end
+	local arme = Config.ARMES[numero]
+	local argent = argentDe(joueur)
+	if not arme or not argent then
+		return
+	end
+	if argent.Value < arme.prix then
+		evNotif:FireClient(joueur, "Il te manque " .. (arme.prix - argent.Value) .. " $ pour " .. arme.nom .. ".")
+		return
+	end
+	argent.Value -= arme.prix
+	joueur:SetAttribute("Arme", numero)
+	evChat:FireAllClients(joueur.DisplayName .. " a acheté : " .. arme.nom .. " (dégâts x" .. arme.degats .. ")", Color3.fromRGB(140, 190, 255))
+end)
+
+-- ===== L'armurerie sur la place =====
+task.spawn(function()
+	while workspace:GetAttribute("HauteurPlace") == nil do
+		task.wait(0.1)
+	end
+	local sol = workspace:GetAttribute("HauteurPlace")
+	local angle = math.rad(22.5)
+	local position = Vector3.new(math.sin(angle) * 102, sol, math.cos(angle) * 102)
+	local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0))
+	local modele = Instance.new("Model")
+	modele.Name = "Armurerie"
+	local function bloc(nom, taille, cf, couleur, matiere, forme)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = repere * cf
+		p.Color = couleur
+		p.Material = matiere
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if forme then
+			p.Shape = forme
+		end
+		p.Parent = modele
+		return p
+	end
+	local PIERRE = Color3.fromRGB(120, 115, 110)
+	local BOIS = Color3.fromRGB(95, 62, 40)
+	local BLEU = Color3.fromRGB(70, 110, 200)
+	-- petite forge en pierre avec un toit en pente
+	bloc("Socle", Vector3.new(24, 1, 16), CFrame.new(0, 0.5, 2), Color3.fromRGB(105, 100, 96), Enum.Material.Slate)
+	bloc("MurFond", Vector3.new(22, 11, 1.4), CFrame.new(0, 6.5, 9), PIERRE, Enum.Material.Cobblestone)
+	bloc("MurG", Vector3.new(1.4, 11, 12), CFrame.new(-10.3, 6.5, 3.6), PIERRE, Enum.Material.Cobblestone)
+	bloc("MurD", Vector3.new(1.4, 11, 12), CFrame.new(10.3, 6.5, 3.6), PIERRE, Enum.Material.Cobblestone)
+	bloc("Toit", Vector3.new(24, 1, 15), CFrame.new(0, 12.6, 2.5) * CFrame.Angles(math.rad(-12), 0, 0), BLEU, Enum.Material.Slate)
+	bloc("Poutre", Vector3.new(23, 1, 1), CFrame.new(0, 11.4, -3), BOIS, Enum.Material.Wood)
+	bloc("Etabli", Vector3.new(16, 3.4, 3), CFrame.new(0, 2.7, -2.4), BOIS, Enum.Material.WoodPlanks)
+	bloc("DessusEtabli", Vector3.new(16.4, 0.4, 3.4), CFrame.new(0, 4.6, -2.4), Color3.fromRGB(70, 70, 76), Enum.Material.Metal)
+	-- enclume et foyer qui rougeoie
+	bloc("Enclume", Vector3.new(3, 1.2, 1.6), CFrame.new(-6, 5.4, -2.4), Color3.fromRGB(50, 52, 58), Enum.Material.Metal)
+	local foyer = bloc("Foyer", Vector3.new(4, 2, 3), CFrame.new(6.5, 1.5, 6.5), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
+	local feu = Instance.new("Fire")
+	feu.Size = 4
+	feu.Heat = 6
+	feu.Parent = foyer
+	local lueur = Instance.new("PointLight")
+	lueur.Color = Color3.fromRGB(255, 140, 60)
+	lueur.Range = 18
+	lueur.Brightness = 1.5
+	lueur.Parent = foyer
+	-- armes accrochées au mur du fond
+	for i = 1, 5 do
+		local arme = Config.ARMES[i + 2] or Config.ARMES[#Config.ARMES]
+		local x = -8 + (i - 1) * 4
+		bloc("Crochet", Vector3.new(0.3, 0.3, 0.8), CFrame.new(x, 8.6, 8), Color3.fromRGB(40, 40, 45), Enum.Material.Metal)
+		bloc("ArmeMur", Vector3.new(0.5, 4.2, 0.2), CFrame.new(x, 7, 8.1) * CFrame.Angles(0, 0, math.rad(15)), arme.couleur,
+			i >= 3 and Enum.Material.Neon or Enum.Material.Metal)
+	end
+	-- écusson et enseigne
+	local enseigne = bloc("Enseigne", Vector3.new(14, 2.6, 0.4), CFrame.new(0, 13.6, -3.4), BOIS, Enum.Material.WoodPlanks)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = enseigne
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = "ARMURERIE"
+	t.TextColor3 = Color3.fromRGB(200, 220, 255)
+	t.Parent = gui
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 3
+	trait.Color = Color3.fromRGB(20, 30, 60)
+	trait.Parent = t
+	-- zone au sol : on entre, l'armurerie s'ouvre (côté joueur)
+	local zone = bloc("ZoneArmes", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -8.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 170, 255),
+		Enum.Material.Neon, Enum.PartType.Cylinder)
+	zone.Transparency = 0.5
+	zone.CanCollide = false
+	modele.Parent = workspace
 end)
