@@ -859,7 +859,23 @@ do
 end
 
 -- une lampe du pack sans lumière en reçoit une, sur sa partie la plus haute (ou la partie en néon)
+local BLANC_LAMPE = Color3.fromRGB(255, 246, 232) -- blanc à peine chaud (avant : trop orange)
 local function allumer(modele)
+	-- les lampes de ton pack : leur lumière et leurs ampoules (néon, ou verre orangé) deviennent blanches
+	for _, d in modele:GetDescendants() do
+		if d:IsA("Light") then
+			d.Color = BLANC_LAMPE
+			d.Brightness = math.min(d.Brightness, 1.1)
+		elseif d:IsA("BasePart") then
+			local h, sat, v = d.Color:ToHSV()
+			local orange = h > 0.03 and h < 0.17 and sat > 0.35 and v > 0.6
+			if d.Material == Enum.Material.Neon or (orange and (d.Material == Enum.Material.Glass or d.Transparency > 0.2)) then
+				d.Color = BLANC_LAMPE
+			end
+		elseif d:IsA("ParticleEmitter") or d:IsA("Fire") then
+			d:Destroy()
+		end
+	end
 	if modele:FindFirstChildWhichIsA("Light", true) then
 		return
 	end
@@ -875,9 +891,9 @@ local function allumer(modele)
 	end
 	if choix then
 		local lumiere = Instance.new("PointLight")
-		lumiere.Color = Color3.fromRGB(255, 200, 130)
+		lumiere.Color = BLANC_LAMPE
 		lumiere.Range = 18
-		lumiere.Brightness = 1.2
+		lumiere.Brightness = 1
 		lumiere.Shadows = false
 		lumiere.Parent = choix
 	end
@@ -1821,14 +1837,18 @@ local function creerPanneauAmelioration(modele, cf, couleur, genre)
 	end
 	part({ Name = "Faitage", Size = Vector3.new(0.8, 0.5, 2.3), CFrame = cf * CFrame.new(0, 12.75, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
 	-- emblème : un disque coloré qui tourne doucement au-dessus du toit (lumineux quand on peut acheter)
-	local embleme = part({ Name = "Embleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.6, 2.6),
-		CFrame = cf * CFrame.new(0, 14.6, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Neon, Color = couleur, CanCollide = false, Parent = groupe })
-	part({ Name = "BordEmbleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3, 3),
-		CFrame = cf * CFrame.new(0, 14.6, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Metal, Color = OR, CanCollide = false, Parent = groupe })
+	-- emblème : un médaillon planté sur le faîtage par un pied doré (il ne flotte plus), il brille un peu
+	-- quand on peut acheter l'amélioration
+	part({ Name = "PiedEmbleme", Size = Vector3.new(0.7, 1.1, 0.7), CFrame = cf * CFrame.new(0, 13.4, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+	part({ Name = "BaseEmbleme", Size = Vector3.new(1.4, 0.3, 1.1), CFrame = cf * CFrame.new(0, 13.05, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+	local embleme = part({ Name = "Embleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.3, 2.3),
+		CFrame = cf * CFrame.new(0, 15.2, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Neon, Color = couleur, CanCollide = false, Parent = groupe })
+	part({ Name = "BordEmbleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.8, 2.8),
+		CFrame = cf * CFrame.new(0, 15.2, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Metal, Color = OR, CanCollide = false, Parent = groupe })
 	local lueur = Instance.new("PointLight")
 	lueur.Color = couleur
-	lueur.Range = 12
-	lueur.Brightness = 1.2
+	lueur.Range = 7
+	lueur.Brightness = 0.5
 	lueur.Parent = embleme
 	-- étincelles quand on achète
 	local etincelles = Instance.new("ParticleEmitter")
@@ -1932,6 +1952,7 @@ local function creerPanneauAmelioration(modele, cf, couleur, genre)
 	function panneau.activer(oui)
 		bouton.MaxActivationDistance = oui and 45 or 0
 		embleme.Material = oui and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		embleme.Color = oui and couleur:Lerp(Color3.new(0, 0, 0), 0.15) or couleur
 		lueur.Enabled = oui
 	end
 	-- niveau actuel / maximum : remplit la barre
@@ -2105,8 +2126,11 @@ local function construireBase(i)
 		local t = (k + 0.5) / 13 * math.pi
 		local position = Vector3.new(math.cos(t) * RAYON_ARC, HAUT_ARC + math.sin(t) * RAYON_ARC, -demi)
 		local clef = k == 6
-		-- assez larges pour se toucher sur le bord extérieur de l'arc (plus de trous entre les pierres)
-		local pierre = part({ Name = clef and "CleDeVoute" or "Voussoir", Size = Vector3.new(clef and 4.8 or 4.6, clef and 5 or 4.4, clef and 6 or 5),
+		-- assez larges pour se toucher sur le bord extérieur de l'arc (plus de trous entre les pierres).
+		-- Une pierre sur deux est un peu plus épaisse : deux pierres qui se chevauchent n'ont jamais leurs faces
+		-- au même endroit (avant, les textures se mélangeaient et clignotaient), et aucune n'a la même épaisseur que les piliers.
+		local epaisseur = clef and 6 or (k % 2 == 0 and 5.5 or 4.7)
+		local pierre = part({ Name = clef and "CleDeVoute" or "Voussoir", Size = Vector3.new(clef and 4.8 or 4.6, clef and 5 or 4.4, epaisseur),
 			CFrame = repere * CFrame.new(position) * CFrame.Angles(0, 0, t - math.pi / 2), Material = clef and Enum.Material.Neon or Enum.Material.Limestone,
 			Color = clef and couleur or (k % 2 == 0 and PIERRE_ARCHE or PIERRE_ARCHE:Lerp(Color3.new(0, 0, 0), 0.08)), Parent = modele })
 		if clef then
@@ -2273,15 +2297,49 @@ local function construireBase(i)
 	barriere(Vector3.new(E_X1, 0, E_Z2), Vector3.new(E_X2, 0, E_Z2), Vector3.new(MACHINE_X, 0, E_Z2))
 	barriere(Vector3.new(E_X2, 0, E_Z2), Vector3.new(E_X2, 0, E_Z1), nil)
 	barriere(Vector3.new(E_X2, 0, E_Z1), Vector3.new(E_X1, 0, E_Z1), nil)
-	-- arche du portail avec l'écriteau ENCLOS
-	for _, dz in { -5, 5 } do
-		part({ Name = "PilierPortail", Size = Vector3.new(1.2, 8, 1.2), CFrame = repere * CFrame.new(E_X1, 5, porte.Z + dz), Material = Enum.Material.Wood,
-			Color = BOIS_ENCLOS, Parent = modele })
+	-- arche du portail : deux gros rondins sur des socles de pierre, une poutre, des jambes de force,
+	-- un petit toit aux couleurs de la base, et l'écriteau ENCLOS bien en haut, sur le toit
+	local BOIS_FONCE = BOIS_ENCLOS:Lerp(Color3.new(0, 0, 0), 0.2)
+	for _, dz in { -5.6, 5.6 } do
+		part({ Name = "SoclePortail", Size = Vector3.new(2.6, 1.2, 2.6), CFrame = repere * CFrame.new(E_X1, 1.6, porte.Z + dz), Material = Enum.Material.Cobblestone,
+			Color = Color3.fromRGB(150, 144, 136), Parent = modele })
+		part({ Name = "PilierPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(10.4, 1.6, 1.6),
+			CFrame = repere * CFrame.new(E_X1, 7.2, porte.Z + dz) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Wood, Color = BOIS_ENCLOS, Parent = modele })
+		for _, y in { 3.2, 10.6 } do
+			part({ Name = "CerclagePortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.35, 1.75, 1.75),
+				CFrame = repere * CFrame.new(E_X1, y, porte.Z + dz) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal,
+				Color = Color3.fromRGB(80, 78, 84), Parent = modele })
+		end
+		-- jambe de force entre le rondin et la poutre
+		local haut = Vector3.new(E_X1, 11.2, porte.Z + dz * 0.62)
+		local bas = Vector3.new(E_X1, 9, porte.Z + dz * 0.98)
+		part({ Name = "JambeForce", Size = Vector3.new(0.6, 0.6, (haut - bas).Magnitude + 0.4), CFrame = repere * CFrame.lookAt((haut + bas) / 2, haut),
+			Material = Enum.Material.Wood, Color = BOIS_FONCE, Parent = modele })
 	end
-	part({ Name = "LinteauPortail", Size = Vector3.new(1.4, 1, 12), CFrame = repere * CFrame.new(E_X1, 9.2, porte.Z), Material = Enum.Material.Wood,
-		Color = BOIS_ENCLOS:Lerp(Color3.new(0, 0, 0), 0.15), Parent = modele })
-	local ecriteau = part({ Name = "EcriteauEnclos", Size = Vector3.new(0.3, 2.2, 7), CFrame = repere * CFrame.new(E_X1 - 0.8, 7.6, porte.Z), Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(170, 120, 75), Parent = modele })
+	part({ Name = "LinteauPortail", Size = Vector3.new(1.5, 1.1, 14), CFrame = repere * CFrame.new(E_X1, 12, porte.Z), Material = Enum.Material.Wood,
+		Color = BOIS_FONCE, Parent = modele })
+	-- petit toit à deux pentes (le faîte suit la poutre)
+	for _, c in { -1, 1 } do
+		part({ Name = "ToitPortail", Size = Vector3.new(2.3, 0.3, 15), CFrame = repere * CFrame.new(E_X1 + c * 0.95, 12.95, porte.Z) * CFrame.Angles(0, 0, math.rad(-c * 28)),
+			Material = Enum.Material.SmoothPlastic, Color = couleur:Lerp(Color3.new(0, 0, 0), 0.15), Parent = modele })
+	end
+	part({ Name = "FaitePortail", Size = Vector3.new(0.5, 0.4, 15.2), CFrame = repere * CFrame.new(E_X1, 13.5, porte.Z), Material = Enum.Material.Wood,
+		Color = BOIS_FONCE, Parent = modele })
+	-- l'écriteau, debout sur le faîte, avec un cadre doré
+	for _, dz in { -2.6, 2.6 } do
+		part({ Name = "PiedEcriteau", Size = Vector3.new(0.4, 1.2, 0.4), CFrame = repere * CFrame.new(E_X1, 14.1, porte.Z + dz), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(214, 172, 80), Parent = modele })
+	end
+	local ecriteau = part({ Name = "EcriteauEnclos", Size = Vector3.new(0.4, 3, 9), CFrame = repere * CFrame.new(E_X1, 16.1, porte.Z), Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromRGB(150, 104, 64), Parent = modele })
+	for _, dy in { -1.6, 1.6 } do
+		part({ Name = "CadreEcriteau", Size = Vector3.new(0.55, 0.3, 9.5), CFrame = repere * CFrame.new(E_X1, 16.1 + dy, porte.Z), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(214, 172, 80), Parent = modele })
+	end
+	for _, dz in { -4.6, 4.6 } do
+		part({ Name = "CadreEcriteau", Size = Vector3.new(0.55, 3.5, 0.3), CFrame = repere * CFrame.new(E_X1, 16.1, porte.Z + dz), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(214, 172, 80), Parent = modele })
+	end
 	local texteEnclos = nil
 	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
 		local gui = Instance.new("SurfaceGui")
@@ -2614,8 +2672,8 @@ local function construireBase(i)
 		return CFrame.Angles(0, math.rad(a), 0)
 	end
 	local panneaux = {
-		-- en haut à gauche, au-dessus du chemin en travers
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(90, 200, 255), "vitesse"),
+		-- vitesse des pets : près de l'enclos (c'est là que les pets travaillent), au bord de l'allée
+		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(19, 1, -80) * tourne(60), Color3.fromRGB(90, 200, 255), "vitesse"),
 		-- à côté de la machine à pierres, tourné vers le chemin qui y mène
 		machine = creerPanneauAmelioration(modele, repere * CFrame.new(MACHINE_X - 18, 1, -52) * tourne(40), Color3.fromRGB(190, 120, 255), "machine"),
 		-- au coin de l'enclos, près de l'entrée : on le voit en arrivant
@@ -2623,6 +2681,16 @@ local function construireBase(i)
 		-- derrière les piliers, tourné vers l'allée
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
+
+	-- en haut à gauche (ton schéma) : un panneau « COMING SOON » pour une future amélioration
+	do
+		local bientot = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(150, 150, 170), "bientot")
+		bientot.afficher("COMING SOON", "Nouvelle amélioration", "Bientôt disponible !", nil)
+		bientot.activer(false)
+		bientot.prix.Text = "BIENTÔT"
+		bientot.boutonPrix.BackgroundColor3 = Color3.fromRGB(120, 120, 140)
+		bientot.progression(0, 1)
+	end
 
 	-- ===== Machine à cash (petit carré vert près de l'entrée) =====
 	-- L'argent ne se ramasse plus tout seul : il s'accumule ici (et pendant qu'on est absent).
@@ -2992,18 +3060,47 @@ local function petsPoses(joueur)
 	return liste, gardees
 end
 
+-- chaque pet garde sa place dans l'enclos : quand on en reprend un, les autres ne bougent pas
+-- (avant, tous les suivants changeaient de place et réapparaissaient ailleurs)
+local function attribuerPlaces(base, pets)
+	local restants = table.clone(pets)
+	local places = {}
+	for s, socle in base.socles do
+		local actuel = socle.valeur and socle.valeur.Value or ""
+		if actuel ~= "" then
+			for k, pet in restants do
+				if pet.nom == actuel then
+					places[s] = pet
+					table.remove(restants, k)
+					break
+				end
+			end
+		end
+	end
+	for s, socle in base.socles do
+		if not places[s] and socle.valeur and #restants > 0 then
+			places[s] = table.remove(restants, 1)
+		end
+	end
+	return places
+end
+
 -- montre tout de suite les pets posés dans l'enclos (sans attendre la prochaine fouille)
 local function majEnclos(base, joueur)
-	local pets = petsPoses(joueur)
+	local pets = attribuerPlaces(base, (petsPoses(joueur)))
 	for s, socle in base.socles do
 		if socle.valeur then
 			socle.valeur.Value = pets[s] and pets[s].nom or ""
 		end
 	end
+	local nombrePets = 0
+	for _ in pets do
+		nombrePets += 1
+	end
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
 	local places = ameliorations and ameliorations:FindFirstChild("Socles") and ameliorations.Socles.Value or 1
 	for _, t in base.texteEnclos or {} do
-		t.Text = "ENCLOS  " .. #pets .. "/" .. places
+		t.Text = "ENCLOS  " .. nombrePets .. "/" .. places
 	end
 end
 
@@ -3061,7 +3158,7 @@ end
 local function lancerFouille(base, joueur, argent)
 	task.spawn(function()
 		while base.proprietaire == joueur do
-			local pets = petsPoses(joueur)
+			local pets = attribuerPlaces(base, (petsPoses(joueur)))
 			for s, socle in base.socles do
 				local valeur = socle.valeur
 				if valeur then

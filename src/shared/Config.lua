@@ -1458,4 +1458,7 @@ function Config.tirer(oeuf, chance)
 	return oeuf.pets[1]
 end
 
+-- pets d'un pack qui regardent encore de côté : nom exact du modèle = degrés à tourner (90, -90 ou 180)
+Config.TOURNER_PETS = {}
+
 return Config

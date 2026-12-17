@@ -313,6 +313,9 @@ do
 					for _, d in m:GetDescendants() do
 						if d:IsA("Light") then
 							d.Enabled = true
+							d.Color = Color3.fromRGB(255, 246, 232) -- blanc, pas orange
+						elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+							d.Color = Color3.fromRGB(255, 246, 232)
 						end
 					end
 				end

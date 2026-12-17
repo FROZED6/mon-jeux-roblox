@@ -990,13 +990,38 @@ local function directionAvant(visuel)
 			end
 		end
 	end
+	-- un visage dessiné (Decal sur une face d'une pièce) : l'avant est la face où il est collé
+	local visage = nil
+	for _, d in visuel:GetDescendants() do
+		if d:IsA("Decal") and d.Parent and d.Parent:IsA("BasePart") then
+			local nom = string.lower(d.Name .. " " .. d.Parent.Name)
+			if nom:find("face", 1, true) or nom:find("eye", 1, true) or nom:find("visage", 1, true) or nom:find("head", 1, true) then
+				visage = horizontal(d.Parent.CFrame:VectorToWorldSpace(Vector3.FromNormalId(d.Face)))
+				break
+			end
+		end
+	end
+	-- la plus grosse pièce (souvent le pet tout entier, en une seule pièce)
+	local plusGrosse, volume = nil, 0
+	for _, d in visuel:GetDescendants() do
+		if d:IsA("BasePart") then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > volume then
+				plusGrosse, volume = d, v
+			end
+		end
+	end
 	local dir = nil
-	if n > 0 and horizontal(somme / n - centre).Magnitude > seuil then
+	if visage and visage.Magnitude > 0.5 then
+		dir = visage
+	elseif n > 0 and horizontal(somme / n - centre).Magnitude > seuil then
 		dir = horizontal(somme / n - centre)
 	elseif tete and horizontal(tete.Position - centre).Magnitude > seuil then
 		dir = horizontal(tete.Position - centre)
 	elseif visuel.PrimaryPart then
 		dir = horizontal(visuel.PrimaryPart.CFrame.LookVector)
+	elseif plusGrosse then
+		dir = horizontal(plusGrosse.CFrame.LookVector)
 	end
 	if not dir or dir.Magnitude < 0.01 then
 		return nil
@@ -1057,6 +1082,12 @@ local function creer3D(source, echelle)
 		if avant then
 			local angle = math.atan2(-avant.X, -avant.Z)
 			visuel:PivotTo(CFrame.Angles(0, -angle, 0) * visuel:GetPivot())
+		end
+		-- correction à la main pour un modèle précis (Config.TOURNER_PETS["Nom du modèle"] = 90, -90 ou 180)
+		local Config = require(script.Parent:WaitForChild("Config"))
+		local correction = Config.TOURNER_PETS and Config.TOURNER_PETS[source.Name]
+		if correction then
+			visuel:PivotTo(CFrame.Angles(0, math.rad(correction), 0) * visuel:GetPivot())
 		end
 		local cadre, nouvelle = visuel:GetBoundingBox()
 		local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)

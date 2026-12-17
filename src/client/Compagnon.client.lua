@@ -79,8 +79,8 @@ RunService.RenderStepped:Connect(function(dt)
 			if c.modele.Parent ~= dossier then
 				c.modele.Parent = dossier
 			end
-			-- place visée : un peu derrière et à droite du joueur
-			local cible = (racine.CFrame * CFrame.new(3.2, 0, 3.5)).Position
+			-- place visée : derrière le joueur, juste un peu sur le côté
+			local cible = (racine.CFrame * CFrame.new(2, 0, 4.2)).Position
 			if not c.position or (c.position - cible).Magnitude > 40 then
 				c.position = cible -- trop loin (téléporté) : il réapparaît à côté
 			end
