@@ -1268,20 +1268,27 @@ for i = 0, SEGMENTS - 1 do
 	local longueur = 2 * math.pi * RAYON_ROUTE / SEGMENTS + 0.6
 	local centre = Vector3.new(math.sin(a), 0, math.cos(a)) * RAYON_ROUTE
 	local repereRoute = CFrame.lookAt(centre, centre + Vector3.new(math.cos(a), 0, -math.sin(a)))
-	-- asphalte foncé, trottoirs en béton surélevés, ligne blanche pointillée au milieu
-	part({ Name = "Route", Size = Vector3.new(LARGEUR_ROUTE, 1, longueur), CFrame = repereRoute + Vector3.new(0, -0.35, 0),
-		Material = Enum.Material.Asphalt, Color = Color3.fromRGB(62, 63, 66), Parent = route })
+	-- chemin de pierre comme les autres allées : pavés au milieu, bandes de terre battue,
+	-- bordures en pierre plate, et de temps en temps un caillou ou une touffe d'herbe sur le bord
+	part({ Name = "Route", Size = Vector3.new(LARGEUR_ROUTE - 7, 1, longueur), CFrame = repereRoute + Vector3.new(0, -0.35, 0),
+		Material = Enum.Material.Cobblestone, Color = (i % 3 == 0) and Color3.fromRGB(184, 178, 168) or Color3.fromRGB(178, 172, 162), Parent = route })
 	for _, cote in { -1, 1 } do
-		part({ Name = "Route", Size = Vector3.new(0.35, 0.02, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 - 1), 0.16, 0),
-			Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(225, 225, 220), Parent = route })
-		part({ Name = "Trottoir", Size = Vector3.new(2.4, 1.3, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 1.2), -0.2, 0),
-			Material = Enum.Material.Concrete, Color = Color3.fromRGB(176, 174, 168), Parent = route })
-		part({ Name = "Bordure", Size = Vector3.new(0.4, 1.32, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 0.2), -0.19, 0),
-			Material = Enum.Material.Concrete, Color = Color3.fromRGB(150, 148, 144), Parent = route })
-	end
-	if i % 2 == 0 then
-		part({ Name = "Route", Size = Vector3.new(0.4, 0.02, longueur * 0.55), CFrame = repereRoute + Vector3.new(0, 0.16, 0),
-			Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(235, 235, 230), Parent = route })
+		part({ Name = "Route", Size = Vector3.new(3.5, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 - 1.75), -0.37, 0),
+			Material = Enum.Material.Ground, Color = Color3.fromRGB(150, 118, 82), Parent = route })
+		part({ Name = "BordureRoute", Size = Vector3.new(1.2, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 0.6), -0.3, 0),
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(140, 134, 128), Parent = route })
+		if (i + (cote > 0 and 1 or 0)) % 3 == 0 then
+			local h = Random.new(i * 7 + (cote > 0 and 3 or 0))
+			local decalage = h:NextNumber(-longueur / 3, longueur / 3)
+			if h:NextNumber() < 0.5 then
+				part({ Name = "Caillou", Shape = Enum.PartType.Ball, Size = Vector3.new(h:NextNumber(1, 1.8), h:NextNumber(0.7, 1.1), h:NextNumber(1, 1.8)),
+					CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 1.8), 0.1, decalage), Material = Enum.Material.Slate,
+					Color = Color3.fromRGB(150, 146, 140), CanCollide = false, Parent = route })
+			else
+				part({ Name = "Touffe", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 1.2, 2), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 1.9), 0.2, decalage),
+					Material = Enum.Material.Grass, Color = Color3.fromRGB(95, 170, 70), CanCollide = false, Parent = route })
+			end
+		end
 	end
 end
 
