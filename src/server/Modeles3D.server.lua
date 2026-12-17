@@ -100,7 +100,7 @@ for _, lieu in { ServerStorage, workspace } do
 			yeti = enfant
 		elseif n:find("fleur") or n:find("flower") then
 			-- les fleurs servent au décor (Monde.server.lua)
-		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("roche") or n:find("rock") or n:find("food")
+		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("ring") or n:find("roche") or n:find("rock") or n:find("food")
 			or n:find("nourriture") or n:find("bouffe")) then
 			table.insert(packsObjets, enfant)
 		end
@@ -192,7 +192,12 @@ dossierObjets.Name = "ModelesObjets3D"
 local vusObjets = {}
 for _, pack in packsObjets do
 	local noms = {}
-	for _, objet in modelesDuHaut(pack) do
+	local objets = modelesDuHaut(pack)
+	-- un modèle seul (ex. « Ring ») : c'est lui l'objet
+	if pack:IsA("BasePart") or (#objets == 0 and pack:IsA("Model")) then
+		objets = { pack }
+	end
+	for _, objet in objets do
 		local copie = copier(objet)
 		ranger(copie, dossierObjets, vusObjets)
 		table.insert(noms, copie.Name)

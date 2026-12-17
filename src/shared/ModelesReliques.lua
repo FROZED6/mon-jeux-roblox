@@ -200,6 +200,35 @@ FORMES.anneau = function(m, c, mat)
 	piece(m, "Pierre", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 2.15, 0), Color3.fromRGB(120, 220, 255), Enum.Material.Neon, "boule")
 end
 
+FORMES.ferACheval = function(m, c, mat)
+	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
+	piece(m, "Support", Vector3.new(1.6, 0.25, 0.8), CFrame.new(0, 0.125, 0), Color3.fromRGB(110, 75, 45), Enum.Material.Wood)
+	-- un vrai U, debout, ouvert vers le haut (porte-bonheur), plus large en bas
+	local centre = Vector3.new(0, 1.15, 0)
+	local rayon = 0.68
+	local n = 11
+	for k = 0, n do
+		local a = math.rad(-200 + k / n * 220) -- de -200° à 20° : le bas de l'arc, les deux bouts remontent
+		local suivant = math.rad(-200 + (k + 1) / n * 220)
+		local p0 = centre + Vector3.new(math.cos(a) * rayon, math.sin(a) * rayon, 0)
+		local p1 = centre + Vector3.new(math.cos(suivant) * rayon, math.sin(suivant) * rayon, 0)
+		if k < n then
+			local largeur = 0.34 + 0.1 * math.sin((k / n) * math.pi) -- plus épais au milieu
+			piece(m, "Fer", Vector3.new((p1 - p0).Magnitude + 0.05, largeur, 0.2), CFrame.lookAt((p0 + p1) / 2, (p0 + p1) / 2 + Vector3.new(0, 0, 1))
+				* CFrame.Angles(0, 0, math.atan2(p1.Y - p0.Y, p1.X - p0.X)), c, metal)
+		end
+		-- trous de clous tout le long
+		if k % 2 == 1 and k < n then
+			piece(m, "Clou", Vector3.new(0.09, 0.09, 0.24), CFrame.new((p0 + p1) / 2), fonce(c, 0.45), Enum.Material.Metal)
+		end
+	end
+	-- petits crampons aux deux bouts
+	for _, a in { math.rad(-200), math.rad(20) } do
+		local bout = centre + Vector3.new(math.cos(a) * rayon, math.sin(a) * rayon, 0)
+		piece(m, "Crampon", Vector3.new(0.32, 0.16, 0.26), CFrame.new(bout), fonce(c, 0.15), metal)
+	end
+end
+
 FORMES.epee = function(m, c, mat)
 	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
 	piece(m, "Socle", Vector3.new(1.8, 0.6, 1.4), CFrame.new(0, 0.3, 0), Color3.fromRGB(120, 115, 110), Enum.Material.Slate)
@@ -249,7 +278,15 @@ end
 -- ===== Objets en vrais modèles 3D (packs d'objets copiés dans ReplicatedStorage/ModelesObjets3D) =====
 -- Un objet prend un modèle du pack quand son nom est dans CORRESPONDANCES : [nom de l'objet] = "nom du modèle",
 -- ou quand un modèle du pack porte le même nom (majuscules et accents ignorés). Sinon il garde sa forme faite à la main.
-ModelesReliques.CORRESPONDANCES = {}
+-- valeur : le nom du modèle, ou { modele = "nom", teinte = true } pour le recolorer de la couleur de l'objet
+ModelesReliques.CORRESPONDANCES = {
+	["Bague en fer"] = { modele = "Ring", teinte = true },
+	["Bague d'argent"] = { modele = "Ring", teinte = true },
+	["Bague d'or"] = { modele = "Ring", teinte = true },
+	["Anneau de bois"] = { modele = "Ring", teinte = true, matiere = Enum.Material.Wood },
+	["Anneau de sorcier"] = { modele = "Ring", teinte = true },
+	["Bague de diamant"] = "Diamond Ring",
+}
 
 local TAILLE_3D = 2.2 -- plus grande dimension d'un objet de poids normal
 
@@ -267,22 +304,29 @@ local function trouver3D(nom)
 	if not dossier then
 		return nil
 	end
-	local cible = ModelesReliques.CORRESPONDANCES[nom] or nom
+	local choix = ModelesReliques.CORRESPONDANCES[nom]
+	local options = type(choix) == "table" and choix or nil
+	local cible = options and options.modele or choix or nom
 	local direct = dossier:FindFirstChild(cible)
 	if direct then
-		return direct
+		return direct, options
 	end
 	local n = normaliser(cible)
 	for _, enfant in dossier:GetChildren() do
 		if normaliser(enfant.Name) == n then
-			return enfant
+			return enfant, options
 		end
 	end
 	return nil
 end
 
 -- copie le modèle du pack dans « modele », posé sur le sol à l'origine, à la taille normale
-local function construire3D(modele, source, mutation, couleur, matiere)
+local function construire3D(modele, source, mutation, couleur, matiere, options)
+	-- recoloré de la couleur de l'objet (ex. une même bague en fer, en argent ou en or)
+	local recouvrir = mutation ~= nil or (options ~= nil and options.teinte == true)
+	if not mutation and options and options.teinte then
+		matiere = options.matiere or Enum.Material.Metal
+	end
 	local visuel = source:Clone()
 	visuel.Name = "Visuel"
 	local _, taille = visuel:GetBoundingBox()
@@ -294,7 +338,7 @@ local function construire3D(modele, source, mutation, couleur, matiere)
 	local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)
 	visuel:PivotTo(CFrame.new(-bas) * visuel:GetPivot())
 	for _, d in visuel:GetDescendants() do
-		if mutation and (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then
+		if recouvrir and (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
@@ -302,7 +346,7 @@ local function construire3D(modele, source, mutation, couleur, matiere)
 			d.CanQuery = false
 			d.CanTouch = false
 			-- une mutation (doré, diamant...) recouvre l'objet de sa matière
-			if mutation then
+			if recouvrir then
 				if d:IsA("MeshPart") then
 					d.TextureID = ""
 				end
@@ -327,9 +371,9 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "Relique"
-	local source = trouver3D(type_.nom)
+	local source, options = trouver3D(type_.nom)
 	if source then
-		construire3D(modele, source, mutation, couleur, matiere)
+		construire3D(modele, source, mutation, couleur, matiere, options)
 	else
 		local construire = FORMES[type_.forme] or FORMES.vase
 		construire(modele, couleur, matiere)
