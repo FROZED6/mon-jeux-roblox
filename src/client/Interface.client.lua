@@ -1701,7 +1701,7 @@ end)
 -- ===== Sprint : touche Maj ou bouton =====
 local UserInputService = game:GetService("UserInputService")
 local VITESSE_NORMALE, VITESSE_SPRINT = 16, 30
-local BONUS_ROUTE = 1.7 -- on va 1,7 fois plus vite sur la route qui relie les bases
+local BONUS_ROUTE = 1.3 -- on va un peu plus vite sur la route qui relie les bases (sans message)
 local enSprint = false
 local surRoute = false
 
@@ -1769,9 +1769,6 @@ task.spawn(function()
 			if maintenant ~= surRoute then
 				surRoute = maintenant
 				tween(humanoide, 0.3, { WalkSpeed = vitesseVoulue() })
-				if surRoute then
-					notifier("Route rapide !", Color3.fromRGB(140, 210, 255))
-				end
 			end
 		end
 	end

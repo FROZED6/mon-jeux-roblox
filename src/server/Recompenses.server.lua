@@ -78,14 +78,14 @@ local function hauteurPlace()
 	return workspace:GetAttribute("HauteurPlace")
 end
 
-local RAYON = 9.5
+local RAYON = 7.5
 local SEGMENTS = #Config.ROULETTE
 local ANGLE = 360 / SEGMENTS
 
 local sol = hauteurPlace()
 local position = Vector3.new(math.sin(math.rad(247.5)) * 113.5, sol, math.cos(math.rad(247.5)) * 113.5) -- contre le muret, entre deux entrées
 local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
-local centreRoue = repere * CFrame.new(0, 13, 0)
+local centreRoue = repere * CFrame.new(0, 10.2, 0)
 
 local modele = Instance.new("Model")
 modele.Name = "Roulette"
@@ -103,31 +103,18 @@ local function bloc(classe, props)
 	return p
 end
 
--- support : estrade, deux poteaux en bois et une enseigne
+-- support : estrade, deux poteaux en bois et une étoile dorée en haut (pas d'écriteau)
 local bois = Color3.fromRGB(120, 80, 50)
-bloc("Part", { Name = "Estrade", Size = Vector3.new(16, 1, 9), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
-for _, x in { -6.5, 6.5 } do
-	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.4, 25, 1.4), CFrame = repere * CFrame.new(x, 12.5, 1.2), Material = Enum.Material.Wood, Color = bois })
+bloc("Part", { Name = "Estrade", Size = Vector3.new(13, 1, 8), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
+for _, x in { -5.3, 5.3 } do
+	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.2, 19.5, 1.2), CFrame = repere * CFrame.new(x, 9.75, 1.2), Material = Enum.Material.Wood, Color = bois })
 end
-bloc("Part", { Name = "Traverse", Size = Vector3.new(14.4, 1.2, 1.4), CFrame = repere * CFrame.new(0, 25.4, 1.2), Material = Enum.Material.Wood, Color = bois })
-bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 1.2, 1.2), CFrame = centreRoue * CFrame.new(0, 0, 1.4) * CFrame.Angles(0, math.rad(90), 0),
+bloc("Part", { Name = "Traverse", Size = Vector3.new(11.8, 1, 1.2), CFrame = repere * CFrame.new(0, 19.6, 1.2), Material = Enum.Material.Wood, Color = bois })
+bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 1.1, 1.1), CFrame = centreRoue * CFrame.new(0, 0, 1.4) * CFrame.Angles(0, math.rad(90), 0),
 	Material = Enum.Material.Metal, Color = Color3.fromRGB(80, 80, 90) })
-local enseigne = bloc("Part", { Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.5), CFrame = repere * CFrame.new(0, 27.6, 1.2), Material = Enum.Material.WoodPlanks,
-	Color = Color3.fromRGB(240, 220, 180) })
-do
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.Parent = enseigne
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.LuckiestGuy
-	t.TextScaled = true
-	t.Text = "ROULETTE"
-	t.TextColor3 = Color3.fromRGB(200, 60, 80)
-	t.Parent = gui
+for _, r in { 0, 45 } do
+	bloc("Part", { Name = "Etoile", Size = Vector3.new(1.9, 1.9, 0.4), CFrame = repere * CFrame.new(0, 21.3, 1.2) * CFrame.Angles(0, 0, math.rad(r)),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(240, 200, 80) })
 end
 -- flèche qui montre le gain, en haut de la roue
 bloc("Part", { Name = "Fleche", Size = Vector3.new(1.8, 1.8, 0.5), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 70, 70),
@@ -171,7 +158,7 @@ for k = 0, SEGMENTS - 1 do
 	local separation = bloc("Part", { Name = "Separation", Size = Vector3.new(0.2, RAYON, 0.7), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
 	morceau(separation, CFrame.Angles(0, 0, -(angle + demi)) * CFrame.new(0, RAYON / 2, 0))
 	-- étiquette du gain
-	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.6, 4.6, 0.1), Transparency = 1, CanCollide = false })
+	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.2, 3.8, 0.1), Transparency = 1, CanCollide = false })
 	morceau(etiquette, CFrame.Angles(0, 0, -angle) * CFrame.new(0, RAYON * 0.6, -0.36))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front

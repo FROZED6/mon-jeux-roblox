@@ -804,6 +804,53 @@ local function creerStand(position)
 	t.Text = "BOUTIQUE"
 	t.TextColor3 = Color3.fromRGB(120, 70, 10)
 	t.Parent = gui
+
+	-- guirlande de fanions colorés sous l'auvent
+	local FANIONS = { Color3.fromRGB(240, 80, 90), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 200, 120), Color3.fromRGB(80, 160, 240), Color3.fromRGB(190, 110, 240) }
+	for k = 0, 15 do
+		local x = -12 + k * 1.6
+		local fanion = bloc("Fanion", Vector3.new(1.1, 1.1, 0.08), CFrame.new(x, 11.55 - math.sin(k / 15 * math.pi) * 0.7, -12.15) * CFrame.Angles(0, 0, math.rad(45)),
+			FANIONS[k % #FANIONS + 1], Enum.Material.Fabric)
+		fanion.CanCollide = false
+	end
+	-- caisses d'œufs de chaque côté du comptoir
+	for _, x in { -14.2, 14.2 } do
+		bloc("Caisse", Vector3.new(3.4, 2.4, 3.4), CFrame.new(x, 1.7, -10.5) * CFrame.Angles(0, math.rad(x > 0 and 8 or -8), 0), boisFonce, Enum.Material.WoodPlanks)
+		bloc("Paille", Vector3.new(3, 0.3, 3), CFrame.new(x, 2.95, -10.5), Color3.fromRGB(220, 190, 110), Enum.Material.Fabric)
+		for k = 0, 2 do
+			local cle = Config.LISTE_OEUFS[(x > 0 and 4 or 1) + k]
+			geodeDeco(CFrame.new(x - 0.9 + k * 0.9, 3.75, -10.5 + (k % 2) * 0.6), Config.OEUFS[cle].style, 1.3)
+		end
+	end
+	-- deux grands œufs rares qui tournent sur des colonnes, de chaque côté du stand
+	local grandsOeufs = {}
+	for i, x in { -16.5, 16.5 } do
+		bloc("Colonne", Vector3.new(3, 3.2, 3), CFrame.new(x, 1.9, -5), Color3.fromRGB(225, 220, 210), Enum.Material.Marble)
+		bloc("ChapeauColonne", Vector3.new(3.6, 0.5, 3.6), CFrame.new(x, 3.75, -5), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
+		local cle = Config.LISTE_OEUFS[i == 1 and #Config.LISTE_OEUFS or 23]
+		local modele = ModelesOeufs.creer(Config.OEUFS[cle].style, 4.2, repere * CFrame.new(x, 6.4, -5), true)
+		modele.Parent = stand
+		table.insert(grandsOeufs, modele)
+	end
+
+	-- tout le stand est 30 % plus grand (il faisait petit et vide sur la grande place)
+	stand.WorldPivot = repere
+	pcall(function()
+		stand:ScaleTo(1.3)
+	end)
+	task.spawn(function()
+		local bases = {}
+		for k, m in grandsOeufs do
+			bases[k] = m:GetPivot()
+		end
+		while true do
+			local t = os.clock()
+			for k, m in grandsOeufs do
+				m:PivotTo(bases[k] * CFrame.new(0, math.sin(t * 1.5 + k) * 0.4, 0) * CFrame.Angles(0, t * 0.8, 0))
+			end
+			task.wait(0.05)
+		end
+	end)
 end
 
 -- hauteur du dessus de la place (donnée par le script Monde une fois la place construite)

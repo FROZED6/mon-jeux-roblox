@@ -418,12 +418,12 @@ Config.CADEAUX = {
 Config.ROULETTE_DELAI = 4 * 3600 -- un tour gratuit toutes les 4 heures
 Config.ROULETTE = {
 	{ nom = "1 000 $", argent = 1000, poids = 25, couleur = Color3.fromRGB(255, 55, 70) },
-	{ nom = "Améthyste", geode = "Prairie", poids = 18, couleur = Color3.fromRGB(165, 70, 255) },
+	{ nom = "Œuf basique", geode = "Prairie", poids = 18, couleur = Color3.fromRGB(165, 70, 255) },
 	{ nom = "5 000 $", argent = 5000, poids = 18, couleur = Color3.fromRGB(255, 145, 20) },
-	{ nom = "Topaze", geode = "Topaze", poids = 14, couleur = Color3.fromRGB(255, 220, 30) },
+	{ nom = "Œuf bronze", geode = "Topaze", poids = 14, couleur = Color3.fromRGB(255, 220, 30) },
 	{ nom = "25 000 $", argent = 25000, poids = 10, couleur = Color3.fromRGB(50, 215, 80) },
-	{ nom = "Émeraude", geode = "Emeraude", poids = 9, couleur = Color3.fromRGB(30, 200, 235) },
-	{ nom = "Rubis", geode = "Foret", poids = 5, couleur = Color3.fromRGB(255, 75, 175) },
+	{ nom = "Œuf argent", geode = "Emeraude", poids = 9, couleur = Color3.fromRGB(30, 200, 235) },
+	{ nom = "Œuf d'or", geode = "Foret", poids = 5, couleur = Color3.fromRGB(255, 75, 175) },
 	{ nom = "JACKPOT", geode = "Cosmique", poids = 1, couleur = Color3.fromRGB(40, 100, 255) },
 }
 
