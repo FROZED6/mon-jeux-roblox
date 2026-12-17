@@ -216,7 +216,18 @@ depotLocal.Event:Connect(function(machine, pierre)
 	else
 		surTapis = (etat.cfTapis * CFrame.new(0, 0.6, 0)).Position
 	end
-	table.insert(etat.pierres, { partie = pierre, t = -(0.3 + dureePlat), depart = depart, surTapis = surTapis, dureePlat = dureePlat })
+	-- est-ce la machine de ma base ?
+	local aMoi = false
+	local nomBase = game:GetService("Players").LocalPlayer:GetAttribute("Base")
+	local parent = machine.Parent
+	while parent and parent ~= workspace do
+		if parent.Name == nomBase then
+			aMoi = true
+			break
+		end
+		parent = parent.Parent
+	end
+	table.insert(etat.pierres, { partie = pierre, t = -(0.3 + dureePlat), depart = depart, surTapis = surTapis, dureePlat = dureePlat, aMoi = aMoi })
 end)
 
 RunService.RenderStepped:Connect(function(dt)
@@ -310,6 +321,14 @@ RunService.RenderStepped:Connect(function(dt)
 					elseif not p.tombe then
 						-- en haut : elle tombe dans la trémie et disparaît, la lueur du dôme s'allume
 						p.tombe = true
+						-- c'est ta machine : la terre qui tombe donne son XP à la pierre
+						if p.aMoi then
+							local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+							local ev = remotes and remotes:FindFirstChild("TerreDansMachine")
+							if ev then
+								ev:FireServer()
+							end
+						end
 						local tremie = machine:GetAttribute("Tremie") or partie.Position
 						TweenService:Create(partie, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 							{ CFrame = CFrame.new(tremie - Vector3.new(0, 2.2, 0)) * CFrame.Angles(1.5, 2, 0) }):Play()

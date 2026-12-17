@@ -72,7 +72,6 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 8, 16), BackgroundTransparency = 1 })
 	local teinte = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = 1 })
 	local racine = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	tween(fond, 0.3, { BackgroundTransparency = math.max(0.2, 0.55 - rang * 0.03) })
 
 	-- scène du milieu
 	local scene = ui("Frame", racine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.42, 0.42),
@@ -91,43 +90,118 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		BackgroundTransparency = 1 })
 	ui("UICorner", halo, { CornerRadius = UDim.new(1, 0) })
 
-	-- la pierre en 3D
-	local vuePierre = ui("ViewportFrame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 150, 160),
-		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.2, -0.6) })
+	-- la pierre en 3D : la VRAIE pierre (même modèle, mêmes couleurs que dans la machine et dans ta main),
+	-- posée dans le monde juste devant la caméra. Avant, elle était dans une fenêtre 2D qui ne sait pas afficher
+	-- les textures des modèles : elle devenait grise. Elle est aussi plus petite qu'avant.
+	local foncer = math.max(0.2, 0.55 - rang * 0.03)
+	local scene3D = Instance.new("Model")
+	scene3D.Name = "OuverturePierre3D"
+	local rideau = Instance.new("Part")
+	rideau.Name = "Rideau"
+	rideau.Anchored = true
+	rideau.CanCollide = false
+	rideau.CanQuery = false
+	rideau.CanTouch = false
+	rideau.CastShadow = false
+	rideau.Material = Enum.Material.SmoothPlastic
+	rideau.Color = Color3.fromRGB(8, 8, 16)
+	rideau.Size = Vector3.new(120, 80, 0.2)
+	rideau.Transparency = 1
+	rideau.Parent = scene3D
+	tween(rideau, 0.3, { Transparency = foncer })
 	local pierre = Instance.new("Model")
-	local corps = ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(4, 3.4, 3.7), Material = niveau >= 5 and Enum.Material.Glass or Enum.Material.Slate,
-		Color = infosPierre.couleur:Lerp(Color3.fromRGB(110, 105, 100), 0.35), Anchored = true, CFrame = CFrame.new() })
-	-- le vrai minerai du pack « Géode » pour ce niveau, s'il est là
+	pierre.Name = "Pierre"
+	local TAILLE_PIERRE = 2.3
 	local minerais = game:GetService("ReplicatedStorage"):FindFirstChild("Minerais")
 	local source = (speciale and Config.modeleSpecial(special)) or (minerais and minerais:FindFirstChild(string.format("%02d", niveau)))
 	if source then
-		corps.Transparency = 1
 		local copie = source:Clone()
-		local _, taille = (copie:IsA("Model") and copie or pierre):GetBoundingBox()
-		if copie:IsA("Model") then
-			pcall(function()
-				copie:ScaleTo(copie:GetScale() * 4 / math.max(taille.X, taille.Y, taille.Z, 0.05))
-			end)
-			copie:PivotTo(CFrame.new() * (copie:GetPivot() - copie:GetPivot().Position))
-			local boite = copie:GetBoundingBox()
-			copie:PivotTo(copie:GetPivot() - boite.Position)
-		else
-			copie.Size = copie.Size * (4 / math.max(copie.Size.X, copie.Size.Y, copie.Size.Z, 0.05))
-			copie.CFrame = CFrame.new()
+		if copie:IsA("BasePart") then
+			local m = Instance.new("Model")
+			copie.Parent = m
+			copie = m
 		end
+		for _, d in copie:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+			elseif d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+				d:Destroy()
+			end
+		end
+		local _, taille = copie:GetBoundingBox()
+		pcall(function()
+			copie:ScaleTo(copie:GetScale() * TAILLE_PIERRE / math.max(taille.X, taille.Y, taille.Z, 0.05))
+		end)
+		copie.WorldPivot = copie:GetBoundingBox()
 		copie.Parent = pierre
 	else
-		for k = 1, 3 + niveau do
-			local a = k * 2.1
-			ui("Part", pierre, { Size = Vector3.new(0.7, 1.2, 0.7), Material = Enum.Material.Glass, Color = infosPierre.couleur, Anchored = true,
-				CFrame = CFrame.new(math.cos(a) * 1.5, math.sin(k) * 1.1, math.sin(a) * 1.5) * CFrame.Angles(a, k, a * 0.5) })
+		ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(2.3, 1.95, 2.1), Material = Enum.Material.Slate, Color = infosPierre.couleur,
+			Anchored = true, CanCollide = false, CanQuery = false, CastShadow = false })
+	end
+	pierre.WorldPivot = pierre:GetBoundingBox()
+	pierre.Parent = scene3D
+	-- une petite lumière douce pour bien voir ses vraies couleurs
+	local lampe = Instance.new("Part")
+	lampe.Anchored = true
+	lampe.CanCollide = false
+	lampe.CanQuery = false
+	lampe.Transparency = 1
+	lampe.Size = Vector3.new(0.2, 0.2, 0.2)
+	lampe.Parent = scene3D
+	local lumiere = Instance.new("PointLight")
+	lumiere.Brightness = 1.2
+	lumiere.Range = 10
+	lumiere.Color = Color3.new(1, 1, 1)
+	lumiere.Parent = lampe
+	scene3D.Parent = workspace
+	local echelle3D = 0.3
+	local secousse3D = Vector3.zero
+	local angle3D = 0
+	-- ton personnage est caché pendant que la pierre tremble (sinon il passe devant)
+	local cache = {}
+	local perso = joueur.Character
+	for _, d in perso and perso:GetDescendants() or {} do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			table.insert(cache, d)
 		end
 	end
-	pierre.PrimaryPart = corps
-	pierre.Parent = vuePierre
-	cadrer(vuePierre, pierre, 1.25)
-	local echellePierre = ui("UIScale", scene, { Scale = 0.3 })
-	tween(echellePierre, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	local suivreScene = RunService.RenderStepped:Connect(function()
+		for _, d in cache do
+			d.LocalTransparencyModifier = 1
+		end
+		local camera = workspace.CurrentCamera
+		if not camera or not scene3D.Parent then
+			return
+		end
+		-- au même endroit que la scène à l'écran (un peu au-dessus du milieu)
+		local hauteur = 2 * 9 * math.tan(math.rad(camera.FieldOfView / 2))
+		local devant = camera.CFrame * CFrame.new(0, hauteur * 0.08, -9)
+		rideau.CFrame = camera.CFrame * CFrame.new(0, 0, -14)
+		lampe.CFrame = devant * CFrame.new(-2, 2.5, 3)
+		pcall(function()
+			pierre:ScaleTo(math.max(0.05, echelle3D))
+		end)
+		pierre:PivotTo(devant * CFrame.new(secousse3D) * CFrame.Angles(0.25, angle3D, 0))
+	end)
+	local apparition = Instance.new("NumberValue")
+	apparition.Value = 0.3
+	apparition.Changed:Connect(function(v)
+		echelle3D = v
+	end)
+	tween(apparition, 0.35, { Value = 1 }, Enum.EasingStyle.Back)
+	local function fermerScene3D()
+		suivreScene:Disconnect()
+		for _, d in cache do
+			d.LocalTransparencyModifier = 0
+		end
+		scene3D:Destroy()
+		apparition:Destroy()
+	end
+	local echellePierre = ui("UIScale", scene, { Scale = 1 })
 
 	-- fissures qui apparaissent sur la pierre
 	local fissures = ui("Frame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
@@ -162,12 +236,11 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		local t = os.clock() - debut
 		local force = math.min(1, t / attente)
 		local secousse = (force ^ 2) * (0.03 + rang * 0.004)
-		scene.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * secousse * 0.5, 0.42 + (math.random() - 0.5) * secousse * 0.5)
-		scene.Rotation = (math.random() - 0.5) * 30 * secousse
-		pierre:PivotTo(CFrame.Angles(0, t * (1 + force * 4), 0))
+		secousse3D = Vector3.new((math.random() - 0.5) * secousse * 6, (math.random() - 0.5) * secousse * 6, 0)
+		angle3D = t * (1 + force * 4)
 		if not fini and force >= (etapes + 1) / 4 and etapes < 3 then
 			etapes += 1
-			fissure(0.5 + (math.random() - 0.5) * 0.3, 0.5 + (math.random() - 0.5) * 0.3, 0.25 + etapes * 0.1, math.random(0, 180))
+			fissure(0.5 + (math.random() - 0.5) * 0.1, 0.5 + (math.random() - 0.5) * 0.1, 0.12 + etapes * 0.05, math.random(0, 180))
 			Sons.jouer("Craquement", 0.9 + etapes * 0.08)
 			-- les raretés hautes font pulser l'écran de leur couleur avant d'éclater
 			if rang >= 6 then
@@ -219,7 +292,8 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			end)
 		end
 	end
-	vuePierre:Destroy()
+	fermerScene3D()
+	fond.BackgroundTransparency = foncer
 	fissures:Destroy()
 	texteAttente:Destroy()
 	rayons.Visible = true

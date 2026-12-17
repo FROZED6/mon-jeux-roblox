@@ -2594,7 +2594,8 @@ local function construireBase(i)
 		barre.BackgroundColor3 = cible.couleur
 		suivantEcran.Text = suivant and ("Vers " .. suivant.nom .. " : " .. math.floor(avance * 100) .. " %") or "NIVEAU MAXIMUM !"
 		lueur.Color = cible.couleur
-		lumiereDome.Color = cible.couleur
+		-- lumière presque blanche : sinon elle teinte les pierres et elles n'ont plus leur vraie couleur
+		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1
@@ -3006,6 +3007,57 @@ local function majEnclos(base, joueur)
 	end
 end
 
+-- ===== Terre qui tombe dans la machine : c'est là que la pierre gagne son XP =====
+local function verserTerre(base, combien)
+	local attente = base.attente
+	if not attente or #attente == 0 or not base.machine then
+		return
+	end
+	local total = 0
+	for _ = 1, math.min(combien, #attente) do
+		total += table.remove(attente, 1).apport
+	end
+	base.machine:SetAttribute("Remplissage", (base.machine:GetAttribute("Remplissage") or 0) + total)
+end
+do
+	local remotesTerre = ReplicatedStorage:WaitForChild("Remotes")
+	local evTerre = remotesTerre:FindFirstChild("TerreDansMachine") or Instance.new("RemoteEvent")
+	evTerre.Name = "TerreDansMachine"
+	evTerre.Parent = remotesTerre
+	evTerre.OnServerEvent:Connect(function(joueur)
+		for _, base in bases do
+			if base.proprietaire == joueur then
+				verserTerre(base, 1)
+			end
+		end
+	end)
+	-- si personne ne regarde (joueur loin, animation coupée), la terre est comptée quand même après 30 s
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local maintenant = os.clock()
+			for _, base in bases do
+				local attente = base.attente
+				if attente and base.proprietaire then
+					local vieux = 0
+					for _, e in attente do
+						if maintenant - e.t > 30 then
+							vieux += 1
+						else
+							break
+						end
+					end
+					if vieux > 0 then
+						verserTerre(base, vieux)
+					end
+				elseif attente then
+					table.clear(attente)
+				end
+			end
+		end
+	end)
+end
+
 local function lancerFouille(base, joueur, argent)
 	task.spawn(function()
 		while base.proprietaire == joueur do
@@ -3023,8 +3075,11 @@ local function lancerFouille(base, joueur, argent)
 						local niveauMachine = ameliorationsJ and ameliorationsJ:FindFirstChild("Machine") and ameliorationsJ.Machine.Value or 0
 						local apport = Config.apportPet(pet) * (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1)
 							* (1 + Config.MACHINE_BONUS * niveauMachine)
+						-- l'XP n'arrive dans la machine que quand la motte de terre tombe dans le trou
+						-- (le joueur le signale ; sinon elle est comptée toute seule après un moment)
 						if base.machine then
-							base.machine:SetAttribute("Remplissage", (base.machine:GetAttribute("Remplissage") or 0) + apport)
+							base.attente = base.attente or {}
+							table.insert(base.attente, { apport = apport, t = os.clock() })
 						end
 						valeur:SetAttribute("Tresor", "")
 						valeur:SetAttribute("Valeur", 0)
