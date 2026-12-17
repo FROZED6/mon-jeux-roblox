@@ -5,7 +5,7 @@
 --   * les packs dont le nom contient « oeuf », « œuf » ou « egg » -> ReplicatedStorage/ModelesOeufs3D
 --   * les modèles dont le nom contient « yeti », « golem » ou « boss » -> ServerStorage/ModelesBoss3D (boss du centre)
 --   * les packs d'objets (nom qui commence par « Pack », sauf PackArmes et PackArbres, ou qui contient
---     ring, gem, diamond, roche, rock, food, nourriture) -> ReplicatedStorage/ModelesObjets3D (pour les reliques)
+--     low poly, model, ring, gem, diamond, roche, rock, food, nourriture ; ou un modèle seul dans ServerStorage) -> ReplicatedStorage/ModelesObjets3D (pour les reliques)
 -- Les packs posés dans Workspace sont rangés dans ServerStorage pour ne pas traîner sur la carte.
 -- Les scripts venus de l'extérieur sont enlevés, et tout est ancré et sans collision.
 -- La liste complète des noms est écrite dans la fenêtre Output (pour faire les associations).
@@ -100,7 +100,7 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(boss, enfant)
 		elseif n:find("fleur") or n:find("flower") then
 			-- les fleurs servent au décor (Monde.server.lua)
-		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("ring") or n:find("gem") or n:find("diamond") or n:find("roche") or n:find("rock") or n:find("food")
+		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("low", 1, true) or n:find("model", 1, true) or n:find("ring") or n:find("gem") or n:find("diamond") or n:find("roche") or n:find("rock") or n:find("food")
 			or n:find("nourriture") or n:find("bouffe")) then
 			table.insert(packsObjets, enfant)
 		elseif lieu == ServerStorage and (enfant:IsA("Model") or enfant:IsA("BasePart")) and not EXCLUS[n]
