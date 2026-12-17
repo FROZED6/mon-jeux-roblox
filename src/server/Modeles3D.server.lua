@@ -103,6 +103,10 @@ for _, lieu in { ServerStorage, workspace } do
 		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("ring") or n:find("gem") or n:find("diamond") or n:find("roche") or n:find("rock") or n:find("food")
 			or n:find("nourriture") or n:find("bouffe")) then
 			table.insert(packsObjets, enfant)
+		elseif lieu == ServerStorage and (enfant:IsA("Model") or enfant:IsA("BasePart")) and not EXCLUS[n]
+			and not (n:find("lamp") or n:find("lantern") or n:find("fence") or n:find("cloture") or n:find("arbre") or n:find("tree")) then
+			-- un modèle seul posé dans ServerStorage (ex. « Tabasco », « Banana Peel ») : un objet possible
+			table.insert(packsObjets, enfant)
 		end
 	end
 end

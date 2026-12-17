@@ -287,6 +287,8 @@ ModelesReliques.CORRESPONDANCES = {
 	["Anneau de sorcier"] = { modele = "Ring", teinte = true },
 	["Bague de diamant"] = "Diamond Ring",
 	-- « Prop Gem » : le diamant tel quel, et les autres pierres précieuses recolorées
+	["Pelure de banane"] = "Banana Peel",
+	["Sauce piquante"] = "Tabasco",
 	["Diamant brut"] = "Prop Gem",
 	["Saphir brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
 	["Rubis brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },

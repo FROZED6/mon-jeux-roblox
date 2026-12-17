@@ -877,6 +877,8 @@ Config.RELIQUES = {
 	{ nom = "Clé de l'infini", forme = "cle", couleur = Color3.fromRGB(255, 200, 240), r = 11, kilos = 3 },
 	-- (toujours ajouter les nouveaux objets à la fin : les sauvegardes gardent leur numéro)
 	{ nom = "Bague de diamant", forme = "anneau", couleur = Color3.fromRGB(200, 240, 255), r = 5, kilos = 0.01 },
+	{ nom = "Pelure de banane", forme = "os", couleur = Color3.fromRGB(250, 220, 80), r = 1, kilos = 0.03 },
+	{ nom = "Sauce piquante", forme = "bouteille", couleur = Color3.fromRGB(200, 40, 30), r = 2, kilos = 0.15 },
 }
 Config.RELIQUES_PAR_RARETE = {}
 for i, objet in Config.RELIQUES do
