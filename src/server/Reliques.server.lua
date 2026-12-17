@@ -174,26 +174,25 @@ local function construireGalerie(base)
 	end
 	local MARBRE = Color3.fromRGB(238, 232, 222)
 	local OR = Color3.fromRGB(240, 190, 60)
-	-- 6 piliers à droite de l'allée (zone blanche du schéma), en 2 rangées de 3, devant le chemin qui longe l'entrée
+	-- 6 piliers à droite de l'allée, collés au chemin (nouveau schéma) : 2 rangées de 3
 	local PLACES = {
-		Vector3.new(-62, 0, -92), Vector3.new(-94, 0, -92), Vector3.new(-62, 0, -78),
-		Vector3.new(-94, 0, -78), Vector3.new(-62, 0, -64), Vector3.new(-94, 0, -64),
+		Vector3.new(-21, 0, -59), Vector3.new(-34, 0, -59), Vector3.new(-47, 0, -59),
+		Vector3.new(-21, 0, -76), Vector3.new(-34, 0, -76), Vector3.new(-47, 0, -76),
 	}
-	-- dallage blanc sous les piliers, avec des joints sombres (les carrés noirs du schéma)
-	bloc("DallageGalerie", Vector3.new(50, 0.14, 46), CFrame.new(-78, 0.07, -78), Color3.fromRGB(242, 240, 236), Enum.Material.Marble)
-	for _, x in { -86, -70 } do
-		bloc("Joint", Vector3.new(0.3, 0.16, 46), CFrame.new(x, 0.08, -78), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
+	-- dallage de marbre sous les piliers, avec des joints sombres
+	bloc("DallageGalerie", Vector3.new(42, 0.14, 34), CFrame.new(-34, 0.07, -67.5), Color3.fromRGB(242, 240, 236), Enum.Material.Marble)
+	for _, x in { -27.5, -40.5 } do
+		bloc("Joint", Vector3.new(0.3, 0.16, 34), CFrame.new(x, 0.08, -67.5), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
 	end
-	for _, z in { -85, -71 } do
-		bloc("Joint", Vector3.new(50, 0.16, 0.3), CFrame.new(-78, 0.08, z), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
-	end
+	bloc("Joint", Vector3.new(42, 0.16, 0.3), CFrame.new(-34, 0.08, -67.5), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
 	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do
 		local cf = CFrame.new(PLACES[k] or PLACES[1])
 		-- socle carré sombre, puis colonne ronde en marbre à trois étages, liserés dorés et plateau rond
-		bloc("DallePresentoir", Vector3.new(10, 0.3, 10), cf * CFrame.new(0, 0.15, 0), GRIS, Enum.Material.Slate)
-		bloc("BordDalle", Vector3.new(10.6, 0.22, 10.6), cf * CFrame.new(0, 0.11, 0), OR, Enum.Material.Metal)
+		-- dalle ronde sombre avec un contour doré rond
+		bloc("DallePresentoir", Vector3.new(10, 0.3, 10), cf * CFrame.new(0, 0.17, 0), GRIS, Enum.Material.Slate, true)
+		bloc("BordDalle", Vector3.new(10.8, 0.24, 10.8), cf * CFrame.new(0, 0.12, 0), OR, Enum.Material.Metal, true)
 		bloc("Marche", Vector3.new(7, 0.5, 7), cf * CFrame.new(0, 0.55, 0), MARBRE, Enum.Material.Marble, true)
 		bloc("Base", Vector3.new(5.2, 0.7, 5.2), cf * CFrame.new(0, 1.15, 0), Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
 		bloc("Liseré", Vector3.new(5.4, 0.18, 5.4), cf * CFrame.new(0, 1.55, 0), OR, Enum.Material.Metal, true)

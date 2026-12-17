@@ -93,6 +93,9 @@ Sons.LISTE = {
 	Cash = { variantes = { { PIECES, 1 } }, volume = 0.35, fixe = true }, -- on récupère son argent
 	Rare = { variantes = { { MAGIE_DOUCE, 1.1 } }, volume = 0.35, fixe = true }, -- objet ou pet rare / épique
 	TresRare = { variantes = { { MAGIE_FORTE, 1 } }, volume = 0.4, fixe = true }, -- légendaire et plus
+	Amelioration = { variantes = { { ACHAT, 1 } }, volume = 0.4, fixe = true }, -- achat sur un panneau d'amélioration
+	Mythique = { variantes = { { MAGIE_FORTE, 0.9 } }, volume = 0.5, fixe = true }, -- pet mythique
+	Secret = { variantes = { { STINGER, 0.85 } }, volume = 0.55, fixe = true }, -- pet secret (et plus rare)
 }
 local _ = { BOUTON, SNAP, CHOC, SAUT, EAU, FUSEE, COUP, VERRE, SPLAT, BASSE, EPEE, FENTE, DEGAINE, BOUM, ATTERRIR }
 
@@ -121,6 +124,10 @@ Sons.REMPLACEMENTS = {
 	Rare = { "ding" },
 	TresRare = { "magic", sauf = { "ding" } },
 	Epee = { "whoosh", "swing", "sword", "slash" },
+	-- tes sons : amélioration achetée, pet mythique, pet secret
+	Amelioration = { "upgrade", "amelior", "amélior", "level up", "levelup", "powerup", "power up" },
+	Mythique = { "mythic", "mythique" },
+	Secret = { "secret" },
 }
 local function sonDuPack(nom)
 	local mots = Sons.REMPLACEMENTS[nom]

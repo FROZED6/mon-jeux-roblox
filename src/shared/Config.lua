@@ -508,11 +508,13 @@ Config.ROULETTE = {
 -- ===== Rebirth =====
 -- On repart de zéro (argent et améliorations de la base), mais on garde ses pets et on gagne
 -- un bonus permanent sur tout l'argent gagné. Chaque rebirth coûte plus cher.
+-- Bonus d'argent : x1.5 au 1er rebirth, puis x2, x2.5, x3... (+0.5 à chaque fois, pas x2 x2 x2).
+-- Le prix monte avec le bonus : il faut toujours remonter sa base avant le suivant.
 function Config.prixRebirth(fait)
-	return math.floor(1000000 * 6 ^ fait)
+	return prixRond(1000000 * 3.2 ^ fait)
 end
 function Config.bonusRebirth(fait)
-	return 2 ^ fait -- x2 d'argent à chaque rebirth
+	return 1 + 0.5 * fait
 end
 
 -- Au rebirth, on garde seulement 3 pets : d'abord tes favoris (les plus forts), puis tes meilleurs pets.
@@ -1035,10 +1037,13 @@ Config.CHANCE_RELIQUE = 0.3 -- par fouille (les pets ne rapportent rien eux-mêm
 Config.SECONDES_VENTE = 60 -- une relique vendue rapporte 60 secondes de ses gains
 Config.MAX_RELIQUES = 60 -- reliques gardées au maximum
 Config.PRESENTOIRS = 6 -- piliers (présentoirs) dans chaque base
+-- On commence avec 1 pilier ; les suivants s'achètent sur le panneau derrière les piliers (seule amélioration des piliers).
+-- Le 2e est presque donné, puis chaque pilier coûte beaucoup plus : le dernier est vraiment cher.
+Config.PRIX_PILIERS = { 0, 150, 4000, 90000, 3000000, 150000000 }
 function Config.presentoirsDebloques(joueur)
-	local stats = joueur:FindFirstChild("leaderstats")
-	local rebirths = stats and stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0
-	return math.min(Config.PRESENTOIRS, 3 + rebirths + (joueur:GetAttribute("PassSac") and 1 or 0))
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	local achetes = ameliorations and ameliorations:FindFirstChild("Piliers") and ameliorations.Piliers.Value or 1
+	return math.clamp(achetes + (joueur:GetAttribute("PassSac") and 1 or 0), 1, Config.PRESENTOIRS)
 end
 
 -- ===== Événements (les mêmes dans tous les serveurs) =====

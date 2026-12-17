@@ -15,7 +15,7 @@ local RAYON_BASES = 470
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
 -- la base est plus courte : de l'entrée (z = -120) jusqu'au muret du fond (z = 20), dans le repère de la base
-local BASE_DEMI_X = 120
+local BASE_DEMI_X = 76 -- base rétrécie sur les côtés (nouveau schéma), symétrique
 local BASE_Z_AVANT = -120
 local BASE_Z_FOND = 20
 local RAYON_FORET = { 515, 590 }
@@ -25,12 +25,18 @@ local TAILLE_CARTE = 3200
 
 -- Améliorations de base : chaque coin de fouille débloqué fait creuser un pet de plus
 -- (les meilleurs pets du sac sont placés automatiquement)
+-- 1 pet au départ, jusqu'à 10 pets dans l'enclos. Le 2e coûte 1 000 $, le 10e 1 trillion (1 000 milliards).
 local SOCLES = {
 	{ prix = 0 },
 	{ prix = 1000 },
-	{ prix = 25000 },
-	{ prix = 500000 },
-	{ prix = 10000000 },
+	{ prix = 15000 },
+	{ prix = 200000 },
+	{ prix = 2500000 },
+	{ prix = 30000000 },
+	{ prix = 400000000 },
+	{ prix = 5000000000 },
+	{ prix = 75000000000 },
+	{ prix = 1000000000000 },
 }
 local FONTAINE = { prix = 100000, gain = 150 }
 local DELAI_PRODUCTION = 2 -- secondes
@@ -1520,7 +1526,14 @@ do
 			part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(x, 1.95, 0), Size = Vector3.new(0.7, 0.3, P - 0.1), Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
 		end
 		part({ Name = "TerreBac", CFrame = repereBac * CFrame.new(0, 1.9, 0), Size = Vector3.new(L - 0.5, 0.25, P - 0.5), Material = Enum.Material.Ground,
-			Color = Color3.fromRGB(88, 60, 40), Parent = deco })
+			Color = Color3.fromRGB(96, 64, 42), Parent = deco })
+		-- petites mottes de terre bombées : on voit bien que c'est de la terre, pas une dalle
+		for m = 1, 6 do
+			local motte = part({ Name = "MotteBac", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6),
+				CFrame = repereBac * CFrame.new(-L / 2 + 1.4 + (m - 1) * (L - 2.8) / 5, 1.62, (m % 2 == 0) and 0.8 or -0.8),
+				Material = Enum.Material.Ground, Color = Color3.fromRGB(84, 56, 36), Parent = deco })
+			motte.CanCollide = false
+		end
 		if #fleursPlace > 0 then
 			for k = 1, 7 do
 				local source = fleursPlace[(i * 7 + k) % #fleursPlace + 1]
@@ -1771,15 +1784,64 @@ local function formaterPrix(n)
 	return (avecEspaces:gsub("^ ", "")) .. " $"
 end
 
--- panneau d'amélioration en bois, avec le niveau, l'effet et le prix bien affichés
-local function creerPanneauAmelioration(modele, cf, couleur, icone)
-	local bois = Color3.fromRGB(120, 82, 50)
-	for _, x in { -4.6, 4.6 } do
-		part({ Name = "PiedPanneau", Size = Vector3.new(0.8, 9, 0.8), CFrame = cf * CFrame.new(x, 4.5, 0.3), Material = Enum.Material.Wood, Color = bois, Parent = modele })
+-- panneau d'amélioration : socle en pierre, deux poteaux en bois avec boules dorées, grande planche encadrée d'or,
+-- petit toit aux couleurs de l'amélioration et un emblème rond qui tourne au-dessus.
+-- L'écran montre le titre, le niveau avec une barre, l'effet, et un gros bouton prix (vert, ou doré quand c'est MAX).
+local function creerPanneauAmelioration(modele, cf, couleur, genre)
+	local bois = Color3.fromRGB(96, 64, 40)
+	local OR = Color3.fromRGB(240, 190, 70)
+	local fonce = couleur:Lerp(Color3.new(0, 0, 0), 0.45)
+	local groupe = Instance.new("Model")
+	groupe.Name = "Panneau_" .. (genre or "")
+	groupe.Parent = modele
+	-- socle : dalle de pierre et deux blocs sous les poteaux
+	part({ Name = "SoclePanneau", Size = Vector3.new(13, 0.6, 4), CFrame = cf * CFrame.new(0, 0.3, 0.4), Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(120, 116, 112), Parent = groupe })
+	for _, x in { -5.4, 5.4 } do
+		part({ Name = "PiedPierre", Size = Vector3.new(2, 1.4, 2), CFrame = cf * CFrame.new(x, 1.3, 0.4), Material = Enum.Material.Cobblestone,
+			Color = Color3.fromRGB(150, 144, 136), Parent = groupe })
+		part({ Name = "PiedPanneau", Size = Vector3.new(1, 10.4, 1), CFrame = cf * CFrame.new(x, 6.6, 0.4), Material = Enum.Material.Wood, Color = bois, Parent = groupe })
+		part({ Name = "BagueOr", Size = Vector3.new(1.2, 0.3, 1.2), CFrame = cf * CFrame.new(x, 3, 0.4), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+		part({ Name = "BouleOr", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.4, 1.4), CFrame = cf * CFrame.new(x, 12.4, 0.4), Material = Enum.Material.Metal,
+			Color = OR, Parent = groupe })
 	end
-	local planche = part({ Name = "Panneau", Size = Vector3.new(10, 7, 0.6), CFrame = cf * CFrame.new(0, 6.5, 0), Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(150, 105, 65), Parent = modele })
-	part({ Name = "Toit", Size = Vector3.new(11, 0.5, 1.6), CFrame = cf * CFrame.new(0, 10.25, 0.1), Material = Enum.Material.Wood, Color = bois, Parent = modele })
+	-- planche et cadre doré (quatre baguettes qui se touchent)
+	local planche = part({ Name = "Panneau", Size = Vector3.new(10.4, 7.2, 0.5), CFrame = cf * CFrame.new(0, 7.2, 0), Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromRGB(140, 98, 62), Parent = groupe })
+	for _, y in { -3.75, 3.75 } do
+		part({ Name = "Cadre", Size = Vector3.new(11.2, 0.4, 0.7), CFrame = cf * CFrame.new(0, 7.2 + y, 0), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+	end
+	for _, x in { -5.4, 5.4 } do
+		part({ Name = "Cadre", Size = Vector3.new(0.4, 7.9, 0.7), CFrame = cf * CFrame.new(x, 7.2, 0), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+	end
+	-- petit toit en deux pentes, de la couleur de l'amélioration
+	for _, cote in { -1, 1 } do
+		part({ Name = "Toit", Size = Vector3.new(6.4, 0.45, 2.2), CFrame = cf * CFrame.new(cote * 2.85, 11.85, 0.2) * CFrame.Angles(0, 0, math.rad(-cote * 18)),
+			Material = Enum.Material.SmoothPlastic, Color = couleur, Parent = groupe })
+	end
+	part({ Name = "Faitage", Size = Vector3.new(0.8, 0.5, 2.3), CFrame = cf * CFrame.new(0, 12.75, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+	-- emblème : un disque coloré qui tourne doucement au-dessus du toit (lumineux quand on peut acheter)
+	local embleme = part({ Name = "Embleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.6, 2.6),
+		CFrame = cf * CFrame.new(0, 14.6, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Neon, Color = couleur, CanCollide = false, Parent = groupe })
+	part({ Name = "BordEmbleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3, 3),
+		CFrame = cf * CFrame.new(0, 14.6, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Metal, Color = OR, CanCollide = false, Parent = groupe })
+	local lueur = Instance.new("PointLight")
+	lueur.Color = couleur
+	lueur.Range = 12
+	lueur.Brightness = 1.2
+	lueur.Parent = embleme
+	-- étincelles quand on achète
+	local etincelles = Instance.new("ParticleEmitter")
+	etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	etincelles.Color = ColorSequence.new(couleur, Color3.new(1, 1, 1))
+	etincelles.Size = NumberSequence.new(0.8, 0)
+	etincelles.Lifetime = NumberRange.new(0.6, 1)
+	etincelles.Speed = NumberRange.new(8, 14)
+	etincelles.SpreadAngle = Vector2.new(70, 70)
+	etincelles.LightEmission = 1
+	etincelles.Rate = 0
+	etincelles.Parent = embleme
+
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -1787,41 +1849,65 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 	gui.LightInfluence = 0
 	gui.Parent = planche
 	local fond = Instance.new("Frame")
-	fond.Size = UDim2.new(1, -24, 1, -24)
-	fond.Position = UDim2.fromOffset(12, 12)
-	fond.BackgroundColor3 = Color3.fromRGB(30, 26, 38)
+	fond.Size = UDim2.new(1, -20, 1, -20)
+	fond.Position = UDim2.fromOffset(10, 10)
+	fond.BackgroundColor3 = Color3.fromRGB(32, 26, 44)
 	fond.Parent = gui
-	Instance.new("UICorner", fond).CornerRadius = UDim.new(0, 18)
+	Instance.new("UICorner", fond).CornerRadius = UDim.new(0, 22)
+	local degradeFond = Instance.new("UIGradient")
+	degradeFond.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170))
+	degradeFond.Rotation = 90
+	degradeFond.Parent = fond
 	local trait = Instance.new("UIStroke")
 	trait.Color = couleur
-	trait.Thickness = 5
+	trait.Thickness = 6
 	trait.Parent = fond
-	local function ligne(y, h, taille, coul)
+	-- bandeau de titre de la couleur de l'amélioration
+	local bandeau = Instance.new("Frame")
+	bandeau.Size = UDim2.fromScale(1, 0.24)
+	bandeau.BackgroundColor3 = fonce
+	bandeau.Parent = fond
+	Instance.new("UICorner", bandeau).CornerRadius = UDim.new(0, 22)
+	local function ligne(parent, x, y, l, h, coul, contour)
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1
-		t.Position = UDim2.fromScale(0.05, y)
-		t.Size = UDim2.fromScale(0.9, h)
+		t.Position = UDim2.fromScale(x, y)
+		t.Size = UDim2.fromScale(l, h)
 		t.Font = Enum.Font.LuckiestGuy
 		t.TextScaled = true
 		t.TextColor3 = coul
-		local contour = Instance.new("UIStroke")
-		contour.Thickness = 2
-		contour.Parent = t
-		t.Parent = fond
+		local c = Instance.new("UIStroke")
+		c.Thickness = 3
+		c.Color = contour or Color3.fromRGB(20, 14, 28)
+		c.Parent = t
+		t.Parent = parent
 		return t
 	end
 	local panneau = {
-		titre = ligne(0.04, 0.2, 1, couleur),
-		niveau = ligne(0.26, 0.13, 1, Color3.fromRGB(220, 220, 230)),
-		effet = ligne(0.42, 0.17, 1, Color3.new(1, 1, 1)),
+		titre = ligne(bandeau, 0.05, 0.12, 0.9, 0.76, Color3.new(1, 1, 1), fonce:Lerp(Color3.new(0, 0, 0), 0.5)),
+		niveau = ligne(fond, 0.06, 0.28, 0.88, 0.11, Color3.fromRGB(225, 225, 240)),
+		effet = ligne(fond, 0.05, 0.5, 0.9, 0.13, couleur:Lerp(Color3.new(1, 1, 1), 0.55)),
 		prix = nil,
-		icone = icone,
+		genre = genre,
+		planche = planche,
 	}
-	-- le prix est écrit sur un bouton vert, comme un bouton à cliquer
+	-- barre de niveau
+	local barre = Instance.new("Frame")
+	barre.Position = UDim2.fromScale(0.1, 0.41)
+	barre.Size = UDim2.fromScale(0.8, 0.06)
+	barre.BackgroundColor3 = Color3.fromRGB(16, 12, 22)
+	barre.Parent = fond
+	Instance.new("UICorner", barre).CornerRadius = UDim.new(1, 0)
+	local remplie = Instance.new("Frame")
+	remplie.Size = UDim2.fromScale(0, 1)
+	remplie.BackgroundColor3 = couleur
+	remplie.Parent = barre
+	Instance.new("UICorner", remplie).CornerRadius = UDim.new(1, 0)
+	-- le prix est écrit sur un bouton, comme un bouton à cliquer
 	local boutonPrix = Instance.new("Frame")
 	boutonPrix.AnchorPoint = Vector2.new(0.5, 0)
-	boutonPrix.Position = UDim2.fromScale(0.5, 0.63)
-	boutonPrix.Size = UDim2.fromScale(0.72, 0.3)
+	boutonPrix.Position = UDim2.fromScale(0.5, 0.67)
+	boutonPrix.Size = UDim2.fromScale(0.76, 0.27)
 	boutonPrix.BackgroundColor3 = Color3.fromRGB(60, 190, 80)
 	boutonPrix.Parent = fond
 	Instance.new("UICorner", boutonPrix).CornerRadius = UDim.new(0.35, 0)
@@ -1833,29 +1919,37 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 	degradeBouton.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
 	degradeBouton.Rotation = 90
 	degradeBouton.Parent = boutonPrix
-	local textePrix = Instance.new("TextLabel")
-	textePrix.BackgroundTransparency = 1
-	textePrix.Position = UDim2.fromScale(0.06, 0.1)
-	textePrix.Size = UDim2.fromScale(0.88, 0.8)
-	textePrix.Font = Enum.Font.LuckiestGuy
-	textePrix.TextScaled = true
-	textePrix.TextColor3 = Color3.new(1, 1, 1)
-	local contourPrix = Instance.new("UIStroke")
-	contourPrix.Thickness = 2.5
-	contourPrix.Color = Color3.fromRGB(20, 80, 30)
-	contourPrix.Parent = textePrix
-	textePrix.Parent = boutonPrix
+	local textePrix = ligne(boutonPrix, 0.06, 0.1, 0.88, 0.8, Color3.new(1, 1, 1), Color3.fromRGB(20, 80, 30))
+	local contourPrix = textePrix:FindFirstChildOfClass("UIStroke")
 	panneau.prix = textePrix
 	panneau.boutonPrix = boutonPrix
 
 	-- on clique directement sur le panneau (seul le propriétaire de la base peut acheter)
 	local bouton = Instance.new("ClickDetector")
 	bouton.MaxActivationDistance = 0
-	bouton.CursorIcon = "rbxasset://textures/Cursors/KeyboardMouse/ArrowCursor.png"
 	bouton.Parent = planche
 	panneau.bouton = bouton
 	function panneau.activer(oui)
 		bouton.MaxActivationDistance = oui and 45 or 0
+		embleme.Material = oui and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		lueur.Enabled = oui
+	end
+	-- niveau actuel / maximum : remplit la barre
+	function panneau.progression(fait, total)
+		remplie.Size = UDim2.fromScale(math.clamp(total > 0 and fait / total or 1, 0, 1), 1)
+	end
+	-- effet d'achat : son d'amélioration, étincelles, et le panneau « saute » un peu
+	function panneau.achete()
+		Sons.jouerSur(planche, "Amelioration")
+		etincelles:Emit(40)
+		local depart = embleme.CFrame
+		task.spawn(function()
+			for k = 1, 12 do
+				embleme.CFrame = depart + Vector3.new(0, math.sin(k / 12 * math.pi) * 1.2, 0)
+				task.wait(0.03)
+			end
+			embleme.CFrame = depart
+		end)
 	end
 	function panneau.afficher(titre, niveau, effet, prix)
 		panneau.titre.Text = titre
@@ -1863,7 +1957,6 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 		panneau.effet.Text = effet
 		if prix then
 			panneau.prix.Text = formaterPrix(prix)
-			panneau.boutonPrix.Visible = true
 			panneau.boutonPrix.BackgroundColor3 = Color3.fromRGB(60, 190, 80)
 			traitBouton.Color = Color3.fromRGB(25, 100, 40)
 			contourPrix.Color = Color3.fromRGB(20, 80, 30)
@@ -1893,11 +1986,12 @@ local function construireBase(i)
 	local GRIS = Color3.fromRGB(163, 162, 165)
 	-- devant, le rebord s'ouvre entre les deux piliers de l'arche : c'est la vraie entrée de la base
 	local OUVERTURE = 11.5
-	local longueurAvant = (TAILLE_BASE + 4) / 2 - OUVERTURE
+	local LX = BASE_DEMI_X -- demi-largeur (gauche-droite) ; « demi » reste la distance jusqu'à l'entrée
+	local longueurAvant = (LX * 2 + 4) / 2 - OUVERTURE
 	local LONGUEUR = BASE_Z_FOND - BASE_Z_AVANT -- 140 : la base est plus courte qu'avant
 	local MILIEU_Z = (BASE_Z_FOND + BASE_Z_AVANT) / 2
-	for _, cote in { { 0, BASE_Z_FOND + 1, TAILLE_BASE + 4, 2 }, { -(OUVERTURE + longueurAvant / 2), -demi - 1, longueurAvant, 2 }, { OUVERTURE + longueurAvant / 2, -demi - 1, longueurAvant, 2 },
-		{ demi + 1, MILIEU_Z, 2, LONGUEUR }, { -demi - 1, MILIEU_Z, 2, LONGUEUR } } do
+	for _, cote in { { 0, BASE_Z_FOND + 1, LX * 2 + 4, 2 }, { -(OUVERTURE + longueurAvant / 2), -demi - 1, longueurAvant, 2 }, { OUVERTURE + longueurAvant / 2, -demi - 1, longueurAvant, 2 },
+		{ LX + 1, MILIEU_Z, 2, LONGUEUR }, { -LX - 1, MILIEU_Z, 2, LONGUEUR } } do
 		part({ Name = "Bordure", Size = Vector3.new(cote[3], 1.6, cote[4]), CFrame = repere * CFrame.new(cote[1], 0.5, cote[2]),
 			Material = Enum.Material.Concrete, Color = GRIS, Parent = modele })
 	end
@@ -1914,7 +2008,7 @@ local function construireBase(i)
 	rampe.Parent = modele
 	part({ Name = "SeuilEntree", Size = Vector3.new(OUVERTURE * 2, 0.22, 2.2), CFrame = repere * CFrame.new(0, 1.04, -demi + 1.1),
 		Material = Enum.Material.Slate, Color = Color3.fromRGB(150, 144, 136), Parent = modele })
-	part({ Name = "Herbe", Size = Vector3.new(TAILLE_BASE, 1, LONGUEUR), CFrame = repere * CFrame.new(0, 0.5, MILIEU_Z),
+	part({ Name = "Herbe", Size = Vector3.new(LX * 2, 1, LONGUEUR), CFrame = repere * CFrame.new(0, 0.5, MILIEU_Z),
 		Material = Enum.Material.Grass, Color = Color3.fromRGB(120, 185, 80), Parent = modele })
 	-- « Sol » : point de repère invisible au centre de l'ancienne base (les autres scripts placent tout par rapport à lui)
 	part({ Name = "Sol", Size = Vector3.new(1, 1, 1), CFrame = repere * CFrame.new(0, 0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false,
@@ -1938,7 +2032,8 @@ local function construireBase(i)
 			end
 		end
 	end
-	allee(-8, BASE_Z_AVANT + 2, 8, BASE_Z_FOND - 2)
+	-- (elle s'arrête au chemin en travers : plus de bout d'allée qui va jusqu'au fond)
+	allee(-8, BASE_Z_AVANT + 2, 8, -30)
 
 
 	-- muret de pierre tout autour (ouvert devant) : deux rangées de pierres de teintes variées et une couverture
@@ -1975,11 +2070,11 @@ local function construireBase(i)
 				Color = Color3.fromRGB(200, 194, 182), Parent = modele })
 		end
 	end
-	muret(Vector3.new(-demi, 0, BASE_Z_FOND), Vector3.new(demi, 0, BASE_Z_FOND))
-	muret(Vector3.new(-demi, 0, -demi), Vector3.new(-demi, 0, BASE_Z_FOND))
-	muret(Vector3.new(demi, 0, -demi), Vector3.new(demi, 0, BASE_Z_FOND))
-	muret(Vector3.new(-demi, 0, -demi), Vector3.new(-17, 0, -demi))
-	muret(Vector3.new(17, 0, -demi), Vector3.new(demi, 0, -demi))
+	muret(Vector3.new(-LX, 0, BASE_Z_FOND), Vector3.new(LX, 0, BASE_Z_FOND))
+	muret(Vector3.new(-LX, 0, -demi), Vector3.new(-LX, 0, BASE_Z_FOND))
+	muret(Vector3.new(LX, 0, -demi), Vector3.new(LX, 0, BASE_Z_FOND))
+	muret(Vector3.new(-LX, 0, -demi), Vector3.new(-17, 0, -demi))
+	muret(Vector3.new(17, 0, -demi), Vector3.new(LX, 0, -demi))
 
 	-- grande arche d'entrée en pierre, aux couleurs de la base :
 	-- piliers avec bannières, arc de pierres taillées avec une clé de voûte lumineuse, orbes au sommet
@@ -2101,7 +2196,8 @@ local function construireBase(i)
 	-- (repère de la base : x vers la gauche quand on entre, z vers le fond ; l'entrée est à z = -demi)
 	local BOIS_ENCLOS = Color3.fromRGB(135, 92, 56)
 	-- enclos plus petit, en bas à gauche, avec une herbe plus foncée ; la machine à pierres est juste derrière lui
-	local E_X1, E_X2, E_Z1, E_Z2 = 30, demi - 6, -demi + 5, -86
+	local MACHINE_X = LX - 18 -- la machine à pierres colle au muret de gauche, juste derrière l'enclos
+	local E_X1, E_X2, E_Z1, E_Z2 = 26, LX - 5, -demi + 5, -86
 	local centreEnclos = (repere * CFrame.new((E_X1 + E_X2) / 2, 0, (E_Z1 + E_Z2) / 2)).Position
 	local rayonEnclos = math.min(E_X2 - E_X1, E_Z2 - E_Z1) / 2 - 4
 	local zoneEnclos = repere * CFrame.new((E_X1 + E_X2) / 2, 1.15, (E_Z1 + E_Z2) / 2)
@@ -2211,7 +2307,7 @@ local function construireBase(i)
 	-- un abreuvoir et deux bottes de foin
 	-- abreuvoir : un vrai bac creux (fond, quatre planches, pieds) avec de l'eau à l'intérieur
 	do
-		local cfBac = repere * CFrame.new(E_X2 - 8, 1, E_Z2 - 4.5)
+		local cfBac = repere * CFrame.new(E_X1 + 10, 1, E_Z2 - 4.5)
 		local L, P, H = 7, 3, 1.6
 		local function planche(nom, taille, cf)
 			part({ Name = nom, Size = taille, CFrame = cfBac * cf, Material = Enum.Material.WoodPlanks, Color = BOIS_ENCLOS, Parent = modele })
@@ -2241,19 +2337,19 @@ local function construireBase(i)
 	petsFouille.Name = "PetsFouille"
 	petsFouille.Parent = modele
 	-- dépôt : là où les pets apportent ce qu'ils ont trouvé (l'entrée de la machine, au bord de l'enclos)
-	local depot = (repere * CFrame.new(94, 1.15, E_Z2 - 3)).Position
+	local depot = (repere * CFrame.new(MACHINE_X, 1.15, E_Z2 - 3)).Position
 	for s = 1, #SOCLES do
 		socles[s] = { partie = {}, etiquette = {}, centre = centreEnclos, rayon = rayonEnclos, zone = zoneEnclos, taille = tailleEnclos, depot = depot }
 	end
 
 	-- ===== Chemins =====
 	-- chemin en travers de la base, d'un muret à l'autre
-	allee(-demi + 4, -44, -8, -30)
-	allee(8, -44, demi - 4, -30)
+	allee(-LX + 4, -44, -8, -30)
+	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(8, -71, 76, -61)
-	-- chemin devant les présentoirs, jusqu'au bout
-	allee(-demi + 4, -112, -8, -102)
+	allee(8, -71, MACHINE_X - 9, -61)
+	-- chemin le long de l'entrée, côté droit
+	allee(-LX + 4, -112, -8, -102)
 
 	-- ===== Machine à pierres (derrière l'enclos, l'avant regarde l'allée) =====
 	-- Les pets déposent ce qu'ils trouvent dans la goulotte (au bord de l'enclos). La cuve se remplit et montre
@@ -2262,7 +2358,7 @@ local function construireBase(i)
 	machine.Name = "MachinePierres"
 	machine:SetAttribute("Remplissage", 0)
 	machine.Parent = modele
-	local rm = repere * CFrame.new(94, 0, -66) * CFrame.Angles(0, math.rad(90), 0) -- -Z de rm = vers l'allée ; +X de rm = vers l'enclos
+	local rm = repere * CFrame.new(MACHINE_X, 0, -66) * CFrame.Angles(0, math.rad(90), 0) -- -Z de rm = vers l'allée ; +X de rm = vers l'enclos
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rm * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = machine })
 	end
@@ -2473,11 +2569,19 @@ local function construireBase(i)
 
 	-- ===== Panneaux d'amélioration (là où ils servent) =====
 	-- tournés vers le chemin ; le pet le plus proche du joueur voit le panneau de face
-	local versAllee = CFrame.Angles(0, math.rad(90), 0) -- pour un panneau du côté gauche (x > 0), regarde l'allée
+	-- (placés comme sur ton schéma : l'avant d'un panneau regarde vers -Z de son repère ; un angle de a degrés le tourne vers l'allée)
+	local function tourne(a)
+		return CFrame.Angles(0, math.rad(a), 0)
+	end
 	local panneaux = {
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(64, 1, -53) * CFrame.Angles(0, math.rad(180), 0), Color3.fromRGB(90, 200, 255), ""),
-		machine = creerPanneauAmelioration(modele, repere * CFrame.new(64, 1, -79) * CFrame.Angles(0, math.rad(180), 0), Color3.fromRGB(190, 120, 255), ""),
-		coin = creerPanneauAmelioration(modele, repere * CFrame.new(20, 1, -82) * versAllee, Color3.fromRGB(255, 190, 80), ""),
+		-- en haut à gauche, au-dessus du chemin en travers
+		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(90, 200, 255), "vitesse"),
+		-- à côté de la machine à pierres, tourné vers le chemin qui y mène
+		machine = creerPanneauAmelioration(modele, repere * CFrame.new(MACHINE_X - 18, 1, -52) * tourne(40), Color3.fromRGB(190, 120, 255), "machine"),
+		-- au coin de l'enclos, près de l'entrée : on le voit en arrivant
+		coin = creerPanneauAmelioration(modele, repere * CFrame.new(19, 1, -110) * tourne(60), Color3.fromRGB(255, 190, 80), "pets"),
+		-- derrière les piliers, tourné vers l'allée
+		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
 	-- ===== Machine à cash (petit carré vert près de l'entrée) =====
@@ -2485,7 +2589,7 @@ local function construireBase(i)
 	local cash = Instance.new("Model")
 	cash.Name = "MachineCash"
 	cash.Parent = modele
-	local rc = repere * CFrame.new(-20, 0, -108) * CFrame.Angles(0, math.rad(-90), 0) -- l'avant regarde l'allée
+	local rc = repere * CFrame.new(-22, 0, -94) * CFrame.Angles(0, math.rad(-90), 0) -- l'avant regarde l'allée
 	local function blocCash(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rc * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = cash })
 	end
@@ -2531,7 +2635,7 @@ local function construireBase(i)
 	zoneCash.CanQuery = false
 
 	-- ===== Emplacement de l'incubateur (machine à fusion) : herbe plus foncée qui marque l'endroit =====
-	part({ Name = "ZoneIncubateur", Size = Vector3.new(26, 0.12, 30), CFrame = repere * CFrame.new(-80, 1.04, -14), Material = Enum.Material.LeafyGrass,
+	part({ Name = "ZoneIncubateur", Size = Vector3.new(30, 0.12, 24), CFrame = repere * CFrame.new(-44, 1.04, -6), Material = Enum.Material.LeafyGrass,
 		Color = Color3.fromRGB(70, 122, 50), CanCollide = false, Parent = modele })
 	return {
 		panneaux = panneaux, affiche = affiche, photo = photo, pseudo = pseudo,
@@ -2747,6 +2851,7 @@ local function donnerBase(joueur)
 	local nombreSocles = ameliorations:WaitForChild("Socles")
 	local niveauVitesse = ameliorations:WaitForChild("Vitesse")
 	local niveauMachine = ameliorations:WaitForChild("Machine")
+	local nombrePiliers = ameliorations:WaitForChild("Piliers")
 
 	for _, base in bases do
 		if base.proprietaire == nil then
@@ -2792,9 +2897,11 @@ local function donnerBase(joueur)
 				base.panneaux.vitesse.afficher("Vitesse des pets", "Niveau " .. nv .. " / " .. #Config.PRIX_VITESSE,
 					Config.VITESSES[nv + 1] .. " s" .. (Config.VITESSES[nv + 2] and ("  >  " .. Config.VITESSES[nv + 2] .. " s") or ""), Config.PRIX_VITESSE[nv + 1])
 				base.panneaux.vitesse.activer(Config.PRIX_VITESSE[nv + 1] ~= nil)
+				base.panneaux.vitesse.progression(nv, #Config.PRIX_VITESSE)
 				local ns = nombreSocles.Value
-				base.panneaux.coin.afficher("Places dans l'enclos", ns .. " / " .. #SOCLES .. " pets",
-					SOCLES[ns + 1] and "Un pet de plus remplit la machine" or "Enclos complet", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
+				base.panneaux.coin.afficher("Pets équipés", ns .. " / " .. #SOCLES .. " pets dans l'enclos",
+					SOCLES[ns + 1] and ("Un pet de plus : " .. ns .. "  >  " .. (ns + 1)) or "Enclos complet", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
+				base.panneaux.coin.progression(ns, #SOCLES)
 				majEnclos(base, joueur)
 				base.panneaux.coin.activer(SOCLES[ns + 1] ~= nil)
 				local nm = niveauMachine.Value
@@ -2802,12 +2909,19 @@ local function donnerBase(joueur)
 				base.panneaux.machine.afficher("Multiplicateur machine", "Niveau " .. nm .. " / " .. Config.MACHINE_NIVEAUX,
 					"x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * nm) .. (prixM and ("  >  x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * (nm + 1))) or ""), prixM)
 				base.panneaux.machine.activer(prixM ~= nil)
+				base.panneaux.machine.progression(nm, Config.MACHINE_NIVEAUX)
+				local np = nombrePiliers.Value
+				local prixP = Config.PRIX_PILIERS[np + 1]
+				base.panneaux.piliers.afficher("Piliers", np .. " / " .. #Config.PRIX_PILIERS .. " débloqués",
+					prixP and ("Un pilier de plus : " .. np .. "  >  " .. (np + 1)) or "Tous les piliers", prixP)
+				base.panneaux.piliers.activer(prixP ~= nil)
+				base.panneaux.piliers.progression(np, #Config.PRIX_PILIERS)
 				if base.machine then
 					base.machine:SetAttribute("Multiplicateur", 1 + Config.MACHINE_BONUS * nm)
 				end
 			end
 
-			local function acheter(prix, appliquer)
+			local function acheter(prix, appliquer, panneau)
 				if argent.Value < prix then
 					local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 					local notification = remotes and remotes:FindFirstChild("Notification")
@@ -2818,6 +2932,9 @@ local function donnerBase(joueur)
 				end
 				argent.Value -= prix
 				appliquer()
+				if panneau then
+					panneau.achete()
+				end
 				return true
 			end
 
@@ -2826,7 +2943,7 @@ local function donnerBase(joueur)
 				if qui == joueur and prix then
 					acheter(prix, function()
 						niveauVitesse.Value += 1
-					end)
+					end, base.panneaux.vitesse)
 				end
 			end))
 			table.insert(base.connexions, base.panneaux.coin.bouton.MouseClick:Connect(function(qui)
@@ -2834,7 +2951,7 @@ local function donnerBase(joueur)
 				if qui == joueur and SOCLES[s] then
 					acheter(SOCLES[s].prix, function()
 						nombreSocles.Value = s
-					end)
+					end, base.panneaux.coin)
 				end
 			end))
 			table.insert(base.connexions, base.panneaux.machine.bouton.MouseClick:Connect(function(qui)
@@ -2842,9 +2959,18 @@ local function donnerBase(joueur)
 				if qui == joueur and prix then
 					acheter(prix, function()
 						niveauMachine.Value += 1
-					end)
+					end, base.panneaux.machine)
 				end
 			end))
+			table.insert(base.connexions, base.panneaux.piliers.bouton.MouseClick:Connect(function(qui)
+				local prix = Config.PRIX_PILIERS[nombrePiliers.Value + 1]
+				if qui == joueur and prix then
+					acheter(prix, function()
+						nombrePiliers.Value += 1
+					end, base.panneaux.piliers)
+				end
+			end))
+			table.insert(base.connexions, nombrePiliers.Changed:Connect(rafraichir))
 			table.insert(base.connexions, niveauMachine.Changed:Connect(rafraichir))
 			local dossierPoses = joueur:WaitForChild("PetsEnclos", 20)
 			if dossierPoses then

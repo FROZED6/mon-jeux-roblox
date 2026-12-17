@@ -210,6 +210,10 @@ local function chargerJoueur(joueur)
 	socles.Name = "Socles"
 	socles.Value = donnees.Socles or 1
 	socles.Parent = ameliorations
+	local piliers = Instance.new("IntValue")
+	piliers.Name = "Piliers" -- piliers (présentoirs) débloqués : 1 au départ, on achète les suivants sur le panneau
+	piliers.Value = math.max(1, donnees.Piliers or 1)
+	piliers.Parent = ameliorations
 	local fontaine = Instance.new("BoolValue")
 	fontaine.Name = "Fontaine"
 	fontaine.Value = donnees.Fontaine or false
@@ -319,8 +323,8 @@ local function chargerJoueur(joueur)
 		favoris = game:GetService("HttpService"):JSONEncode(liste)
 	end)
 	joueur:SetAttribute("Favoris", favoris)
-	-- machine à fusion : les anciens joueurs qui ont déjà fait un rebirth l'ont déjà débloquée
-	if donnees.FusionDebloquee == true or (donnees.FusionDebloquee == nil and (donnees.Rebirths or 0) > 0) then
+	-- machine à fusion : elle n'apparaît qu'une fois achetée sur son panneau (nouvelle clé : tout le monde doit l'acheter)
+	if donnees.FusionAchetee == true then
 		joueur:SetAttribute("FusionDebloquee", true)
 	end
 	joueur:SetAttribute("AutoSuppr", typeof(donnees.AutoSuppr) == "string" and donnees.AutoSuppr or ",")
@@ -368,7 +372,7 @@ local function sauverJoueur(joueur)
 		donnees.Parcours[cle] = joueur:GetAttribute("Parcours_" .. cle) or 0
 	end
 	donnees.Favoris = joueur:GetAttribute("Favoris")
-	donnees.FusionDebloquee = joueur:GetAttribute("FusionDebloquee") == true
+	donnees.FusionAchetee = joueur:GetAttribute("FusionDebloquee") == true
 	donnees.AutoSuppr = joueur:GetAttribute("AutoSuppr")
 	local reliques = joueur:FindFirstChild("Reliques")
 	if reliques then
@@ -384,6 +388,7 @@ local function sauverJoueur(joueur)
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
 	if ameliorations then
 		donnees.Socles = ameliorations.Socles.Value
+		donnees.Piliers = ameliorations.Piliers.Value
 		donnees.Fontaine = ameliorations.Fontaine.Value
 		donnees.Vitesse = ameliorations.Vitesse.Value
 		donnees.Enclos = ameliorations.Enclos.Value

@@ -69,6 +69,12 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 	stats.Argent.Value = 0
 	ameliorations.Socles.Value = 1
 	ameliorations.Vitesse.Value = 0
+	if ameliorations:FindFirstChild("Piliers") then
+		ameliorations.Piliers.Value = 1
+	end
+	if ameliorations:FindFirstChild("Machine") then
+		ameliorations.Machine.Value = 0
+	end
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	if inventaire then
 		local gardes = {}
@@ -411,8 +417,8 @@ local function repereFusion(joueur)
 	if not sol then
 		return nil, nil
 	end
-	-- de l'autre côté de l'allée, en face de la machine à pierres ; l'avant regarde l'allée
-	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(-80, 0, -14) * CFrame.Angles(0, math.rad(-90), 0)
+	-- en haut à droite de la base (schéma) : l'avant regarde l'entrée et le chemin en travers
+	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(-44, 0, -8)
 	return repere, base
 end
 
