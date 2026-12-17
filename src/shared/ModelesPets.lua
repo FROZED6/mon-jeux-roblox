@@ -882,7 +882,7 @@ end
 
 -- tous les noms de modèles des packs de pets (sans doublon), triés : « Pet2 » avant « Pet10 »
 local cacheNoms, cacheCompte = {}, -1
-local function nomsDuPack(dossier)
+local function _nomsDuPack(dossier)
 	local compte = 0
 	for _, sous in dossier:GetChildren() do
 		compte += #sous:GetChildren()
@@ -919,6 +919,90 @@ local function nomsDuPack(dossier)
 	return noms
 end
 
+-- ===== Pets rangés par rareté et par avancée des œufs =====
+-- Prestige d'un pet : sa rareté compte le plus, puis le numéro de son œuf (un Commun de l'œuf 25 passe
+-- devant un Rare de l'œuf 1, mais un Secret passe devant tout). Les modèles sont triés par leur note,
+-- et chaque pet reçoit le modèle à la même place dans la liste. Jamais deux fois le même modèle dans un œuf.
+local cacheRang, cacheRangCompte = nil, -1
+local cacheTours, cacheTourPet = {}, {}
+function ModelesPets._tour(nomPet, nomModele)
+	if cacheRang and cacheRang[nomPet] == nomModele then
+		return cacheTourPet[nomPet] or 0
+	end
+	return 0
+end
+function ModelesPets.modeleParRang(dossier, nomPet)
+	local compte = 0
+	for _, sous in dossier:GetChildren() do
+		compte += #sous:GetChildren()
+	end
+	if not cacheRang or compte ~= cacheRangCompte then
+		cacheRangCompte = compte
+		cacheRang = {}
+		table.clear(cacheTours)
+		table.clear(cacheTourPet)
+		local Config = require(script.Parent:WaitForChild("Config"))
+		-- les modèles, du plus simple au plus impressionnant
+		local modeles, vus = {}, {}
+		for _, nomDossier in { "Petit", "Moyen", "Grand" } do
+			local sous = dossier:FindFirstChild(nomDossier)
+			for _, m in sous and sous:GetChildren() or {} do
+				if not vus[m.Name] then
+					vus[m.Name] = true
+					table.insert(modeles, { nom = m.Name, note = tonumber(m:GetAttribute("Note")) or 0 })
+				end
+			end
+		end
+		table.sort(modeles, function(a, b)
+			if a.note ~= b.note then
+				return a.note < b.note
+			end
+			return a.nom < b.nom
+		end)
+		if #modeles == 0 then
+			return nil
+		end
+		-- les pets, du plus basique au plus prestigieux
+		local pets = {}
+		for _, oeuf in Config.OEUFS do
+			for _, p in oeuf.pets do
+				local ordre = Config.RARETES[p.rarete] and Config.RARETES[p.rarete].ordre or 1
+				table.insert(pets, { nom = p.nom, oeuf = oeuf.numero, prestige = ordre * 3 + oeuf.numero * 0.4, indice = p.indice or 0 })
+			end
+		end
+		table.sort(pets, function(a, b)
+			if a.prestige ~= b.prestige then
+				return a.prestige < b.prestige
+			end
+			return a.indice < b.indice
+		end)
+		local parOeuf = {}
+		for r, p in pets do
+			local voulu = math.clamp(math.floor((r - 1) / #pets * #modeles) + 1, 1, #modeles)
+			parOeuf[p.oeuf] = parOeuf[p.oeuf] or {}
+			local pris = parOeuf[p.oeuf]
+			-- déjà dans cet œuf : on prend le plus proche au-dessus (puis en dessous) qui n'y est pas encore
+			local choix = voulu
+			for ecart = 0, #modeles do
+				local haut, bas = voulu + ecart, voulu - ecart
+				if haut <= #modeles and not pris[haut] then
+					choix = haut
+					break
+				elseif bas >= 1 and not pris[bas] then
+					choix = bas
+					break
+				end
+			end
+			pris[choix] = true
+			cacheRang[p.nom] = modeles[choix].nom
+			local nomM = modeles[choix].nom
+			cacheTours[nomM] = (cacheTours[nomM] or -1) + 1
+			cacheTourPet[p.nom] = cacheTours[nomM]
+		end
+	end
+	return cacheRang[nomPet]
+end
+
 local function trouver3D(pet, echelle)
 	if not pet then
 		return nil
@@ -948,13 +1032,13 @@ local function trouver3D(pet, echelle)
 	if direct then
 		return direct
 	end
-	-- pas de modèle au même nom : chaque pet du jeu reçoit quand même un modèle de tes packs,
-	-- dans l'ordre (les 7 pets du 1er œuf = les 7 premiers modèles, etc.), toujours le même pour un pet donné
-	local noms = nomsDuPack(dossier)
-	if #noms == 0 or not pet.indice then
+	-- pas de modèle au même nom : chaque pet du jeu reçoit un modèle de tes packs SELON SON RANG :
+	-- les pets basiques des premiers œufs ont les modèles simples, les plus rares et les œufs les plus loin
+	-- ont les modèles qui ont le plus l'air rare (note calculée par Modeles3D.server)
+	local nomModele = ModelesPets.modeleParRang(dossier, base)
+	if not nomModele then
 		return nil
 	end
-	local nomModele = noms[(pet.indice - 1) % #noms + 1]
 	for _, nomDossier in ordre do
 		local trouve = dossier:FindFirstChild(nomDossier) and dossier[nomDossier]:FindFirstChild(nomModele)
 		if trouve then
@@ -1039,11 +1123,12 @@ function ModelesPets.nomModele(pet)
 	if not source then
 		return nil, 0
 	end
+	-- même modèle pour plusieurs pets : « II », « III »... dans l'ordre de prestige
 	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesPets3D")
-	local noms = dossier and nomsDuPack(dossier) or {}
 	local tour = 0
-	if #noms > 0 and pet.indice and source.Name == noms[(pet.indice - 1) % #noms + 1] then
-		tour = math.floor((pet.indice - 1) / #noms)
+	if dossier then
+		ModelesPets.modeleParRang(dossier, pet.base or pet.nom)
+		tour = ModelesPets._tour(pet.base or pet.nom, source.Name)
 	end
 	return source.Name, tour
 end

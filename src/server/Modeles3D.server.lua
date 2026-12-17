@@ -105,6 +105,72 @@ local function enleverEffets(modele)
 	end
 end
 
+-- Note « d'allure » d'un modèle de pet : plus il a l'air rare (détails, couleurs, néon, effets, texture,
+-- nom qui sonne mythique), plus la note est haute. Les pets les plus rares et des œufs les plus loin
+-- reçoivent les modèles les mieux notés ; les pets basiques reçoivent les modèles simples.
+local MOTS_TRES_RARES = { "secret", "divine", "divin", "celest", "céleste", "mythic", "mythique", "god", "dieu", "galaxy", "galax", "cosmic", "cosmique",
+	"void", "neant", "néant", "chaos", "primordial", "eternal", "éternel", "infinity", "infini", "omega" }
+local MOTS_RARES = { "legend", "légend", "angel", "ange", "demon", "démon", "devil", "rainbow", "arc", "crystal", "cristal", "diamond", "diamant",
+	"gold", "golden", "doré", "dragon", "phoenix", "phénix", "phenix", "unicorn", "licorne", "king", "roi", "queen", "reine", "emperor", "lord",
+	"titan", "hydra", "hydre", "kraken", "neon", "néon", "shadow", "ombre", "dark", "inferno", "fire", "feu", "flame", "flamme", "ice", "glace",
+	"frost", "thunder", "storm", "lightning", "spirit", "esprit", "ghost", "fantôme", "wing", "aile", "holy", "ancient", "ancien", "royal",
+	"star", "étoile", "moon", "lune", "sun", "soleil", "magma", "lava", "lave", "toxic", "cyber", "robot", "mecha", "mega", "ultra", "huge",
+	"giant", "géant", "griffin", "griffon", "wyvern", "serpent", "samurai", "ninja", "wizard", "mage", "knight", "chevalier", "elemental" }
+local MOTS_BASIQUES = { "cat", "chat", "dog", "chien", "bunny", "rabbit", "lapin", "chick", "poussin", "chicken", "poule", "pig", "cochon", "cow",
+	"vache", "mouse", "souris", "hamster", "duck", "canard", "frog", "grenouille", "puppy", "kitten", "chaton", "fish", "poisson", "bee", "abeille",
+	"sheep", "mouton", "goat", "chèvre", "snail", "escargot", "turtle", "tortue", "bear", "ours", "fox", "renard", "panda", "penguin", "pingouin" }
+local function noterPet(modele, taille)
+	local parts, couleurs, nbCouleurs, neon, verre, texture, effets = 0, {}, 0, 0, 0, 0, 0
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			local c = d.Color
+			local cle = math.floor(c.R * 6) .. "," .. math.floor(c.G * 6) .. "," .. math.floor(c.B * 6)
+			if not couleurs[cle] then
+				couleurs[cle] = true
+				nbCouleurs += 1
+			end
+			if d.Material == Enum.Material.Neon then
+				neon += 1
+			elseif d.Material == Enum.Material.Glass or d.Material == Enum.Material.ForceField then
+				verre += 1
+			end
+			if d:IsA("MeshPart") and d.TextureID ~= "" then
+				texture += 1
+			end
+		elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Light") then
+			effets += 1
+		elseif d:IsA("SurfaceAppearance") then
+			texture += 1
+		end
+	end
+	local note = math.log(1 + parts) * 5 + math.min(nbCouleurs, 10) * 1.4 + (neon > 0 and 7 or 0) + (verre > 0 and 3 or 0)
+		+ (texture > 0 and 3 or 0) + math.min(effets, 6) * 2
+		+ (taille == "Grand" and 5 or taille == "Moyen" and 2.5 or 0)
+	local n = minuscule(modele.Name)
+	local motRare = 0
+	for _, mot in MOTS_TRES_RARES do
+		if n:find(mot, 1, true) then
+			motRare += 14
+		end
+	end
+	for _, mot in MOTS_RARES do
+		if n:find(mot, 1, true) then
+			motRare += 7
+		end
+	end
+	note += math.min(motRare, 28)
+	if motRare == 0 then
+		for _, mot in MOTS_BASIQUES do
+			if n:find(mot, 1, true) then
+				note -= 6
+				break
+			end
+		end
+	end
+	return math.floor(note * 10 + 0.5) / 10
+end
+
 -- un « pet » qui n'en est pas un : un coffre, une caisse, un effet sans corps, ou une pièce sans forme (« Part »)
 local MOTS_PAS_PET = { "chest", "coffre", "crate", "caisse", "treasure", "tresor", "trésor", "box", "loot", "effect", "effet", "vfx",
 	"aura", "slash", "particle", "beam", "trail", "egg", "oeuf", "hatch", "podium", "stand", "platform", "base" }
@@ -250,6 +316,7 @@ for _, pack in packsPets do
 		for _, objet in modelesDuHaut(sousPack) do
 			if not minuscule(objet.Name):find("yeti") then
 				local copie = copier(objet)
+				copie:SetAttribute("Note", noterPet(copie, taille))
 				enleverEffets(copie)
 				local raison = raisonRefusPet(copie)
 				if raison then
@@ -257,7 +324,7 @@ for _, pack in packsPets do
 					copie:Destroy()
 				else
 					ranger(copie, sousDossiers[taille], vusParTaille[taille])
-					table.insert(noms, copie.Name)
+					table.insert(noms, copie.Name .. " [" .. tostring(copie:GetAttribute("Note")) .. "]")
 				end
 			end
 		end
