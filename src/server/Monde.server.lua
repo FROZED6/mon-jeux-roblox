@@ -1364,6 +1364,43 @@ for k = 0, 3 do
 	part({ Name = "CristalMedaillon", CFrame = cfm * CFrame.new(0, 0, -0.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1.5, 1.5, 0.6),
 		Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 130, 195), Parent = statue })
 end
+-- tes gemmes (packs avec « gem », « diamond », « crystal »...) : elles remplacent les cristaux faits à la main
+local MOTS_PAS_GEMME = { "effect", "vfx", "glow", "light", "beam", "particle", "aura", "part" }
+local gemmesDuPack = {}
+for _, g in modelesDesPacks({ "gem", "diamond", "diamant", "crystal", "cristal", "jewel", "gemme", "bijou" }, "Gemmes") do
+	local n = string.lower(g.Name)
+	local garde = true
+	for _, mot in MOTS_PAS_GEMME do
+		if n == mot or n:find(mot .. " ", 1, true) or n:find(mot .. "%d") then
+			garde = false
+		end
+	end
+	if garde then
+		table.insert(gemmesDuPack, g)
+	end
+end
+-- une gemme du pack qui flotte : ses morceaux sont soudés à un point invisible ancré, qu'on fait monter et descendre
+local function gemmeFlottante(source, centre, taille, rotation, amplitude, duree)
+	local modele = poserModele(source, CFrame.new(centre) * rotation, taille, statue, "GemmeFlottante", false, true)
+	local boite = modele:GetBoundingBox()
+	local racine = part({ Name = "RacineGemme", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = boite, Transparency = 1, CanCollide = false, CanQuery = false, Parent = modele })
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") and d ~= racine then
+			d.Anchored = false
+			d.Massless = true
+			local soudure = Instance.new("WeldConstraint")
+			soudure.Part0 = racine
+			soudure.Part1 = d
+			soudure.Parent = d
+		end
+	end
+	modele.PrimaryPart = racine
+	if amplitude > 0 then
+		TweenService:Create(racine, TweenInfo.new(duree, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ CFrame = racine.CFrame * CFrame.new(0, amplitude, 0) * CFrame.Angles(0, math.rad(40), 0) }):Play()
+	end
+	return modele
+end
 -- huit cristaux taillés posés sur de petits socles dorés tout autour du plateau
 local COULEURS_CRISTAUX = { Color3.fromRGB(255, 120, 190), Color3.fromRGB(255, 175, 220) } -- pierres roses (comme l'ancien pilier)
 for k = 0, 7 do
@@ -1371,6 +1408,10 @@ for k = 0, 7 do
 	local pied = Vector3.new(math.sin(a) * 12.4, hautPave + 27.2, math.cos(a) * 12.4)
 	local cfs, tailles = debout(0.5, 1.1, pied + Vector3.new(0, 0.25, 0))
 	part({ Name = "SocleCristal", CFrame = cfs, Size = tailles, Material = Enum.Material.Metal, Color = OR, Parent = statue })
+	if #gemmesDuPack > 0 then
+		poserModele(gemmesDuPack[k % #gemmesDuPack + 1], CFrame.new(pied + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, a, 0), 1.7, statue, "Gemme", false, true)
+		continue
+	end
 	local cristal = part({ Name = "Cristal", Size = Vector3.new(0.55, 1.2, 0.55), CFrame = CFrame.new(pied + Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, a + math.rad(45), 0),
 		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
 	part({ Name = "PointeCristal", Size = Vector3.new(0.42, 0.42, 0.42), CFrame = cristal.CFrame * CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
@@ -1390,6 +1431,10 @@ do
 		local hauteur = hautPave + 13 + (k % 2) * 5
 		local centre = Vector3.new(math.sin(a) * 15.5, hauteur, math.cos(a) * 15.5)
 		local taille = k % 2 == 0 and 2.2 or 1.7
+		if #gemmesDuPack > 0 then
+			gemmeFlottante(gemmesDuPack[(k + 3) % #gemmesDuPack + 1], centre, taille * 1.8, CFrame.Angles(0, a, math.rad(10)), 1.2, 2.6 + k * 0.3)
+			continue
+		end
 		local pierre = part({ Name = "PierreRose", Size = Vector3.new(taille, taille * 1.7, taille), CFrame = CFrame.new(centre) * CFrame.Angles(0, a, math.rad(12)),
 			Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 140, 200), Transparency = 0.12, CanCollide = false, Parent = statue })
 		local coeur = part({ Name = "CoeurPierreRose", Size = Vector3.new(taille * 0.45, taille * 0.9, taille * 0.45), CFrame = pierre.CFrame,
