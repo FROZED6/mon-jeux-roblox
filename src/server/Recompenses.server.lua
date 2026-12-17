@@ -78,7 +78,7 @@ local function hauteurPlace()
 	return workspace:GetAttribute("HauteurPlace")
 end
 
-local RAYON = 9
+local RAYON = 9.5
 local SEGMENTS = #Config.ROULETTE
 local ANGLE = 360 / SEGMENTS
 
@@ -107,12 +107,12 @@ end
 local bois = Color3.fromRGB(120, 80, 50)
 bloc("Part", { Name = "Estrade", Size = Vector3.new(16, 1, 9), CFrame = repere * CFrame.new(0, 0.5, 1), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150, 105, 65) })
 for _, x in { -6.5, 6.5 } do
-	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.4, 23, 1.4), CFrame = repere * CFrame.new(x, 11.5, 1.2), Material = Enum.Material.Wood, Color = bois })
+	bloc("Part", { Name = "Poteau", Size = Vector3.new(1.4, 25, 1.4), CFrame = repere * CFrame.new(x, 12.5, 1.2), Material = Enum.Material.Wood, Color = bois })
 end
-bloc("Part", { Name = "Traverse", Size = Vector3.new(14.4, 1.2, 1.4), CFrame = repere * CFrame.new(0, 23.4, 1.2), Material = Enum.Material.Wood, Color = bois })
+bloc("Part", { Name = "Traverse", Size = Vector3.new(14.4, 1.2, 1.4), CFrame = repere * CFrame.new(0, 25.4, 1.2), Material = Enum.Material.Wood, Color = bois })
 bloc("Part", { Name = "Axe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 1.2, 1.2), CFrame = centreRoue * CFrame.new(0, 0, 1.4) * CFrame.Angles(0, math.rad(90), 0),
 	Material = Enum.Material.Metal, Color = Color3.fromRGB(80, 80, 90) })
-local enseigne = bloc("Part", { Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.5), CFrame = repere * CFrame.new(0, 25.6, 1.2), Material = Enum.Material.WoodPlanks,
+local enseigne = bloc("Part", { Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.5), CFrame = repere * CFrame.new(0, 27.6, 1.2), Material = Enum.Material.WoodPlanks,
 	Color = Color3.fromRGB(240, 220, 180) })
 do
 	local gui = Instance.new("SurfaceGui")
@@ -158,11 +158,17 @@ for k = 0, SEGMENTS - 1 do
 	local function point(a, r)
 		return Vector3.new(math.sin(a) * r, math.cos(a) * r, 0)
 	end
-	local m = point(angle, RAYON * math.cos(demi))
-	triangle(Vector3.zero, m, point(angle - demi, RAYON), prix.couleur)
-	triangle(Vector3.zero, m, point(angle + demi, RAYON), prix.couleur)
+	-- chaque case est faite de 4 petites tranches : la roue est bien ronde
+	local TRANCHES = 4
+	local largeur = 2 * demi / TRANCHES
+	for tranche = 0, TRANCHES - 1 do
+		local milieu = angle - demi + (tranche + 0.5) * largeur
+		local m = point(milieu, RAYON * math.cos(largeur / 2))
+		triangle(Vector3.zero, m, point(milieu - largeur / 2, RAYON), prix.couleur)
+		triangle(Vector3.zero, m, point(milieu + largeur / 2, RAYON), prix.couleur)
+	end
 	-- séparation dorée
-	local separation = bloc("Part", { Name = "Separation", Size = Vector3.new(0.25, RAYON, 0.8), Material = Enum.Material.Metal, Color = Color3.fromRGB(230, 190, 80), CanCollide = false })
+	local separation = bloc("Part", { Name = "Separation", Size = Vector3.new(0.2, RAYON, 0.7), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
 	morceau(separation, CFrame.Angles(0, 0, -(angle + demi)) * CFrame.new(0, RAYON / 2, 0))
 	-- étiquette du gain
 	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.6, 4.6, 0.1), Transparency = 1, CanCollide = false })
@@ -187,9 +193,9 @@ for k = 0, SEGMENTS - 1 do
 	t.Parent = gui
 end
 -- jante et moyeu
-for k = 0, 23 do
-	local a = math.rad(k * 15)
-	local jante = bloc("Part", { Name = "Jante", Size = Vector3.new(2.5, 0.8, 1.1), Material = Enum.Material.Metal, Color = Color3.fromRGB(230, 190, 80), CanCollide = false })
+for k = 0, 47 do
+	local a = math.rad(k * 7.5)
+	local jante = bloc("Part", { Name = "Jante", Size = Vector3.new(1.35, 0.8, 1.1), Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 205, 60), CanCollide = false })
 	morceau(jante, CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 0.3, 0))
 	if k % 3 == 0 then
 		local ampoule = bloc("Part", { Name = "Ampoule", Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6), Material = Enum.Material.Neon,
@@ -197,7 +203,7 @@ for k = 0, 23 do
 		morceau(ampoule, CFrame.Angles(0, 0, -a) * CFrame.new(0, RAYON + 0.3, -0.6))
 	end
 end
-local moyeu = bloc("Part", { Name = "Moyeu", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.6, 2.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(230, 190, 80), CanCollide = false })
+local moyeu = bloc("Part", { Name = "Moyeu", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.8, 2.8), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
 morceau(moyeu, CFrame.new(0, 0, -0.4) * CFrame.Angles(0, math.rad(90), 0))
 
 local angleRoue = 0
