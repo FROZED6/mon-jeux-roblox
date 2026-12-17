@@ -141,3 +141,24 @@ RunService:BindToRenderStep("AnimationArmes", Enum.RenderPriority.Character.Valu
 		end
 	end
 end)
+
+-- clic ou toucher d'écran avec une arme en main : on prévient le serveur (en plus de l'activation normale de l'outil)
+do
+	local UserInputService = game:GetService("UserInputService")
+	local joueurLocal = game:GetService("Players").LocalPlayer
+	local remotesArmes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
+	local evFrapper = remotesArmes:WaitForChild("FrapperArme", 30)
+	UserInputService.InputBegan:Connect(function(entree, traite)
+		if traite or not evFrapper then
+			return
+		end
+		if entree.UserInputType ~= Enum.UserInputType.MouseButton1 and entree.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local perso = joueurLocal.Character
+		local outil = perso and perso:FindFirstChildOfClass("Tool")
+		if outil and outil:GetAttribute("Arme") then
+			evFrapper:FireServer()
+		end
+	end)
+end

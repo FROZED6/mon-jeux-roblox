@@ -905,6 +905,17 @@ end)
 -- ===== Armes =====
 -- Le joueur tient toujours sa meilleure arme. Clic avec l'arme près du boss = gros coup.
 local evAcheterArme = evenement("AcheterArme")
+-- clic avec une arme en main (en plus de « Activated », qui ne marche pas avec tous les outils)
+local actionsArmes = {}
+local evFrapper = evenement("FrapperArme")
+evFrapper.OnServerEvent:Connect(function(joueur)
+	local perso = joueur.Character
+	local outil = perso and perso:FindFirstChildOfClass("Tool")
+	local action = outil and outil:GetAttribute("Arme") and actionsArmes[outil]
+	if action then
+		action()
+	end
+end)
 local evNotif = remotes:WaitForChild("Notification")
 
 local function piece(outil, nom, taille, cf, couleur, matiere, poignee, forme)
@@ -1022,7 +1033,7 @@ local function creerArmeMaison(joueur, numero)
 	-- donc sans rotation ici la lame pointe vers le haut ; l'ancienne rotation la faisait pointer vers l'arrière)
 	outil.Grip = CFrame.new(0, -0.4, 0)
 	local dernier = 0
-	outil.Activated:Connect(function()
+	local function coup()
 		local maintenant = os.clock()
 		if maintenant - dernier < 0.34 then
 			return
@@ -1033,7 +1044,12 @@ local function creerArmeMaison(joueur, numero)
 		if combat and combat.frapper then
 			combat.frapper(joueur, true)
 		end
+	end
+	actionsArmes[outil] = coup
+	outil.Destroying:Connect(function()
+		actionsArmes[outil] = nil
 	end)
+	outil.Activated:Connect(coup)
 	return outil
 end
 
@@ -1106,6 +1122,10 @@ local function creerArme(joueur, numero)
 	end
 	outil.Name = arme.nom
 	outil.CanBeDropped = false
+	-- certains packs coupent le clic (ManualActivationOnly) : on le rallume pour pouvoir frapper
+	outil.ManualActivationOnly = false
+	outil.Enabled = true
+	outil.RequiresHandle = true
 	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
 	outil:SetAttribute("Arme", numero)
 	outil:SetAttribute("Coup", 0)
@@ -1152,7 +1172,7 @@ local function creerArme(joueur, numero)
 	trainee.Enabled = false
 	trainee.Parent = manche
 	local dernier = 0
-	outil.Activated:Connect(function()
+	local function coup()
 		local maintenant = os.clock()
 		if maintenant - dernier < 0.34 then
 			return
@@ -1163,7 +1183,12 @@ local function creerArme(joueur, numero)
 		if combat and combat.frapper then
 			combat.frapper(joueur, true)
 		end
+	end
+	actionsArmes[outil] = coup
+	outil.Destroying:Connect(function()
+		actionsArmes[outil] = nil
 	end)
+	outil.Activated:Connect(coup)
 	return outil
 end
 
