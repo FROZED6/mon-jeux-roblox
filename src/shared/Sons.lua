@@ -73,7 +73,7 @@ Sons.LISTE = {
 	Fusion = { variantes = { { BALAYAGE, 1 } }, volume = 0.3, fixe = true },
 	Rebirth = { variantes = { { STINGER, 1 } }, volume = 0.4, fixe = true },
 	Epee = { variantes = { { LAME_1, 1 }, { LAME_2, 1 } }, volume = 0.3 },
-	CoupBoss = { variantes = { { COUP_1, 1 }, { COUP_2, 1 } }, volume = 0.25 },
+	CoupBoss = { variantes = { { COUP_1, 1 }, { COUP_2, 1 } }, volume = 0.6 },
 	Degainer = { variantes = { { FOURREAU, 1 } }, volume = 0.3, fixe = true },
 	Cran = { variantes = { { PETIT_CLIC, 1 } }, volume = 0.3 },
 	Pieces = { variantes = { { PIECES, 1 } }, volume = 0.3 },
@@ -96,6 +96,15 @@ Sons.LISTE = {
 	Amelioration = { variantes = { { ACHAT, 1 } }, volume = 0.4, fixe = true }, -- achat sur un panneau d'amélioration
 	Legendaire = { variantes = { { MAGIE_FORTE, 1.05 } }, volume = 0.45, fixe = true }, -- pet légendaire
 	Mythique = { variantes = { { MAGIE_FORTE, 0.9 } }, volume = 0.5, fixe = true }, -- pet mythique
+	-- boss : forts et entendus de loin
+	BossRugit = { variantes = { { SOUFFLE_BOUM, 0.55 } }, volume = 1, fixe = true, distance = 350, distanceMin = 40 },
+	BossArrivee = { variantes = { { GROS_BOUM, 0.8 } }, volume = 1.2, fixe = true, distance = 400, distanceMin = 50 },
+	BossFrappe = { variantes = { { ROCHER_1, 0.8 }, { ROCHER_2, 0.8 } }, volume = 1, distance = 300, distanceMin = 35 },
+	BossOnde = { variantes = { { BOUM, 0.8 } }, volume = 1, fixe = true, distance = 300, distanceMin = 35 },
+	BossTir = { variantes = { { FUSEE, 0.8 }, { LAME_1, 0.7 } }, volume = 0.9, distance = 250, distanceMin = 30 },
+	BossMort = { variantes = { { ROCHER_2, 0.6 } }, volume = 1.3, fixe = true, distance = 400, distanceMin = 50 },
+	Coffre = { variantes = { { CRAC_1, 0.7 } }, volume = 0.6, fixe = true },
+	Roulette = { variantes = { { PETIT_CLIC, 1.1 } }, volume = 0.35 },
 	Secret = { variantes = { { STINGER, 0.85 } }, volume = 0.55, fixe = true }, -- pet secret (et plus rare)
 }
 local _ = { BOUTON, SNAP, CHOC, SAUT, EAU, FUSEE, COUP, VERRE, SPLAT, BASSE, EPEE, FENTE, DEGAINE, BOUM, ATTERRIR }
@@ -229,8 +238,8 @@ function Sons.jouerSur(partie, nom, hauteur)
 		h = 1
 	end
 	son.PlaybackSpeed = (hauteur or 1) * h
-	son.RollOffMaxDistance = 80
-	son.RollOffMinDistance = 5
+	son.RollOffMaxDistance = infos.distance or 80
+	son.RollOffMinDistance = infos.distanceMin or 5
 	son.Parent = partie
 	son:Play()
 	task.delay(6, function()

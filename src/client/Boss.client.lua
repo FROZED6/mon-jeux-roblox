@@ -151,9 +151,10 @@ RunService.RenderStepped:Connect(function()
 		textePV.Text = formater(pv) .. " / " .. formater(pvMax)
 		tempsBoss.Text = "" .. horloge((etat:GetAttribute("Fin") or maintenant) - maintenant)
 		local mesDegats = joueur:GetAttribute("DegatsBoss") or 0
-		local total = math.max(1, pvMax - pv)
-		maPart.Text = mesDegats > 0 and string.format("Tes dégâts : %s (%d%% du total)", formater(mesDegats), math.floor(mesDegats / total * 100 + 0.5))
-			or "Clique sur le boss pour le frapper !"
+		local chances = Config.chancesCoffres(mesDegats / math.max(1, pvMax))
+		maPart.Text = mesDegats > 0 and string.format("Tes dégâts : %s (%d%%)  -  coffre légendaire %.1f %%, mythique %.2f %%", formater(mesDegats),
+			math.floor(mesDegats / math.max(1, pvMax) * 100 + 0.5), chances[4], chances[5])
+			or "Frappe le boss ! Plus tu fais de dégâts, meilleur sera ton coffre."
 	else
 		montrerBarre(false)
 		pvAffiche = 1

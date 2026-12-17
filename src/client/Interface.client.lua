@@ -1652,6 +1652,72 @@ local function creerOnglet(nom, titre, couleur, x)
 end
 local pagePets = creerOnglet("Pets", "PETS", Color3.fromRGB(255, 130, 180), 0.03)
 local pageReliques = creerOnglet("Reliques", "OBJETS", Color3.fromRGB(120, 210, 140), 0.245)
+local pageAuras = creerOnglet("Auras", "AURAS", Color3.fromRGB(170, 120, 255), 0.46)
+
+-- ===== Page Auras : les 50 auras ; celles que tu as sont en couleur, tu en équipes une =====
+local enteteAuras = texte(pageAuras, "", { Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.94, 0.07), ZIndex = 22,
+	TextColor3 = Color3.fromRGB(110, 80, 170), TextXAlignment = Enum.TextXAlignment.Left })
+local grilleAuras = ui("ScrollingFrame", pageAuras, { Position = UDim2.fromScale(0.015, 0.11), Size = UDim2.fromScale(0.97, 0.87), BackgroundTransparency = 1,
+	ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromRGB(170, 120, 255), AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+	ZIndex = 22 })
+ui("UIGridLayout", grilleAuras, { CellSize = UDim2.new(0.185, 0, 0, 150), CellPadding = UDim2.new(0.018, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+ui("UIPadding", grilleAuras, { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 8) })
+local function rafraichirAuras()
+	for _, enfant in grilleAuras:GetChildren() do
+		if enfant:IsA("Frame") then
+			enfant:Destroy()
+		end
+	end
+	local miennes = {}
+	local nombre = 0
+	for nom in string.gmatch(joueur:GetAttribute("Auras") or "", "[^,]+") do
+		miennes[nom] = true
+		nombre += 1
+	end
+	local equipee = joueur:GetAttribute("AuraEquipee") or ""
+	enteteAuras.Text = "MES AURAS : " .. nombre .. " / " .. #Config.AURAS .. (equipee ~= "" and ("     ÉQUIPÉE : " .. string.upper(equipee)) or "")
+		.. "     (gagne des coffres en battant le boss)"
+	for i, aura in Config.AURAS do
+		local a = miennes[aura.nom]
+		local rarete = Config.RARETES[Config.rareteAura(aura)]
+		local couleurRarete = rarete and rarete.couleur or Color3.new(1, 1, 1)
+		local carte = ui("Frame", grilleAuras, { LayoutOrder = i, BackgroundColor3 = a and Color3.new(1, 1, 1) or Color3.fromRGB(205, 200, 215), ZIndex = 23 })
+		ui("UICorner", carte, { CornerRadius = UDim.new(0, 16) })
+		contourCartoon(carte, aura.nom == equipee and 4 or 2.5, aura.nom == equipee and Color3.fromRGB(255, 200, 40) or nil)
+		-- la bulle de couleur de l'aura (dégradé, halo)
+		local bulle = ui("Frame", carte, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.42, 0.42),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 24 })
+		rond(bulle)
+		if a then
+			if aura.style == "arcenciel" then
+				local points = {}
+				for k = 0, 6 do
+					table.insert(points, ColorSequenceKeypoint.new(k / 6, Color3.fromHSV(k / 6, 0.6, 1)))
+				end
+				ui("UIGradient", bulle, { Color = ColorSequence.new(points), Rotation = 45 })
+			else
+				ui("UIGradient", bulle, { Color = ColorSequence.new(aura.couleur:Lerp(Color3.new(1, 1, 1), 0.55), aura.couleur), Rotation = 60 })
+			end
+			ui("UIStroke", bulle, { Color = couleurRarete, Thickness = 3 })
+		else
+			bulle.BackgroundColor3 = Color3.fromRGB(90, 85, 105)
+			texte(bulle, "?", { Size = UDim2.fromScale(1, 1), ZIndex = 25 })
+		end
+		texte(carte, a and aura.nom or "???", { Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24,
+			TextColor3 = a and aura.couleur:Lerp(Color3.new(0, 0, 0), 0.25) or Color3.fromRGB(110, 105, 125) })
+		texte(carte, "1 sur " .. Config.abreger(aura.un), { Position = UDim2.fromScale(0.05, 0.65), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24,
+			TextColor3 = couleurRarete:Lerp(Color3.new(0, 0, 0), 0.2) })
+		if a then
+			local estEquipee = aura.nom == equipee
+			local bouton = boutonCartoon(carte, estEquipee and "ENLEVER" or "ÉQUIPER", estEquipee and Color3.fromRGB(240, 110, 110) or Color3.fromRGB(90, 205, 120),
+				{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.8, 0.17), ZIndex = 25 })
+			bouton.Activated:Connect(function()
+				Sons.jouer("Clic")
+				remotes:WaitForChild("EquiperAura"):FireServer(estEquipee and "" or aura.nom)
+			end)
+		end
+	end
+end
 
 -- ===== Page Pets =====
 local barreHaut = ui("Frame", pagePets, { Position = UDim2.fromScale(0.015, 0.02), Size = UDim2.fromScale(0.97, 0.1), BackgroundTransparency = 1, ZIndex = 22 })
@@ -2175,6 +2241,8 @@ local function rafraichirSac()
 	panneauAuto.Visible = false
 	if ongletActuel == "Pets" then
 		rafraichirPets()
+	elseif ongletActuel == "Auras" then
+		rafraichirAuras()
 	else
 		rafraichirReliques()
 	end
@@ -2237,6 +2305,13 @@ joueur:GetAttributeChangedSignal("GainReliques"):Connect(function()
 end)
 
 rafraichirSacPlusTard = rafraichirSac
+for _, attribut in { "Auras", "AuraEquipee" } do
+	joueur:GetAttributeChangedSignal(attribut):Connect(function()
+		if sac.Visible and ongletActuel == "Auras" then
+			rafraichirAuras()
+		end
+	end)
+end
 
 local function ouvrirSac(onglet)
 	if sac.Visible and (not onglet or onglet == ongletActuel) then

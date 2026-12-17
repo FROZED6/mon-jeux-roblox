@@ -536,6 +536,16 @@ local function terminerCombat(gagne)
 				ajouterGeode(ligne.joueur, cle)
 			end
 		end
+		-- un coffre (meilleur si tu as fait beaucoup de dégâts) : il s'ouvre et tire une aura
+		if gagne and part >= 0.005 then
+			local coffreAura = game:GetService("ServerStorage"):FindFirstChild("CoffreAura")
+			if coffreAura then
+				local joueurCoffre = ligne.joueur
+				task.delay(5.5, function()
+					coffreAura:Fire(joueurCoffre, Config.coffreBoss(part))
+				end)
+			end
+		end
 		evResultat:FireClient(ligne.joueur, gagne, part, rang, gain, geodes)
 	end
 	for _, joueur in Players:GetPlayers() do
@@ -556,7 +566,7 @@ local function terminerCombat(gagne)
 
 	-- le boss s'effondre / s'en va
 	local modele = c.modele
-	Sons.jouerSur(modele.PrimaryPart, "Impact", 0.6)
+	Sons.jouerSur(modele.PrimaryPart, "BossMort")
 	for _, p in modele:GetDescendants() do
 		if p:IsA("BasePart") then
 			TweenService:Create(p, TweenInfo.new(1.2), { Transparency = 1 }):Play()
@@ -670,11 +680,8 @@ local function lancerCombat()
 	ajouterAura(modele, choix)
 	etiquette.Text = choix.nom
 
-	local pvMax = 0
-	for _, joueur in Players:GetPlayers() do
-		pvMax += partager(joueur)
-	end
-	pvMax = math.max(pvMax, 1500) * (choix.pv or 1)
+	-- le boss a toujours 1000 PV (les armes font de 3 à 30 dégâts par coup)
+	local pvMax = 1000
 
 	combat = {
 		nom = choix.nom,
@@ -704,8 +711,10 @@ local function lancerCombat()
 	modele:SetAttribute("Etat", "chute")
 	modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
 	local chute = TweenService:Create(racine, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = base })
+	Sons.jouerSur(racine, "BossRugit")
 	chute:Play()
 	chute.Completed:Wait()
+	Sons.jouerSur(racine, "BossArrivee")
 	modele:SetAttribute("Etat", "marche")
 	modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
 	anneau(base.Position, 45, choix.couleur)
@@ -732,7 +741,8 @@ local function lancerCombat()
 		end
 		local meilleure = joueur:GetAttribute("Arme") or 1
 		local arme = Config.ARMES[math.clamp(joueur:GetAttribute("ArmeEquipee") or meilleure, 1, meilleure)] or Config.ARMES[1]
-		local degats = math.floor(puissance(joueur) * arme.degats * (depuisArme and 2.5 or 1))
+		-- dégâts de l'arme (3 à 30) ; un clic sans arme fait 1
+		local degats = depuisArme and arme.degats or 1
 		local critique = math.random() < 0.1
 		if critique then
 			degats *= 2
@@ -752,15 +762,7 @@ local function lancerCombat()
 	end)
 
 	-- un joueur qui arrive pendant le combat rend le boss un peu plus solide
-	local arriveeJoueur = Players.PlayerAdded:Connect(function(joueur)
-		if combat == c then
-			local bonus = partager(joueur)
-			c.pv += bonus
-			c.pvMax += bonus
-			etat:SetAttribute("PVMax", c.pvMax)
-			etat:SetAttribute("PV", c.pv)
-		end
-	end)
+	local arriveeJoueur = Players.PlayerAdded:Connect(function() end)
 
 	-- déplacement : entre deux attaques, le boss marche vers le joueur le plus proche (sans quitter la prairie).
 	-- Les membres sont animés par chaque joueur ; ici on ne bouge que la racine.
@@ -1046,6 +1048,9 @@ local function lancerCombat()
 			local nomAttaque = liste[math.random(1, #liste)]
 			modele:SetAttribute("Etat", nomAttaque)
 			modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
+			-- un bruitage pour chaque attaque (rugissement, puis le coup)
+			Sons.jouerSur(modele.PrimaryPart, "BossRugit", 0.9 + math.random() * 0.2)
+			Sons.jouerSur(modele.PrimaryPart, nomAttaque == "frappe" and "BossFrappe" or (nomAttaque == "anneau" and "BossOnde" or "BossTir"))
 			local ok, erreur = pcall(ATTAQUES[nomAttaque])
 			modele:SetAttribute("Etat", "marche")
 			modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
@@ -1134,7 +1139,7 @@ local function creerArmeMaison(joueur, numero)
 	local outil = Instance.new("Tool")
 	outil.Name = arme.nom
 	outil.CanBeDropped = false
-	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
+	outil.ToolTip = arme.degats .. " dégâts par coup sur le boss"
 	outil:SetAttribute("Arme", numero)
 	outil:SetAttribute("Coup", 0)
 	-- la poignée (Handle) : cuir enroulé avec des bagues
@@ -1340,7 +1345,7 @@ local function creerArme(joueur, numero)
 	outil.ManualActivationOnly = false
 	outil.Enabled = true
 	outil.RequiresHandle = true
-	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
+	outil.ToolTip = arme.degats .. " dégâts par coup sur le boss"
 	outil:SetAttribute("Arme", numero)
 	outil:SetAttribute("Coup", 0)
 	for _, p in outil:GetDescendants() do
@@ -1479,7 +1484,7 @@ evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 	argent.Value -= arme.prix
 	joueur:SetAttribute("ArmeEquipee", numero)
 	joueur:SetAttribute("Arme", numero)
-	evChat:FireAllClients(joueur.DisplayName .. " a acheté : " .. arme.nom .. " (dégâts x" .. arme.degats .. ")", Color3.fromRGB(140, 190, 255))
+	evChat:FireAllClients(joueur.DisplayName .. " a acheté : " .. arme.nom .. " (" .. arme.degats .. " dégâts)", Color3.fromRGB(140, 190, 255))
 end)
 
 -- ===== L'armurerie sur la place =====

@@ -663,7 +663,7 @@ do
 		halo.BackgroundColor3 = arme.couleur:Lerp(OR, 0.3)
 		textePuce.Text = "N° " .. i .. " / " .. #Config.ARMES
 		nomVitrine.Text = etat == "bloquee" and "???" or arme.nom
-		texteDegats.Text = "x" .. arme.degats
+		texteDegats.Text = arme.degats .. " dégâts"
 		local ecart = math.floor((arme.degats / actuelle.degats - 1) * 100 + 0.5)
 		texteGain.Text = ecart == 0 and "=" or ((ecart > 0 and "+" or "") .. ecart .. " %")
 		texteGain.TextColor3 = ecart > 0 and VERT or (ecart < 0 and GRIS or CREME)

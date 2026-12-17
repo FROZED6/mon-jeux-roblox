@@ -1403,25 +1403,26 @@ Config.PACK_ARMES = 78581087360444 -- « 22 Stylized Weapons | Sword Pack Stud S
 -- « modele » : nom de l'arme dans le pack de 22 armes du Creator Store (Config.PACK_ARMES).
 -- Si le pack n'est pas là, le jeu fabrique l'arme lui-même avec « forme » et « couleur ».
 Config.PACK_ARMES = 78581087360444 -- « 22 Stylized Weapons | Sword Pack Stud Style »
+-- dégâts d'un coup sur le boss : 3 pour la première arme, jusqu'à 30 pour la meilleure (le boss a 1000 PV)
 Config.ARMES = {
-	{ nom = "Épée de fer", prix = 0, degats = 1.0, couleur = Color3.fromRGB(175, 180, 190), forme = "epee", modele = "Iron Sword" },
-	{ nom = "Dague", prix = 1000, degats = 1.2, couleur = Color3.fromRGB(190, 195, 205), forme = "epee", modele = "Dagger" },
-	{ nom = "Maillet en bois", prix = 3300, degats = 1.6, couleur = Color3.fromRGB(170, 120, 75), forme = "marteau", modele = "Wooden Mallet" },
-	{ nom = "Katana", prix = 36000, degats = 2.4, couleur = Color3.fromRGB(210, 215, 225), forme = "epee", modele = "Katana" },
-	{ nom = "Lance", prix = 120000, degats = 3.1, couleur = Color3.fromRGB(185, 190, 200), forme = "faux", modele = "Spear" },
-	{ nom = "Épée dorée", prix = 390000, degats = 3.8, couleur = Color3.fromRGB(255, 200, 70), forme = "epee", modele = "Golden Sword" },
-	{ nom = "Hache de guerre", prix = 4300000, degats = 6.0, couleur = Color3.fromRGB(150, 155, 165), forme = "hache", modele = "Battle Axe" },
-	{ nom = "Grande épée", prix = 14000000, degats = 7.5, couleur = Color3.fromRGB(160, 170, 190), forme = "epee", modele = "Greatsword" },
-	{ nom = "Double hache", prix = 46000000, degats = 9.3, couleur = Color3.fromRGB(140, 150, 170), forme = "hache", modele = "Double Axe" },
-	{ nom = "Marteau de guerre", prix = 150000000, degats = 11.6, couleur = Color3.fromRGB(90, 170, 255), forme = "marteau", modele = "War Hammer" },
-	{ nom = "Trident", prix = 510000000, degats = 14.6, couleur = Color3.fromRGB(80, 200, 220), forme = "faux", modele = "Trident" },
-	{ nom = "Hallebarde", prix = 1700000000, degats = 18.2, couleur = Color3.fromRGB(170, 175, 190), forme = "hache", modele = "Halberd" },
-	{ nom = "Épée de glace", prix = 5500000000, degats = 22.7, couleur = Color3.fromRGB(140, 220, 255), forme = "epee", modele = "Ice Sword" },
-	{ nom = "Bâton magique", prix = 60000000000, degats = 35.5, couleur = Color3.fromRGB(170, 100, 255), forme = "faux", modele = "Magic Staff" },
-	{ nom = "Épée de feu", prix = 200000000000, degats = 44.4, couleur = Color3.fromRGB(255, 110, 40), forme = "epee", modele = "Fire Sword" },
-	{ nom = "Baguette de cristal", prix = 650000000000, degats = 55.5, couleur = Color3.fromRGB(200, 140, 255), forme = "faux", modele = "Crystal Wand" },
-	{ nom = "Faux du vide", prix = 2200000000000, degats = 69.4, couleur = Color3.fromRGB(120, 60, 200), forme = "faux", modele = "Reaper Scythe" },
-	{ nom = "Sabre de diamant", prix = 7100000000000, degats = 86.7, couleur = Color3.fromRGB(150, 235, 255), forme = "epee", modele = "Diamond Cutlass" },
+	{ nom = "Épée de fer", prix = 0, degats = 3, couleur = Color3.fromRGB(175, 180, 190), forme = "epee", modele = "Iron Sword" },
+	{ nom = "Dague", prix = 1000, degats = 5, couleur = Color3.fromRGB(190, 195, 205), forme = "epee", modele = "Dagger" },
+	{ nom = "Maillet en bois", prix = 3300, degats = 6, couleur = Color3.fromRGB(170, 120, 75), forme = "marteau", modele = "Wooden Mallet" },
+	{ nom = "Katana", prix = 36000, degats = 8, couleur = Color3.fromRGB(210, 215, 225), forme = "epee", modele = "Katana" },
+	{ nom = "Lance", prix = 120000, degats = 9, couleur = Color3.fromRGB(185, 190, 200), forme = "faux", modele = "Spear" },
+	{ nom = "Épée dorée", prix = 390000, degats = 11, couleur = Color3.fromRGB(255, 200, 70), forme = "epee", modele = "Golden Sword" },
+	{ nom = "Hache de guerre", prix = 4300000, degats = 13, couleur = Color3.fromRGB(150, 155, 165), forme = "hache", modele = "Battle Axe" },
+	{ nom = "Grande épée", prix = 14000000, degats = 14, couleur = Color3.fromRGB(160, 170, 190), forme = "epee", modele = "Greatsword" },
+	{ nom = "Double hache", prix = 46000000, degats = 16, couleur = Color3.fromRGB(140, 150, 170), forme = "hache", modele = "Double Axe" },
+	{ nom = "Marteau de guerre", prix = 150000000, degats = 17, couleur = Color3.fromRGB(90, 170, 255), forme = "marteau", modele = "War Hammer" },
+	{ nom = "Trident", prix = 510000000, degats = 19, couleur = Color3.fromRGB(80, 200, 220), forme = "faux", modele = "Trident" },
+	{ nom = "Hallebarde", prix = 1700000000, degats = 20, couleur = Color3.fromRGB(170, 175, 190), forme = "hache", modele = "Halberd" },
+	{ nom = "Épée de glace", prix = 5500000000, degats = 22, couleur = Color3.fromRGB(140, 220, 255), forme = "epee", modele = "Ice Sword" },
+	{ nom = "Bâton magique", prix = 60000000000, degats = 24, couleur = Color3.fromRGB(170, 100, 255), forme = "faux", modele = "Magic Staff" },
+	{ nom = "Épée de feu", prix = 200000000000, degats = 25, couleur = Color3.fromRGB(255, 110, 40), forme = "epee", modele = "Fire Sword" },
+	{ nom = "Baguette de cristal", prix = 650000000000, degats = 27, couleur = Color3.fromRGB(200, 140, 255), forme = "faux", modele = "Crystal Wand" },
+	{ nom = "Faux du vide", prix = 2200000000000, degats = 28, couleur = Color3.fromRGB(120, 60, 200), forme = "faux", modele = "Reaper Scythe" },
+	{ nom = "Sabre de diamant", prix = 7100000000000, degats = 30, couleur = Color3.fromRGB(150, 235, 255), forme = "epee", modele = "Diamond Cutlass" },
 }
 -- les sauvegardes d'avant gardaient le numéro de l'arme dans l'ancienne liste de 9 armes
 Config.ANCIENNES_ARMES = { "Épée de fer", "Katana", "Épée dorée", "Hache de guerre", "Marteau de guerre", "Épée de glace", "Épée de feu", "Faux du vide", "Sabre de diamant" }
@@ -1456,6 +1457,139 @@ function Config.tirer(oeuf, chance)
 		end
 	end
 	return oeuf.pets[1]
+end
+
+-- ===== Auras (gagnées en ouvrant les coffres du boss) =====
+-- 50 auras, de 1 chance sur 2 à 1 chance sur 5 milliards. Une aura obtenue est gardée pour toujours ;
+-- on en équipe une dans le sac (onglet AURAS) et elle entoure ton personnage.
+-- style : « douce » (scintillements), « givre », « braise », « bulles », « fumee », « eclairs », « etoiles », « cosmique »
+local NOMS_AURAS = {
+	{ "Brise", Color3.fromRGB(200, 235, 255), "douce" }, { "Lueur", Color3.fromRGB(255, 250, 210), "douce" },
+	{ "Rosée", Color3.fromRGB(170, 240, 220), "bulles" }, { "Pétale", Color3.fromRGB(255, 190, 220), "douce" },
+	{ "Nuage", Color3.fromRGB(235, 240, 250), "fumee" }, { "Étincelle", Color3.fromRGB(255, 225, 120), "eclairs" },
+	{ "Bulle", Color3.fromRGB(150, 220, 255), "bulles" }, { "Givre", Color3.fromRGB(180, 230, 255), "givre" },
+	{ "Braise", Color3.fromRGB(255, 140, 70), "braise" }, { "Feuillage", Color3.fromRGB(120, 220, 110), "douce" },
+	{ "Écume", Color3.fromRGB(200, 250, 255), "bulles" }, { "Ambre", Color3.fromRGB(255, 180, 60), "braise" },
+	{ "Lavande", Color3.fromRGB(190, 160, 255), "douce" }, { "Corail", Color3.fromRGB(255, 130, 120), "bulles" },
+	{ "Menthe", Color3.fromRGB(130, 255, 200), "givre" }, { "Aurore", Color3.fromRGB(255, 170, 200), "etoiles" },
+	{ "Crépuscule", Color3.fromRGB(255, 120, 90), "fumee" }, { "Tempête", Color3.fromRGB(120, 140, 200), "eclairs" },
+	{ "Cristal", Color3.fromRGB(160, 240, 255), "givre" }, { "Foudre", Color3.fromRGB(255, 240, 90), "eclairs" },
+	{ "Sakura", Color3.fromRGB(255, 170, 210), "etoiles" }, { "Volcan", Color3.fromRGB(255, 80, 30), "braise" },
+	{ "Océan", Color3.fromRGB(40, 150, 255), "bulles" }, { "Prisme", Color3.fromRGB(255, 255, 255), "arcenciel" },
+	{ "Comète", Color3.fromRGB(130, 200, 255), "etoiles" }, { "Éclipse", Color3.fromRGB(255, 200, 90), "cosmique" },
+	{ "Nébuleuse", Color3.fromRGB(200, 110, 255), "cosmique" }, { "Glacier", Color3.fromRGB(120, 210, 255), "givre" },
+	{ "Phénix", Color3.fromRGB(255, 120, 40), "braise" }, { "Dragon", Color3.fromRGB(80, 230, 120), "braise" },
+	{ "Arc-en-ciel", Color3.fromRGB(255, 255, 255), "arcenciel" }, { "Aurore boréale", Color3.fromRGB(90, 255, 200), "cosmique" },
+	{ "Supernova", Color3.fromRGB(255, 230, 150), "eclairs" }, { "Galaxie", Color3.fromRGB(150, 110, 255), "cosmique" },
+	{ "Néant", Color3.fromRGB(70, 40, 120), "fumee" }, { "Céleste", Color3.fromRGB(200, 230, 255), "etoiles" },
+	{ "Astral", Color3.fromRGB(170, 150, 255), "cosmique" }, { "Royal", Color3.fromRGB(255, 210, 80), "etoiles" },
+	{ "Spectre", Color3.fromRGB(190, 255, 240), "fumee" }, { "Chronos", Color3.fromRGB(255, 220, 160), "cosmique" },
+	{ "Abysse", Color3.fromRGB(30, 60, 160), "bulles" }, { "Solaire", Color3.fromRGB(255, 190, 50), "braise" },
+	{ "Lunaire", Color3.fromRGB(220, 230, 255), "etoiles" }, { "Quantique", Color3.fromRGB(90, 255, 255), "eclairs" },
+	{ "Infini", Color3.fromRGB(255, 255, 255), "arcenciel" }, { "Divin", Color3.fromRGB(255, 245, 200), "etoiles" },
+	{ "Cosmos", Color3.fromRGB(120, 90, 255), "cosmique" }, { "Paradoxe", Color3.fromRGB(255, 90, 200), "arcenciel" },
+	{ "Origine", Color3.fromRGB(255, 255, 255), "cosmique" }, { "Frozed", Color3.fromRGB(170, 235, 255), "givre" },
+}
+-- chances arrondies joliment : 1/2, 1/3, 1/5... jusqu'à 1/5 000 000 000
+local function chanceRonde(x)
+	if x < 10 then
+		return math.max(2, math.floor(x + 0.5))
+	end
+	local p = 10 ^ math.floor(math.log10(x))
+	local m = x / p
+	local choix = 1
+	for _, v in { 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8 } do
+		if m >= v then
+			choix = v
+		end
+	end
+	return math.floor(choix * p + 0.5)
+end
+Config.AURAS = {}
+Config.AURAS_PAR_NOM = {}
+for i, a in NOMS_AURAS do
+	local un = i == 1 and 2 or (i == #NOMS_AURAS and 5e9 or chanceRonde(2 * (2.5e9) ^ ((i - 1) / (#NOMS_AURAS - 1))))
+	local aura = { nom = a[1], couleur = a[2], style = a[3], un = un, indice = i }
+	Config.AURAS[i] = aura
+	Config.AURAS_PAR_NOM[a[1]] = aura
+end
+-- la rareté (pour la couleur du texte et le son) d'une aura
+function Config.rareteAura(aura)
+	local un = aura.un
+	if un >= 1e8 then
+		return "Secret"
+	elseif un >= 1e7 then
+		return "Céleste"
+	elseif un >= 1e6 then
+		return "Divin"
+	elseif un >= 1e5 then
+		return "Mythique"
+	elseif un >= 1e4 then
+		return "Légendaire"
+	elseif un >= 1000 then
+		return "Épique"
+	elseif un >= 100 then
+		return "Rare"
+	elseif un >= 10 then
+		return "Peu commun"
+	end
+	return "Commun"
+end
+
+-- Coffres du boss : selon ta part des dégâts, tu as plus de chances d'avoir un bon coffre.
+-- Exemple (ton tableau) : à 10 % des dégâts -> commun 72,5 %, rare 20 %, épique 5 %, légendaire 2 %, mythique 0,5 %.
+-- À 100 % des dégâts, le coffre mythique monte à 1 % (son maximum).
+-- chance : la chance du tirage d'aura dans ce coffre (x1, x2, x5...)
+Config.COFFRES_BOSS = {
+	{ nom = "Coffre commun", rarete = "Commun", chance = 1, couleur = Color3.fromRGB(170, 115, 70), metal = Color3.fromRGB(120, 120, 130) },
+	{ nom = "Coffre rare", rarete = "Rare", chance = 2, couleur = Color3.fromRGB(80, 160, 255), metal = Color3.fromRGB(200, 210, 225) },
+	{ nom = "Coffre épique", rarete = "Épique", chance = 5, couleur = Color3.fromRGB(170, 90, 255), metal = Color3.fromRGB(255, 200, 70) },
+	{ nom = "Coffre légendaire", rarete = "Légendaire", chance = 20, couleur = Color3.fromRGB(255, 190, 40), metal = Color3.fromRGB(255, 245, 200) },
+	{ nom = "Coffre mythique", rarete = "Mythique", chance = 100, couleur = Color3.fromRGB(255, 60, 90), metal = Color3.fromRGB(255, 220, 120) },
+}
+-- pourcentages (rare, épique, légendaire, mythique) à 0 %, 10 % et 100 % des dégâts ; le commun prend le reste
+local PALIERS_COFFRES = {
+	{ part = 0, p = { 12, 3, 1, 0.25 } },
+	{ part = 0.1, p = { 20, 5, 2, 0.5 } },
+	{ part = 1, p = { 32, 14, 6, 1 } },
+}
+function Config.chancesCoffres(part)
+	part = math.clamp(part, 0, 1)
+	local a, b = PALIERS_COFFRES[1], PALIERS_COFFRES[2]
+	if part > PALIERS_COFFRES[2].part then
+		a, b = PALIERS_COFFRES[2], PALIERS_COFFRES[3]
+	end
+	local t = (part - a.part) / (b.part - a.part)
+	local liste = {}
+	local reste = 100
+	for i = 1, 4 do
+		local v = a.p[i] + (b.p[i] - a.p[i]) * t
+		liste[i + 1] = v
+		reste -= v
+	end
+	liste[1] = reste
+	return liste
+end
+function Config.coffreBoss(part)
+	local chances = Config.chancesCoffres(part)
+	local t = math.random() * 100
+	for i = #chances, 2, -1 do
+		t -= chances[i]
+		if t <= 0 then
+			return i
+		end
+	end
+	return 1
+end
+-- tirage d'une aura avec la chance du coffre : on essaie de la plus rare à la plus commune
+function Config.tirerAura(chance)
+	for i = #Config.AURAS, 2, -1 do
+		local a = Config.AURAS[i]
+		if math.random() < chance / a.un then
+			return i
+		end
+	end
+	return 1
 end
 
 -- pets d'un pack qui regardent encore de côté : nom exact du modèle = degrés à tourner (90, -90 ou 180)

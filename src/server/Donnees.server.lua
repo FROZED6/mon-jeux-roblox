@@ -138,6 +138,15 @@ local function chargerJoueur(joueur)
 	-- arme tenue en main : n'importe laquelle de celles déjà achetées (par défaut la meilleure)
 	local equipee = donnees.ArmeEquipeeNom and Config.numeroArme(donnees.ArmeEquipeeNom)
 	joueur:SetAttribute("ArmeEquipee", math.clamp(equipee or numeroArme or 1, 1, numeroArme or 1))
+	-- auras gagnées dans les coffres du boss (gardées pour toujours) et celle qui est équipée
+	local nomsAuras = {}
+	for _, nom in typeof(donnees.Auras) == "table" and donnees.Auras or {} do
+		if typeof(nom) == "string" and Config.AURAS_PAR_NOM[nom] then
+			table.insert(nomsAuras, nom)
+		end
+	end
+	joueur:SetAttribute("Auras", table.concat(nomsAuras, ","))
+	joueur:SetAttribute("AuraEquipee", typeof(donnees.AuraEquipee) == "string" and donnees.AuraEquipee or "")
 
 	tempsDeJeu[joueur] = donnees.Temps or 0
 
@@ -353,7 +362,12 @@ local function sauverJoueur(joueur)
 		ArmeEquipeeNom = (Config.ARMES[joueur:GetAttribute("ArmeEquipee") or joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]).nom,
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
+		Auras = string.split(joueur:GetAttribute("Auras") or "", ","),
+		AuraEquipee = joueur:GetAttribute("AuraEquipee") or "",
 	}
+	if donnees.Auras[1] == "" then
+		donnees.Auras = {}
+	end
 	-- temps qui reste au boost x2 (roue, parcours, Robux) : il est gardé si on quitte
 	donnees.BoostReste = math.max(0, (joueur:GetAttribute("BoostArgent") or 0) - workspace:GetServerTimeNow())
 	-- revenu de base pour les gains hors ligne : sans le boost x2 ni le bonus d'événement (ils ne comptent pas quand on est absent)
