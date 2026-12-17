@@ -127,6 +127,11 @@ local function demarrer()
 		action(g, "+" .. Config.abreger(m), Color3.fromRGB(255, 205, 60), "argent", m)
 	end
 
+	-- Tout débloquer (pour tester)
+	g = section("TOUT DÉBLOQUER")
+	action(g, "Index complet", Color3.fromRGB(80, 175, 245), "indexComplet")
+	action(g, "Toutes les auras", Color3.fromRGB(200, 110, 255), "toutesAuras")
+
 	-- Divers
 	g = section("CIEL ET PERSO")
 	action(g, "Jour", Color3.fromRGB(120, 200, 255), "ciel", "jour")

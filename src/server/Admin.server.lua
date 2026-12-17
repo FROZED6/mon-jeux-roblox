@@ -147,6 +147,37 @@ COMMANDES.vitesse = function(joueur)
 	end
 end
 
+-- tout l'index des pets d'un coup (chaque pet de chaque œuf devient « découvert »)
+COMMANDES.indexComplet = function(joueur)
+	local index = joueur:FindFirstChild("Index")
+	if not index then
+		return
+	end
+	local n = 0
+	for _, cle in Config.LISTE_OEUFS do
+		for _, pet in Config.OEUFS[cle].pets do
+			if not index:FindFirstChild(pet.nom) then
+				local v = Instance.new("BoolValue")
+				v.Name = pet.nom
+				v.Value = true
+				v.Parent = index
+				n += 1
+			end
+		end
+	end
+	journal(joueur, "Index complet débloqué (+" .. n .. " pets)")
+end
+
+-- toutes les auras (gardées pour toujours, comme si on les avait gagnées dans les coffres)
+COMMANDES.toutesAuras = function(joueur)
+	local noms = {}
+	for _, aura in Config.AURAS do
+		table.insert(noms, aura.nom)
+	end
+	joueur:SetAttribute("Auras", table.concat(noms, ","))
+	journal(joueur, "Toutes les auras débloquées (" .. #noms .. ")")
+end
+
 evAdmin.OnServerEvent:Connect(function(joueur, action, valeur)
 	if not estAdmin(joueur) then
 		return
