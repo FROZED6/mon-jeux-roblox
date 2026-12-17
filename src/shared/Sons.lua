@@ -44,6 +44,17 @@ local POP_MIGNON = id(15675055424) -- Roblox_UI_Cute_Pop
 local INDICATEUR = id(15675085146) -- Roblox_UI_Indicator
 local STINGER = id(15675043410) -- Roblox_UI_Tonal_Stinger
 local SUPPRIMER = id(15675075163) -- Roblox_UI_Delete
+-- Bibliothèque officielle Pro Sound Effects, mise gratuitement par Roblox dans la Boîte à outils (pro, propre, libre d'usage)
+local CRAC_1, CRAC_2, CRAC_3 = id(9113959343), id(9113959071), id(9113958797) -- Crack Egg Crunchy 11 / 6 / 4
+local MAGIE_DOUCE = id(9116394545) -- Magic Glows Soft Clusters Of Chiming Hits 1
+local MAGIE_FORTE = id(9116384485) -- Magic Burst 1
+local GROS_BOUM = id(9113535217) -- Body Slam Low End Thump 2
+local ROCHER_1, ROCHER_2 = id(9118617342), id(9125869797) -- Rock Impact Large Hit Scrape 1 / Rock Drops Smashes Impacts
+local SOUFFLE_BOUM = id(9120769331) -- Wind Whoosh Sonic Boom Low End Impact 1
+local LAME_1, LAME_2 = id(9126229280), id(9120972444) -- Whoosh By Fast Airy Swooshing / Wood Whoosh Slicing Air Quick Swings 1
+local COUP_1, COUP_2 = id(9125869504), id(9125869495) -- Rock Cracks Rock Hitting Rock Impact Debris
+local FOURREAU = id(9119747270) -- Sword In 2
+local PIECES = id(9113849492) -- Coins Or Keys Jingle 6
 local MUET = {}
 Sons.LISTE = {
 	Clic = { variantes = { { PETIT_CLIC, 1 } }, volume = 0.35, fixe = true },
@@ -51,21 +62,24 @@ Sons.LISTE = {
 	FermerMenu = { variantes = { { SOUFFLE_4, 1 } }, volume = 0.15, fixe = true },
 	Achat = { variantes = { { ACHAT, 1 } }, volume = 0.35, fixe = true },
 	Refus = { variantes = { { SUPPRIMER, 1 } }, volume = 0.2, fixe = true },
-	Secousse = MUET,
-	Craquement = MUET,
-	Revelation = { variantes = { { POP_MIGNON, 1 } }, volume = 0.35, fixe = true },
+	Secousse = { variantes = { { CLIC_CLAIR, 0.9 } }, volume = 0.12 },
+	Craquement = { variantes = { { CRAC_1, 1 }, { CRAC_2, 1 }, { CRAC_3, 1 } }, volume = 0.45 },
+	Revelation = { variantes = { { MAGIE_DOUCE, 1 } }, volume = 0.35, fixe = true },
 	Note = { variantes = { { CLIC_CLAIR, 1 } }, volume = 0.15, fixe = true },
-	Basse = MUET,
-	GrosTirage = MUET,
+	Basse = { variantes = { { GROS_BOUM, 1 } }, volume = 0.3, fixe = true },
+	GrosTirage = { variantes = { { MAGIE_FORTE, 1 } }, volume = 0.4, fixe = true },
 	Fanfare = { variantes = { { NOTIF, 1 } }, volume = 0.3, fixe = true },
 	Pop = { variantes = { { POP_MIGNON, 1 } }, volume = 0.2, fixe = true },
 	Fusion = { variantes = { { BALAYAGE, 1 } }, volume = 0.3, fixe = true },
 	Rebirth = { variantes = { { STINGER, 1 } }, volume = 0.4, fixe = true },
-	Epee = { variantes = { { SOUFFLE_1, 1 }, { SOUFFLE_2, 1.05 } }, volume = 0.25 },
-	Degainer = { variantes = { { SOUFFLE_4, 1 } }, volume = 0.2, fixe = true },
+	Epee = { variantes = { { LAME_1, 1 }, { LAME_2, 1 } }, volume = 0.3 },
+	CoupBoss = { variantes = { { COUP_1, 1 }, { COUP_2, 1 } }, volume = 0.25 },
+	Degainer = { variantes = { { FOURREAU, 1 } }, volume = 0.3, fixe = true },
+	Cran = { variantes = { { PETIT_CLIC, 1 } }, volume = 0.3 },
+	Pieces = { variantes = { { PIECES, 1 } }, volume = 0.3 },
 	Creuser = MUET,
-	Meteorite = MUET,
-	Impact = MUET,
+	Meteorite = { variantes = { { SOUFFLE_BOUM, 1 } }, volume = 0.35, fixe = true },
+	Impact = { variantes = { { ROCHER_1, 1 }, { ROCHER_2, 1 } }, volume = 0.4 },
 	NouveauStock = { variantes = { { INDICATEUR, 1 } }, volume = 0.3, fixe = true },
 	Trouvaille = MUET,
 	TrouvailleOeuf = MUET, -- reliques trouvées : silencieux
@@ -74,7 +88,7 @@ Sons.LISTE = {
 	Saut = MUET,
 	Eau = MUET,
 	Coup = MUET,
-	Equiper = MUET,
+	Equiper = { variantes = { { POP_MIGNON, 1.1 } }, volume = 0.15, fixe = true },
 }
 local _ = { BOUTON, SNAP, CHOC, SAUT, EAU, FUSEE, COUP, VERRE, SPLAT, BASSE, EPEE, FENTE, DEGAINE, BOUM, ATTERRIR }
 

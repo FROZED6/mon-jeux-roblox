@@ -657,14 +657,14 @@ Config.HORS_LIGNE_TAUX = 0.5 -- hors ligne, on gagne la moitié de son argent pa
 Config.PASS = {
 	{ cle = "PassArgent", id = 0, nom = "Argent x2", texte = "Tout l'argent gagné est doublé, pour toujours", robux = 299 },
 	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
-	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 99 },
+	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 2999 },
 	{ cle = "PassHorsLigne", id = 0, nom = "Hors ligne illimité", texte = "Tes gains continuent sans limite quand tu n'es pas là", robux = 149 },
-	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 199 },
+	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 399 },
 }
 Config.PRODUITS = {
-	{ cle = "Boost30", id = 0, nom = "Argent x2 (30 min)", texte = "Double ton argent pendant 30 minutes", robux = 49 },
-	{ cle = "Roue", id = 0, nom = "Tour de roue", texte = "Un tour de roue tout de suite", robux = 25 },
-	{ cle = "Argent", id = 0, nom = "Sac d'argent", texte = "10 minutes de gains de tes pets d'un coup", robux = 79 },
+	{ cle = "Boost30", id = 0, nom = "Argent x2 (30 min)", texte = "Double ton argent pendant 30 minutes", robux = 20 },
+	{ cle = "Roue", id = 0, nom = "Tour de roue", texte = "Un autre tour de roue tout de suite, sans attendre", robux = 10 },
+	{ cle = "Argent", id = 0, nom = "Sac d'argent", texte = "10 minutes de gains d'un coup", robux = 79 },
 }
 
 -- ===== Machine à fusion =====

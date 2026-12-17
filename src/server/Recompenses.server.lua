@@ -334,7 +334,7 @@ bouton.Triggered:Connect(function(joueur)
 		local cran = math.floor(angleRoue / ANGLE)
 		if cran ~= dernierCran then
 			dernierCran = cran
-			Sons.jouerSur(moyeu, "Trouvaille", 1)
+			Sons.jouerSur(moyeu, "Cran", 1)
 		end
 		if t >= 1 then
 			connexion:Disconnect()

@@ -115,6 +115,7 @@ end
 
 -- ===== Messages au milieu de l'écran (tous pareils, voir Messages) =====
 local Messages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Messages"))
+local ApercuArme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ApercuArme"))
 local function notifier(message, couleur)
 	Messages.afficher(message, couleur)
 end
@@ -2520,22 +2521,35 @@ placerCadeau()
 pcall(function()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placerCadeau)
 end)
--- bouton Robux juste à gauche du cadeau
+-- bouton Boutique (Robux) juste à gauche du cadeau : une pastille verte large, bien visible, qui pulse doucement
 local boutonRobux = ui("TextButton", ecran, { Name = "Robux", AnchorPoint = Vector2.new(1, 0), Size = boutonCadeau.Size,
-	BackgroundColor3 = Color3.fromRGB(18, 18, 22), BackgroundTransparency = 0.3, Text = "", AutoButtonColor = true, ZIndex = 30 })
+	BackgroundColor3 = Color3.fromRGB(70, 196, 108), Text = "", AutoButtonColor = true, ZIndex = 30 })
 rond(boutonRobux)
-local pastilleRobux = ui("Frame", boutonRobux, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7),
-	BackgroundColor3 = Color3.fromRGB(70, 210, 110), ZIndex = 31 })
+ui("UIStroke", boutonRobux, { Color = Color3.fromRGB(18, 70, 34), Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+local pastilleRobux = ui("Frame", boutonRobux, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromScale(0.8, 0.8),
+	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(255, 255, 255), ZIndex = 31 })
 rond(pastilleRobux)
-ui("UIStroke", pastilleRobux, { Color = Color3.fromRGB(20, 90, 40), Thickness = 2 })
-texte(pastilleRobux, "R$", { Position = UDim2.fromScale(0.1, 0.18), Size = UDim2.fromScale(0.8, 0.64), ZIndex = 32 })
+local texteR = ui("TextLabel", pastilleRobux, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "R$", TextScaled = true, ZIndex = 32,
+	FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold), TextColor3 = Color3.fromRGB(40, 140, 70) })
+ui("UIPadding", texteR, { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0), PaddingLeft = UDim.new(0.12, 0), PaddingRight = UDim.new(0.12, 0) })
+local texteBoutique = ui("TextLabel", boutonRobux, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0.62, 0, 0.5, 0),
+	Text = "Boutique", TextScaled = true, ZIndex = 31, FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json"), TextColor3 = Color3.new(1, 1, 1) })
+local _ = texteBoutique
+local echelleRobux = ui("UIScale", boutonRobux)
 local function placerRobux()
-	boutonRobux.Size = boutonCadeau.Size
+	local h = boutonCadeau.Size.Y.Offset
+	boutonRobux.Size = UDim2.fromOffset(math.floor(h * 2.9), h)
 	boutonRobux.Position = boutonCadeau.Position - UDim2.fromOffset(boutonCadeau.Size.X.Offset + 8, 0)
 end
 placerRobux()
 boutonCadeau:GetPropertyChangedSignal("Position"):Connect(placerRobux)
 boutonCadeau:GetPropertyChangedSignal("Size"):Connect(placerRobux)
+task.spawn(function()
+	while boutonRobux.Parent do
+		task.wait(6)
+		TweenService:Create(echelleRobux, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 1, true), { Scale = 1.08 }):Play()
+	end
+end)
 boutonRobux.Activated:Connect(function()
 	Sons.jouer("Clic")
 	sac.Visible = false
@@ -2738,7 +2752,10 @@ local function rafraichirBarre()
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
 			BackgroundTransparency = 1 })
 		if arme then
-			dessinerArme(zone, arme)
+			-- la vraie arme du pack en 3D ; sinon le petit dessin 2D
+			if not ApercuArme.creer(zone, arme, 3) then
+				dessinerArme(zone, arme)
+			end
 		elseif nomPet then
 			portraitPet(zone, nomPet, 2)
 		else

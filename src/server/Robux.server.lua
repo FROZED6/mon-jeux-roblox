@@ -44,24 +44,10 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, a
 	end
 end)
 
--- argent que les meilleurs pets rapportent en 10 minutes (pour le « Sac d'argent »)
+-- 10 minutes de gains d'un coup (les pets ne rapportent plus : ce sont les reliques qui font l'argent)
 local function gainDixMinutes(joueur)
-	local liste = {}
-	local inventaire = joueur:FindFirstChild("Inventaire")
-	for _, c in inventaire and inventaire:GetChildren() or {} do
-		local pet = Config.PETS_PAR_NOM[c.Name]
-		if pet and c.Value > 0 then
-			table.insert(liste, pet.puissance or 1)
-		end
-	end
-	table.sort(liste, function(a, b)
-		return a > b
-	end)
-	local total = 0
-	for i = 1, math.min(8, #liste) do
-		total += liste[i]
-	end
-	return math.max(10000, math.floor(total * 0.6 * 60 * Config.multiplicateur(joueur)))
+	local parSeconde = joueur:GetAttribute("ArgentParSeconde") or 0
+	return math.max(10000, math.floor(parSeconde * 600))
 end
 
 local function donnerProduit(joueur, p)

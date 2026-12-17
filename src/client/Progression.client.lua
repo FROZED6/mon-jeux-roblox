@@ -419,65 +419,163 @@ do
 	end)
 end
 
--- ===== Armurerie =====
--- Design à part : fond uni, ombre portée pleine, vitrine à gauche avec l'arme en 3D qui tourne,
--- grille des 21 armes à droite (aperçus 3D du pack). Trois polices qui vont ensemble :
--- Grenze Gotisch (titre, côté forge médiévale), Fredoka One (noms, rond et mignon), Builder Sans (chiffres et infos, net et lisible).
-local armurerie = {}
-do
-	local TITRE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
-	local NOMS = Font.new("rbxasset://fonts/families/FredokaOne.json")
-	local INFOS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
-	local INFOS_FINES = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
-	local FOND = Color3.fromRGB(38, 40, 58)
-	local PANNEAU = Color3.fromRGB(50, 53, 77)
-	local CREUX = Color3.fromRGB(30, 32, 47)
-	local ENCRE = Color3.fromRGB(16, 16, 26)
-	local CREME = Color3.fromRGB(255, 236, 205)
-	local GRIS = Color3.fromRGB(165, 170, 196)
-	local OR = Color3.fromRGB(255, 200, 85)
-	local VERT = Color3.fromRGB(96, 200, 118)
+-- ===== Nouveau style des fenêtres (armurerie, boutique Robux) =====
+-- Fond uni, ombre portée pleine, pas de dégradé ni de contour fluo. Trois polices qui vont ensemble :
+-- Grenze Gotisch (titre de la forge), Fredoka One (titres et noms, rond et mignon), Builder Sans (infos et chiffres, net).
+local Style = {}
+Style.GOTHIQUE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
+Style.ROND = Font.new("rbxasset://fonts/families/FredokaOne.json")
+Style.INFOS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+Style.INFOS_GRAS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+Style.INFOS_FINES = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
+Style.FOND = Color3.fromRGB(38, 40, 58)
+Style.PANNEAU = Color3.fromRGB(50, 53, 77)
+Style.CREUX = Color3.fromRGB(30, 32, 47)
+Style.ENCRE = Color3.fromRGB(16, 16, 26)
+Style.CREME = Color3.fromRGB(255, 236, 205)
+Style.GRIS = Color3.fromRGB(165, 170, 196)
+Style.OR = Color3.fromRGB(255, 200, 85)
+Style.VERT = Color3.fromRGB(96, 200, 118)
 
-	local function etiquette(parent, contenu, police, couleur, props)
-		local t = ui("TextLabel", parent, { BackgroundTransparency = 1, FontFace = police, Text = contenu, TextColor3 = couleur, TextScaled = true })
-		for cle, valeur in props or {} do
-			t[cle] = valeur
-		end
-		return t
+function Style.etiquette(parent, contenu, police, couleur, props)
+	local t = ui("TextLabel", parent, { BackgroundTransparency = 1, FontFace = police, Text = contenu, TextColor3 = couleur, TextScaled = true })
+	for cle, valeur in props or {} do
+		t[cle] = valeur
 	end
-	-- bouton plat avec une lèvre plus foncée en dessous (effet « posé », sans dégradé)
-	local function boutonPlat(parent, couleur, props)
-		local support = ui("Frame", parent, { BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35) })
-		coin(support, UDim.new(0, 14))
-		for cle, valeur in props or {} do
-			support[cle] = valeur
-		end
-		local b = ui("TextButton", support, { Size = UDim2.new(1, 0, 1, -5), BackgroundColor3 = couleur, Text = "", AutoButtonColor = false })
-		coin(b, UDim.new(0, 14))
-		local t = etiquette(b, "", INFOS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.5) })
-		b.MouseButton1Down:Connect(function()
-			b.Position = UDim2.fromOffset(0, 3)
-		end)
-		b.MouseButton1Up:Connect(function()
-			b.Position = UDim2.new()
-		end)
-		b.MouseLeave:Connect(function()
-			b.Position = UDim2.new()
-		end)
-		return support, b, t
+	return t
+end
+-- bouton plat avec une lèvre plus foncée en dessous (effet « posé »), qui s'enfonce quand on clique
+function Style.boutonPlat(parent, couleur, props)
+	local support = ui("Frame", parent, { BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35) })
+	coin(support, UDim.new(0, 14))
+	for cle, valeur in props or {} do
+		support[cle] = valeur
 	end
-	local function court(n)
-		local suffixes = { "", "K", "M", "B", "T", "Qa" }
-		local i = 1
-		while n >= 1000 and i < #suffixes do
-			n /= 1000
-			i += 1
-		end
-		if i == 1 then
-			return tostring(math.floor(n)) .. " $"
-		end
-		return (string.format(n < 10 and "%.1f" or "%.0f", n):gsub("%.0$", "")) .. suffixes[i] .. " $"
+	local b = ui("TextButton", support, { Size = UDim2.new(1, 0, 1, -5), BackgroundColor3 = couleur, Text = "", AutoButtonColor = false })
+	coin(b, UDim.new(0, 14))
+	local t = Style.etiquette(b, "", Style.INFOS_GRAS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.52) })
+	b.MouseButton1Down:Connect(function()
+		b.Position = UDim2.fromOffset(0, 3)
+	end)
+	b.MouseButton1Up:Connect(function()
+		b.Position = UDim2.new()
+	end)
+	b.MouseLeave:Connect(function()
+		b.Position = UDim2.new()
+	end)
+	local function colorer(c)
+		b.BackgroundColor3 = c
+		support.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.35)
 	end
+	return support, b, t, colorer
+end
+function Style.court(n)
+	local suffixes = { "", "K", "M", "B", "T", "Qa" }
+	local i = 1
+	while n >= 1000 and i < #suffixes do
+		n /= 1000
+		i += 1
+	end
+	if i == 1 then
+		return tostring(math.floor(n)) .. " $"
+	end
+	return (string.format(n < 10 and "%.1f" or "%.0f", n):gsub("%.0$", "")) .. suffixes[i] .. " $"
+end
+function Style.rond(parent, couleur, props)
+	local f = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = couleur })
+	coin(f, UDim.new(1, 0))
+	for cle, valeur in props or {} do
+		f[cle] = valeur
+	end
+	return f
+end
+
+-- fenêtre : cadre + ombre + corps, titre avec ombre décalée, sous-titre, pastille d'argent, bouton fermer rond
+function Style.fenetre(nom, titre, policeTitre, sousTitre, accent)
+	local infos = {}
+	local cadre = ui("Frame", ecran, { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.82),
+		BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
+	ui("UIAspectRatioConstraint", cadre, { AspectRatio = 1.62 })
+	local echelle = ui("UIScale", cadre)
+	local ombre = ui("Frame", cadre, { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.ENCRE, BackgroundTransparency = 0.25 })
+	coin(ombre, UDim.new(0, 28))
+	local corps = ui("Frame", cadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.FOND })
+	coin(corps, UDim.new(0, 28))
+	ui("UIStroke", corps, { Color = Style.ENCRE, Thickness = 3 })
+	-- petite bande de couleur sous le titre : la seule touche de couleur de l'en-tête
+	local bande = ui("Frame", corps, { Position = UDim2.fromScale(0.037, 0.2), Size = UDim2.fromScale(0.07, 0.012), BackgroundColor3 = accent or Style.OR })
+	coin(bande, UDim.new(1, 0))
+	Style.etiquette(corps, titre, policeTitre, Style.ENCRE, { Position = UDim2.new(0.035, 3, 0.025, 4), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	Style.etiquette(corps, titre, policeTitre, Style.CREME, { Position = UDim2.fromScale(0.035, 0.025), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	Style.etiquette(corps, sousTitre, Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.037, 0.145), Size = UDim2.fromScale(0.55, 0.042),
+		TextXAlignment = Enum.TextXAlignment.Left })
+	local pastille = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = Style.CREUX })
+	coin(pastille, UDim.new(1, 0))
+	local piece = Style.rond(pastille, Style.OR, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.7, 0.7),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY })
+	Style.etiquette(piece, "$", Style.INFOS_GRAS, Color3.fromRGB(120, 80, 10), { Size = UDim2.fromScale(1, 1) })
+	local texteArgent = Style.etiquette(pastille, "", Style.INFOS, Style.CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6),
+		TextXAlignment = Enum.TextXAlignment.Right })
+	local fermer = ui("TextButton", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.095, 0.095),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(232, 92, 104), Text = "", AutoButtonColor = true })
+	coin(fermer, UDim.new(1, 0))
+	ui("UIStroke", fermer, { Color = Style.ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	for _, r in { 45, -45 } do
+		local barre = ui("Frame", fermer, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.12), Rotation = r,
+			BackgroundColor3 = Color3.new(1, 1, 1) })
+		coin(barre, UDim.new(1, 0))
+	end
+	local function majArgent()
+		texteArgent.Text = Style.court(argent())
+	end
+	task.spawn(function()
+		local stats = joueur:WaitForChild("leaderstats", 30)
+		local a = stats and stats:WaitForChild("Argent", 30)
+		if a then
+			a.Changed:Connect(function()
+				majArgent()
+				if cadre.Visible and infos.argentChange then
+					infos.argentChange()
+				end
+			end)
+			majArgent()
+		end
+	end)
+	infos.cadre = cadre
+	infos.corps = corps
+	function infos.ouvrir()
+		for autre, f in fenetres do
+			if autre ~= nom then
+				f.cadre.Visible = false
+			end
+		end
+		if not cadre.Visible then
+			Sons.jouer("OuvrirMenu")
+		end
+		if infos.rafraichir then
+			infos.rafraichir()
+		end
+		majArgent()
+		cadre.Visible = true
+		echelle.Scale = 0.9
+		tween(echelle, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	fermer.Activated:Connect(function()
+		Sons.jouer("FermerMenu")
+		cadre.Visible = false
+	end)
+	fenetres[nom] = infos
+	return infos
+end
+
+-- ===== Armurerie =====
+-- Vitrine à gauche avec l'arme en 3D qui tourne, grille des 21 armes à droite (aperçus 3D du pack).
+local armurerie
+do
+	local FOND, PANNEAU, CREUX, CREME, GRIS, OR, VERT = Style.FOND, Style.PANNEAU, Style.CREUX, Style.CREME, Style.GRIS, Style.OR, Style.VERT
+	local NOMS, INFOS = Style.ROND, Style.INFOS
+	local etiquette, boutonPlat, court = Style.etiquette, Style.boutonPlat, Style.court
+	local _ = FOND
 	-- petit cadenas dessiné (anse + corps)
 	local function cadenas(parent, taille)
 		local zone = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(taille, taille),
@@ -508,38 +606,10 @@ do
 		return vue
 	end
 
-	-- la fenêtre
-	local cadre = ui("Frame", ecran, { Name = "Armurerie", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.78),
-		BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
-	ui("UIAspectRatioConstraint", cadre, { AspectRatio = 1.62 })
-	local echelle = ui("UIScale", cadre)
-	local ombre = ui("Frame", cadre, { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromScale(1, 1), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.25 })
-	coin(ombre, UDim.new(0, 28))
-	local corps = ui("Frame", cadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND })
-	coin(corps, UDim.new(0, 28))
-	ui("UIStroke", corps, { Color = ENCRE, Thickness = 3 })
-
-	-- en-tête : titre gothique avec ombre décalée, sous-titre, argent, bouton fermer
-	etiquette(corps, "Armurerie", TITRE, ENCRE, { Position = UDim2.new(0.035, 3, 0.025, 4), Size = UDim2.fromScale(0.42, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
-	etiquette(corps, "Armurerie", TITRE, CREME, { Position = UDim2.fromScale(0.035, 0.025), Size = UDim2.fromScale(0.42, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
-	etiquette(corps, "Tiens ton arme en main et clique sur le boss", INFOS_FINES, GRIS, { Position = UDim2.fromScale(0.037, 0.145), Size = UDim2.fromScale(0.5, 0.042),
-		TextXAlignment = Enum.TextXAlignment.Left })
-	local pastilleArgent = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = CREUX })
-	coin(pastilleArgent, UDim.new(1, 0))
-	local rond = ui("Frame", pastilleArgent, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.7, 0.7), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = OR })
-	coin(rond, UDim.new(1, 0))
-	etiquette(rond, "$", INFOS, Color3.fromRGB(120, 80, 10), { Size = UDim2.fromScale(1, 1) })
-	local texteArgent = etiquette(pastilleArgent, "", INFOS, CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6), TextXAlignment = Enum.TextXAlignment.Right })
-	local fermer = ui("TextButton", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.095, 0.095), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromRGB(232, 92, 104), Text = "", AutoButtonColor = true })
-	coin(fermer, UDim.new(1, 0))
-	ui("UIStroke", fermer, { Color = ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-	for _, r in { 45, -45 } do
-		local barre = ui("Frame", fermer, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.12), Rotation = r,
-			BackgroundColor3 = Color3.new(1, 1, 1) })
-		coin(barre, UDim.new(1, 0))
-	end
+	local fenetreArmes = Style.fenetre("Armurerie", "Armurerie", Style.GOTHIQUE, "Tiens ton arme en main et clique sur le boss", Color3.fromRGB(120, 170, 255))
+	local corps = fenetreArmes.corps
+	local cadre = fenetreArmes.cadre
+	armurerie = fenetreArmes
 
 	-- vitrine (gauche)
 	local vitrine = ui("Frame", corps, { Position = UDim2.fromScale(0.035, 0.22), Size = UDim2.fromScale(0.37, 0.74), BackgroundColor3 = PANNEAU })
@@ -688,20 +758,11 @@ do
 		montrer(cible)
 	end
 
-	local function majArgent()
-		texteArgent.Text = court(argent())
-		if cadre.Visible and choisie then
+	function armurerie.argentChange()
+		if choisie then
 			montrer(choisie)
 		end
 	end
-	task.spawn(function()
-		local stats = joueur:WaitForChild("leaderstats", 30)
-		local a = stats and stats:WaitForChild("Argent", 30)
-		if a then
-			a.Changed:Connect(majArgent)
-			majArgent()
-		end
-	end)
 	joueur:GetAttributeChangedSignal("Arme"):Connect(function()
 		choisie = nil
 		if cadre.Visible then
@@ -709,87 +770,181 @@ do
 		end
 	end)
 
-	armurerie.cadre = cadre
-	function armurerie.ouvrir()
-		for autre, f in fenetres do
-			if autre ~= "Armurerie" then
-				f.cadre.Visible = false
-			end
-		end
-		if not cadre.Visible then
-			Sons.jouer("OuvrirMenu")
-		end
-		armurerie.rafraichir()
-		texteArgent.Text = court(argent())
-		cadre.Visible = true
-		echelle.Scale = 0.9
-		tween(echelle, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
-	end
-	fermer.Activated:Connect(function()
-		Sons.jouer("FermerMenu")
-		cadre.Visible = false
-	end)
-	fenetres["Armurerie"] = armurerie
 end
 
 -- ===== Boutique Robux =====
+-- Deux rayons bien séparés : « Pour toujours » (pass) et « Coups de pouce » (achats qu'on peut refaire).
+-- Grandes cartes lisibles : icône dessinée sur un fond de couleur, nom, explication, prix en Robux.
 local MarketplaceService = game:GetService("MarketplaceService")
-local robux = fenetre("Robux", "BOUTIQUE ROBUX", Color3.fromRGB(60, 200, 110))
+local robux = Style.fenetre("Robux", "Boutique", Style.ROND, "Des coups de pouce pour aller plus vite", Color3.fromRGB(96, 200, 118))
 do
-	local c = robux.contenu
-	local liste = ui("ScrollingFrame", c, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = Color3.fromRGB(60, 200, 110), ZIndex = 22 })
-	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.31, 0, 0, 175), CellPadding = UDim2.new(0.02, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
-	local COULEURS = { PassArgent = Color3.fromRGB(255, 205, 60), PassChance = Color3.fromRGB(90, 220, 120), PassSac = Color3.fromRGB(205, 135, 75),
-		PassTriple = Color3.fromRGB(190, 110, 255), Boost30 = Color3.fromRGB(80, 230, 160), Roue = Color3.fromRGB(255, 110, 120), Argent = Color3.fromRGB(255, 200, 60) }
-	local SYMBOLES = { PassArgent = "x2", PassChance = "♣", PassSac = "+", PassTriple = "x3", Boost30 = "x2", Roue = "@", Argent = "$" }
+	local corps = robux.corps
+	local COULEURS = { PassArgent = Color3.fromRGB(255, 190, 60), PassChance = Color3.fromRGB(90, 200, 110), PassSac = Color3.fromRGB(205, 135, 80),
+		PassHorsLigne = Color3.fromRGB(110, 120, 230), PassTriple = Color3.fromRGB(185, 110, 245), Boost30 = Color3.fromRGB(70, 200, 170),
+		Roue = Color3.fromRGB(240, 100, 120), Argent = Color3.fromRGB(240, 175, 60) }
+
+	-- icônes dessinées (pas d'emoji) : chaque pass a son petit dessin
+	local function piece(parent, x, y, t, texte2)
+		local p = Style.rond(parent, Color3.fromRGB(255, 214, 90), { Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(t, t) })
+		ui("UIStroke", p, { Color = Color3.fromRGB(150, 95, 20), Thickness = 3 })
+		Style.rond(p, Color3.fromRGB(255, 232, 150), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72) })
+		Style.etiquette(p, texte2 or "$", Style.INFOS_GRAS, Color3.fromRGB(150, 95, 20), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+			Size = UDim2.fromScale(0.62, 0.62) })
+		return p
+	end
+	local function sac(parent, couleur, signe)
+		local corpsSac = Style.rond(parent, couleur, { Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromScale(0.72, 0.66) })
+		ui("UIStroke", corpsSac, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 3 })
+		local col = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.fromScale(0.34, 0.12), BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.25) })
+		coin(col, UDim.new(0.5, 0))
+		for _, dx in { -0.1, 0.1 } do
+			local oreille = Style.rond(parent, couleur, { Position = UDim2.fromScale(0.5 + dx, 0.16), Size = UDim2.fromScale(0.16, 0.16) })
+			ui("UIStroke", oreille, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 2 })
+		end
+		Style.etiquette(corpsSac, signe, Style.INFOS_GRAS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.6, 0.6) })
+	end
+	local DESSINS = {
+		PassArgent = function(z)
+			piece(z, 0.36, 0.58, 0.58)
+			piece(z, 0.62, 0.42, 0.62, "x2")
+		end,
+		PassChance = function(z)
+			local vert = Color3.fromRGB(70, 175, 90)
+			local tige = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.56, 0.52), Size = UDim2.fromScale(0.08, 0.4), Rotation = 20, BackgroundColor3 = vert:Lerp(Color3.new(0, 0, 0), 0.3) })
+			coin(tige, UDim.new(1, 0))
+			for _, d in { { 0.5, 0.3 }, { 0.5, 0.7 }, { 0.3, 0.5 }, { 0.7, 0.5 } } do
+				local f = Style.rond(z, vert, { Position = UDim2.fromScale(d[1], d[2] - 0.05), Size = UDim2.fromScale(0.38, 0.38) })
+				ui("UIStroke", f, { Color = vert:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 3 })
+			end
+			Style.rond(z, Color3.fromRGB(150, 230, 140), { Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.16, 0.16) })
+		end,
+		PassSac = function(z)
+			sac(z, Color3.fromRGB(190, 125, 75), "+")
+		end,
+		PassHorsLigne = function(z)
+			local lune = Style.rond(z, Color3.fromRGB(255, 230, 150), { Position = UDim2.fromScale(0.48, 0.52), Size = UDim2.fromScale(0.7, 0.7) })
+			Style.rond(lune, COULEURS.PassHorsLigne, { Position = UDim2.fromScale(0.72, 0.36), Size = UDim2.fromScale(0.8, 0.8) })
+			for _, e in { { 0.8, 0.2, 0.1 }, { 0.86, 0.5, 0.07 }, { 0.2, 0.18, 0.06 } } do
+				Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(e[3], e[3]) })
+			end
+		end,
+		PassTriple = function(z)
+			for k, dx in { -0.24, 0.24, 0 } do
+				local oeuf = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + dx, k == 3 and 0.5 or 0.6), Size = UDim2.fromScale(0.36, 0.48),
+					BackgroundColor3 = k == 3 and Color3.fromRGB(255, 245, 230) or Color3.fromRGB(235, 220, 255) })
+				coin(oeuf, UDim.new(0.5, 0))
+				ui("UIStroke", oeuf, { Color = Color3.fromRGB(80, 50, 120), Thickness = 3 })
+				Style.rond(oeuf, Color3.fromRGB(255, 160, 210), { Position = UDim2.fromScale(0.35, 0.55), Size = UDim2.fromScale(0.25, 0.18) })
+				Style.rond(oeuf, Color3.fromRGB(140, 200, 255), { Position = UDim2.fromScale(0.68, 0.38), Size = UDim2.fromScale(0.2, 0.15) })
+			end
+		end,
+		Boost30 = function(z)
+			local cadran = Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.78) })
+			ui("UIStroke", cadran, { Color = Color3.fromRGB(30, 90, 80), Thickness = 4 })
+			Style.etiquette(cadran, "x2", Style.ROND, Color3.fromRGB(30, 140, 110), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.6, 0.4) })
+			Style.etiquette(cadran, "30 min", Style.INFOS_GRAS, Color3.fromRGB(30, 90, 80), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromScale(0.6, 0.2) })
+		end,
+		Roue = function(z)
+			local roue = Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.8, 0.8) })
+			ui("UIStroke", roue, { Color = Color3.fromRGB(110, 30, 50), Thickness = 4 })
+			local couleursRoue = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 200, 60), Color3.fromRGB(90, 200, 110), Color3.fromRGB(80, 160, 255),
+				Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 140, 200) }
+			for k, c in couleursRoue do
+				local a = (k - 1) / #couleursRoue * math.pi * 2
+				local rayon = ui("Frame", roue, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.2, 0.42), Rotation = math.deg(a),
+					BackgroundTransparency = 1 })
+				Style.rond(rayon, c, { Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(1, 0.45) })
+			end
+			Style.rond(roue, Color3.fromRGB(255, 214, 90), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.24, 0.24) })
+			local fleche = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.12), Size = UDim2.fromScale(0.14, 0.14), Rotation = 45,
+				BackgroundColor3 = Color3.fromRGB(110, 30, 50) })
+			coin(fleche, UDim.new(0.2, 0))
+		end,
+		Argent = function(z)
+			sac(z, Color3.fromRGB(110, 170, 90), "$")
+		end,
+	}
+
+	local liste = ui("ScrollingFrame", corps, { Position = UDim2.fromScale(0.035, 0.22), Size = UDim2.fromScale(0.935, 0.75), BackgroundTransparency = 1,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = Style.GRIS, ScrollingDirection = Enum.ScrollingDirection.Y })
+	ui("UIListLayout", liste, { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+	ui("UIPadding", liste, { PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 8) })
+
+	local grilles = {}
+	local function tailles()
+		local largeur = liste.AbsoluteSize.X - 12
+		local colonnes = largeur > 700 and 4 or 3
+		local l = math.floor((largeur - (colonnes - 1) * 12) / colonnes)
+		for _, g in grilles do
+			g.CellSize = UDim2.fromOffset(l, math.floor(l * 1.22))
+		end
+	end
+	liste:GetPropertyChangedSignal("AbsoluteSize"):Connect(tailles)
+
+	local function carte(parent, ordre, p, estPass)
+		local couleur = COULEURS[p.cle] or Color3.fromRGB(120, 170, 255)
+		local actif = estPass and joueur:GetAttribute(p.cle)
+		local c2 = ui("Frame", parent, { LayoutOrder = ordre, BackgroundColor3 = Style.PANNEAU })
+		coin(c2, UDim.new(0, 18))
+		-- haut de la carte : fond de la couleur du pass avec le dessin
+		local haut = ui("Frame", c2, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0.46, 0), BackgroundColor3 = couleur })
+		coin(haut, UDim.new(0, 14))
+		Style.rond(haut, couleur:Lerp(Color3.new(1, 1, 1), 0.25), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundTransparency = 0.4 })
+		local dessin = ui("Frame", haut, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundTransparency = 1 })
+		if DESSINS[p.cle] then
+			DESSINS[p.cle](dessin)
+		end
+		if actif then
+			local puce = ui("Frame", haut, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromScale(0.34, 0.2), BackgroundColor3 = Style.ENCRE,
+				BackgroundTransparency = 0.25 })
+			coin(puce, UDim.new(1, 0))
+			Style.etiquette(puce, "ACTIF", Style.INFOS_GRAS, Style.VERT, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62) })
+		end
+		Style.etiquette(c2, p.nom, Style.ROND, Style.CREME, { Position = UDim2.fromScale(0.07, 0.5), Size = UDim2.fromScale(0.86, 0.1), TextXAlignment = Enum.TextXAlignment.Left })
+		Style.etiquette(c2, p.texte, Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.07, 0.61), Size = UDim2.fromScale(0.86, 0.17), TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+		local libelle = actif and "Déjà à toi" or (p.id == 0 and "Bientôt" or (p.robux .. "  R$"))
+		local couleurBouton = actif and Color3.fromRGB(78, 82, 110) or (p.id == 0 and Color3.fromRGB(88, 92, 118) or Style.VERT)
+		local _, b, t = Style.boutonPlat(c2, couleurBouton, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0.15, 0) })
+		t.Text = libelle
+		b.Activated:Connect(function()
+			if actif or p.id == 0 then
+				Sons.jouer("Refus")
+				return
+			end
+			Sons.jouer("Clic")
+			if estPass then
+				MarketplaceService:PromptGamePassPurchase(joueur, p.id)
+			else
+				MarketplaceService:PromptProductPurchase(joueur, p.id)
+			end
+		end)
+	end
+
 	function robux.rafraichir()
 		for _, e in liste:GetChildren() do
 			if e:IsA("GuiObject") then
 				e:Destroy()
 			end
 		end
+		table.clear(grilles)
 		local ordre = 0
-		for _, groupe in { { Config.PASS, true }, { Config.PRODUITS, false } } do
-			for _, p in groupe[1] do
-				ordre += 1
-				local couleur = COULEURS[p.cle] or Color3.fromRGB(120, 200, 255)
-				local actif = groupe[2] and joueur:GetAttribute(p.cle)
-				local carte = ui("Frame", liste, { LayoutOrder = ordre, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
-				coin(carte, UDim.new(0, 14))
-				degrade(carte, couleur:Lerp(Color3.fromRGB(20, 26, 30), 0.55), Color3.fromRGB(20, 26, 30))
-				ui("UIStroke", carte, { Color = couleur, Thickness = 2.5 })
-				local rond = ui("Frame", carte, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.36, 0.36),
-					SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 24 })
-				coin(rond, UDim.new(1, 0))
-				degrade(rond, couleur:Lerp(Color3.new(1, 1, 1), 0.3), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
-				ui("UIStroke", rond, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 2.5 })
-				texte(rond, SYMBOLES[p.cle] or "R$", { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 25 })
-				texte(carte, p.nom .. (groupe[2] and "" or "  (achat unique)"), { Position = UDim2.fromScale(0.04, 0.43), Size = UDim2.fromScale(0.92, 0.13), ZIndex = 24 })
-				texte(carte, p.texte, { Position = UDim2.fromScale(0.04, 0.57), Size = UDim2.fromScale(0.92, 0.18), ZIndex = 24, TextWrapped = true,
-					TextColor3 = Color3.fromRGB(210, 230, 215) })
-				local libelle = actif and "ACTIF" or (p.id == 0 and "Bientôt" or (p.robux .. " R$"))
-				local b = bouton(carte, libelle, actif and Color3.fromRGB(90, 120, 200) or Color3.fromRGB(60, 200, 110), { AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.8, 0.17), ZIndex = 24 })
-				for _, d in b:GetDescendants() do
-					if d:IsA("GuiObject") then
-						d.ZIndex = 25
-					end
-				end
-				b.Activated:Connect(function()
-					if actif or p.id == 0 then
-						Sons.jouer("Refus")
-						return
-					end
-					Sons.jouer("Clic")
-					if groupe[2] then
-						MarketplaceService:PromptGamePassPurchase(joueur, p.id)
-					else
-						MarketplaceService:PromptProductPurchase(joueur, p.id)
-					end
-				end)
+		for _, rayon in { { "Pour toujours", "Tu l'achètes une fois, il reste à toi", Config.PASS, true }, { "Coups de pouce", "Tu peux les reprendre quand tu veux", Config.PRODUITS, false } } do
+			ordre += 1
+			local titre = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
+			Style.etiquette(titre, rayon[1], Style.ROND, Style.CREME, { Size = UDim2.fromScale(0.4, 0.8), TextXAlignment = Enum.TextXAlignment.Left })
+			Style.etiquette(titre, rayon[2], Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.42, 0.25), Size = UDim2.fromScale(0.58, 0.5), TextXAlignment = Enum.TextXAlignment.Right })
+			ordre += 1
+			local zone = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+			local grille = ui("UIGridLayout", zone, { CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+			table.insert(grilles, grille)
+			for k, p in rayon[3] do
+				carte(zone, k, p, rayon[4])
 			end
 		end
+		tailles()
 	end
 	for _, p in Config.PASS do
 		joueur:GetAttributeChangedSignal(p.cle):Connect(function()

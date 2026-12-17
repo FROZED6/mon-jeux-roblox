@@ -170,7 +170,7 @@ end)
 
 -- ===== Chiffres de dégâts qui sautent =====
 remotes:WaitForChild("BossTouche").OnClientEvent:Connect(function(degats, critique)
-	Sons.jouer("Craquement", critique and 0.8 or 1.1 + math.random() * 0.3)
+	Sons.jouer("CoupBoss", critique and 0.8 or 1 + math.random() * 0.15)
 	local position = souris.Hit.Position
 	local support = Instance.new("Part")
 	support.Anchored = true
