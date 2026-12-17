@@ -342,15 +342,16 @@ end
 local HERBE_PIED = { Color3.fromRGB(98, 150, 66), Color3.fromRGB(92, 142, 62), Color3.fromRGB(104, 154, 70) }
 local SAPIN = { Color3.fromRGB(46, 96, 58), Color3.fromRGB(40, 86, 52), Color3.fromRGB(54, 104, 62) }
 local CHAINE = {
-	segments = 120,
-	-- distance depuis le début des montagnes, et part de la hauteur de la crête
-	profil = { { -14, -0.04 }, { 18, 0.05 }, { 50, 0.13 }, { 92, 0.25 }, { 142, 0.4 }, { 200, 0.56 }, { 266, 0.72 }, { 340, 0.87 }, { 420, 1 } },
+	segments = 180,
+	-- distance depuis le début des montagnes, et part de la hauteur de la crête (beaucoup de rangs = beaucoup de facettes)
+	profil = { { -14, -0.04 }, { 12, 0.03 }, { 34, 0.08 }, { 58, 0.14 }, { 86, 0.21 }, { 118, 0.29 }, { 152, 0.38 }, { 190, 0.48 },
+		{ 230, 0.58 }, { 272, 0.68 }, { 316, 0.78 }, { 362, 0.87 }, { 410, 0.94 }, { 460, 1 } },
 }
 local hasardChaine = Random.new(4242)
 local phases = { hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28) }
 local function hauteurCrete(a)
 	-- grandes vagues + petites : des sommets, des cols, jamais deux fois la même forme
-	local h = 225 + 55 * math.sin(a * 3 + phases[1]) + 32 * math.sin(a * 7 + phases[2]) + 18 * math.sin(a * 13 + phases[3])
+	local h = 225 + 55 * math.sin(a * 3 + phases[1]) + 32 * math.sin(a * 7 + phases[2]) + 18 * math.sin(a * 13 + phases[3]) + 10 * math.sin(a * 29 + phases[1] * 2)
 	return math.clamp(h, 140, 330)
 end
 local sommets = {} -- [segment][rang] = point
@@ -359,11 +360,12 @@ for i = 0, CHAINE.segments - 1 do
 	local aBase = i / CHAINE.segments * math.pi * 2
 	local crete = hauteurCrete(aBase)
 	-- éperons : un segment sur trois avance un peu, ça fait des arêtes qui descendent vers la vallée
-	local eperon = (i % 3 == 0) and 1 or 0
+	local eperon = (i % 4 == 0) and 1 or (i % 4 == 2 and -0.5 or 0)
 	for j, rang in CHAINE.profil do
 		local a = aBase + ((j > 1 and j < #CHAINE.profil) and hasardChaine:NextNumber(-0.006, 0.006) or 0)
-		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-7, 7) or 0) - eperon * 10 * math.min(1, rang[1] / 200)
-		local y = rang[2] * crete * (j > 1 and hasardChaine:NextNumber(0.93, 1.07) or 1)
+		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-6, 6) or 0) - eperon * 12 * math.min(1, rang[1] / 200)
+		-- petites bosses et creux sur les pentes (rochers, ravins) : la surface n'est jamais plate
+		local y = rang[2] * crete * (j > 1 and hasardChaine:NextNumber(0.92, 1.08) or 1) + (j > 2 and hasardChaine:NextNumber(-4, 4) or 0)
 		sommets[i][j] = Vector3.new(math.sin(a) * r, y, math.cos(a) * r)
 	end
 end
@@ -424,9 +426,9 @@ local function sapin(position, taille)
 	modele.Parent = montagnes
 end
 for i = 0, CHAINE.segments - 1 do
-	for j = 2, 5 do
+	for j = 2, 7 do
 		local p = sommets[i][j]
-		if p.Y > 6 and p.Y < 85 and hasardChaine:NextNumber() < 0.3 then
+		if p.Y > 6 and p.Y < 85 and hasardChaine:NextNumber() < 0.16 then
 			local suivant = sommets[(i + 1) % CHAINE.segments][j]
 			local point = p:Lerp(suivant, hasardChaine:NextNumber(0.2, 0.8))
 			-- un peu enfoncé dans la pente pour ne pas flotter
@@ -440,7 +442,7 @@ do
 	local a = math.rad(67.5 + 180)
 	local direction = Vector3.new(math.sin(a), 0, math.cos(a))
 	local i = math.floor((a % (math.pi * 2)) / (math.pi * 2) * CHAINE.segments + 0.5) % CHAINE.segments
-	local hautCascade = sommets[i][6]
+	local hautCascade = sommets[i][8]
 	local pied = direction * (DEBUT_MONTAGNES + 10)
 	local longueur = (hautCascade - pied).Magnitude
 	local eau = Instance.new("Part")
@@ -1114,8 +1116,49 @@ do
 			part({ Name = "Pilier", CFrame = cfp, Size = Vector3.new(3, 4.8, 3), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
 			part({ Name = "ChapeauPilier", CFrame = cfp + Vector3.new(0, 2.6, 0), Size = Vector3.new(3.6, 0.5, 3.6),
 				Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 115, 112), Parent = place })
-			part({ Name = "Boule", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Position = cfp.Position + Vector3.new(0, 3.8, 0),
-				Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
+			-- colonne de l'arche au-dessus du pilier
+			part({ Name = "ColonneArche", CFrame = cfp + Vector3.new(0, 8.45, 0), Size = Vector3.new(2.6, 11.4, 2.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+			part({ Name = "ChapiteauArche", CFrame = cfp + Vector3.new(0, 14.35, 0), Size = Vector3.new(3.4, 0.5, 3.4), Material = Enum.Material.Slate,
+				Color = Color3.fromRGB(120, 115, 112), Parent = place })
+		end
+	end
+	-- une arche au-dessus de chaque entrée, avec une clé de voûte dorée, une lanterne et des fanions
+	-- de la couleur de la base en face
+	for i, e in ENTREES do
+		local gauche = surPlace(math.rad(e - ECART_PILIER), RAYON_MUR, 16.8)
+		local droite = surPlace(math.rad(e + ECART_PILIER), RAYON_MUR, 16.8)
+		local milieu = (gauche + droite) / 2
+		local cote = (droite - gauche) / 2
+		local SEGMENTS = 12
+		local points = {}
+		for k = 0, SEGMENTS do
+			local theta = math.pi - k / SEGMENTS * math.pi
+			points[k] = milieu + cote * math.cos(theta) + Vector3.new(0, math.sin(theta) * 5.5, 0)
+		end
+		local couleurBase = COULEURS_BASES[(i - 1) % #COULEURS_BASES + 1]
+		for k = 0, SEGMENTS - 1 do
+			local a, b = points[k], points[k + 1]
+			local longueur = (b - a).Magnitude + 0.5
+			local cfs = CFrame.lookAt((a + b) / 2, b)
+			part({ Name = "Arche", CFrame = cfs, Size = Vector3.new(2.2, 2.2, longueur), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+			part({ Name = "BordArche", CFrame = cfs * CFrame.new(0, 1.2, 0), Size = Vector3.new(2.6, 0.3, longueur), Material = Enum.Material.Slate,
+				Color = Color3.fromRGB(120, 115, 112), Parent = place })
+		end
+		local sommet = points[SEGMENTS / 2]
+		local versCentre = CFrame.lookAt(sommet, Vector3.new(0, sommet.Y, 0))
+		part({ Name = "CleDeVoute", CFrame = versCentre, Size = Vector3.new(2.4, 2.8, 2.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(230, 185, 70), Parent = place })
+		part({ Name = "GemmeVoute", CFrame = versCentre * CFrame.new(0, 0, -1.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1, 1, 0.3),
+			Material = Enum.Material.Neon, Color = couleurBase, Parent = place })
+		Lanterne.creer(versCentre * CFrame.new(0, -4.2, 0), place, 1)
+		part({ Name = "ChaineLanterne", CFrame = versCentre * CFrame.new(0, -2.3, 0), Size = Vector3.new(0.2, 1.8, 0.2), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(50, 50, 55), CanCollide = false, Parent = place })
+		-- guirlande de fanions sous l'arche
+		for k = 1, 9 do
+			local t = k / 10
+			local point = gauche:Lerp(droite, t) + Vector3.new(0, -1.6 - math.sin(t * math.pi) * 1.8, 0)
+			part({ Name = "Fanion", CFrame = CFrame.lookAt(point, point + (point - Vector3.new(0, point.Y, 0))) * CFrame.Angles(0, 0, math.rad(45)),
+				Size = Vector3.new(1, 1, 0.08), Material = Enum.Material.Fabric, Color = k % 2 == 0 and couleurBase or Color3.fromRGB(250, 245, 235),
+				CanCollide = false, Parent = place })
 		end
 	end
 end
