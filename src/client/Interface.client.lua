@@ -17,7 +17,7 @@ ecran.IgnoreGuiInset = true
 ecran.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
-local POLICE = Enum.Font.FredokaOne
+local POLICE = Enum.Font.LuckiestGuy
 
 -- ===== Petits outils =====
 local function tween(objet, duree, props, style, direction)
@@ -344,12 +344,41 @@ local function rafraichirBoutique()
 	end
 end
 
-remotes:WaitForChild("OuvrirBoutique").OnClientEvent:Connect(function()
+local function ouvrirBoutique()
 	Sons.jouer("OuvrirMenu")
 	rafraichirBoutique()
 	boutique.Visible = true
 	boutique.Size = UDim2.fromScale(0.3, 0.45)
 	tween(boutique, 0.25, { Size = UDim2.fromScale(0.42, 0.62) }, Enum.EasingStyle.Back)
+end
+remotes:WaitForChild("OuvrirBoutique").OnClientEvent:Connect(ouvrirBoutique)
+
+-- zone dorée devant le stand : on entre dedans, la boutique s'ouvre ; on en sort, elle se ferme
+task.spawn(function()
+	local stand = workspace:WaitForChild("BoutiqueOeufs", 60)
+	local zone = stand and stand:WaitForChild("ZoneBoutique", 30)
+	if not zone then
+		return
+	end
+	local dedans = false
+	while true do
+		task.wait(0.15)
+		local personnage = joueur.Character
+		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+		local estDedans = false
+		if racine then
+			local relatif = zone.CFrame:PointToObjectSpace(racine.Position)
+			-- la zone est un cylindre couché : son axe est X (la hauteur)
+			local distance = Vector2.new(relatif.Y, relatif.Z).Magnitude
+			estDedans = distance < zone.Size.Y / 2 + 0.5 and relatif.X > -2 and relatif.X < 6
+		end
+		if estDedans and not dedans then
+			ouvrirBoutique()
+		elseif dedans and not estDedans and boutique.Visible then
+			boutique.Visible = false
+		end
+		dedans = estDedans
+	end
 end)
 
 task.spawn(function()
@@ -635,12 +664,12 @@ end
 
 -- ----- Boutons à gauche -----
 local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0),
-	Size = UDim2.fromOffset(86, 4 * 86 + 3 * 10), BackgroundTransparency = 1, ZIndex = 20 })
-ui("UIListLayout", barre, { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+	Size = UDim2.fromOffset(104, 4 * 104 + 3 * 12), BackgroundTransparency = 1, ZIndex = 20 })
+ui("UIListLayout", barre, { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
 
 
 local function boutonHUD(ordre, nom, couleur, dessiner, action)
-	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromOffset(86, 86), BackgroundColor3 = Color3.new(1, 1, 1),
+	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromOffset(104, 104), BackgroundColor3 = Color3.new(1, 1, 1),
 		Text = "", AutoButtonColor = false, ZIndex = 20 })
 	ui("UICorner", bouton, { CornerRadius = UDim.new(0.28, 0) })
 	degrade(bouton, couleur:Lerp(Color3.new(1, 1, 1), 0.25), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
@@ -691,8 +720,8 @@ local function teleporter(cible)
 	end
 end
 
--- ----- Argent en haut au milieu de l'écran -----
-local barreArgent = ui("Frame", ecran, { Name = "Argent", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
+-- ----- Argent en bas de l'écran -----
+local barreArgent = ui("Frame", ecran, { Name = "Argent", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.975),
 	Size = UDim2.fromScale(0.2, 0.065), BackgroundColor3 = Color3.new(1, 1, 1) })
 ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
 degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))

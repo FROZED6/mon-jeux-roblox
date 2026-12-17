@@ -168,10 +168,39 @@ Config.OEUFS = {
 Config.DELAI_FOUILLE = 10 -- secondes entre deux fouilles d'un pet (sans amélioration)
 
 -- Améliorations achetées sur les panneaux de la base
-Config.VITESSES = { 10, 9, 8, 7, 6, 5, 4, 3 } -- secondes entre deux fouilles, par niveau
-Config.PRIX_VITESSE = { 500, 2000, 7500, 25000, 80000, 250000, 750000 }
-Config.ENCLOS = { 2, 4, 6, 8, 10, 12 } -- pets qui se baladent dans l'enclos, par niveau
-Config.PRIX_ENCLOS = { 300, 1500, 6000, 25000, 100000 }
+-- arrondit un prix à deux chiffres significatifs (12 345 -> 12 000)
+local function prixRond(n)
+	local puissance = 10 ^ math.max(0, math.floor(math.log10(n)) - 1)
+	return math.floor(n / puissance + 0.5) * puissance
+end
+
+-- Vitesse de fouille : chaque niveau enlève 0,13 seconde, jusqu'à 5 secondes au plus court.
+-- Le prix monte à chaque niveau, jusqu'à devenir très cher.
+Config.VITESSES = {} -- secondes entre deux fouilles, par niveau
+Config.PRIX_VITESSE = {}
+do
+	local n = 1
+	local delai = Config.DELAI_FOUILLE
+	while true do
+		Config.VITESSES[n] = math.floor(delai * 100 + 0.5) / 100
+		if delai <= 5 then
+			break
+		end
+		Config.PRIX_VITESSE[n] = prixRond(300 * 1.33 ^ (n - 1))
+		delai = math.max(5, delai - 0.13)
+		n += 1
+	end
+end
+
+-- Enclos : un pet de plus à chaque niveau, de 2 jusqu'à 20 pets au maximum.
+Config.ENCLOS = {} -- pets qui se baladent dans l'enclos, par niveau
+Config.PRIX_ENCLOS = {}
+for n = 1, 19 do
+	Config.ENCLOS[n] = n + 1
+	if n < 19 then
+		Config.PRIX_ENCLOS[n] = prixRond(200 * 1.7 ^ (n - 1))
+	end
+end
 
 Config.TRESORS = {
 	{ nom = "Caillou", valeur = 1, poids = 60, couleur = Color3.fromRGB(150, 150, 150) },
@@ -239,16 +268,18 @@ end
 -- Retrouver un pet par son nom (pour la statue, l'inventaire...)
 -- Forme 3D du pet (oreilles, queue, ailes...) devinée d'après son nom
 local MOTS_FORMES = {
-	{ "lapin", "lapin" },
-	{ "ours", "ours" }, { "taupe", "ours" }, { "hamster", "ours" }, { "golem", "ours" }, { "tortue", "ours" }, { "titan", "ours" },
-	{ "renard", "renard" }, { "loup", "renard" }, { "cureuil", "renard" }, { "cerf", "renard" },
-	{ "poussin", "oiseau" }, { "poule", "oiseau" }, { "hibou", "oiseau" }, { "corbeau", "oiseau" }, { "phénix", "oiseau" },
-	{ "aigle", "oiseau" }, { "pingouin", "oiseau" }, { "chauve", "oiseau" }, { "scarabée", "oiseau" },
+	{ "champignon", "champignon" }, { "licorne", "licorne" }, { "phénix", "phenix" }, { "lion", "lion" }, { "sphinx", "lion" },
+	{ "taupe", "taupe" }, { "hamster", "hamster" }, { "tortue", "tortue" }, { "golem", "golem" }, { "titan", "golem" },
+	{ "loup", "loup" }, { "cerf", "cerf" }, { "cureuil", "ecureuil" }, { "hibou", "hibou" }, { "pingouin", "pingouin" },
+	{ "chauve", "chauvesouris" }, { "grenouille", "grenouille" }, { "crabe", "crabe" }, { "hérisson", "herisson" },
+	{ "lapin", "lapin" }, { "ours", "ours" },
+	{ "renard", "renard" },
+	{ "poussin", "oiseau" }, { "poule", "oiseau" }, { "corbeau", "oiseau" }, { "aigle", "oiseau" }, { "scarabée", "oiseau" },
 	{ "dragon", "dragon" }, { "wyverne", "dragon" }, { "hydre", "dragon" }, { "serpent", "dragon" }, { "salamandre", "dragon" },
-	{ "démon", "dragon" }, { "sphinx", "dragon" }, { "crabe", "dragon" }, { "caméléon", "dragon" },
+	{ "démon", "dragon" }, { "caméléon", "dragon" },
 	{ "fée", "esprit" }, { "esprit", "esprit" }, { "alien", "esprit" }, { "nébuleuse", "esprit" }, { "comète", "esprit" },
 	{ "gardien", "esprit" }, { "néant", "esprit" }, { "ombre", "esprit" }, { "djinn", "esprit" }, { "dryade", "esprit" },
-	{ "champignon", "esprit" }, { "licorne", "esprit" }, { "faucheur", "esprit" }, { "ent ", "esprit" },
+	{ "faucheur", "esprit" }, { "ent ", "esprit" },
 }
 function Config.formeDe(nom)
 	local minuscule = string.lower(nom) .. " "

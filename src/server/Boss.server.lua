@@ -155,7 +155,7 @@ local function creerBoss(couleur)
 	nom.Name = "Nom"
 	nom.BackgroundTransparency = 1
 	nom.Size = UDim2.new(1, 0, 0.55, 0)
-	nom.Font = Enum.Font.FredokaOne
+	nom.Font = Enum.Font.LuckiestGuy
 	nom.TextScaled = true
 	nom.TextColor3 = couleur
 	nom.TextStrokeTransparency = 0

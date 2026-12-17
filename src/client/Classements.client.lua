@@ -44,7 +44,7 @@ function ICONES.Argent(parent, couleur)
 	rond(centre)
 	degrade(centre, Color3.fromRGB(230, 160, 30), Color3.fromRGB(255, 230, 120), 45)
 	ui("TextLabel", centre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
-		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.fromRGB(255, 250, 220) })
+		Font = Enum.Font.LuckiestGuy, TextScaled = true, TextColor3 = Color3.fromRGB(255, 250, 220) })
 end
 
 function ICONES.Temps(parent, couleur)
@@ -113,7 +113,7 @@ local function creerLigne(liste, rang, couleur)
 		ui("UIStroke", badge, { Color = Color3.new(1, 1, 1), Thickness = 2, Transparency = 0.4 })
 	end
 	local numero = ui("TextLabel", badge, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = tostring(rang),
-		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1) })
+		Font = Enum.Font.LuckiestGuy, TextScaled = true, TextColor3 = Color3.new(1, 1, 1) })
 	ui("UIStroke", numero, { Thickness = 2 })
 
 	local photo = ui("ImageLabel", ligne, { Name = "Photo", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.11, 0.5),
@@ -127,7 +127,7 @@ local function creerLigne(liste, rang, couleur)
 		TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left })
 	ui("UITextSizeConstraint", nom, { MaxTextSize = 40 })
 	local valeur = ui("TextLabel", ligne, { Name = "Valeur", Position = UDim2.fromScale(0.66, 0.15), Size = UDim2.fromScale(0.32, 0.7),
-		BackgroundTransparency = 1, Text = "", Font = Enum.Font.FredokaOne, TextScaled = true,
+		BackgroundTransparency = 1, Text = "", Font = Enum.Font.LuckiestGuy, TextScaled = true,
 		TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Right })
 	ui("UIStroke", valeur, { Thickness = 2, Color = Color3.fromRGB(15, 12, 22) })
 	ui("UITextSizeConstraint", valeur, { MaxTextSize = 40 })
@@ -157,7 +157,7 @@ local function creerAffichage(source)
 	ui("UIAspectRatioConstraint", zoneIcone, { AspectRatio = 1 })
 	ICONES[cle](zoneIcone, couleur)
 	local titre = ui("TextLabel", entete, { Position = UDim2.fromScale(0.2, 0.08), Size = UDim2.fromScale(0.78, 0.84),
-		BackgroundTransparency = 1, Text = titreTexte, Font = Enum.Font.FredokaOne, TextScaled = true,
+		BackgroundTransparency = 1, Text = titreTexte, Font = Enum.Font.LuckiestGuy, TextScaled = true,
 		TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left })
 	ui("UIStroke", titre, { Thickness = 4, Color = couleur:Lerp(Color3.new(0, 0, 0), 0.6) })
 

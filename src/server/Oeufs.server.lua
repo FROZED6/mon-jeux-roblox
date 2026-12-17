@@ -7,6 +7,7 @@ local MessagingService = game:GetService("MessagingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ModelesGeodes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesGeodes"))
+local Lanterne = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lanterne"))
 
 local ANNONCE_SERVEUR = 5 -- Légendaire et plus : annonce à tout le serveur
 local ANNONCE_TOUS_SERVEURS = 9 -- Secret : annonce dans tous les serveurs du jeu
@@ -378,7 +379,7 @@ local function creerMarchand(repere, parent)
 	local nom = Instance.new("TextLabel")
 	nom.Size = UDim2.fromScale(1, 0.6)
 	nom.BackgroundTransparency = 1
-	nom.Font = Enum.Font.FredokaOne
+	nom.Font = Enum.Font.LuckiestGuy
 	nom.TextScaled = true
 	nom.Text = "Pépin"
 	nom.TextColor3 = Color3.fromRGB(220, 180, 255)
@@ -573,8 +574,8 @@ local function creerStand(position)
 	barriere.CanQuery = false
 
 	-- enseigne posée sur le toit
-	local enseigne = bloc("Enseigne", Vector3.new(16, 4, 0.6), CFrame.new(0, 16, -8.6), boisFonce, Enum.Material.Wood)
-	bloc("CadreEnseigne", Vector3.new(16.8, 4.8, 0.3), CFrame.new(0, 16, -8.2), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
+	local enseigne = bloc("Enseigne", Vector3.new(20, 5.4, 0.6), CFrame.new(0, 16.7, -8.6), boisFonce, Enum.Material.WoodPlanks)
+	bloc("CadreEnseigne", Vector3.new(21, 6.4, 0.3), CFrame.new(0, 16.7, -8.2), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -585,7 +586,7 @@ local function creerStand(position)
 	titre.BackgroundTransparency = 1
 	titre.Text = "GÉODES"
 	titre.TextColor3 = Color3.fromRGB(255, 230, 140)
-	titre.Font = Enum.Font.FredokaOne
+	titre.Font = Enum.Font.LuckiestGuy
 	titre.TextScaled = true
 	local trait = Instance.new("UIStroke")
 	trait.Thickness = 3
@@ -604,9 +605,9 @@ local function creerStand(position)
 			geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1, 5.8), Config.OEUFS[cle].couleur, 1.6)
 		end
 	end
-	-- trois belles géodes sur le comptoir
-	for i, cle in { "Prairie", "Emeraude", "Cosmique" } do
-		local x = -7 + (i - 1) * 7
+	-- deux belles géodes aux bouts du comptoir (le milieu reste libre pour voir le marchand)
+	for i, cle in { "Prairie", "Cosmique" } do
+		local x = i == 1 and -8 or 8
 		bloc("Coussin", Vector3.new(3, 0.5, 2.4), CFrame.new(x, 5.75, -6.6), Color3.fromRGB(120, 40, 70), Enum.Material.Fabric)
 		geodeDeco(CFrame.new(x, 7.3, -6.6), Config.OEUFS[cle].couleur, 2.4)
 	end
@@ -630,7 +631,9 @@ local function creerStand(position)
 		local humanoide = marchand:FindFirstChildOfClass("Humanoid")
 		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		marchand.HumanoidRootPart.Anchored = true
-		marchand:PivotTo(repere * CFrame.new(0, 1 + humanoide.HipHeight + marchand.HumanoidRootPart.Size.Y / 2, 1))
+		-- il se tient sur une petite estrade derrière le comptoir, pour qu'on le voie bien
+		bloc("EstradeMarchand", Vector3.new(8, 2.2, 4), CFrame.new(0, 1.6, -3.4), boisFonce, Enum.Material.WoodPlanks)
+		marchand:PivotTo(repere * CFrame.new(0, 2.7 + humanoide.HipHeight + marchand.HumanoidRootPart.Size.Y / 2, -3.4))
 		habillerMarchand(marchand)
 		marchand.Parent = stand
 		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
@@ -641,14 +644,14 @@ local function creerStand(position)
 		piste:Play()
 		-- nom au-dessus de la tête
 		local etiquette = Instance.new("BillboardGui")
-		etiquette.Size = UDim2.fromOffset(220, 50)
-		etiquette.StudsOffset = Vector3.new(0, 2.5, 0)
+		etiquette.Size = UDim2.fromOffset(240, 46)
+		etiquette.StudsOffset = Vector3.new(0, 3.2, 0)
 		etiquette.MaxDistance = 80
 		etiquette.Parent = marchand:FindFirstChild("Head")
 		local nom = Instance.new("TextLabel")
 		nom.Size = UDim2.fromScale(1, 1)
 		nom.BackgroundTransparency = 1
-		nom.Font = Enum.Font.FredokaOne
+		nom.Font = Enum.Font.LuckiestGuy
 		nom.TextScaled = true
 		nom.Text = "Le marchand de géodes"
 		nom.TextColor3 = Color3.fromRGB(255, 230, 160)
@@ -662,12 +665,7 @@ local function creerStand(position)
 	-- lanternes suspendues aux coins du toit
 	for _, x in { -12, 12 } do
 		bloc("Chaine", Vector3.new(0.2, 1.5, 0.2), CFrame.new(x, 12.25, -9.3), Color3.fromRGB(50, 50, 55), Enum.Material.Metal)
-		local lanterne = bloc("Lanterne", Vector3.new(1.4, 1.8, 1.4), CFrame.new(x, 10.6, -9.3), Color3.fromRGB(255, 205, 120), Enum.Material.Glass)
-		local lumiere = Instance.new("PointLight")
-		lumiere.Color = Color3.fromRGB(255, 200, 130)
-		lumiere.Range = 16
-		lumiere.Brightness = 0.8
-		lumiere.Parent = lanterne
+		Lanterne.creer(repere * CFrame.new(x, 10.4, -9.3), stand, 1)
 	end
 
 	-- point d'arrivée (pour le bouton « Boutique »)
@@ -675,15 +673,33 @@ local function creerStand(position)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
 
-	local bouton = Instance.new("ProximityPrompt")
-	bouton.ActionText = "Ouvrir la boutique"
-	bouton.ObjectText = "Géodes"
-	bouton.MaxActivationDistance = 14
-	bouton.RequiresLineOfSight = false
-	bouton.Parent = comptoir
-	bouton.Triggered:Connect(function(joueur)
-		evOuvrirBoutique:FireClient(joueur)
-	end)
+	-- zone au sol devant le comptoir : on marche dedans et la boutique s'ouvre (géré côté joueur)
+	local cfz = CFrame.new(0, 0.55, -11.6) * CFrame.Angles(0, 0, math.rad(90))
+	local zone = bloc("ZoneBoutique", Vector3.new(0.12, 8, 8), cfz, Color3.fromRGB(255, 205, 80), Enum.Material.Neon)
+	zone.Shape = Enum.PartType.Cylinder
+	zone.Transparency = 0.45
+	zone.CanCollide = false
+	local anneau = bloc("AnneauZone", Vector3.new(0.1, 8.8, 8.8), CFrame.new(0, 0.52, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 245, 200), Enum.Material.Neon)
+	anneau.Shape = Enum.PartType.Cylinder
+	anneau.Transparency = 0.3
+	anneau.CanCollide = false
+	local texteZone = bloc("TexteZone", Vector3.new(7, 0.05, 2), CFrame.new(0, 0.63, -11.6) * CFrame.Angles(0, math.pi, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	texteZone.Transparency = 1
+	texteZone.CanCollide = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.LightInfluence = 0
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = texteZone
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = "BOUTIQUE"
+	t.TextColor3 = Color3.fromRGB(120, 70, 10)
+	t.Parent = gui
 end
 
 -- hauteur du dessus de la place (donnée par le script Monde une fois la place construite)

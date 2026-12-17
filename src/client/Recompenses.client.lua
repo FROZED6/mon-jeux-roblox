@@ -9,7 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local joueur = Players.LocalPlayer
-local POLICE = Enum.Font.FredokaOne
+local POLICE = Enum.Font.LuckiestGuy
 
 local ecran = Instance.new("ScreenGui")
 ecran.Name = "EcranCadeaux"

@@ -123,7 +123,7 @@ do
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
 	t.Text = "ROULETTE"
 	t.TextColor3 = Color3.fromRGB(200, 60, 80)
@@ -183,7 +183,7 @@ for k = 0, SEGMENTS - 1 do
 	t.Size = UDim2.fromScale(1, 1)
 	t.Rotation = 0
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
 	t.Text = string.gsub(prix.nom, " ", "\n", 1)
 	t.TextColor3 = Color3.new(1, 1, 1)

@@ -13,7 +13,7 @@ local etat = ReplicatedStorage:WaitForChild("Boss")
 local joueur = Players.LocalPlayer
 local souris = joueur:GetMouse()
 
-local POLICE = Enum.Font.FredokaOne
+local POLICE = Enum.Font.LuckiestGuy
 
 local ecran = Instance.new("ScreenGui")
 ecran.Name = "EcranBoss"
