@@ -53,17 +53,16 @@ local degrade = Instance.new("UIGradient")
 degrade.Color = ColorSequence.new(NUIT2, NUIT)
 degrade.Rotation = 90
 degrade.Parent = fond
-local lueur = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.9, 0.9),
-	BackgroundColor3 = GLACE, BackgroundTransparency = 0.82 }, fond)
+-- la lueur est centrée pile sur le flocon (mêmes coordonnées), des cercles concentriques, sans dégradé de côté
+local CENTRE_FLOCON = 0.37
+local lueur = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, CENTRE_FLOCON), Size = UDim2.fromScale(0.62, 0.62),
+	BackgroundColor3 = GLACE, BackgroundTransparency = 0.93 }, fond)
 Instance.new("UIAspectRatioConstraint", lueur)
 Instance.new("UICorner", lueur).CornerRadius = UDim.new(1, 0)
-local degradeLueur = Instance.new("UIGradient")
-degradeLueur.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) })
-degradeLueur.Parent = lueur
 -- (le dégradé radial n'existe pas : on empile quelques cercles de plus en plus petits)
-for i = 1, 3 do
-	local c = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 - i * 0.22, 1 - i * 0.22),
-		BackgroundColor3 = GLACE, BackgroundTransparency = 0.9 }, lueur)
+for i = 1, 4 do
+	local c = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 - i * 0.19, 1 - i * 0.19),
+		BackgroundColor3 = GLACE, BackgroundTransparency = 0.92 }, lueur)
 	Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
 end
 
@@ -80,19 +79,23 @@ for i = 1, 70 do
 end
 
 -- le flocon de glace qui tourne (six branches avec leurs pointes, un cœur en cristal, un halo qui respire)
-local logo = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromScale(0.2, 0.2),
+local logo = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, CENTRE_FLOCON), Size = UDim2.fromScale(0.3, 0.3),
 	BackgroundTransparency = 1 }, fond)
-Instance.new("UIAspectRatioConstraint", logo)
+local formeLogo = Instance.new("UIAspectRatioConstraint")
+formeLogo.DominantAxis = Enum.DominantAxis.Height
+formeLogo.Parent = logo
 local echelleLogo = Instance.new("UIScale")
 echelleLogo.Scale = 0.4
 echelleLogo.Parent = logo
 local halo = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5),
 	BackgroundColor3 = GLACE, BackgroundTransparency = 0.55 }, logo)
 Instance.new("UICorner", halo).CornerRadius = UDim.new(1, 0)
-local degradeHalo = Instance.new("UIGradient")
-degradeHalo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
-degradeHalo.Rotation = 90
-degradeHalo.Parent = halo
+-- halo rond : petits cercles empilés au même centre (plus clair au milieu), au lieu d'une bande de dégradé
+for i = 1, 3 do
+	local c = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 - i * 0.2, 1 - i * 0.2),
+		BackgroundColor3 = GLACE, BackgroundTransparency = 0.8 }, halo)
+	Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
+end
 local anneau = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.12, 1.12),
 	BackgroundTransparency = 1 }, logo)
 Instance.new("UICorner", anneau).CornerRadius = UDim.new(1, 0)
@@ -147,7 +150,7 @@ bordCoeur.Thickness = 2
 bordCoeur.Parent = coeur
 
 -- sous le flocon : FROZED en grand, la ligne, ENTERTAINMENT
-local bloc = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.7, 0.24),
+local bloc = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.7), Size = UDim2.fromScale(0.7, 0.22),
 	BackgroundTransparency = 1 }, fond)
 local echelleBloc = Instance.new("UIScale")
 echelleBloc.Scale = 0.85
@@ -266,7 +269,7 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	flocon.Rotation = t * 14
 	local souffle = 1 + math.sin(t * 2) * 0.03
 	flocon.Size = UDim2.fromScale(souffle, souffle)
-	halo.BackgroundTransparency = 0.6 + math.sin(t * 2) * 0.1
+	halo.BackgroundTransparency = 0.78 + math.sin(t * 2) * 0.06
 	local onde = (t * 0.5) % 1
 	anneau.Size = UDim2.fromScale(1.05 + onde * 0.5, 1.05 + onde * 0.5)
 	traitAnneau.Transparency = 0.35 + onde * 0.65

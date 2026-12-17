@@ -717,9 +717,10 @@ end
 
 task.spawn(function()
 	local sol = hauteurPlace()
-	-- sur le bord de la place, dans un emplacement comme les autres stands (à côté de la roue)
-	local angle = math.rad(301)
-	local position = Vector3.new(math.sin(angle) * 104, sol, math.cos(angle) * 104)
+	-- côte à côte avec la roue, bien au milieu entre les deux allées (270° et 315°), assez loin du muret
+	-- et des arches pour que rien ne rentre dedans
+	local angle = math.rad(303)
+	local position = Vector3.new(math.sin(angle) * 97, sol, math.cos(angle) * 97)
 	local cfPlace = CFrame.lookAt(position, Vector3.new(0, sol, 0))
 	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "PARCOURS", workspace)
 	local retourPlace = cfPlace * CFrame.new(0, 1, -8)

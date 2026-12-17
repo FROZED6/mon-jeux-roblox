@@ -350,45 +350,73 @@ end
 -- Couleurs pastel tirées vers le rose, une lueur rose autour, et un deuxième arc pâle au-dessus.
 local ROSE_ARC = Color3.fromRGB(255, 150, 215)
 local function arcEnCielGeant()
+	-- Un vrai arc lisse : chaque couleur est UN seul ruban (Beam) courbé d'un pied à l'autre, sans morceaux
+	-- collés ni joints. Les deux points de contrôle montent tout droit de 4/3 du rayon : ça donne un demi-cercle.
 	local modele = Instance.new("Model")
 	modele.Name = "ArcEnCiel"
-	local couleurs = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 165, 110), Color3.fromRGB(255, 225, 120), Color3.fromRGB(130, 225, 150),
-		Color3.fromRGB(110, 185, 255), Color3.fromRGB(190, 130, 255) }
-	local RAYON, LARGEUR, SEGMENTS = 860, 34, 64
-	local function bande(rayon, largeur, couleur, transparence, segments)
-		for m = 0, segments - 1 do
-			local a = (m + 0.5) / segments * math.pi
-			local p = Instance.new("Part")
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-			p.Material = Enum.Material.Neon
-			p.Color = couleur
-			p.Transparency = transparence
-			p.Size = Vector3.new(largeur, rayon * math.pi / segments + 2, 1)
-			p.CFrame = CFrame.new(math.cos(a) * rayon, math.sin(a) * rayon, 0) * CFrame.Angles(0, 0, a)
-			p.Parent = modele
-		end
+	local support = Instance.new("Part")
+	support.Name = "Support"
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.CastShadow = false
+	support.Transparency = 1
+	support.Size = Vector3.new(1, 1, 1)
+	support.CFrame = CFrame.new()
+	support.Parent = modele
+	local couleurs = { Color3.fromRGB(255, 96, 128), Color3.fromRGB(255, 160, 104), Color3.fromRGB(255, 222, 118), Color3.fromRGB(128, 222, 150),
+		Color3.fromRGB(108, 184, 255), Color3.fromRGB(186, 132, 255) }
+	local RAYON, LARGEUR = 860, 34
+	-- les pieds se fondent doucement (ils sont derrière les montagnes), le haut est plein
+	local fondu = function(base)
+		return NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.1, base),
+			NumberSequenceKeypoint.new(0.9, base),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 	end
-	-- lueur rose large derrière, puis les 6 bandes (de l'extérieur vers l'intérieur), puis une lueur claire dedans
-	bande(RAYON + LARGEUR * 1.2, LARGEUR * 2, ROSE_ARC, 0.82, SEGMENTS)
+	local function ruban(rayon, largeur, couleur, transparence, lumiere)
+		local gauche = Instance.new("Attachment")
+		gauche.CFrame = CFrame.fromMatrix(Vector3.new(-rayon, 0, 0), Vector3.yAxis, Vector3.zAxis)
+		gauche.Parent = support
+		local droite = Instance.new("Attachment")
+		droite.CFrame = CFrame.fromMatrix(Vector3.new(rayon, 0, 0), -Vector3.yAxis, -Vector3.zAxis)
+		droite.Parent = support
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = gauche
+		beam.Attachment1 = droite
+		beam.CurveSize0 = rayon * 4 / 3
+		beam.CurveSize1 = rayon * 4 / 3
+		beam.Width0 = largeur
+		beam.Width1 = largeur
+		beam.Segments = 160
+		beam.FaceCamera = true
+		beam.Color = ColorSequence.new(couleur)
+		beam.Transparency = fondu(transparence)
+		beam.LightEmission = lumiere
+		beam.LightInfluence = 0
+		beam.Brightness = 1.4
+		beam.Parent = support
+		return beam
+	end
+	-- lueur rose large derrière, les 6 bandes (de l'extérieur vers l'intérieur), une lueur claire dedans
+	ruban(RAYON + LARGEUR * 0.9, LARGEUR * 3.2, ROSE_ARC, 0.88, 0.6)
 	for k, c in couleurs do
-		bande(RAYON - (k - 1) * LARGEUR, LARGEUR + 0.5, c:Lerp(ROSE_ARC, 0.22):Lerp(Color3.new(1, 1, 1), 0.12), 0.38, SEGMENTS)
+		ruban(RAYON - (k - 1) * LARGEUR, LARGEUR * 1.02, c:Lerp(ROSE_ARC, 0.18):Lerp(Color3.new(1, 1, 1), 0.1), 0.3, 0.35)
 	end
-	bande(RAYON - #couleurs * LARGEUR - LARGEUR * 0.5, LARGEUR * 1.6, Color3.fromRGB(255, 225, 245), 0.85, SEGMENTS)
+	ruban(RAYON - #couleurs * LARGEUR - LARGEUR * 0.6, LARGEUR * 2.2, Color3.fromRGB(255, 228, 246), 0.86, 0.6)
 	-- deuxième arc, plus grand et très pâle, couleurs inversées
 	for k, c in couleurs do
-		bande(RAYON * 1.28 + (k - 1) * LARGEUR * 0.6, LARGEUR * 0.6 + 0.5, c:Lerp(ROSE_ARC, 0.35), 0.78, 36)
+		ruban(RAYON * 1.28 + (k - 1) * LARGEUR * 0.6, LARGEUR * 0.62, c:Lerp(ROSE_ARC, 0.35), 0.8, 0.4)
 	end
-	modele.WorldPivot = CFrame.new()
+	modele.PrimaryPart = support
 	modele.Parent = workspace
 	table.insert(effets, modele)
 	-- posé UNE fois dans le ciel, derrière les montagnes au nord, tourné vers la place : il ne bouge plus
-	-- (on peut marcher vers lui, il reste au même endroit, comme un vrai arc-en-ciel)
 	local centre = Vector3.new(0, -120, -1050)
-	modele:PivotTo(CFrame.lookAt(centre, Vector3.new(0, -120, 0)))
+	support.CFrame = CFrame.lookAt(centre, Vector3.new(0, -120, 0))
 end
 
 -- pièces d'or qui tombent du ciel autour de toi, rebondissent au sol et disparaissent

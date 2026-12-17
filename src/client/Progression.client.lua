@@ -427,6 +427,21 @@ Style.CREME = Color3.fromRGB(255, 236, 205)
 Style.GRIS = Color3.fromRGB(165, 170, 196)
 Style.OR = Color3.fromRGB(255, 200, 85)
 Style.VERT = Color3.fromRGB(96, 200, 118)
+-- palette « forge » de l'armurerie : bois de noyer, crème, cuivre, laiton et vert mousse (des couleurs chaudes, pas de bleu néon)
+Style.FORGE = {
+	FOND = Color3.fromRGB(62, 43, 35),
+	PANNEAU = Color3.fromRGB(84, 59, 47),
+	CREUX = Color3.fromRGB(45, 31, 25),
+	ENCRE = Color3.fromRGB(28, 18, 13),
+	CREME = Color3.fromRGB(255, 238, 214),
+	GRIS = Color3.fromRGB(198, 168, 140),
+	OR = Color3.fromRGB(236, 182, 82),
+	VERT = Color3.fromRGB(118, 166, 76),
+	CUIVRE = Color3.fromRGB(204, 108, 66),
+	LAITON = Color3.fromRGB(178, 130, 60),
+	ATTENTE = Color3.fromRGB(110, 84, 68),
+	BLOQUE = Color3.fromRGB(86, 64, 53),
+}
 
 function Style.etiquette(parent, contenu, police, couleur, props)
 	local t = ui("TextLabel", parent, { BackgroundTransparency = 1, FontFace = police, Text = contenu, TextColor3 = couleur, TextScaled = true })
@@ -482,35 +497,36 @@ function Style.rond(parent, couleur, props)
 end
 
 -- fenêtre : cadre + ombre + corps, titre avec ombre décalée, sous-titre, pastille d'argent, bouton fermer rond
-function Style.fenetre(nom, titre, policeTitre, sousTitre, accent)
+function Style.fenetre(nom, titre, policeTitre, sousTitre, accent, theme)
+	local T = theme or Style
 	local infos = {}
 	local cadre = ui("Frame", ecran, { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.82),
 		BackgroundTransparency = 1, Visible = false, ZIndex = 20 })
 	ui("UIAspectRatioConstraint", cadre, { AspectRatio = 1.62 })
 	local echelle = ui("UIScale", cadre)
-	local ombre = ui("Frame", cadre, { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.ENCRE, BackgroundTransparency = 0.25 })
+	local ombre = ui("Frame", cadre, { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.ENCRE, BackgroundTransparency = 0.25 })
 	coin(ombre, UDim.new(0, 28))
-	local corps = ui("Frame", cadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.FOND })
+	local corps = ui("Frame", cadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.FOND })
 	coin(corps, UDim.new(0, 28))
-	ui("UIStroke", corps, { Color = Style.ENCRE, Thickness = 3 })
+	ui("UIStroke", corps, { Color = T.ENCRE, Thickness = 3 })
 	-- petite bande de couleur sous le titre : la seule touche de couleur de l'en-tête
 	local bande = ui("Frame", corps, { Position = UDim2.fromScale(0.037, 0.2), Size = UDim2.fromScale(0.07, 0.012), BackgroundColor3 = accent or Style.OR })
 	coin(bande, UDim.new(1, 0))
-	Style.etiquette(corps, titre, policeTitre, Style.ENCRE, { Position = UDim2.new(0.035, 3, 0.025, 4), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
-	Style.etiquette(corps, titre, policeTitre, Style.CREME, { Position = UDim2.fromScale(0.035, 0.025), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
-	Style.etiquette(corps, sousTitre, Style.INFOS_FINES, Style.GRIS, { Position = UDim2.fromScale(0.037, 0.145), Size = UDim2.fromScale(0.55, 0.042),
+	Style.etiquette(corps, titre, policeTitre, T.ENCRE, { Position = UDim2.new(0.035, 3, 0.025, 4), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	Style.etiquette(corps, titre, policeTitre, T.CREME, { Position = UDim2.fromScale(0.035, 0.025), Size = UDim2.fromScale(0.5, 0.12), TextXAlignment = Enum.TextXAlignment.Left })
+	Style.etiquette(corps, sousTitre, Style.INFOS_FINES, T.GRIS, { Position = UDim2.fromScale(0.037, 0.145), Size = UDim2.fromScale(0.55, 0.042),
 		TextXAlignment = Enum.TextXAlignment.Left })
-	local pastille = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = Style.CREUX })
+	local pastille = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = T.CREUX })
 	coin(pastille, UDim.new(1, 0))
 	local piece = Style.rond(pastille, Style.OR, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.7, 0.7),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY })
 	Style.etiquette(piece, "$", Style.INFOS_GRAS, Color3.fromRGB(120, 80, 10), { Size = UDim2.fromScale(1, 1) })
-	local texteArgent = Style.etiquette(pastille, "", Style.INFOS, Style.CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6),
+	local texteArgent = Style.etiquette(pastille, "", Style.INFOS, T.CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6),
 		TextXAlignment = Enum.TextXAlignment.Right })
 	local fermer = ui("TextButton", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.095, 0.095),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(232, 92, 104), Text = "", AutoButtonColor = true })
 	coin(fermer, UDim.new(1, 0))
-	ui("UIStroke", fermer, { Color = Style.ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	ui("UIStroke", fermer, { Color = T.ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	for _, r in { 45, -45 } do
 		local barre = ui("Frame", fermer, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.12), Rotation = r,
 			BackgroundColor3 = Color3.new(1, 1, 1) })
@@ -564,7 +580,8 @@ end
 -- Vitrine à gauche avec l'arme en 3D qui tourne, grille des 21 armes à droite (aperçus 3D du pack).
 local armurerie
 do
-	local FOND, PANNEAU, CREUX, CREME, GRIS, OR, VERT = Style.FOND, Style.PANNEAU, Style.CREUX, Style.CREME, Style.GRIS, Style.OR, Style.VERT
+	local F = Style.FORGE
+	local FOND, PANNEAU, CREUX, CREME, GRIS, OR, VERT = F.FOND, F.PANNEAU, F.CREUX, F.CREME, F.GRIS, F.OR, F.VERT
 	local NOMS, INFOS = Style.ROND, Style.INFOS
 	local etiquette, boutonPlat, court = Style.etiquette, Style.boutonPlat, Style.court
 	local _ = FOND
@@ -598,7 +615,7 @@ do
 		return vue
 	end
 
-	local fenetreArmes = Style.fenetre("Armurerie", "Armurerie", Style.GOTHIQUE, "Tiens ton arme en main et clique sur le boss", Color3.fromRGB(120, 170, 255))
+	local fenetreArmes = Style.fenetre("Armurerie", "Armurerie", Style.GOTHIQUE, "Tiens ton arme en main et clique sur le boss", F.CUIVRE, F)
 	local corps = fenetreArmes.corps
 	local cadre = fenetreArmes.cadre
 	armurerie = fenetreArmes
@@ -670,17 +687,17 @@ do
 		texteGain.TextColor3 = ecart > 0 and VERT or (ecart < 0 and GRIS or CREME)
 		local couleur, libelle = VERT, ""
 		if etat == "equipee" then
-			couleur, libelle = Color3.fromRGB(92, 120, 210), "Équipée"
+			couleur, libelle = F.LAITON, "Équipée"
 		elseif etat == "possedee" then
-			couleur, libelle = Color3.fromRGB(60, 150, 230), "Équiper"
+			couleur, libelle = F.CUIVRE, "Équiper"
 		elseif etat == "suivante" then
 			if argent() >= arme.prix then
 				couleur, libelle = VERT, "Acheter  ·  " .. court(arme.prix)
 			else
-				couleur, libelle = Color3.fromRGB(88, 92, 118), "Il manque " .. court(arme.prix - argent())
+				couleur, libelle = F.ATTENTE, "Il manque " .. court(arme.prix - argent())
 			end
 		else
-			couleur, libelle = Color3.fromRGB(70, 72, 96), "Achète d'abord la n° " .. (possede + 1)
+			couleur, libelle = F.BLOQUE, "Achète d'abord la n° " .. (possede + 1)
 		end
 		boutonAchat.BackgroundColor3 = couleur
 		supportAchat.BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35)
@@ -729,7 +746,7 @@ do
 			if etat == "equipee" or etat == "possedee" then
 				-- coche verte en haut à droite
 				local pastille = ui("Frame", case, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromScale(0.24, 0.24),
-					BackgroundColor3 = etat == "equipee" and Color3.fromRGB(92, 120, 210) or VERT })
+					BackgroundColor3 = etat == "equipee" and F.LAITON or VERT })
 				coin(pastille, UDim.new(1, 0))
 				local a = ui("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.58), Size = UDim2.fromScale(0.32, 0.12), Rotation = 45,
 					BackgroundColor3 = Color3.new(1, 1, 1) })
