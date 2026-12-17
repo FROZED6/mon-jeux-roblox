@@ -1781,9 +1781,7 @@ local function etiquetteFlottante(partie, decalage)
 end
 
 local function formaterPrix(n)
-	local texte = tostring(math.floor(n))
-	local avecEspaces = texte:reverse():gsub("(%d%d%d)", "%1 "):reverse()
-	return (avecEspaces:gsub("^ ", "")) .. " $"
+	return Config.abreger(n) .. " $"
 end
 
 -- panneau d'amélioration : socle en pierre, deux poteaux en bois avec boules dorées, grande planche encadrée d'or,
@@ -2350,8 +2348,8 @@ local function construireBase(i)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
 	allee(8, -71, MACHINE_X - 9, -61)
-	-- chemin le long de l'entrée, côté droit
-	allee(-LX + 4, -112, -8, -102)
+	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
+	allee(-34, -99, -8, -91)
 
 	-- ===== Machine à pierres (derrière l'enclos, l'avant regarde l'allée) =====
 	-- Les pets déposent ce qu'ils trouvent dans la goulotte (au bord de l'enclos). La cuve se remplit et montre
@@ -2591,16 +2589,126 @@ local function construireBase(i)
 	local cash = Instance.new("Model")
 	cash.Name = "MachineCash"
 	cash.Parent = modele
-	local rc = repere * CFrame.new(-22, 0, -94) * CFrame.Angles(0, math.rad(-90), 0) -- l'avant regarde l'allée
+	-- (tournée comme la flèche du schéma : l'avant regarde le fond de la base, un petit chemin y mène depuis l'allée)
+	local rc = repere * CFrame.new(-26, 0, -106) * CFrame.Angles(0, math.rad(180), 0)
 	local function blocCash(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rc * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = cash })
 	end
-	blocCash("DalleCash", Vector3.new(14, 0.3, 14), CFrame.new(0, 1.1, 0), Color3.fromRGB(70, 200, 110), Enum.Material.SmoothPlastic)
-	blocCash("BordCash", Vector3.new(14.8, 0.2, 14.8), CFrame.new(0, 1.0, 0), Color3.fromRGB(30, 120, 60), Enum.Material.SmoothPlastic)
-	blocCash("CorpsCash", Vector3.new(7, 6, 5), CFrame.new(0, 4.25, 2.5), Color3.fromRGB(40, 50, 70), Enum.Material.SmoothPlastic)
-	blocCash("HautCash", Vector3.new(7.4, 0.6, 5.4), CFrame.new(0, 7.5, 2.5), Color3.fromRGB(255, 205, 70), Enum.Material.Metal)
-	local ecranCash = blocCash("EcranCash", Vector3.new(6, 3.2, 0.2), CFrame.new(0, 4.8, -0.05), Color3.fromRGB(15, 30, 20), Enum.Material.SmoothPlastic)
-	local pileCash = blocCash("PileCash", Vector3.new(3, 0.6, 2), CFrame.new(0, 1.6, -2.5), Color3.fromRGB(110, 210, 110), Enum.Material.SmoothPlastic)
+	local OR_C = Color3.fromRGB(245, 196, 70)
+	local VERT_C = Color3.fromRGB(32, 104, 70)
+	local VERT_CLAIR = Color3.fromRGB(70, 190, 120)
+	local function rondCash(nom, hauteur, diametre, cf, couleur, matiere)
+		return blocCash(nom, Vector3.new(hauteur, diametre, diametre), cf * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
+	end
+	-- Machine à cash : un coffre-fort de banque sur un socle rond, réservoir de verre plein de pièces au-dessus,
+	-- roue de coffre sur le côté, écran encadré d'or, plateau doré où les billets s'empilent devant.
+	rondCash("SocleCash", 0.8, 15, CFrame.new(0, 1.4, 0), Color3.fromRGB(120, 116, 112), Enum.Material.Slate)
+	rondCash("BordSocleCash", 0.3, 15.4, CFrame.new(0, 1.85, 0), OR_C, Enum.Material.Metal)
+	rondCash("DalleCash", 0.12, 13.4, CFrame.new(0, 1.86, 0), VERT_CLAIR, Enum.Material.Marble)
+	blocCash("MarcheCash", Vector3.new(6, 0.5, 2), CFrame.new(0, 1.25, -7.6), Color3.fromRGB(130, 126, 120), Enum.Material.Slate)
+	blocCash("NezMarcheCash", Vector3.new(6.2, 0.15, 0.3), CFrame.new(0, 1.55, -8.55), OR_C, Enum.Material.Metal)
+	-- corps du coffre et dessus arrondi
+	blocCash("CorpsCash", Vector3.new(9, 6.4, 6), CFrame.new(0, 5.1, 1), VERT_C, Enum.Material.SmoothPlastic)
+	blocCash("DessusCash", Vector3.new(9, 6, 6), CFrame.new(0, 8.3, 1), VERT_C, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	for _, y in { 2.3, 8.25 } do
+		blocCash("BandeOrCash", Vector3.new(9.4, 0.4, 6.4), CFrame.new(0, y, 1), OR_C, Enum.Material.Metal)
+	end
+	for _, x in { -4.55, 4.55 } do
+		for _, z in { -2.05, 4.05 } do
+			blocCash("CoinOrCash", Vector3.new(0.5, 6.4, 0.5), CFrame.new(x, 5.1, z), OR_C, Enum.Material.Metal)
+		end
+	end
+	for k = 0, 6 do
+		for _, y in { 2.3, 8.25 } do
+			blocCash("RivetCash", Vector3.new(0.35, 0.35, 0.35), CFrame.new(-3.6 + k * 1.2, y, -2.25), Color3.fromRGB(255, 226, 130), Enum.Material.Metal, Enum.PartType.Ball)
+		end
+	end
+	-- écran encadré d'or
+	blocCash("CadreEcranCash", Vector3.new(6.6, 3.6, 0.2), CFrame.new(0, 6.2, -2.02), OR_C, Enum.Material.Metal)
+	local ecranCash = blocCash("EcranCash", Vector3.new(6, 3, 0.2), CFrame.new(0, 6.2, -2.1), Color3.fromRGB(12, 28, 18), Enum.Material.SmoothPlastic)
+	-- plaque « MACHINE À CASH » sur le dessus arrondi
+	local plaque = blocCash("PlaqueCash", Vector3.new(6.4, 1.2, 0.2), CFrame.new(0, 9.6, -1.85), OR_C, Enum.Material.Metal)
+	texteSurPart(plaque, Enum.NormalId.Front, "MACHINE À CASH")
+	-- bouche de sortie et plateau doré où les billets s'empilent
+	blocCash("BoucheCash", Vector3.new(4.4, 1.2, 0.3), CFrame.new(0, 3.3, -2.1), Color3.fromRGB(14, 20, 16), Enum.Material.SmoothPlastic)
+	blocCash("LevreCash", Vector3.new(4.8, 0.25, 0.5), CFrame.new(0, 2.65, -2.2), OR_C, Enum.Material.Metal)
+	blocCash("PlateauCash", Vector3.new(5, 0.3, 2.8), CFrame.new(0, 2.15, -3.6), OR_C, Enum.Material.Metal)
+	for _, x in { -2.45, 2.45 } do
+		blocCash("BordPlateauCash", Vector3.new(0.2, 0.5, 2.8), CFrame.new(x, 2.45, -3.6), OR_C, Enum.Material.Metal)
+	end
+	blocCash("BordPlateauCash", Vector3.new(5, 0.5, 0.2), CFrame.new(0, 2.45, -4.95), OR_C, Enum.Material.Metal)
+	local pileCash = blocCash("PileCash", Vector3.new(3, 0.6, 2), CFrame.new(0, 2.6, -3.6), Color3.fromRGB(110, 210, 110), Enum.Material.SmoothPlastic)
+	-- roue de coffre-fort sur le côté droit
+	blocCash("PlaqueRoueCash", Vector3.new(0.2, 3.8, 3.8), CFrame.new(4.85, 5.2, 1), Color3.fromRGB(24, 80, 54), Enum.Material.Metal, Enum.PartType.Cylinder)
+	for k = 0, 11 do
+		local a = k / 12 * math.pi * 2
+		blocCash("JanteRoueCash", Vector3.new(0.4, 0.4, 0.4), CFrame.new(5.05, 5.2 + math.sin(a) * 1.5, 1 + math.cos(a) * 1.5), OR_C, Enum.Material.Metal, Enum.PartType.Ball)
+	end
+	for k = 0, 2 do
+		blocCash("RayonRoueCash", Vector3.new(0.25, 3, 0.25), CFrame.new(5.05, 5.2, 1) * CFrame.Angles(k * math.pi / 3, 0, 0), OR_C, Enum.Material.Metal)
+	end
+	blocCash("MoyeuRoueCash", Vector3.new(0.8, 0.8, 0.8), CFrame.new(5.15, 5.2, 1), Color3.fromRGB(255, 226, 130), Enum.Material.Metal, Enum.PartType.Ball)
+	-- réservoir de verre rempli de pièces, avec tuyaux dorés et grosse pièce « $ » lumineuse au sommet
+	rondCash("BaseReservoir", 0.6, 5, CFrame.new(0, 11.2, 1), OR_C, Enum.Material.Metal)
+	local reservoir = rondCash("Reservoir", 4, 4.4, CFrame.new(0, 13.5, 1), Color3.fromRGB(220, 250, 235), Enum.Material.Glass)
+	reservoir.Transparency = 0.55
+	local hasardCash = Random.new(i * 7)
+	for k = 1, 16 do
+		local r = hasardCash:NextNumber(0, 1.5)
+		local a = hasardCash:NextNumber(0, math.pi * 2)
+		rondCash("PieceReservoir", 0.22, 1.1, CFrame.new(math.cos(a) * r, 11.7 + k * 0.13, 1 + math.sin(a) * r)
+			* CFrame.Angles(hasardCash:NextNumber(-0.5, 0.5), 0, hasardCash:NextNumber(-0.5, 0.5)), OR_C, Enum.Material.Metal)
+	end
+	rondCash("CouvercleReservoir", 0.5, 5, CFrame.new(0, 15.75, 1), OR_C, Enum.Material.Metal)
+	local embleme = blocCash("EmblemeCash", Vector3.new(0.5, 3, 3), CFrame.new(0, 17.8, 1) * CFrame.Angles(0, math.rad(90), 0), VERT_CLAIR, Enum.Material.Neon, Enum.PartType.Cylinder)
+	blocCash("BordEmblemeCash", Vector3.new(0.3, 3.4, 3.4), CFrame.new(0, 17.8, 1) * CFrame.Angles(0, math.rad(90), 0), OR_C, Enum.Material.Metal, Enum.PartType.Cylinder)
+	blocCash("TigeEmblemeCash", Vector3.new(0.4, 1.2, 0.4), CFrame.new(0, 16.4, 1), OR_C, Enum.Material.Metal)
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.LightInfluence = 0
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 40
+		g.Parent = embleme
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = "$"
+		t.TextColor3 = Color3.fromRGB(255, 236, 150)
+		t.Parent = g
+	end
+	local lueurCash = Instance.new("PointLight")
+	lueurCash.Color = VERT_CLAIR
+	lueurCash.Range = 18
+	lueurCash.Brightness = 1.4
+	lueurCash.Parent = embleme
+	local brillant = Instance.new("ParticleEmitter")
+	brillant.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	brillant.Color = ColorSequence.new(OR_C)
+	brillant.LightEmission = 1
+	brillant.Size = NumberSequence.new(0.5, 0)
+	brillant.Lifetime = NumberRange.new(1, 1.6)
+	brillant.Speed = NumberRange.new(1, 2)
+	brillant.Rate = 4
+	brillant.Parent = reservoir
+	for _, x in { -3.4, 3.4 } do
+		blocCash("TuyauCash", Vector3.new(3.6, 0.6, 0.6), CFrame.new(x, 10.6, 3.2) * CFrame.Angles(0, 0, math.rad(90)), OR_C, Enum.Material.Metal, Enum.PartType.Cylinder)
+		blocCash("CoudeTuyauCash", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x, 12.4, 3.2), OR_C, Enum.Material.Metal, Enum.PartType.Ball)
+		blocCash("TuyauHautCash", Vector3.new(math.abs(x) - 1.8, 0.6, 0.6), CFrame.new(x / 2 + (x > 0 and 0.9 or -0.9), 12.4, 3.2), OR_C, Enum.Material.Metal)
+	end
+	-- deux petites lampes vertes sur poteau aux coins avant
+	for _, x in { -5.6, 5.6 } do
+		blocCash("PoteauLampeCash", Vector3.new(0.4, 6.5, 0.4), CFrame.new(x, 5.1, -4.6), Color3.fromRGB(40, 44, 48), Enum.Material.Metal)
+		local boule = blocCash("LampeCash", Vector3.new(1.1, 1.1, 1.1), CFrame.new(x, 8.7, -4.6), VERT_CLAIR, Enum.Material.Neon, Enum.PartType.Ball)
+		local l = Instance.new("PointLight")
+		l.Color = VERT_CLAIR
+		l.Range = 9
+		l.Brightness = 0.8
+		l.Parent = boule
+		blocCash("ChapeauLampeCash", Vector3.new(1.4, 0.3, 1.4), CFrame.new(x, 9.35, -4.6), OR_C, Enum.Material.Metal)
+	end
 	local guiCash = Instance.new("SurfaceGui")
 	guiCash.Face = Enum.NormalId.Front
 	guiCash.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -2631,7 +2739,7 @@ local function construireBase(i)
 	inviteCash.MaxActivationDistance = 12
 	inviteCash.RequiresLineOfSight = false
 	inviteCash.Parent = pileCash
-	local zoneCash = blocCash("ZoneCash", Vector3.new(12, 6, 12), CFrame.new(0, 4, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	local zoneCash = blocCash("ZoneCash", Vector3.new(10, 6, 6), CFrame.new(0, 4, -5), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	zoneCash.Transparency = 1
 	zoneCash.CanCollide = false
 	zoneCash.CanQuery = false

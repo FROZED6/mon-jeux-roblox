@@ -64,16 +64,7 @@ local function bouton(parent, contenu, couleur, props)
 	return b, t
 end
 local function formater(n)
-	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while n >= 1000 and i < #suffixes do
-		n /= 1000
-		i += 1
-	end
-	if i == 1 then
-		return tostring(math.floor(n)) .. " $"
-	end
-	return string.format("%.2f%s $", n, suffixes[i])
+	return Config.abreger(n) .. " $"
 end
 local function argent()
 	local stats = joueur:FindFirstChild("leaderstats")

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local carte = workspace:WaitForChild("Carte")
 local DISTANCE = 220
 local VITESSE_TAPIS = 3.2 -- studs par seconde
@@ -85,16 +86,20 @@ local function suivre(machine)
 		end
 		local liste = minerais()
 		local niveau = machine:GetAttribute("Niveau") or 0
+		-- au centre : la pierre du niveau atteint (ou la terre, avant le premier niveau) ; elle grossit avec l'XP
+		local auMilieu = math.max(1, niveau)
 		for i, source in liste do
-			local auCentre = i == niveau
+			local auCentre = i == auMilieu
 			local m = preparer(source, auCentre and 3 or 1.5)
 			m.Parent = dossier
-			table.insert(etat.flottantes, { modele = m, indice = i, centre = auCentre, phase = i * 0.9 })
+			table.insert(etat.flottantes, { modele = m, indice = i, centre = auCentre, phase = i * 0.9, echelle = m:GetScale(), facteur = 1 })
 		end
 		local source = liste[niveau]
 		if source then
 			etat.prete = preparer(source, 2.4 + niveau * 0.05)
 			etat.prete.Parent = dossier
+			etat.echellePrete = etat.prete:GetScale()
+			etat.facteurPrete = 1
 		end
 	end
 	construireDome()
@@ -182,6 +187,10 @@ RunService.RenderStepped:Connect(function(dt)
 			continue
 		end
 		etat.dossier.Parent = workspace
+		-- taille de la pierre : toute petite au début d'un niveau, elle grossit à mesure que la barre se remplit,
+		-- puis au niveau suivant la nouvelle pierre recommence petite
+		local niveauActuel, avance = Config.niveauPierre(machine:GetAttribute("Remplissage") or 0)
+		local voulu = niveauActuel == 0 and (0.15 + 0.25 * avance) or (0.3 + 0.7 * avance)
 		-- minerais qui flottent dans le dôme
 		local n = #etat.flottantes
 		for k, f in etat.flottantes do
@@ -192,10 +201,22 @@ RunService.RenderStepped:Connect(function(dt)
 				local a = k / n * math.pi * 2 + t * 0.35
 				position = etat.centre.Position + Vector3.new(math.cos(a) * 3.4, math.sin(t * 2 + f.phase) * 0.5 - 1.2 + (k % 3) * 0.9, math.sin(a) * 3.4)
 			end
+			if f.centre and math.abs(f.facteur - voulu) > 0.005 then
+				f.facteur += (voulu - f.facteur) * math.min(1, dt * 4)
+				pcall(function()
+					f.modele:ScaleTo(f.echelle * f.facteur)
+				end)
+			end
 			f.modele:PivotTo(CFrame.new(position) * CFrame.Angles(math.sin(t + f.phase) * 0.4, t * (f.centre and 0.8 or 1.5) + f.phase, 0))
 		end
 		-- pierre prête sur le plateau
 		if etat.prete then
+			if math.abs(etat.facteurPrete - voulu) > 0.005 then
+				etat.facteurPrete += (voulu - etat.facteurPrete) * math.min(1, dt * 4)
+				pcall(function()
+					etat.prete:ScaleTo(etat.echellePrete * math.max(0.3, etat.facteurPrete))
+				end)
+			end
 			etat.prete:PivotTo(CFrame.new(etat.apercu.Position + Vector3.new(0, 0.5 + math.sin(t * 2) * 0.2, 0)) * CFrame.Angles(0, t * 0.9, 0))
 		end
 		-- lattes du tapis

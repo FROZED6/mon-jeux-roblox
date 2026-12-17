@@ -15,12 +15,7 @@ local hasard = Random.new()
 local DUREE = 180 -- le coffre disparaît après 3 minutes
 
 local function formater(n)
-	local suffixes, i = { "", "K", "M", "B", "T", "Qa" }, 1
-	while n >= 1000 and i < #suffixes do
-		n /= 1000
-		i += 1
-	end
-	return (i == 1 and tostring(math.floor(n)) or string.format("%.1f%s", n, suffixes[i])) .. " $"
+	return Config.abreger(n) .. " $"
 end
 
 local function bloc(modele, props)

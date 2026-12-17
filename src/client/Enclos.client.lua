@@ -44,13 +44,7 @@ local function retirer(valeur)
 end
 
 local function court(n)
-	n = tonumber(n) or 0
-	for _, palier in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
-		if n >= palier[1] then
-			return string.format("%.1f", n / palier[1]):gsub("%.0$", "") .. palier[2]
-		end
-	end
-	return tostring(math.floor(n))
+	return Config.abreger(n)
 end
 
 -- petit texte qui monte au-dessus du pet quand il trouve quelque chose
@@ -199,9 +193,18 @@ local function suivre(dossier, fouille)
 								local caillou = Instance.new("Part")
 								caillou.Name = "Caillou"
 								caillou.Shape = Enum.PartType.Ball
-								caillou.Size = Vector3.new(1.1, 0.95, 1) * math.clamp(taille.Y / 3, 0.8, 1.6)
-								caillou.Material = Enum.Material.Slate
-								caillou.Color = Color3.fromRGB(150, 140, 130)
+								-- ce que les pets ramassent, c'est toujours de la terre (une motte) ; parfois quelque chose de rare
+								-- brille dedans (juste pour le plaisir des yeux)
+								caillou.Name = "Terre"
+								caillou.Size = Vector3.new(1.2, 0.9, 1.05) * math.clamp(taille.Y / 3, 0.8, 1.6)
+								caillou.Material = Enum.Material.Ground
+								caillou.Color = Color3.fromRGB(112, 78, 50):Lerp(Color3.fromRGB(92, 62, 40), math.random())
+								if math.random() < 0.04 then
+									local eclat = Instance.new("Sparkles")
+									eclat.SparkleColor = Color3.fromRGB(255, 220, 120)
+									eclat.TimeScale = 0.6
+									eclat.Parent = caillou
+								end
 								caillou.Anchored = true
 								caillou.CanCollide = false
 								caillou.CanQuery = false

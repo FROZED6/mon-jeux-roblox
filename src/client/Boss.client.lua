@@ -57,13 +57,7 @@ local function tween(o, duree, props, style, direction)
 	return t
 end
 local function formater(n)
-	n = math.floor(n)
-	if n >= 1e6 then
-		return string.format("%.1fM", n / 1e6)
-	elseif n >= 1e3 then
-		return string.format("%.1fk", n / 1e3)
-	end
-	return tostring(n)
+	return Config.abreger(n)
 end
 local function horloge(secondes)
 	secondes = math.max(0, math.floor(secondes))

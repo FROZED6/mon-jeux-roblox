@@ -35,12 +35,7 @@ local function ui(classe, parent, props)
 	return o
 end
 local function court(n)
-	for _, palier in { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
-		if n >= palier[1] then
-			return (string.format("%.1f", n / palier[1]):gsub("%.0$", "")) .. palier[2]
-		end
-	end
-	return tostring(math.floor(n))
+	return Config.abreger(n)
 end
 
 -- caméra qui cadre tout le modèle

@@ -4,6 +4,7 @@
 -- On le récupère en marchant sur la dalle verte ou avec le bouton. Le pass « Ramassage auto » le fait tout seul.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evCash = remotes:FindFirstChild("CashRecupere") or Instance.new("RemoteEvent")
@@ -13,12 +14,7 @@ evCash.Parent = remotes
 local carte = workspace:WaitForChild("Carte")
 
 local function formater(n)
-	for _, palier in { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
-		if n >= palier[1] then
-			return (string.format("%.2f", n / palier[1]):gsub("%.?0+$", "")) .. palier[2]
-		end
-	end
-	return tostring(math.floor(n))
+	return Config.abreger(n)
 end
 
 local function recuperer(joueur)

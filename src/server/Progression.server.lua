@@ -36,16 +36,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 local function formater(n)
-	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while n >= 1000 and i < #suffixes do
-		n /= 1000
-		i += 1
-	end
-	if i == 1 then
-		return tostring(math.floor(n)) .. " $"
-	end
-	return string.format("%.1f%s $", n, suffixes[i])
+	return Config.abreger(n) .. " $"
 end
 
 -- ===== Rebirth =====
@@ -402,12 +393,7 @@ local carte = workspace:WaitForChild("Carte")
 local dansBase = {} -- [joueur] = modèle (machine ou panneau) dans sa base
 
 local function formaterPrix(n)
-	local suffixes, i = { "", "K", "M", "B", "T" }, 1
-	while n >= 1000 and i < #suffixes do
-		n /= 1000
-		i += 1
-	end
-	return (i == 1 and tostring(math.floor(n)) or string.format("%.1f%s", n, suffixes[i]):gsub("%.0", "")) .. " $"
+	return Config.abreger(n) .. " $"
 end
 
 local function repereFusion(joueur)

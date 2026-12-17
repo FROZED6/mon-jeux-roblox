@@ -54,18 +54,9 @@ for _, c in CLASSEMENTS do
 end
 
 -- ===== Format des nombres =====
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi" }
 
 local function formaterNombre(n)
-	local i = 1
-	while n >= 1000 and i < #SUFFIXES do
-		n /= 1000
-		i += 1
-	end
-	if i == 1 then
-		return tostring(math.floor(n))
-	end
-	return string.format("%.1f%s", n, SUFFIXES[i])
+	return Config.abreger(n)
 end
 
 local function formaterTemps(secondes)

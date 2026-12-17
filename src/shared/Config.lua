@@ -157,6 +157,31 @@ end
 Config.DELAI_FOUILLE = 10 -- secondes entre deux fouilles d'un pet (sans amélioration)
 
 -- Améliorations achetées sur les panneaux de la base
+-- Écriture de l'argent partout dans le jeu : en dessous de 100 000, le nombre normal avec des espaces (1 000, 15 000) ;
+-- à partir de 100 000, en court : 100K, 2.5M, 10B, 1T, puis Qa, Qn, Sx, Sp, Oc, No, Dc.
+local SUFFIXES_ARGENT = { "K", "M", "B", "T", "Qa", "Qn", "Sx", "Sp", "Oc", "No", "Dc" }
+function Config.abreger(n)
+	n = tonumber(n) or 0
+	local signe = n < 0 and "-" or ""
+	n = math.abs(n)
+	if n < 100000 then
+		local texte = tostring(math.floor(n))
+		return signe .. (texte:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", ""))
+	end
+	local i = 0
+	while n >= 1000 and i < #SUFFIXES_ARGENT do
+		n /= 1000
+		i += 1
+	end
+	local texte
+	if n >= 100 then
+		texte = tostring(math.floor(n))
+	else
+		texte = (string.format("%.1f", math.floor(n * 10) / 10):gsub("%.0$", ""))
+	end
+	return signe .. texte .. SUFFIXES_ARGENT[i]
+end
+
 -- arrondit un prix à deux chiffres significatifs (12 345 -> 12 000)
 local function prixRond(n)
 	local puissance = 10 ^ math.max(0, math.floor(math.log10(n)) - 1)
@@ -548,7 +573,7 @@ Config.ROULETTE = {
 	{ nom = "50 000 $", argent = 50000, poids = 9, couleur = Color3.fromRGB(60, 210, 80) },
 	{ nom = "Œuf argent", geode = "Emeraude", poids = 8, couleur = Color3.fromRGB(40, 190, 235) },
 	{ nom = "x2 argent 30 min", boost = 1800, poids = 3, couleur = Color3.fromRGB(255, 100, 190) },
-	{ nom = "250 000 $", argent = 250000, poids = 4, couleur = Color3.fromRGB(70, 110, 255) },
+	{ nom = "250K $", argent = 250000, poids = 4, couleur = Color3.fromRGB(70, 110, 255) },
 	{ nom = "Œuf d'or", geode = "Foret", poids = 4, couleur = Color3.fromRGB(230, 80, 230) },
 	{ nom = "Œuf diamant", geode = "Volcan", poids = 2, couleur = Color3.fromRGB(120, 220, 255) },
 	{ nom = "JACKPOT", geode = "Cosmique", poids = 0.6, couleur = Color3.fromRGB(255, 200, 40) },

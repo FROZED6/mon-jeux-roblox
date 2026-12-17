@@ -63,12 +63,7 @@ local function texte(parent, contenu, props)
 end
 
 local function formaterPrix(n)
-	if n >= 1000000 then
-		return string.format("%.1fM $", n / 1000000)
-	elseif n >= 1000 then
-		return string.format("%gK $", n / 1000)
-	end
-	return n .. " $"
+	return Config.abreger(n) .. " $"
 end
 
 local RunService = game:GetService("RunService")
@@ -1371,16 +1366,7 @@ task.spawn(function()
 end)
 
 local function formaterArgent(n)
-	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while n >= 1000 and i < #suffixes do
-		n /= 1000
-		i += 1
-	end
-	if i == 1 then
-		return tostring(math.floor(n))
-	end
-	return string.format("%.2f%s", n, suffixes[i])
+	return Config.abreger(n)
 end
 
 task.spawn(function()
