@@ -1182,7 +1182,7 @@ tete.Parent = statue
 
 local etiquette = Instance.new("BillboardGui")
 etiquette.Size = UDim2.fromScale(34, 12) -- taille en studs : reste au-dessus du pet de près comme de loin
-etiquette.StudsOffset = Vector3.new(0, 15, 0)
+etiquette.StudsOffset = Vector3.new(0, 7.5, 0) -- le bas du texte reste au-dessus de la tête du pet (voir placerTexte)
 etiquette.LightInfluence = 0
 etiquette.MaxDistance = 300
 etiquette.Parent = tete
@@ -1205,6 +1205,15 @@ titreStatue.Text = "PET LE PLUS RARE DU SERVEUR"
 local nomStatue = ligneTexte(0.24, 0.36, Color3.new(1, 1, 1))
 local rareteStatue = ligneTexte(0.6, 0.2, Color3.new(1, 1, 1))
 local proprioStatue = ligneTexte(0.8, 0.2, Color3.fromRGB(220, 220, 230))
+
+-- le texte est posé juste au-dessus du pet, quelle que soit sa taille (le pet ne cache plus le pseudo)
+local function placerTexte()
+	local ok, boite, taille = pcall(function()
+		return figure:GetBoundingBox()
+	end)
+	local hautPet = ok and (boite.Position.Y + taille.Y / 2) or (hautSocle + 3.1 * ECHELLE_STATUE)
+	tete.Position = Vector3.new(0, hautPet + 1.5, 0)
+end
 
 local function mettreAJourStatue()
 	local meilleur, proprietaire = nil, nil
@@ -1234,17 +1243,22 @@ local function mettreAJourStatue()
 		proprioStatue.Text = ""
 	end
 	rareteStatue.TextColor3 = couleurRarete
-	-- change la forme de la statue si le pet n'a pas la même (lapin, dragon...)
+	-- la statue prend le modèle du pet (le modèle de ton pack)
 	local forme = meilleur and meilleur.forme or "chat"
-	if figure:GetAttribute("Forme") ~= forme then
+	local cle = meilleur and meilleur.nom or "?"
+	if figure:GetAttribute("PetStatue") ~= cle then
 		local ancienne = figure
-		figure = ModelesPets.creer(couleur, ECHELLE_STATUE, forme)
+		figure = ModelesPets.creer(couleur, ECHELLE_STATUE, forme, meilleur)
 		figure.Name = "Pet"
+		figure:SetAttribute("PetStatue", cle)
 		figure:PivotTo(ancienne:GetPivot())
 		figure.Parent = statue
 		ancienne:Destroy()
+		placerTexte()
 	end
-	ModelesPets.colorer(figure, couleur)
+	if not figure:GetAttribute("Modele3D") then
+		ModelesPets.colorer(figure, couleur)
+	end
 end
 
 -- la statue tourne doucement
@@ -1408,6 +1422,78 @@ do
 end
 
 -- ===== Place surélevée : toute la place monte au-dessus de l'herbe =====
+-- ===== Relief et couleurs sur la place (elle faisait vide) =====
+-- rosace de dalles en brique de deux couleurs autour de la fontaine, 8 allées en brique vers les entrées
+-- (légèrement en relief, avec une bordure sombre), bacs à fleurs en brique avec tes fleurs entre les allées
+do
+	local TERRE_CUITE = Color3.fromRGB(186, 106, 74)
+	local SABLE = Color3.fromRGB(222, 196, 150)
+	local ARDOISE = Color3.fromRGB(96, 92, 98)
+	local deco = Instance.new("Model")
+	deco.Name = "ReliefPlace"
+	deco.Parent = place
+	-- rosace : 40 dalles en couronne, couleurs alternées, hauteurs un peu différentes
+	for k = 0, 39 do
+		local a = (k + 0.5) / 40 * math.pi * 2
+		local rayon = 36.5
+		local longueur = 2 * math.pi * rayon / 40 - 0.25
+		local cf = CFrame.lookAt(surPlace(a, rayon, hautPave + 0.09), Vector3.new(0, hautPave + 0.09, 0))
+		part({ Name = "DalleRosace", CFrame = cf, Size = Vector3.new(longueur, 0.18 + (k % 2) * 0.06, 7), Material = Enum.Material.Brick,
+			Color = k % 2 == 0 and TERRE_CUITE or SABLE, Parent = deco })
+	end
+	for _, r in { 32.6, 40.4 } do
+		for k = 0, 47 do
+			local a = (k + 0.5) / 48 * math.pi * 2
+			local longueur = 2 * math.pi * r / 48 + 0.2
+			part({ Name = "BordRosace", CFrame = CFrame.lookAt(surPlace(a, r, hautPave + 0.12), Vector3.new(0, hautPave + 0.12, 0)), Size = Vector3.new(longueur, 0.26, 0.8),
+				Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
+		end
+	end
+	-- allées en brique vers chaque entrée, en chevrons de deux couleurs
+	for _, e in ENTREES do
+		local a = math.rad(e)
+		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+		local cote = Vector3.new(dir.Z, 0, -dir.X)
+		local debutAllee, finAllee = 41.5, RAYON_PLACE - 3
+		local pas = 2.5
+		local n = 0
+		for d = debutAllee, finAllee, pas do
+			n += 1
+			local centre = dir * (d + pas / 2) + Vector3.new(0, hautPave + 0.08, 0)
+			for _, c in { -1, 1 } do
+				part({ Name = "BriqueAllee", CFrame = CFrame.lookAt(centre + cote * c * 2.3, centre + cote * c * 2.3 + dir) * CFrame.Angles(0, math.rad(c * 35), 0),
+					Size = Vector3.new(4.2, 0.16, 1.6), Material = Enum.Material.Brick, Color = (n + (c > 0 and 1 or 0)) % 2 == 0 and TERRE_CUITE or SABLE, Parent = deco })
+			end
+		end
+		for _, c in { -1, 1 } do
+			local milieu = dir * ((debutAllee + finAllee) / 2) + cote * c * 5.4 + Vector3.new(0, hautPave + 0.12, 0)
+			part({ Name = "BordureAllee", CFrame = CFrame.lookAt(milieu, milieu + dir), Size = Vector3.new(0.7, 0.26, finAllee - debutAllee), Material = Enum.Material.Slate,
+				Color = ARDOISE, Parent = deco })
+		end
+	end
+	-- bacs à fleurs en brique entre les allées (avec les fleurs de tes packs)
+	local fleursPlace = modelesDesPacks({ "fleur", "flower" }, "Fleurs")
+	for i, e in ENTREES do
+		local a = math.rad(e + 22.5)
+		local centre = surPlace(a, 58, 0)
+		local repereBac = CFrame.lookAt(centre + Vector3.new(0, hautPave, 0), Vector3.new(0, hautPave, 0))
+		local L, P = 13, 5
+		part({ Name = "FondBac", CFrame = repereBac * CFrame.new(0, 0.9, 0), Size = Vector3.new(L, 1.8, P), Material = Enum.Material.Brick,
+			Color = i % 2 == 0 and TERRE_CUITE or Color3.fromRGB(170, 92, 64), Parent = deco })
+		part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(0, 1.9, 0), Size = Vector3.new(L + 0.6, 0.3, P + 0.6), Material = Enum.Material.Slate,
+			Color = ARDOISE, Parent = deco })
+		part({ Name = "TerreBac", CFrame = repereBac * CFrame.new(0, 1.85, 0), Size = Vector3.new(L - 0.6, 0.2, P - 0.6), Material = Enum.Material.Ground,
+			Color = Color3.fromRGB(92, 64, 44), Parent = deco })
+		if #fleursPlace > 0 then
+			for k = 1, 7 do
+				local source = fleursPlace[(i * 7 + k) % #fleursPlace + 1]
+				poserModele(source, repereBac * CFrame.new(-L / 2 + 1.1 + (k - 1) * (L - 2.2) / 6, 1.95, (k % 2 == 0) and -0.9 or 0.9) * CFrame.Angles(0, k * 1.7, 0),
+					1.4 + (k % 3) * 0.3, deco, "FleurBac", false, true)
+			end
+		end
+	end
+end
+
 local DECALAGE = SOL + 1.2
 place:PivotTo(place:GetPivot() + Vector3.new(0, DECALAGE, 0))
 hautSocle += DECALAGE
@@ -1510,13 +1596,92 @@ do
 	-- la surface est juste sous le dessus du rebord de pierre : le bord arrondi de l'eau du terrain est caché dessous
 	-- eau plate faite d'une pièce (l'eau du terrain faisait un bourrelet en forme de beigne sur les bords)
 	local hautEau = DECALAGE + 1.4
-	part({ Name = "EauFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.6, 58.6),
+	local surface = part({ Name = "EauFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.6, 58.6),
 		CFrame = CFrame.new(0, hautEau - 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Glass,
-		Color = Color3.fromRGB(80, 170, 225), Transparency = 0.3, Reflectance = 0.15, CanCollide = false, Parent = place })
+		Color = Color3.fromRGB(70, 160, 200), Transparency = 0.42, Reflectance = 0.28, CanCollide = false, CastShadow = false, Parent = place })
+	-- profondeur : une couche bleu-vert sous la surface, puis le fond sombre (l'eau paraît plus profonde au milieu)
+	part({ Name = "ProfondeurFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 58.4, 58.4),
+		CFrame = CFrame.new(0, hautEau - 1.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Glass,
+		Color = Color3.fromRGB(30, 120, 140), Transparency = 0.55, CanCollide = false, CastShadow = false, Parent = place })
 	part({ Name = "FondFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.4, 58.4),
-		CFrame = CFrame.new(0, hautEau - 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.SmoothPlastic,
-		Color = Color3.fromRGB(40, 105, 150), CanCollide = false, Parent = place })
+		CFrame = CFrame.new(0, hautEau - 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(28, 78, 98), CanCollide = false, Parent = place })
+	-- reflets du soleil qui scintillent sur l'eau
+	local reflets = Instance.new("ParticleEmitter")
+	reflets.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	reflets.Color = ColorSequence.new(Color3.fromRGB(255, 255, 240))
+	reflets.LightEmission = 1
+	reflets.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	reflets.Lifetime = NumberRange.new(0.6, 1.2)
+	reflets.Speed = NumberRange.new(0, 0)
+	reflets.Rate = 14
+	reflets.Parent = surface
+	-- jets d'eau qui partent du pied de la statue et retombent dans le bassin
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		local bec = part({ Name = "BecFontaine", Size = Vector3.new(0.8, 0.8, 0.8), Shape = Enum.PartType.Ball,
+			CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 21.5, hautEau + 0.2, math.cos(a) * 21.5), Vector3.new(math.sin(a) * 40, hautEau + 14, math.cos(a) * 40)),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(222, 182, 80), CanCollide = false, Parent = place })
+		local jet = Instance.new("ParticleEmitter")
+		jet.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		jet.Color = ColorSequence.new(Color3.fromRGB(210, 240, 255), Color3.fromRGB(140, 200, 240))
+		jet.LightEmission = 0.3
+		jet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.8) })
+		jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0.25) })
+		jet.Lifetime = NumberRange.new(0.6, 0.7)
+		jet.Speed = NumberRange.new(10.5, 11.5)
+		jet.SpreadAngle = Vector2.new(3, 3)
+		jet.Acceleration = Vector3.new(0, -26, 0)
+		jet.EmissionDirection = Enum.NormalId.Front
+		jet.Rate = 45
+		jet.Parent = bec
+	end
+	-- rides : des cercles clairs qui s'élargissent doucement là où l'eau retombe
+	task.spawn(function()
+		local hasardRides = Random.new()
+		while surface.Parent do
+			local a = hasardRides:NextNumber(0, math.pi * 2)
+			local r = hasardRides:NextNumber(23, 28)
+			local ride = Instance.new("Part")
+			ride.Name = "Ride"
+			ride.Anchored = true
+			ride.CanCollide = false
+			ride.CanQuery = false
+			ride.CanTouch = false
+			ride.CastShadow = false
+			ride.Shape = Enum.PartType.Cylinder
+			ride.Material = Enum.Material.Glass
+			ride.Color = Color3.fromRGB(230, 248, 255)
+			ride.Transparency = 0.55
+			ride.Size = Vector3.new(0.05, 0.6, 0.6)
+			ride.CFrame = CFrame.new(math.sin(a) * r, hautEau + 0.02, math.cos(a) * r) * CFrame.Angles(0, 0, math.rad(90))
+			ride.Parent = place
+			TweenService:Create(ride, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.05, 4.5, 4.5), Transparency = 1 }):Play()
+			task.delay(1.7, function()
+				ride:Destroy()
+			end)
+			task.wait(0.25)
+		end
+	end)
 end
+-- effets de tes packs sur la place : lucioles de lumière autour de la statue et scintillement sur la fontaine
+task.spawn(function()
+	local dossierEffets = ReplicatedStorage:WaitForChild("Effets3D", 60)
+	if not dossierEffets then
+		return
+	end
+	task.wait(1)
+	local Effets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Effets"))
+	local support = part({ Name = "EffetsPlace", Size = Vector3.new(40, 1, 40), CFrame = CFrame.new(0, hautSocle + 6, 0), Transparency = 1, CanCollide = false,
+		CanQuery = false, CanTouch = false, Parent = place })
+	for _, mot in { "light", "sparkle effect", "sparkle" } do
+		local effet = Effets.active(mot)
+		if effet then
+			effet.Rate = math.clamp(effet.Rate, 4, 12)
+			effet.Parent = support
+		end
+	end
+end)
 spawn.Position = Vector3.new(0, HAUT_PLACE - 0.4, 80) -- à fleur du sol
 workspace:SetAttribute("HauteurPlace", HAUT_PLACE)
 
