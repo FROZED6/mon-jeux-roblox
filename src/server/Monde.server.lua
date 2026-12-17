@@ -826,8 +826,10 @@ local function mettreAJourStatue()
 	end
 
 	local couleur = Color3.fromRGB(220, 220, 225)
+	local couleurRarete = couleur
 	if meilleur then
-		couleur = Config.RARETES[meilleur.rarete].couleur
+		couleur = meilleur.couleur or Config.RARETES[meilleur.rarete].couleur
+		couleurRarete = Config.RARETES[meilleur.rarete].couleur
 		nomStatue.Text = meilleur.nom
 		rareteStatue.Text = string.upper(meilleur.rarete)
 		proprioStatue.Text = "à " .. proprietaire.DisplayName
@@ -836,7 +838,7 @@ local function mettreAJourStatue()
 		rareteStatue.Text = "Ouvre un œuf pour apparaître ici !"
 		proprioStatue.Text = ""
 	end
-	rareteStatue.TextColor3 = couleur
+	rareteStatue.TextColor3 = couleurRarete
 	-- change la forme de la statue si le pet n'a pas la même (lapin, dragon...)
 	local forme = meilleur and meilleur.forme or "chat"
 	if figure:GetAttribute("Forme") ~= forme then
@@ -1316,40 +1318,23 @@ local function construireBase(i)
 	part({ Name = "Arrivee", Size = Vector3.new(4, 1, 4), CFrame = repere * CFrame.new(0, 1.2, -demi + 12),
 		Transparency = 1, CanCollide = false, Parent = modele })
 
-	-- socles des pets trésors au fond de la base
+	-- coins de fouille au fond de la base : de grands carrés de terre où les pets se baladent et creusent
 	local socles = {}
+	local petsFouille = Instance.new("Folder")
+	petsFouille.Name = "PetsFouille" -- chaque joueur affiche et anime ces pets chez lui
+	petsFouille.Parent = modele
 	for s = 1, #SOCLES do
-		local position = (repere * CFrame.new((s - 3) * 28, 0, TAILLE_BASE * 0.29)).Position
-		local cfs, tailles = debout(2.5, 8, position + Vector3.new(0, 2.2, 0))
-		local socle = part({ Name = "Socle" .. s, CFrame = cfs, Size = tailles, Material = Enum.Material.Marble,
-			Color = Color3.fromRGB(235, 230, 220), Parent = modele })
-		local cfa, taillea = debout(0.3, 8.4, position + Vector3.new(0, 3.5, 0))
-		local lisere = part({ Name = "Lisere", CFrame = cfa, Size = taillea, Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(120, 120, 130), Parent = modele })
-		local etiquetteSocle = etiquetteFlottante(socle, Vector3.new(0, 4, 0))
-		local bouton = Instance.new("ProximityPrompt")
-		bouton.ActionText = "Débloquer"
-		bouton.ObjectText = "Coin de fouille " .. s .. " (" .. SOCLES[s].prix .. " $)"
-		bouton.HoldDuration = 0.4
-		bouton.MaxActivationDistance = 10
-		bouton.Enabled = false
-		bouton.Parent = socle
-		socles[s] = { partie = socle, lisere = lisere, etiquette = etiquetteSocle, bouton = bouton, pet = nil }
+		local position = (repere * CFrame.new((s - 3) * 30, 0, TAILLE_BASE * 0.3)).Position
+		-- piquet en bois avec l'étiquette du coin (nom du pet ou prix)
+		local piquet = part({ Name = "Piquet" .. s, Size = Vector3.new(0.6, 4, 0.6), CFrame = repere.Rotation + position + (repere.LookVector * 12) + Vector3.new(0, 2.5, 0),
+			Material = Enum.Material.Wood, Color = Color3.fromRGB(120, 82, 50), Parent = modele })
+		local etiquetteSocle = etiquetteFlottante(piquet, Vector3.new(0, 3.2, 0))
+		-- coin encore fermé : de l'herbe un peu plus foncée entourée de petits piquets
+		local cfz, taillez = debout(0.2, 22, position + Vector3.new(0, 1.05, 0))
+		local zone = part({ Name = "ZoneCoin" .. s, CFrame = cfz, Size = taillez, Material = Enum.Material.Grass,
+			Color = Color3.fromRGB(105, 160, 70), CanCollide = false, Parent = modele })
+		socles[s] = { partie = zone, piquet = piquet, etiquette = etiquetteSocle, centre = position }
 	end
-
-	-- emplacement de la fontaine (grosse amélioration) au milieu de la base
-	local centreFontaine = (repere * CFrame.new(0, 0, -10)).Position
-	local cff, taillef = debout(0.4, 18, centreFontaine + Vector3.new(0, 1.2, 0))
-	local emplacement = part({ Name = "EmplacementFontaine", CFrame = cff, Size = taillef, Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(255, 220, 90), Transparency = 0.6, CanCollide = false, Parent = modele })
-	local texteFontaine = etiquetteFlottante(emplacement, Vector3.new(0, 4, 0))
-	local boutonFontaine = Instance.new("ProximityPrompt")
-	boutonFontaine.ActionText = "Construire"
-	boutonFontaine.ObjectText = "Fontaine à pièces (" .. FONTAINE.prix .. " $)"
-	boutonFontaine.HoldDuration = 0.6
-	boutonFontaine.MaxActivationDistance = 12
-	boutonFontaine.Enabled = false
-	boutonFontaine.Parent = emplacement
 
 	-- panneaux d'amélioration là où ils servent :
 	-- vitesse de fouille et coins de fouille devant les socles des pets, au fond ;
@@ -1389,8 +1374,7 @@ local function construireBase(i)
 	return {
 		panneaux = panneaux, petsEnclos = petsEnclos, affiche = affiche, photo = photo, pseudo = pseudo,
 		modele = modele, couleur = couleur, socles = socles, texteNom = texteNom, proprietaire = nil,
-		emplacement = emplacement, texteFontaine = texteFontaine, boutonFontaine = boutonFontaine,
-		centreFontaine = centreFontaine, fontaine = nil, connexions = {},
+		petsFouille = petsFouille, connexions = {},
 	}
 end
 
@@ -1485,103 +1469,78 @@ local function trouvaille(partie, tresor, valeur, geode)
 	end)
 end
 
-local function activerSocle(base, s, argent)
+local function activerSocle(base, s)
 	local socle = base.socles[s]
 	if socle.trou then
 		return
 	end
-	socle.bouton.Enabled = false
-	socle.lisere.Color = base.couleur
 	socle.partie.Transparency = 1
-	socle.lisere.Transparency = 1
-
-	-- un coin de terre retournée avec un petit tas
-	local centre = socle.partie.Position - Vector3.new(0, 1.2, 0)
-	local cft, taillet = debout(0.3, 12, centre + Vector3.new(0, 0.1, 0))
-	socle.trou = part({ Name = "CoinFouille", CFrame = cft, Size = taillet, Material = Enum.Material.Ground,
-		Color = Color3.fromRGB(110, 80, 55), Parent = base.modele })
-	part({ Name = "Tas", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 2, 4), Position = centre + Vector3.new(3.5, 0.6, 2),
-		Material = Enum.Material.Ground, Color = Color3.fromRGB(95, 68, 45), CanCollide = false, Parent = socle.trou })
-
-	-- le pet qui creuse
-	local position = centre + Vector3.new(0, 0.2, 0)
-	local pet = ModelesPets.creer(Color3.fromRGB(200, 200, 200), 1.3)
-	pet:PivotTo(CFrame.lookAt(position, position + (base.modele.Sol.Position - centre) * Vector3.new(1, 0, 1)))
-	pet.Parent = socle.trou
-	local poussiere = Instance.new("ParticleEmitter")
-	poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
-	poussiere.Size = NumberSequence.new(0.6, 0)
-	poussiere.Lifetime = NumberRange.new(0.4, 0.7)
-	poussiere.Speed = NumberRange.new(6, 10)
-	poussiere.SpreadAngle = Vector2.new(50, 50)
-	poussiere.EmissionDirection = Enum.NormalId.Top
-	poussiere.Rate = 0
-	poussiere.Parent = socle.trou
-	socle.pet = pet
-	socle.poussiere = poussiere
-	socle.positionPet = pet:GetPivot()
+	-- un grand coin de terre retournée, avec des petits tas et des cailloux
+	local centre = socle.centre
+	local cft, taillet = debout(0.3, 22, centre + Vector3.new(0, 1.1, 0))
+	socle.trou = part({ Name = "CoinFouille", CFrame = cft, Size = taillet, Material = Enum.Material.Mud,
+		Color = Color3.fromRGB(110, 80, 55), CanCollide = false, Parent = base.modele })
+	local hasardCoin = Random.new(s * 13)
+	for _ = 1, 5 do
+		local a = hasardCoin:NextNumber(0, math.pi * 2)
+		local r = hasardCoin:NextNumber(4, 9.5)
+		local taille = hasardCoin:NextNumber(1.6, 3.2)
+		part({ Name = "Tas", Shape = Enum.PartType.Ball, Size = Vector3.new(taille, taille * 0.5, taille),
+			Position = centre + Vector3.new(math.cos(a) * r, 1.2, math.sin(a) * r), Material = Enum.Material.Ground,
+			Color = Color3.fromRGB(95, 68, 45), CanCollide = false, Parent = socle.trou })
+	end
+	for _ = 1, 6 do
+		local a = hasardCoin:NextNumber(0, math.pi * 2)
+		local r = hasardCoin:NextNumber(2, 10)
+		local taille = hasardCoin:NextNumber(0.4, 0.9)
+		part({ Name = "Caillou", Size = Vector3.new(taille, taille * 0.6, taille * 0.8),
+			CFrame = CFrame.new(centre + Vector3.new(math.cos(a) * r, 1.35, math.sin(a) * r)) * CFrame.Angles(0, a, 0.3),
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(130, 125, 118), CanCollide = false, Parent = socle.trou })
+	end
+	-- le pet de ce coin est affiché et animé par chaque joueur (il se balade et creuse)
+	local valeur = Instance.new("StringValue")
+	valeur.Name = tostring(s)
+	valeur:SetAttribute("Centre", centre + Vector3.new(0, 1.25, 0))
+	valeur:SetAttribute("Rayon", 9)
+	valeur:SetAttribute("Fouilles", 0)
+	valeur.Parent = base.petsFouille
+	socle.valeur = valeur
 end
 
--- boucle de fouille d'une base
+-- boucle de fouille d'une base : à chaque tour, chaque pet trouve un trésor (et parfois un œuf).
+-- Le serveur décide de la trouvaille ; chaque joueur voit le pet creuser et la trouvaille s'afficher.
 local function lancerFouille(base, joueur, argent)
 	task.spawn(function()
 		while base.proprietaire == joueur do
 			local pets = meilleursPets(joueur)
 			for s, socle in base.socles do
-				if socle.pet then
+				local valeur = socle.valeur
+				if valeur then
 					local pet = pets[s]
 					if pet then
-						local infos = Config.RARETES[pet.rarete]
-						for _, morceau in socle.pet:GetChildren() do
-							morceau.Transparency = 0
-						end
-						local forme = Config.PETS_PAR_NOM[pet.nom] and Config.PETS_PAR_NOM[pet.nom].forme or "chat"
-						if socle.pet:GetAttribute("Forme") ~= forme then
-							local ancien = socle.pet
-							socle.pet = ModelesPets.creer(infos.couleur, 1.3, forme)
-							socle.pet:PivotTo(socle.positionPet)
-							socle.pet.Parent = socle.trou
-							ancien:Destroy()
-						end
-						ModelesPets.colorer(socle.pet, infos.couleur)
+						valeur.Value = pet.nom
 						socle.etiquette.Text = pet.nom
-						socle.etiquette.TextColor3 = infos.couleur
-						task.spawn(function()
-							-- petits coups de pelle : le pet saute et projette de la terre
-							for _ = 1, 3 do
-								for i = 0, 8 do
-									local hauteur = math.sin(i / 8 * math.pi) * 1.4
-									local penche = math.sin(i / 8 * math.pi) * math.rad(-20)
-									socle.pet:PivotTo(socle.positionPet * CFrame.new(0, hauteur, 0) * CFrame.Angles(penche, 0, 0))
-									task.wait(1 / 30)
+						socle.etiquette.TextColor3 = Config.RARETES[pet.rarete].couleur
+						local tresor, gain, geode = Config.fouiller(Config.RARETES[pet.rarete].force, pet.puissance)
+						argent.Value += gain
+						if geode then
+							local geodes = joueur:FindFirstChild("Geodes")
+							if geodes then
+								local compteur = geodes:FindFirstChild(geode)
+								if not compteur then
+									compteur = Instance.new("IntValue")
+									compteur.Name = geode
+									compteur.Parent = geodes
 								end
-								socle.poussiere:Emit(6)
-								task.wait(0.05)
+								compteur.Value += 1
 							end
-							if base.proprietaire ~= joueur then
-								return
-							end
-							local tresor, valeur, geode = Config.fouiller(infos.force)
-							argent.Value += valeur
-							if geode then
-								local geodes = joueur:FindFirstChild("Geodes")
-								if geodes then
-									local compteur = geodes:FindFirstChild(geode)
-									if not compteur then
-										compteur = Instance.new("IntValue")
-										compteur.Name = geode
-										compteur.Parent = geodes
-									end
-									compteur.Value += 1
-								end
-							end
-							trouvaille(socle.pet.PrimaryPart, tresor, valeur, geode)
-							Sons.jouerSur(socle.pet.PrimaryPart, "Trouvaille", geode and 0.7 or 1.2)
-						end)
-					else
-						for _, morceau in socle.pet:GetChildren() do
-							morceau.Transparency = 0.8
 						end
+						valeur:SetAttribute("Tresor", geode and Config.OEUFS[geode].nom or tresor.nom)
+						valeur:SetAttribute("Valeur", gain)
+						valeur:SetAttribute("Oeuf", geode ~= nil)
+						valeur:SetAttribute("Fouilles", (valeur:GetAttribute("Fouilles") or 0) + 1)
+					else
+						valeur.Value = ""
 						socle.etiquette.Text = "Aucun pet"
 						socle.etiquette.TextColor3 = Color3.fromRGB(200, 200, 200)
 					end
@@ -1594,34 +1553,6 @@ local function lancerFouille(base, joueur, argent)
 	end)
 end
 
-local function construireFontaine(base, argent)
-	if base.fontaine then
-		return
-	end
-	base.boutonFontaine.Enabled = false
-	base.emplacement.Transparency = 1
-	base.texteFontaine.Text = "+" .. FONTAINE.gain .. " $ / " .. DELAI_PRODUCTION .. " s"
-	local modele = Instance.new("Model")
-	modele.Name = "Fontaine"
-	modele.Parent = base.modele
-	local c = base.centreFontaine
-	local cf1, t1 = debout(2.5, 16, c + Vector3.new(0, 2.2, 0))
-	part({ Name = "Bassin", CFrame = cf1, Size = t1, Material = Enum.Material.Marble, Color = Color3.fromRGB(235, 230, 220), Parent = modele })
-	local cf2, t2 = debout(0.4, 14, c + Vector3.new(0, 3.3, 0))
-	part({ Name = "Eau", CFrame = cf2, Size = t2, Material = Enum.Material.Glass, Color = Color3.fromRGB(90, 180, 255), Transparency = 0.3, Parent = modele })
-	local cf3, t3 = debout(7, 2.5, c + Vector3.new(0, 6.5, 0))
-	part({ Name = "Colonne", CFrame = cf3, Size = t3, Material = Enum.Material.Marble, Color = Color3.fromRGB(240, 235, 225), Parent = modele })
-	local piece = part({ Name = "Piece", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 5, 5),
-		CFrame = CFrame.new(c + Vector3.new(0, 12, 0)), Material = Enum.Material.Metal, Color = Color3.fromRGB(255, 205, 60),
-		Reflectance = 0.3, Parent = modele })
-	TweenService:Create(piece, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-		{ CFrame = piece.CFrame * CFrame.Angles(0, math.rad(180), 0) }):Play()
-	local eclat = Instance.new("Sparkles")
-	eclat.SparkleColor = Color3.fromRGB(255, 220, 90)
-	eclat.Parent = piece
-	base.fontaine = modele
-	producteur(piece, FONTAINE.gain, argent)
-end
 
 -- ===== Enclos : les pets se baladent (animés par chaque joueur) et rapportent un peu d'argent =====
 local function lancerEnclos(base, joueur, argent)
@@ -1664,7 +1595,7 @@ local function lancerEnclos(base, joueur, argent)
 			if compteur % 5 == 0 then
 				local gain = 0
 				for _, pet in choisis do
-					gain += math.ceil(Config.RARETES[pet.rarete].force)
+					gain += math.ceil((pet.puissance or 1) * 0.6)
 				end
 				argent.Value += gain
 			end
@@ -1679,7 +1610,6 @@ local function donnerBase(joueur)
 	local argent = stats:WaitForChild("Argent")
 	local ameliorations = joueur:WaitForChild("Ameliorations")
 	local nombreSocles = ameliorations:WaitForChild("Socles")
-	local aFontaine = ameliorations:WaitForChild("Fontaine")
 	local niveauVitesse = ameliorations:WaitForChild("Vitesse")
 	local niveauEnclos = ameliorations:WaitForChild("Enclos")
 
@@ -1696,12 +1626,11 @@ local function donnerBase(joueur)
 				for s = 1, #SOCLES do
 					local socle = base.socles[s]
 					if s <= nombreSocles.Value then
-						activerSocle(base, s, argent)
+						activerSocle(base, s)
 					elseif s == nombreSocles.Value + 1 then
-						socle.bouton.Enabled = true
-						socle.etiquette.Text = "Verrouillé : " .. SOCLES[s].prix .. " $"
+						socle.etiquette.Text = "Coin " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
+						socle.etiquette.TextColor3 = Color3.fromRGB(255, 220, 120)
 					else
-						socle.bouton.Enabled = false
 						socle.etiquette.Text = ""
 					end
 				end
@@ -1718,13 +1647,6 @@ local function donnerBase(joueur)
 				base.panneaux.enclos.afficher("Enclos à pets", "Niveau " .. ne .. " / " .. #Config.PRIX_ENCLOS,
 					Config.ENCLOS[ne + 1] .. " pets" .. (Config.ENCLOS[ne + 2] and ("  >  " .. Config.ENCLOS[ne + 2] .. " pets") or ""), Config.PRIX_ENCLOS[ne + 1])
 				base.panneaux.enclos.activer(Config.PRIX_ENCLOS[ne + 1] ~= nil)
-				if aFontaine.Value then
-					construireFontaine(base, argent)
-				else
-					base.boutonFontaine.Enabled = nombreSocles.Value >= #SOCLES
-					base.texteFontaine.Text = nombreSocles.Value >= #SOCLES and ("Fontaine : " .. FONTAINE.prix .. " $")
-						or "Fontaine verrouillée (débloque les 5 coins de fouille)"
-				end
 			end
 
 			local function acheter(prix, appliquer)
@@ -1741,22 +1663,6 @@ local function donnerBase(joueur)
 				return true
 			end
 
-			for s = 2, #SOCLES do
-				table.insert(base.connexions, base.socles[s].bouton.Triggered:Connect(function(qui)
-					if qui == joueur and s == nombreSocles.Value + 1 then
-						acheter(SOCLES[s].prix, function()
-							nombreSocles.Value = s
-						end)
-					end
-				end))
-			end
-			table.insert(base.connexions, base.boutonFontaine.Triggered:Connect(function(qui)
-				if qui == joueur and not aFontaine.Value and nombreSocles.Value >= #SOCLES then
-					acheter(FONTAINE.prix, function()
-						aFontaine.Value = true
-					end)
-				end
-			end))
 			table.insert(base.connexions, base.panneaux.vitesse.bouton.MouseClick:Connect(function(qui)
 				local prix = Config.PRIX_VITESSE[niveauVitesse.Value + 1]
 				if qui == joueur and prix then
@@ -1784,7 +1690,6 @@ local function donnerBase(joueur)
 			table.insert(base.connexions, niveauVitesse.Changed:Connect(rafraichir))
 			table.insert(base.connexions, niveauEnclos.Changed:Connect(rafraichir))
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
-			table.insert(base.connexions, aFontaine.Changed:Connect(rafraichir))
 			rafraichir()
 			lancerFouille(base, joueur, argent)
 			lancerEnclos(base, joueur, argent)
@@ -1804,21 +1709,17 @@ local function libererBase(joueur)
 				connexion:Disconnect()
 			end
 			base.connexions = {}
-			for s, socle in base.socles do
+			for _, socle in base.socles do
 				if socle.trou then
 					socle.trou:Destroy()
 					socle.trou = nil
-					socle.pet = nil
+				end
+				if socle.valeur then
+					socle.valeur:Destroy()
+					socle.valeur = nil
 				end
 				socle.partie.Transparency = 0
-				socle.lisere.Transparency = 0
-				socle.bouton.Enabled = false
-				socle.lisere.Color = Color3.fromRGB(120, 120, 130)
 				socle.etiquette.Text = ""
-			end
-			if base.fontaine then
-				base.fontaine:Destroy()
-				base.fontaine = nil
 			end
 			for _, panneau in base.panneaux do
 				panneau.afficher("Base libre", "", "", nil)
@@ -1826,9 +1727,6 @@ local function libererBase(joueur)
 				panneau.activer(false)
 			end
 			base.petsEnclos:ClearAllChildren()
-			base.emplacement.Transparency = 0.6
-			base.boutonFontaine.Enabled = false
-			base.texteFontaine.Text = ""
 		end
 	end
 end

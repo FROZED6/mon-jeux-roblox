@@ -89,18 +89,29 @@ local function ouvrirGeode(joueur, cle)
 	stats.Oeufs.Value += 1
 
 	local pet = Config.tirer(geode)
-	local compteur = inventaire:FindFirstChild(pet.nom)
+	-- taille au hasard : de Mini à Titan (4 fois un personnage, extrêmement rare)
+	local taille = Config.tirerTaille()
+	local nomComplet = Config.nomAvecTaille(pet.nom, taille)
+	local compteur = inventaire:FindFirstChild(nomComplet)
 	if not compteur then
 		compteur = Instance.new("IntValue")
-		compteur.Name = pet.nom
+		compteur.Name = nomComplet
 		compteur.Parent = inventaire
 	end
 	compteur.Value += 1
 
-	evOeuf:FireClient(joueur, pet.nom, pet.rarete, cle)
+	evOeuf:FireClient(joueur, nomComplet, pet.rarete, cle)
 
+	-- une taille énorme compte comme une rareté plus haute pour les annonces
 	local ordre = Config.RARETES[pet.rarete].ordre
-	local texte = joueur.DisplayName .. " a obtenu " .. pet.nom .. " (" .. pet.rarete .. ") !"
+	if taille.echelle >= 3 then
+		ordre += 3
+	elseif taille.echelle >= 2.4 then
+		ordre += 2
+	elseif taille.echelle >= 1.8 then
+		ordre += 1
+	end
+	local texte = joueur.DisplayName .. " a obtenu " .. nomComplet .. " (" .. pet.rarete .. ") !"
 	if ordre >= ANNONCE_TOUS_SERVEURS then
 		local ok = pcall(function()
 			MessagingService:PublishAsync("AnnonceGlobale", { texte = texte, rarete = pet.rarete })

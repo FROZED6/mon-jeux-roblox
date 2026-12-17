@@ -358,7 +358,121 @@ function ModelesPets.creer(couleur, echelle, forme)
 	end
 	-- pivot au sol, sous les pattes (sinon le pet s'enfonce à moitié dans ce qu'il touche)
 	modele.PrimaryPart.PivotOffset = modele.PrimaryPart.CFrame:Inverse()
+	modele:SetAttribute("Echelle", echelle)
 	return modele
+end
+
+-- ===== Animation : marche, fouille et repos =====
+-- Chaque pièce appartient à un groupe (patte avant gauche, queue, tête...) qui bouge à sa façon.
+local repos = setmetatable({}, { __mode = "k" }) -- [modele] = positions de repos des pièces
+
+local TETE = {
+	Tete = true, Museau = true, Nez = true, RefletNez = true, Bec = true, Masque = true, Disque = true, Moustache = true, Dents = true,
+	Sourcil = true, Bouche = true, GrosNez = true, Chapeau = true, Corne = true, Halo = true, Lumiere = true, Antenne = true,
+}
+local function groupeDe(p, local_, e)
+	local nom = p.Name
+	local x = local_.Position.X
+	local cote = x < 0 and "G" or "D"
+	if nom:match("^PatteAv") or nom:match("^Doigt") or nom:match("^Griffe") then
+		return "avant" .. cote
+	elseif nom:match("^PatteAr") or nom:match("^GrossePatte") or nom:match("^Pied") then
+		return "arriere" .. cote
+	elseif nom:match("^Queue") or nom:match("^BoutQueue") or nom:match("^Pompon") or nom:match("^Plumes") or nom:match("^PlumeQueue") then
+		return "queue"
+	elseif nom:match("^Aile") or nom:match("^BoutAile") or nom:match("^Os") or nom:match("^Nageoire") then
+		return "aile" .. cote
+	end
+	local racine = nom:gsub("[GD]$", ""):gsub("%d+$", "")
+	if TETE[racine] or racine:match("^Oeil") or racine:match("^Iris") or racine:match("Reflet") or racine:match("^Joue")
+		or racine:match("Oreille") or racine:match("^Aigrette") or racine:match("^Crete") or racine:match("^Bois") or racine:match("^Branche")
+		or racine:match("^Criniere") or racine:match("^Bosse") or racine:match("^Bajoue") or racine:match("^Plumet") or racine:match("^AnneauCorne")
+		or racine:match("^Croc") or racine:match("^Meche") then
+		return "tete"
+	end
+	-- ce qui est haut et devant appartient à la tête
+	if local_.Position.Y > 2.5 * e and local_.Position.Z < -0.3 * e and not racine:match("^Crin") then
+		return "tete"
+	end
+	return "corps"
+end
+
+local function preparer(modele)
+	local e = modele:GetAttribute("Echelle") or 1
+	local pivot = modele:GetPivot()
+	local infos = { e = e, pieces = {}, decalages = {}, groupes = {}, hanches = {} }
+	for _, p in modele:GetChildren() do
+		if p:IsA("BasePart") then
+			table.insert(infos.pieces, p)
+			table.insert(infos.decalages, pivot:ToObjectSpace(p.CFrame))
+			local groupe = groupeDe(p, pivot:ToObjectSpace(p.CFrame), e)
+			table.insert(infos.groupes, groupe)
+			-- point d'attache de chaque patte (le haut de la patte)
+			if (p.Name:match("^PatteAv") or p.Name:match("^PatteAr") or p.Name:match("^GrossePatte")) and not infos.hanches[groupe] then
+				local local_ = pivot:ToObjectSpace(p.CFrame)
+				infos.hanches[groupe] = CFrame.new(local_.Position + Vector3.new(0, p.Size.Y * 0.4, 0))
+			end
+		end
+	end
+	for _, nom in { "avantG", "avantD", "arriereG", "arriereD" } do
+		infos.hanches[nom] = infos.hanches[nom] or CFrame.new((nom:match("G$") and -0.75 or 0.75) * e, 0.9 * e, (nom:match("^avant") and -0.75 or 1.05) * e)
+	end
+	infos.cou = CFrame.new(0, 2.3 * e, -0.6 * e)
+	infos.baseQueue = CFrame.new(0, 1.6 * e, 1.5 * e)
+	infos.epaules = { aileG = CFrame.new(-1.1 * e, 2.1 * e, 0.2 * e), aileD = CFrame.new(1.1 * e, 2.1 * e, 0.2 * e) }
+	infos.avant = CFrame.new(0, 0, -1 * e)
+	repos[modele] = infos
+	return infos
+end
+
+local function tourner(point, rotation)
+	return point * rotation * point:Inverse()
+end
+
+-- Place le pet à « base » et l'anime.
+-- t : le temps ; marche : 0 (arrêté) à 1 (marche) ; creuse : 0 à 1 (le pet gratte le sol)
+function ModelesPets.animer(modele, base, t, marche, creuse)
+	local infos = repos[modele] or preparer(modele)
+	local e = infos.e
+	marche = marche or 0
+	creuse = creuse or 0
+	local pas = t * 9
+	local balancement = math.sin(pas) * 0.55 * marche
+	local saut = math.abs(math.sin(pas)) * 0.14 * e * marche
+	local respire = math.sin(t * 2) * 0.02 * e * (1 - marche)
+	-- en creusant, le pet se penche vers l'avant et gratte vite avec les pattes avant
+	local penche = -0.32 * creuse
+	local gratte = math.sin(t * 24) * 0.9 * creuse
+	local racine = base * CFrame.new(0, saut + respire, 0) * tourner(infos.avant, CFrame.Angles(penche, 0, 0))
+	local angles = {
+		avantG = balancement + gratte,
+		avantD = -balancement - gratte,
+		arriereG = -balancement,
+		arriereD = balancement,
+	}
+	local queue = CFrame.Angles(0, math.sin(t * (marche > 0 and 10 or 4)) * (0.25 + 0.2 * marche), 0)
+	local tete = CFrame.Angles(math.sin(pas * 2) * 0.04 * marche - 0.18 * creuse, math.sin(t * 0.7) * 0.12 * (1 - marche), 0)
+	local battement = math.sin(t * 16) * 0.45 * marche + math.sin(t * 3) * 0.05
+	local cframes = table.create(#infos.pieces)
+	for i, decalage in infos.decalages do
+		local groupe = infos.groupes[i]
+		local cf
+		if angles[groupe] then
+			cf = racine * tourner(infos.hanches[groupe], CFrame.Angles(angles[groupe], 0, 0)) * decalage
+		elseif groupe == "queue" then
+			cf = racine * tourner(infos.baseQueue, queue) * decalage
+		elseif groupe == "tete" then
+			cf = racine * tourner(infos.cou, tete) * decalage
+		elseif groupe == "aileG" then
+			cf = racine * tourner(infos.epaules.aileG, CFrame.Angles(0, 0, battement)) * decalage
+		elseif groupe == "aileD" then
+			cf = racine * tourner(infos.epaules.aileD, CFrame.Angles(0, 0, -battement)) * decalage
+		else
+			cf = racine * decalage
+		end
+		cframes[i] = cf
+	end
+	workspace:BulkMoveTo(infos.pieces, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- Change la couleur d'un pet déjà créé

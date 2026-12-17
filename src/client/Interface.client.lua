@@ -531,7 +531,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	vuePet.Parent = ecran
 	ui_carre(vuePet)
 	local infosPet = Config.PETS_PAR_NOM[nomPet]
-	local modelePet = ModelesPets.creer(couleur, 1, infosPet and infosPet.forme or "chat")
+	local modelePet = ModelesPets.creer(infosPet and infosPet.couleur or couleur, 1, infosPet and infosPet.forme or "chat")
 	modelePet.Parent = vuePet
 	local cameraPet = Instance.new("Camera")
 	cameraPet.FieldOfView = 40
@@ -541,10 +541,29 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	tween(vuePet, 0.5, { Size = UDim2.fromScale(0.4, 0.4) }, Enum.EasingStyle.Back)
 	local angle = -0.6
 	local rotation = RunService.RenderStepped:Connect(function(dt)
-		-- il se balance doucement de gauche à droite, toujours de face
+		-- il se balance doucement de gauche à droite, toujours de face, et respire
 		angle += dt * 1.6
-		modelePet:PivotTo(CFrame.Angles(0, math.sin(angle) * 0.7, 0))
+		ModelesPets.animer(modelePet, CFrame.Angles(0, math.sin(angle) * 0.7, 0), os.clock(), 0, 0)
 	end)
+	-- la taille du pet (Mini, Géant, Titan...) s'affiche en grand si elle est spéciale
+	if infosPet and infosPet.nomTaille ~= "" then
+		local grosse = infosPet.taille >= 1.8
+		local texteTaille = texte(ecran, string.upper(infosPet.nomTaille), {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.2),
+			Size = UDim2.fromScale(0, 0),
+			TextColor3 = grosse and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(180, 220, 255),
+			ZIndex = 34,
+		})
+		tween(texteTaille, 0.5, { Size = UDim2.fromScale(grosse and 0.4 or 0.25, grosse and 0.1 or 0.07) }, Enum.EasingStyle.Back)
+		if grosse then
+			task.spawn(secouerCamera, 0.6, infosPet.taille)
+		end
+		task.delay(1.8 + ordre * 0.35, function()
+			tween(texteTaille, 0.3, { TextTransparency = 1 })
+			Debris:AddItem(texteTaille, 0.4)
+		end)
+	end
 
 	local nom = texte(ecran, nomPet, {
 		AnchorPoint = Vector2.new(0.5, 0.5),

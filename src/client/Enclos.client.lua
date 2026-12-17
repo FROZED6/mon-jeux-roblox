@@ -1,19 +1,31 @@
--- Fait vivre les pets des enclos : chaque joueur les affiche et les anime chez lui (plus fluide, moins lourd pour le serveur).
-local Players = game:GetService("Players")
+-- Fait vivre les pets des bases : ceux de l'enclos et ceux des coins de fouille.
+-- Chaque joueur les affiche et les anime chez lui (plus fluide, moins lourd pour le serveur).
+--   • enclos : les pets se baladent, s'arrêtent, regardent autour d'eux
+--   • coins de fouille : les pets se baladent sur leur carré de terre, s'arrêtent pour creuser,
+--     et la trouvaille (décidée par le serveur) s'affiche au-dessus d'eux
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
+local Sons = require(Shared:WaitForChild("Sons"))
 
 local carte = workspace:WaitForChild("Carte")
-local VITESSE = 5 -- studs par seconde
+local VITESSE = 5 -- studs par seconde (un gros pet marche un peu plus vite)
 local DISTANCE_VISIBLE = 350
+local POLICE = Enum.Font.LuckiestGuy
 
 local animaux = {} -- [StringValue] = infos du pet affiché
 
-local function pointDansZone(zone)
+local function pointDansZone(infos)
+	if infos.centre then
+		local a = math.random() * math.pi * 2
+		local r = math.sqrt(math.random()) * infos.rayon
+		return infos.centre + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	end
+	local zone = infos.zone
 	local demiX, demiZ = zone.Size.X / 2 - 3, zone.Size.Z / 2 - 3
 	return (zone.CFrame * CFrame.new(math.random() * 2 * demiX - demiX, zone.Size.Y / 2, math.random() * 2 * demiZ - demiZ)).Position
 end
@@ -26,34 +38,114 @@ local function retirer(valeur)
 	end
 end
 
-local function afficher(valeur, zone)
+-- petit texte qui monte au-dessus du pet quand il trouve quelque chose
+local function montrerTrouvaille(infos, valeur)
+	local corps = infos.modele.PrimaryPart
+	if not corps then
+		return
+	end
+	local estOeuf = valeur:GetAttribute("Oeuf")
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(220, 64)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3 + corps.Size.Y, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 90
+	gui.LightInfluence = 0
+	gui.Parent = corps
+	local function ligne(y, h, texte, couleur)
+		local t = Instance.new("TextLabel")
+		t.Position = UDim2.fromScale(0, y)
+		t.Size = UDim2.fromScale(1, h)
+		t.BackgroundTransparency = 1
+		t.Font = POLICE
+		t.TextScaled = true
+		t.Text = texte
+		t.TextColor3 = couleur
+		t.TextStrokeTransparency = 0
+		t.Parent = gui
+		return t
+	end
+	local nom = ligne(0, 0.45, tostring(valeur:GetAttribute("Tresor") or ""), estOeuf and Color3.fromRGB(200, 160, 255) or Color3.new(1, 1, 1))
+	local prix = ligne(0.48, 0.52, "+" .. tostring(valeur:GetAttribute("Valeur") or 0) .. " $", Color3.fromRGB(255, 220, 60))
+	TweenService:Create(gui, TweenInfo.new(1.4), { StudsOffsetWorldSpace = Vector3.new(0, 7 + corps.Size.Y, 0) }):Play()
+	for _, t in { nom, prix } do
+		TweenService:Create(t, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end
+	task.delay(1.5, function()
+		gui:Destroy()
+	end)
+	if infos.poussiere then
+		infos.poussiere:Emit(10)
+	end
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - corps.Position).Magnitude < 70 then
+		Sons.jouerSur(corps, estOeuf and "TrouvailleOeuf" or "Trouvaille")
+	end
+end
+
+local function afficher(valeur, zone, fouille)
 	retirer(valeur)
 	local pet = Config.PETS_PAR_NOM[valeur.Value]
 	if not pet then
 		return
 	end
-	local modele = ModelesPets.creer(Config.RARETES[pet.rarete].couleur, 1.1, pet.forme)
-	local depart = pointDansZone(zone)
-	modele:PivotTo(CFrame.new(depart))
-	modele.Parent = workspace
-	animaux[valeur] = {
+	local echelle = (fouille and 1.3 or 1.1) * (pet.taille or 1)
+	local modele = ModelesPets.creer(pet.couleur or Config.RARETES[pet.rarete].couleur, echelle, pet.forme)
+	local infos = {
 		modele = modele,
 		zone = zone,
-		position = depart,
-		cible = pointDansZone(zone),
+		centre = fouille and valeur:GetAttribute("Centre"),
+		rayon = fouille and math.max(2, (valeur:GetAttribute("Rayon") or 8) - (pet.taille or 1) * 1.2),
 		pause = math.random() * 2,
 		direction = CFrame.new(),
 		phase = math.random() * 10,
+		vitesse = VITESSE * math.clamp(math.sqrt(pet.taille or 1), 0.8, 1.8),
+		marche = 0,
+		creuse = 0,
+		fouilleJusqua = 0,
 	}
+	infos.position = pointDansZone(infos)
+	infos.cible = pointDansZone(infos)
+	modele:PivotTo(CFrame.new(infos.position))
+	modele.Parent = workspace
+	if fouille then
+		local poussiere = Instance.new("ParticleEmitter")
+		poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
+		poussiere.Size = NumberSequence.new(0.6 * echelle, 0)
+		poussiere.Lifetime = NumberRange.new(0.4, 0.7)
+		poussiere.Speed = NumberRange.new(6, 10)
+		poussiere.SpreadAngle = Vector2.new(50, 50)
+		poussiere.EmissionDirection = Enum.NormalId.Top
+		poussiere.Rate = 0
+		poussiere.Parent = modele.PrimaryPart
+		infos.poussiere = poussiere
+	end
+	animaux[valeur] = infos
 end
 
-local function suivreEnclos(dossier)
+local function suivre(dossier, fouille)
 	local zone = dossier.Parent
 	local function brancher(valeur)
-		if valeur:IsA("StringValue") then
-			afficher(valeur, zone)
-			valeur.Changed:Connect(function()
-				afficher(valeur, zone)
+		if not valeur:IsA("StringValue") then
+			return
+		end
+		afficher(valeur, zone, fouille)
+		valeur.Changed:Connect(function()
+			afficher(valeur, zone, fouille)
+		end)
+		if fouille then
+			-- le serveur compte les fouilles : à chaque nouvelle, le pet s'arrête et creuse
+			valeur:GetAttributeChangedSignal("Fouilles"):Connect(function()
+				local infos = animaux[valeur]
+				if infos then
+					infos.pause = 1.6
+					infos.fouilleJusqua = os.clock() + 1.3
+					task.delay(1.1, function()
+						if animaux[valeur] == infos then
+							montrerTrouvaille(infos, valeur)
+						end
+					end)
+				end
 			end)
 		end
 	end
@@ -64,16 +156,17 @@ local function suivreEnclos(dossier)
 	dossier.ChildRemoved:Connect(retirer)
 end
 
-for _, objet in carte:GetDescendants() do
+local function regarder(objet)
 	if objet.Name == "EnclosPets" then
-		suivreEnclos(objet)
+		suivre(objet, false)
+	elseif objet.Name == "PetsFouille" then
+		suivre(objet, true)
 	end
 end
-carte.DescendantAdded:Connect(function(objet)
-	if objet.Name == "EnclosPets" then
-		suivreEnclos(objet)
-	end
-end)
+for _, objet in carte:GetDescendants() do
+	regarder(objet)
+end
+carte.DescendantAdded:Connect(regarder)
 
 RunService.RenderStepped:Connect(function(dt)
 	local camera = workspace.CurrentCamera
@@ -83,23 +176,28 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	for _, infos in animaux do
 		if (infos.position - camera.CFrame.Position).Magnitude < DISTANCE_VISIBLE then
-			local hauteur = 0
+			local enMarche = false
 			if infos.pause > 0 then
 				infos.pause -= dt
 			else
 				local ecart = (infos.cible - infos.position) * Vector3.new(1, 0, 1)
 				if ecart.Magnitude < 0.5 then
-					infos.cible = pointDansZone(infos.zone)
+					infos.cible = pointDansZone(infos)
 					infos.pause = 1 + math.random() * 3
 				else
-					local pas = math.min(VITESSE * dt, ecart.Magnitude)
+					local pas = math.min(infos.vitesse * dt, ecart.Magnitude)
 					infos.position += ecart.Unit * pas
-					infos.direction = CFrame.lookAt(Vector3.zero, ecart.Unit)
-					-- petits sauts en marchant
-					hauteur = math.abs(math.sin((t + infos.phase) * 9)) * 0.6
+					-- il tourne doucement vers où il va
+					local voulu = CFrame.lookAt(Vector3.zero, ecart.Unit)
+					infos.direction = infos.direction:Lerp(voulu, math.min(1, dt * 8))
+					enMarche = true
 				end
 			end
-			infos.modele:PivotTo(CFrame.new(infos.position + Vector3.new(0, hauteur, 0)) * infos.direction)
+			-- passages en douceur entre marche, arrêt et fouille
+			local creuseVoulu = t < infos.fouilleJusqua and 1 or 0
+			infos.marche += ((enMarche and 1 or 0) - infos.marche) * math.min(1, dt * 8)
+			infos.creuse += (creuseVoulu - infos.creuse) * math.min(1, dt * 10)
+			ModelesPets.animer(infos.modele, CFrame.new(infos.position) * infos.direction, t + infos.phase, infos.marche, infos.creuse)
 		end
 	end
 end)

@@ -19,146 +19,134 @@ Config.RARETES = {
 -- Le stock change toutes les 5 minutes, en même temps dans tous les serveurs.
 Config.DUREE_CYCLE = 300
 
--- Ordre d'affichage dans la boutique
-Config.LISTE_OEUFS = { "Prairie", "Topaze", "Emeraude", "Foret", "Volcan", "Obsidienne", "Cosmique" }
+-- Ordre d'affichage dans la boutique (du moins cher au plus cher)
+Config.LISTE_OEUFS = { "Prairie", "Topaze", "Emeraude", "Foret", "Volcan", "Obsidienne", "Cosmique", "O8", "O9", "O10", "O11", "O12", "O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20", "O21", "O22", "O23", "O24", "O25", "O26", "O27", "O28", "O29", "O30" }
 
+-- 30 œufs, 7 pets chacun. Chaque œuf a sa famille d'animaux ; plus l'œuf est cher,
+-- plus ses pets sont puissants et plus les raretés hautes apparaissent.
 -- apparition : chance que l'œuf soit en stock à un renouvellement (1 = toujours)
 -- stock : combien chaque joueur peut en acheter pendant ces 5 minutes (min, max)
--- poids : plus c'est petit, plus le pet est rare. Chance = poids / total des poids de l'œuf.
-Config.OEUFS = {
-	Prairie = {
-		nom = "Œuf basique",
-		prix = 50,
-		couleur = Color3.fromRGB(245, 236, 214),
-		matiere = "basique",
-		apparition = 1,
-		stock = { 3, 6 },
-		pets = {
-			{ nom = "Petite taupe", rarete = "Commun", type = "Fouilleur", poids = 40 },
-			{ nom = "Lapin des champs", rarete = "Commun", type = "Fouilleur", poids = 40 },
-			{ nom = "Hamster roux", rarete = "Commun", type = "Fouilleur", poids = 30 },
-			{ nom = "Chaton tigré", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Écureuil roux", rarete = "Peu commun", type = "Fouilleur", poids = 15 },
-			{ nom = "Hérisson des bois", rarete = "Peu commun", type = "Fouilleur", poids = 12 },
-			{ nom = "Renardeau", rarete = "Rare", type = "Fouilleur", poids = 5 },
-			{ nom = "Ourson brun", rarete = "Rare", type = "Fouilleur", poids = 3 },
-		},
-	},
-	Topaze = {
-		nom = "Œuf de bronze",
-		prix = 300,
-		couleur = Color3.fromRGB(196, 124, 64),
-		matiere = "bronze",
-		apparition = 0.85,
-		stock = { 2, 5 },
-		pets = {
-			{ nom = "Loup gris", rarete = "Commun", type = "Fouilleur", poids = 35 },
-			{ nom = "Cerf des bois", rarete = "Commun", type = "Fouilleur", poids = 30 },
-			{ nom = "Ours noir", rarete = "Peu commun", type = "Fouilleur", poids = 20 },
-			{ nom = "Renard roux", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Hibou des bois", rarete = "Rare", type = "Fouilleur", poids = 7 },
-			{ nom = "Lynx des neiges", rarete = "Rare", type = "Fouilleur", poids = 5 },
-			{ nom = "Grand cerf royal", rarete = "Épique", type = "Fouilleur", poids = 1 },
-		},
-	},
-	Emeraude = {
-		nom = "Œuf d'argent",
-		prix = 1500,
-		couleur = Color3.fromRGB(200, 206, 214),
-		matiere = "argent",
-		apparition = 0.6,
-		stock = { 2, 4 },
-		pets = {
-			{ nom = "Grenouille verte", rarete = "Commun", type = "Fouilleur", poids = 40 },
-			{ nom = "Tortue des marais", rarete = "Commun", type = "Fouilleur", poids = 30 },
-			{ nom = "Salamandre tachetée", rarete = "Peu commun", type = "Fouilleur", poids = 20 },
-			{ nom = "Caméléon", rarete = "Peu commun", type = "Fouilleur", poids = 15 },
-			{ nom = "Serpent corail", rarete = "Rare", type = "Fouilleur", poids = 6 },
-			{ nom = "Iguane vert", rarete = "Rare", type = "Fouilleur", poids = 4 },
-			{ nom = "Crocodile", rarete = "Épique", type = "Fouilleur", poids = 1.2 },
-			{ nom = "Dragon de Komodo", rarete = "Légendaire", type = "Fouilleur", poids = 0.15 },
-		},
-	},
-	Foret = {
-		nom = "Œuf d'or",
-		prix = 6000,
-		couleur = Color3.fromRGB(250, 200, 60),
-		matiere = "or",
-		apparition = 0.45,
-		stock = { 1, 3 },
-		pets = {
-			{ nom = "Poussin doré", rarete = "Commun", type = "Fouilleur", poids = 40 },
-			{ nom = "Pingouin royal", rarete = "Commun", type = "Fouilleur", poids = 25 },
-			{ nom = "Corbeau noir", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Hibou des neiges", rarete = "Peu commun", type = "Fouilleur", poids = 14 },
-			{ nom = "Aigle royal", rarete = "Rare", type = "Fouilleur", poids = 6 },
-			{ nom = "Chauve-souris dorée", rarete = "Rare", type = "Fouilleur", poids = 4 },
-			{ nom = "Paon impérial", rarete = "Épique", type = "Fouilleur", poids = 1 },
-			{ nom = "Phénix d'or", rarete = "Légendaire", type = "Fouilleur", poids = 0.15 },
-			{ nom = "Oiseau-tonnerre", rarete = "Mythique", type = "Fouilleur", poids = 0.015 },
-		},
-	},
-	Volcan = {
-		nom = "Œuf de diamant",
-		prix = 25000,
-		couleur = Color3.fromRGB(150, 230, 255),
-		matiere = "diamant",
-		apparition = 0.3,
-		stock = { 1, 2 },
-		pets = {
-			{ nom = "Chat de cristal", rarete = "Commun", type = "Fouilleur", poids = 35 },
-			{ nom = "Lapin de diamant", rarete = "Commun", type = "Fouilleur", poids = 30 },
-			{ nom = "Crabe de quartz", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Golem de cristal", rarete = "Peu commun", type = "Fouilleur", poids = 14 },
-			{ nom = "Lion de diamant", rarete = "Rare", type = "Fouilleur", poids = 6 },
-			{ nom = "Licorne de givre", rarete = "Épique", type = "Fouilleur", poids = 1.2 },
-			{ nom = "Dragon de diamant", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
-			{ nom = "Phénix de glace", rarete = "Mythique", type = "Fouilleur", poids = 0.02 },
-			{ nom = "Gardien de diamant", rarete = "Divin", type = "Fouilleur", poids = 0.002 },
-		},
-	},
-	Obsidienne = {
-		nom = "Œuf d'obsidienne",
-		prix = 100000,
-		couleur = Color3.fromRGB(60, 40, 80),
-		matiere = "obsidienne",
-		apparition = 0.18,
-		stock = { 1, 2 },
-		pets = {
-			{ nom = "Chauve-souris d'ombre", rarete = "Commun", type = "Fouilleur", poids = 35 },
-			{ nom = "Loup d'obsidienne", rarete = "Commun", type = "Fouilleur", poids = 28 },
-			{ nom = "Golem de lave", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Salamandre de feu", rarete = "Peu commun", type = "Fouilleur", poids = 14 },
-			{ nom = "Démon d'ombre", rarete = "Rare", type = "Fouilleur", poids = 6 },
-			{ nom = "Djinn de braise", rarete = "Épique", type = "Fouilleur", poids = 1.2 },
-			{ nom = "Dragon d'obsidienne", rarete = "Légendaire", type = "Fouilleur", poids = 0.2 },
-			{ nom = "Titan de cendre", rarete = "Mythique", type = "Fouilleur", poids = 0.03 },
-			{ nom = "Roi des ombres", rarete = "Divin", type = "Fouilleur", poids = 0.003 },
-			{ nom = "Faucheur d'âmes", rarete = "Céleste", type = "Fouilleur", poids = 0.0004 },
-		},
-	},
-	Cosmique = {
-		nom = "Œuf de plasma",
-		prix = 400000,
-		couleur = Color3.fromRGB(200, 80, 255),
-		matiere = "plasma",
-		apparition = 0.08,
-		stock = { 1, 1 },
-		pets = {
-			{ nom = "Alien gluant", rarete = "Commun", type = "Fouilleur", poids = 35 },
-			{ nom = "Comète vivante", rarete = "Commun", type = "Fouilleur", poids = 28 },
-			{ nom = "Chat astronaute", rarete = "Peu commun", type = "Fouilleur", poids = 18 },
-			{ nom = "Renard stellaire", rarete = "Peu commun", type = "Fouilleur", poids = 14 },
-			{ nom = "Licorne galactique", rarete = "Rare", type = "Fouilleur", poids = 6 },
-			{ nom = "Nébuleuse", rarete = "Épique", type = "Fouilleur", poids = 1.5 },
-			{ nom = "Dragon de plasma", rarete = "Légendaire", type = "Fouilleur", poids = 0.25 },
-			{ nom = "Phénix cosmique", rarete = "Mythique", type = "Fouilleur", poids = 0.04 },
-			{ nom = "Gardien céleste", rarete = "Divin", type = "Fouilleur", poids = 0.005 },
-			{ nom = "Esprit du Néant", rarete = "Céleste", type = "Fouilleur", poids = 0.0006 },
-			{ nom = "Le Néant", rarete = "Secret", type = "Fouilleur", poids = 8e-05 },
-		},
-	},
+-- style : l'apparence de l'œuf (couleur, matière, motifs) en 3D et en 2D
+local DEFINITIONS_OEUFS = {
+	{ cle = "Prairie", nom = "Œuf basique", prix = 50, apparition = 1, stock = { 3, 6 },
+		style = { couleur = Color3.fromRGB(245, 236, 214), matiere = "SmoothPlastic", motifs = {"taches"}, couleur2 = Color3.fromRGB(170, 120, 80) },
+		pets = { { "Petite taupe", Color3.fromRGB(110, 85, 70) }, { "Lapin des champs", Color3.fromRGB(200, 170, 130) }, { "Hamster gris", Color3.fromRGB(150, 140, 135) }, { "Poussin", Color3.fromRGB(255, 220, 90) }, { "Chaton tigré", Color3.fromRGB(235, 150, 70) }, { "Ourson miel", Color3.fromRGB(200, 150, 70) }, { "Renardeau", Color3.fromRGB(230, 120, 50) } } },
+	{ cle = "Topaze", nom = "Œuf de bronze", prix = 500, apparition = 0.9, stock = { 2, 5 },
+		style = { couleur = Color3.fromRGB(190, 118, 60), matiere = "Metal", reflet = 0.1, motifs = {"bande"}, couleur2 = Color3.fromRGB(120, 70, 35) },
+		pets = { { "Écureuil roux", Color3.fromRGB(190, 95, 45) }, { "Hérisson des bois", Color3.fromRGB(150, 110, 80) }, { "Hibou brun", Color3.fromRGB(130, 95, 60) }, { "Ourson brun", Color3.fromRGB(120, 80, 50) }, { "Cerf des bois", Color3.fromRGB(170, 115, 70) }, { "Renard des bois", Color3.fromRGB(200, 110, 50) }, { "Loup gris", Color3.fromRGB(140, 140, 150) } } },
+	{ cle = "Emeraude", nom = "Œuf d'argent", prix = 3000, apparition = 0.8, stock = { 2, 4 },
+		style = { couleur = Color3.fromRGB(205, 210, 218), matiere = "Metal", reflet = 0.25, motifs = {"bande", "rayures"}, couleur2 = Color3.fromRGB(140, 146, 156) },
+		pets = { { "Lapin des neiges", Color3.fromRGB(245, 245, 250) }, { "Renard polaire", Color3.fromRGB(235, 240, 245) }, { "Loup blanc", Color3.fromRGB(235, 235, 240) }, { "Pingouin", Color3.fromRGB(40, 45, 60) }, { "Hibou des neiges", Color3.fromRGB(240, 240, 235) }, { "Hérisson des neiges", Color3.fromRGB(230, 230, 235) }, { "Ours polaire", Color3.fromRGB(250, 250, 245) } } },
+	{ cle = "Foret", nom = "Œuf d'or", prix = 10000, apparition = 0.7, stock = { 2, 4 },
+		style = { couleur = Color3.fromRGB(250, 196, 60), matiere = "Metal", reflet = 0.3, motifs = {"bande", "gemmes", "couronne"}, couleur2 = Color3.fromRGB(200, 140, 30), couleur3 = Color3.fromRGB(230, 40, 70) },
+		pets = { { "Hamster doré", Color3.fromRGB(240, 190, 90) }, { "Chat des sables", Color3.fromRGB(220, 190, 130) }, { "Lynx doré", Color3.fromRGB(230, 180, 90) }, { "Lionceau", Color3.fromRGB(225, 170, 80) }, { "Aigle royal", Color3.fromRGB(110, 80, 55) }, { "Scarabée solaire", Color3.fromRGB(255, 190, 40) }, { "Lion doré", Color3.fromRGB(240, 190, 60) } } },
+	{ cle = "Volcan", nom = "Œuf de diamant", prix = 25000, apparition = 0.6, stock = { 1, 3 },
+		style = { couleur = Color3.fromRGB(170, 235, 255), matiere = "Glass", transparence = 0.2, reflet = 0.35, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 255, 255), couleur3 = Color3.fromRGB(200, 245, 255) },
+		pets = { { "Chat de cristal", Color3.fromRGB(170, 230, 255) }, { "Lapin de diamant", Color3.fromRGB(200, 240, 255) }, { "Hibou de cristal", Color3.fromRGB(190, 230, 255) }, { "Crabe de quartz", Color3.fromRGB(230, 200, 255) }, { "Golem de cristal", Color3.fromRGB(130, 200, 255) }, { "Phénix de diamant", Color3.fromRGB(180, 240, 255) }, { "Licorne de diamant", Color3.fromRGB(220, 250, 255) } } },
+	{ cle = "Obsidienne", nom = "Œuf de jade", prix = 60000, apparition = 0.55, stock = { 1, 3 },
+		style = { couleur = Color3.fromRGB(70, 170, 110), matiere = "Marble", motifs = {"vagues"}, couleur2 = Color3.fromRGB(40, 120, 75) },
+		pets = { { "Grenouille verte", Color3.fromRGB(90, 180, 70) }, { "Tortue des marais", Color3.fromRGB(90, 130, 70) }, { "Serpent de jade", Color3.fromRGB(60, 170, 100) }, { "Salamandre tachetée", Color3.fromRGB(240, 170, 40) }, { "Caméléon", Color3.fromRGB(120, 200, 90) }, { "Iguane vert", Color3.fromRGB(100, 180, 80) }, { "Crocodile", Color3.fromRGB(70, 110, 60) } } },
+	{ cle = "Cosmique", nom = "Œuf de rubis", prix = 130000, apparition = 0.5, stock = { 1, 3 },
+		style = { couleur = Color3.fromRGB(220, 40, 70), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 200, 210), couleur3 = Color3.fromRGB(255, 90, 90) },
+		pets = { { "Lézard de braise", Color3.fromRGB(220, 90, 40) }, { "Renard de feu", Color3.fromRGB(240, 100, 30) }, { "Golem de rubis", Color3.fromRGB(180, 40, 60) }, { "Crabe magma", Color3.fromRGB(200, 60, 40) }, { "Phénix de braise", Color3.fromRGB(255, 120, 40) }, { "Salamandre ardente", Color3.fromRGB(255, 90, 40) }, { "Dragon rouge", Color3.fromRGB(200, 40, 40) } } },
+	{ cle = "O8", nom = "Œuf de saphir", prix = 275000, apparition = 0.45, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(40, 90, 220), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "vagues"}, couleur2 = Color3.fromRGB(170, 210, 255) },
+		pets = { { "Crabe bleu", Color3.fromRGB(60, 120, 220) }, { "Tortue de mer", Color3.fromRGB(70, 150, 140) }, { "Pingouin des abysses", Color3.fromRGB(30, 50, 90) }, { "Grenouille des récifs", Color3.fromRGB(40, 170, 220) }, { "Serpent de mer", Color3.fromRGB(40, 100, 180) }, { "Hydre des mers", Color3.fromRGB(40, 90, 170) }, { "Dragon des mers", Color3.fromRGB(30, 80, 200) } } },
+	{ cle = "O9", nom = "Œuf d'émeraude", prix = 550000, apparition = 0.4, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(30, 180, 100), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "etoiles"}, couleur2 = Color3.fromRGB(200, 255, 210) },
+		pets = { { "Champignon sauteur", Color3.fromRGB(220, 60, 60) }, { "Lapin trèfle", Color3.fromRGB(110, 200, 90) }, { "Hibou sacré", Color3.fromRGB(140, 180, 110) }, { "Cerf enchanté", Color3.fromRGB(150, 200, 120) }, { "Esprit de la forêt", Color3.fromRGB(120, 240, 150) }, { "Licorne sylvestre", Color3.fromRGB(170, 230, 160) }, { "Dryade", Color3.fromRGB(90, 200, 110) } } },
+	{ cle = "O10", nom = "Œuf d'améthyste", prix = 1100000, apparition = 0.36, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(150, 80, 230), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "etoiles"}, couleur2 = Color3.fromRGB(230, 200, 255) },
+		pets = { { "Chauve-souris", Color3.fromRGB(80, 60, 90) }, { "Hibou mauve", Color3.fromRGB(160, 110, 200) }, { "Renard d'améthyste", Color3.fromRGB(170, 100, 220) }, { "Chat nocturne", Color3.fromRGB(60, 50, 90) }, { "Loup lunaire", Color3.fromRGB(170, 170, 210) }, { "Phénix violet", Color3.fromRGB(190, 110, 255) }, { "Licorne mauve", Color3.fromRGB(200, 150, 255) } } },
+	{ cle = "O11", nom = "Œuf d'obsidienne", prix = 2200000, apparition = 0.32, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(32, 24, 40), matiere = "Basalt", motifs = {"fissures"}, couleur2 = Color3.fromRGB(190, 80, 255) },
+		pets = { { "Chauve-souris d'ombre", Color3.fromRGB(40, 30, 50) }, { "Loup d'obsidienne", Color3.fromRGB(35, 30, 45) }, { "Corbeau d'onyx", Color3.fromRGB(30, 25, 40) }, { "Golem noir", Color3.fromRGB(45, 40, 50) }, { "Démon d'ombre", Color3.fromRGB(60, 20, 60) }, { "Golem d'ombre", Color3.fromRGB(40, 30, 55) }, { "Roi des ombres", Color3.fromRGB(30, 20, 40) } } },
+	{ cle = "O12", nom = "Œuf de lave", prix = 4500000, apparition = 0.3, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(60, 35, 30), matiere = "Basalt", motifs = {"fissures", "coeur"}, couleur2 = Color3.fromRGB(255, 120, 30), couleur3 = Color3.fromRGB(255, 150, 50) },
+		pets = { { "Golem de lave", Color3.fromRGB(80, 40, 30) }, { "Tortue de lave", Color3.fromRGB(120, 50, 30) }, { "Crabe de lave", Color3.fromRGB(150, 50, 30) }, { "Salamandre de lave", Color3.fromRGB(255, 110, 30) }, { "Djinn de feu", Color3.fromRGB(255, 140, 40) }, { "Phénix de lave", Color3.fromRGB(255, 100, 30) }, { "Titan de cendre", Color3.fromRGB(70, 60, 60) } } },
+	{ cle = "O13", nom = "Œuf de glace", prix = 9000000, apparition = 0.27, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(200, 235, 255), matiere = "Ice", transparence = 0.15, motifs = {"fissures", "etoiles"}, couleur2 = Color3.fromRGB(255, 255, 255) },
+		pets = { { "Hérisson givré", Color3.fromRGB(190, 220, 240) }, { "Renard de givre", Color3.fromRGB(210, 235, 255) }, { "Pingouin givré", Color3.fromRGB(170, 210, 240) }, { "Hibou de glace", Color3.fromRGB(180, 220, 250) }, { "Ours des glaces", Color3.fromRGB(220, 240, 255) }, { "Licorne des glaces", Color3.fromRGB(210, 240, 255) }, { "Dragon de givre", Color3.fromRGB(150, 210, 255) } } },
+	{ cle = "O14", nom = "Œuf de tempête", prix = 18000000, apparition = 0.25, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(70, 80, 110), matiere = "Slate", motifs = {"eclairs"}, couleur2 = Color3.fromRGB(255, 240, 90) },
+		pets = { { "Corbeau orageux", Color3.fromRGB(50, 50, 70) }, { "Aigle tonnerre", Color3.fromRGB(90, 100, 140) }, { "Chauve-souris d'orage", Color3.fromRGB(60, 60, 90) }, { "Loup de foudre", Color3.fromRGB(80, 90, 130) }, { "Lion de tempête", Color3.fromRGB(110, 120, 160) }, { "Golem de foudre", Color3.fromRGB(90, 90, 130) }, { "Oiseau-tonnerre", Color3.fromRGB(255, 220, 60) } } },
+	{ cle = "O15", nom = "Œuf du désert", prix = 36000000, apparition = 0.22, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(225, 190, 120), matiere = "Sandstone", motifs = {"rayures", "gemmes"}, couleur2 = Color3.fromRGB(160, 110, 60), couleur3 = Color3.fromRGB(60, 160, 230) },
+		pets = { { "Scarabée doré", Color3.fromRGB(220, 170, 40) }, { "Serpent des sables", Color3.fromRGB(200, 160, 100) }, { "Crabe des dunes", Color3.fromRGB(210, 170, 110) }, { "Lynx du désert", Color3.fromRGB(210, 170, 110) }, { "Sphinx", Color3.fromRGB(230, 200, 130) }, { "Lion des sables", Color3.fromRGB(220, 180, 110) }, { "Phénix du désert", Color3.fromRGB(255, 170, 60) } } },
+	{ cle = "O16", nom = "Œuf fossile", prix = 75000000, apparition = 0.2, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(180, 165, 140), matiere = "Limestone", motifs = {"fossile"}, couleur2 = Color3.fromRGB(110, 95, 80) },
+		pets = { { "Taupe fossile", Color3.fromRGB(150, 135, 115) }, { "Tortue antique", Color3.fromRGB(130, 120, 100) }, { "Hérisson fossile", Color3.fromRGB(160, 145, 120) }, { "Crocodile ancien", Color3.fromRGB(110, 110, 90) }, { "Golem fossile", Color3.fromRGB(170, 155, 130) }, { "Crabe fossile", Color3.fromRGB(150, 140, 120) }, { "Dragon fossile", Color3.fromRGB(200, 190, 170) } } },
+	{ cle = "O17", nom = "Œuf de corail", prix = 150000000, apparition = 0.18, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(255, 130, 120), matiere = "SmoothPlastic", motifs = {"pois", "vagues"}, couleur2 = Color3.fromRGB(255, 220, 200) },
+		pets = { { "Crabe corail", Color3.fromRGB(255, 110, 90) }, { "Grenouille corail", Color3.fromRGB(255, 140, 120) }, { "Pingouin corail", Color3.fromRGB(240, 120, 110) }, { "Tortue corail", Color3.fromRGB(240, 120, 110) }, { "Serpent corail", Color3.fromRGB(255, 90, 80) }, { "Dragon corail", Color3.fromRGB(255, 100, 100) }, { "Hydre corail", Color3.fromRGB(250, 80, 110) } } },
+	{ cle = "O18", nom = "Œuf de cerisier", prix = 300000000, apparition = 0.16, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(255, 200, 220), matiere = "SmoothPlastic", motifs = {"fleurs"}, couleur2 = Color3.fromRGB(255, 140, 180) },
+		pets = { { "Lapin cerisier", Color3.fromRGB(255, 210, 225) }, { "Chat sakura", Color3.fromRGB(255, 180, 205) }, { "Hibou sakura", Color3.fromRGB(250, 190, 210) }, { "Renard sakura", Color3.fromRGB(250, 170, 200) }, { "Cerf sakura", Color3.fromRGB(240, 190, 210) }, { "Licorne sakura", Color3.fromRGB(255, 200, 225) }, { "Phénix sakura", Color3.fromRGB(255, 150, 190) } } },
+	{ cle = "O19", nom = "Œuf bonbon", prix = 600000000, apparition = 0.15, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(255, 170, 220), matiere = "SmoothPlastic", motifs = {"rayures", "pois"}, couleur2 = Color3.fromRGB(120, 220, 255) },
+		pets = { { "Hamster bonbon", Color3.fromRGB(255, 180, 210) }, { "Ours guimauve", Color3.fromRGB(255, 235, 240) }, { "Grenouille gélifiée", Color3.fromRGB(120, 230, 200) }, { "Lapin caramel", Color3.fromRGB(220, 150, 90) }, { "Licorne arc-en-ciel", Color3.fromRGB(255, 200, 255) }, { "Hibou réglisse", Color3.fromRGB(40, 30, 35) }, { "Dragon sucre d'orge", Color3.fromRGB(255, 90, 120) } } },
+	{ cle = "O20", nom = "Œuf mécanique", prix = 1200000000, apparition = 0.14, stock = { 1, 2 },
+		style = { couleur = Color3.fromRGB(150, 155, 165), matiere = "DiamondPlate", motifs = {"bande", "engrenage"}, couleur2 = Color3.fromRGB(205, 150, 60) },
+		pets = { { "Taupe mécanique", Color3.fromRGB(150, 150, 160) }, { "Hibou robot", Color3.fromRGB(170, 175, 185) }, { "Crabe mécanique", Color3.fromRGB(150, 150, 160) }, { "Chat robot", Color3.fromRGB(130, 140, 150) }, { "Golem d'acier", Color3.fromRGB(120, 125, 135) }, { "Lion d'acier", Color3.fromRGB(140, 145, 155) }, { "Dragon mécanique", Color3.fromRGB(180, 140, 80) } } },
+	{ cle = "O21", nom = "Œuf fantôme", prix = 2500000000, apparition = 0.13, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(210, 230, 255), matiere = "Glass", transparence = 0.45, motifs = {"coeur", "etoiles"}, couleur2 = Color3.fromRGB(255, 255, 255), couleur3 = Color3.fromRGB(170, 220, 255) },
+		pets = { { "Lapin spectral", Color3.fromRGB(210, 230, 255) }, { "Chat fantôme", Color3.fromRGB(200, 220, 250) }, { "Chauve-souris spectrale", Color3.fromRGB(190, 210, 245) }, { "Hibou spectral", Color3.fromRGB(190, 210, 245) }, { "Loup spectral", Color3.fromRGB(180, 200, 240) }, { "Dragon spectral", Color3.fromRGB(170, 190, 240) }, { "Faucheur spectral", Color3.fromRGB(150, 170, 220) } } },
+	{ cle = "O22", nom = "Œuf runique", prix = 5000000000, apparition = 0.12, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(80, 90, 100), matiere = "Slate", motifs = {"runes"}, couleur2 = Color3.fromRGB(90, 220, 255) },
+		pets = { { "Golem runique", Color3.fromRGB(90, 100, 110) }, { "Cerf runique", Color3.fromRGB(110, 120, 130) }, { "Hibou runique", Color3.fromRGB(100, 120, 140) }, { "Renard runique", Color3.fromRGB(100, 110, 130) }, { "Gardien runique", Color3.fromRGB(80, 140, 170) }, { "Lion runique", Color3.fromRGB(90, 130, 160) }, { "Dragon runique", Color3.fromRGB(60, 90, 130) } } },
+	{ cle = "O23", nom = "Œuf de lumière", prix = 10000000000, apparition = 0.11, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(255, 245, 200), matiere = "SmoothPlastic", motifs = {"coeur", "rayons"}, couleur2 = Color3.fromRGB(255, 230, 120), couleur3 = Color3.fromRGB(255, 250, 220) },
+		pets = { { "Fée lumineuse", Color3.fromRGB(255, 240, 180) }, { "Licorne de lumière", Color3.fromRGB(255, 250, 230) }, { "Hibou de lumière", Color3.fromRGB(255, 245, 200) }, { "Lion solaire", Color3.fromRGB(255, 210, 90) }, { "Phénix solaire", Color3.fromRGB(255, 200, 60) }, { "Dragon de lumière", Color3.fromRGB(255, 230, 150) }, { "Gardien solaire", Color3.fromRGB(255, 230, 140) } } },
+	{ cle = "O24", nom = "Œuf toxique", prix = 20000000000, apparition = 0.1, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(120, 220, 60), matiere = "SmoothPlastic", motifs = {"pois", "coeur"}, couleur2 = Color3.fromRGB(60, 140, 30), couleur3 = Color3.fromRGB(180, 255, 90) },
+		pets = { { "Grenouille toxique", Color3.fromRGB(130, 230, 60) }, { "Champignon toxique", Color3.fromRGB(150, 60, 200) }, { "Crabe toxique", Color3.fromRGB(120, 200, 60) }, { "Serpent venimeux", Color3.fromRGB(90, 200, 60) }, { "Golem toxique", Color3.fromRGB(80, 150, 50) }, { "Chauve-souris toxique", Color3.fromRGB(110, 60, 150) }, { "Hydre toxique", Color3.fromRGB(110, 220, 80) } } },
+	{ cle = "O25", nom = "Œuf de plasma", prix = 40000000000, apparition = 0.09, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(200, 80, 255), matiere = "ForceField", motifs = {"coeur", "anneau"}, couleur2 = Color3.fromRGB(120, 230, 255), couleur3 = Color3.fromRGB(255, 120, 230) },
+		pets = { { "Alien gluant", Color3.fromRGB(120, 240, 120) }, { "Chat plasma", Color3.fromRGB(220, 100, 255) }, { "Golem de plasma", Color3.fromRGB(170, 90, 255) }, { "Renard plasma", Color3.fromRGB(255, 110, 220) }, { "Dragon de plasma", Color3.fromRGB(180, 80, 255) }, { "Phénix de plasma", Color3.fromRGB(255, 120, 240) }, { "Esprit plasma", Color3.fromRGB(240, 140, 255) } } },
+	{ cle = "O26", nom = "Œuf stellaire", prix = 80000000000, apparition = 0.08, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(25, 30, 70), matiere = "SmoothPlastic", motifs = {"etoiles", "anneau"}, couleur2 = Color3.fromRGB(255, 240, 160) },
+		pets = { { "Comète vivante", Color3.fromRGB(150, 200, 255) }, { "Chat astronaute", Color3.fromRGB(240, 240, 250) }, { "Hibou stellaire", Color3.fromRGB(60, 70, 160) }, { "Renard stellaire", Color3.fromRGB(80, 90, 180) }, { "Licorne galactique", Color3.fromRGB(150, 120, 255) }, { "Dragon stellaire", Color3.fromRGB(40, 50, 140) }, { "Gardien stellaire", Color3.fromRGB(255, 230, 150) } } },
+	{ cle = "O27", nom = "Œuf nébuleuse", prix = 160000000000, apparition = 0.07, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(110, 50, 170), matiere = "Glass", transparence = 0.1, motifs = {"etoiles", "coeur", "vagues"}, couleur2 = Color3.fromRGB(255, 150, 230), couleur3 = Color3.fromRGB(120, 200, 255) },
+		pets = { { "Ourson galactique", Color3.fromRGB(90, 60, 160) }, { "Hibou cosmique", Color3.fromRGB(70, 80, 180) }, { "Licorne nébuleuse", Color3.fromRGB(200, 140, 255) }, { "Nébuleuse", Color3.fromRGB(200, 100, 220) }, { "Phénix cosmique", Color3.fromRGB(255, 120, 200) }, { "Golem astral", Color3.fromRGB(80, 70, 170) }, { "Dragon cosmique", Color3.fromRGB(100, 60, 200) } } },
+	{ cle = "O28", nom = "Œuf du vide", prix = 320000000000, apparition = 0.06, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(10, 8, 16), matiere = "SmoothPlastic", motifs = {"fissures", "anneau"}, couleur2 = Color3.fromRGB(140, 60, 255) },
+		pets = { { "Ombre du vide", Color3.fromRGB(20, 15, 30) }, { "Chauve-souris du vide", Color3.fromRGB(30, 20, 45) }, { "Golem du vide", Color3.fromRGB(25, 20, 35) }, { "Loup du vide", Color3.fromRGB(25, 20, 40) }, { "Esprit du Néant", Color3.fromRGB(60, 30, 90) }, { "Dragon du vide", Color3.fromRGB(35, 15, 60) }, { "Faucheur du vide", Color3.fromRGB(15, 10, 25) } } },
+	{ cle = "O29", nom = "Œuf divin", prix = 640000000000, apparition = 0.05, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(255, 255, 250), matiere = "Marble", motifs = {"bande", "couronne", "rayons"}, couleur2 = Color3.fromRGB(240, 196, 80), couleur3 = Color3.fromRGB(255, 240, 180) },
+		pets = { { "Lion divin", Color3.fromRGB(255, 240, 200) }, { "Licorne divine", Color3.fromRGB(255, 250, 240) }, { "Cerf divin", Color3.fromRGB(255, 250, 235) }, { "Dryade divine", Color3.fromRGB(230, 255, 230) }, { "Phénix divin", Color3.fromRGB(255, 220, 150) }, { "Dragon divin", Color3.fromRGB(255, 235, 180) }, { "Gardien céleste", Color3.fromRGB(220, 240, 255) } } },
+	{ cle = "O30", nom = "Œuf primordial", prix = 1300000000000, apparition = 0.04, stock = { 1, 1 },
+		style = { couleur = Color3.fromRGB(20, 20, 25), matiere = "Glass", transparence = 0.05, reflet = 0.4, motifs = {"coeur", "fissures", "anneau", "couronne"}, couleur2 = Color3.fromRGB(255, 60, 90), couleur3 = Color3.fromRGB(255, 255, 255) },
+		pets = { { "Golem primordial", Color3.fromRGB(60, 50, 60) }, { "Hydre primordiale", Color3.fromRGB(120, 20, 60) }, { "Phénix primordial", Color3.fromRGB(200, 30, 60) }, { "Titan du chaos", Color3.fromRGB(90, 20, 30) }, { "Dragon primordial", Color3.fromRGB(30, 10, 20) }, { "Licorne du chaos", Color3.fromRGB(80, 10, 40) }, { "Le Néant", Color3.fromRGB(5, 5, 10) } } },
 }
+
+local ORDRE_RARETES = { "Commun", "Peu commun", "Rare", "Épique", "Légendaire", "Mythique", "Divin", "Céleste", "Secret" }
+local POIDS_RARETES = { 50, 25, 10, 3, 0.8, 0.15, 0.03, 0.005, 0.0008 }
+-- puissance de chaque rareté (multiplie l'argent trouvé en fouillant)
+Config.PUISSANCE_RARETE = { Commun = 1, ["Peu commun"] = 1.6, Rare = 2.8, ["Épique"] = 5, ["Légendaire"] = 10, Mythique = 22, Divin = 50, ["Céleste"] = 120, Secret = 300 }
+
+Config.OEUFS = {}
+for numero, def in DEFINITIONS_OEUFS do
+	-- raretés des 5 pets : l'œuf basique va de Commun à Rare, le dernier de Mythique à Secret
+	-- rareté la plus haute de l'œuf : Rare pour le basique, puis ça monte petit à petit jusqu'à Secret
+	local haut = math.min(#ORDRE_RARETES, 3 + math.ceil((numero - 1) * 6 / (#DEFINITIONS_OEUFS - 1)))
+	local base = numero == 1 and 1 or haut - 3
+	local ecarts = numero == 1 and { 0, 0, 0, 1, 1, 2, 2 } or { 0, 0, 1, 1, 2, 2, 3 }
+	local force = (def.prix / 50) ^ 0.85 -- puissance de base des pets de cet œuf
+	local pets = {}
+	for k, infos in def.pets do
+		local indice = math.min(base + ecarts[k], #ORDRE_RARETES)
+		local rarete = ORDRE_RARETES[indice]
+		local poids = POIDS_RARETES[indice] * ((k > 1 and ecarts[k] == ecarts[k - 1]) and 0.6 or 1) * ((k > 2 and ecarts[k] == ecarts[k - 2]) and 0.6 or 1)
+		pets[k] = { nom = infos[1], couleur = infos[2], rarete = rarete, type = "Fouilleur", poids = poids,
+			puissance = force * Config.PUISSANCE_RARETE[rarete] }
+	end
+	Config.OEUFS[def.cle] = {
+		nom = def.nom, prix = def.prix, numero = numero, couleur = def.style.couleur, style = def.style,
+		apparition = def.apparition, stock = def.stock, pets = pets,
+	}
+end
+
 
 -- ===== Fouille =====
 -- Chaque pet placé dans ta base creuse et trouve des trésors (vendus tout de suite).
@@ -184,7 +172,7 @@ do
 		if delai <= 5 then
 			break
 		end
-		Config.PRIX_VITESSE[n] = prixRond(300 * 1.33 ^ (n - 1))
+		Config.PRIX_VITESSE[n] = prixRond(500 * 1.25 ^ (n - 1)) -- +25 % à chaque achat
 		delai = math.max(5, delai - 0.13)
 		n += 1
 	end
@@ -196,7 +184,8 @@ Config.PRIX_ENCLOS = {}
 for n = 1, 19 do
 	Config.ENCLOS[n] = n + 1
 	if n < 19 then
-		Config.PRIX_ENCLOS[n] = prixRond(200 * 1.7 ^ (n - 1))
+		local debut = { 100, 250, 600, 1000, 1500, 2200 }
+		Config.PRIX_ENCLOS[n] = debut[n] or prixRond(2200 * 1.55 ^ (n - 6))
 	end
 end
 
@@ -211,22 +200,18 @@ Config.TRESORS = {
 	{ nom = "Fragment d'étoile", valeur = 5000, poids = 0.005, couleur = Color3.fromRGB(255, 240, 140) },
 }
 
--- Chance de trouver une géode à chaque fouille, et laquelle
+-- Chance de trouver un œuf à chaque fouille, et lequel (les 8 premiers œufs, du plus commun au plus rare)
 Config.CHANCE_GEODE = 0.006
-Config.GEODES_TROUVEES = {
-	{ cle = "Prairie", poids = 60 },
-	{ cle = "Topaze", poids = 25 },
-	{ cle = "Emeraude", poids = 9 },
-	{ cle = "Foret", poids = 4 },
-	{ cle = "Volcan", poids = 1.5 },
-	{ cle = "Obsidienne", poids = 0.45 },
-	{ cle = "Cosmique", poids = 0.05 },
-}
+Config.GEODES_TROUVEES = {}
+for i = 1, 8 do
+	table.insert(Config.GEODES_TROUVEES, { cle = Config.LISTE_OEUFS[i], poids = 60 / 2.4 ^ (i - 1) })
+end
 
 local hasardFouille = Random.new()
 
--- force = force de la rareté du pet (1 pour Commun, 5000 pour Secret)
-function Config.fouiller(force)
+-- force = force de la rareté du pet (pour la chance de trésors rares)
+-- puissance = puissance du pet (multiplie l'argent : œuf cher, rareté et taille)
+function Config.fouiller(force, puissance)
 	local chance = 1 + 0.15 * math.log(force, 2) -- les pets rares favorisent les trésors rares
 	local total = 0
 	local poids = {}
@@ -243,7 +228,7 @@ function Config.fouiller(force)
 			break
 		end
 	end
-	local valeur = math.floor(trouve.valeur * (1 + math.log(force, 2)))
+	local valeur = math.max(1, math.floor(trouve.valeur * (puissance or 1)))
 
 	local geode = nil
 	if hasardFouille:NextNumber() < Config.CHANCE_GEODE * chance then
@@ -275,7 +260,7 @@ local MOTS_FORMES = {
 	{ "poussin", "oiseau" }, { "poule", "oiseau" }, { "corbeau", "oiseau" }, { "aigle", "oiseau" }, { "scarabée", "oiseau" },
 	{ "dragon", "dragon" }, { "wyverne", "dragon" }, { "hydre", "dragon" }, { "serpent", "dragon" }, { "salamandre", "dragon" },
 	{ "démon", "dragon" }, { "caméléon", "dragon" }, { "iguane", "dragon" }, { "crocodile", "dragon" }, { "komodo", "dragon" },
-	{ "paon", "oiseau" }, { "oiseau", "oiseau" }, { "lynx", "chat" },
+	{ "paon", "oiseau" }, { "oiseau", "oiseau" }, { "lynx", "chat" }, { "lézard", "dragon" },
 	{ "fée", "esprit" }, { "esprit", "esprit" }, { "alien", "esprit" }, { "nébuleuse", "esprit" }, { "comète", "esprit" },
 	{ "gardien", "esprit" }, { "néant", "esprit" }, { "ombre", "esprit" }, { "djinn", "esprit" }, { "dryade", "esprit" },
 	{ "faucheur", "esprit" }, { "ent ", "esprit" },
@@ -290,17 +275,63 @@ function Config.formeDe(nom)
 	return "chat"
 end
 
+-- ===== Tailles des pets =====
+-- À chaque ouverture, le pet reçoit une taille au hasard. Plus il est gros, plus il rapporte.
+-- Le Titan fait environ 4 fois la hauteur d'un personnage : extrêmement rare.
+Config.TAILLES = {
+	{ nom = "Mini", echelle = 0.6, poids = 180, bonus = 0.8 },
+	{ nom = "", echelle = 1, poids = 600, bonus = 1 },
+	{ nom = "Grand", echelle = 1.35, poids = 150, bonus = 1.6 },
+	{ nom = "Énorme", echelle = 1.8, poids = 45, bonus = 2.8 },
+	{ nom = "Géant", echelle = 2.4, poids = 12, bonus = 6 },
+	{ nom = "Colossal", echelle = 3.1, poids = 2.5, bonus = 15 },
+	{ nom = "Titan", echelle = 3.8, poids = 0.3, bonus = 50 },
+}
+local hasardTaille = Random.new()
+function Config.tirerTaille()
+	local total = 0
+	for _, t in Config.TAILLES do
+		total += t.poids
+	end
+	local tirage = hasardTaille:NextNumber() * total
+	for _, t in Config.TAILLES do
+		tirage -= t.poids
+		if tirage <= 0 then
+			return t
+		end
+	end
+	return Config.TAILLES[2]
+end
+-- nom complet d'un pet avec sa taille : « Loup gris (Géant) »
+function Config.nomAvecTaille(nom, taille)
+	if taille.nom == "" then
+		return nom
+	end
+	return nom .. " (" .. taille.nom .. ")"
+end
+
+-- Tous les pets, par nom (avec chaque taille possible)
 Config.PETS_PAR_NOM = {}
 for cle, oeuf in Config.OEUFS do
 	for _, pet in oeuf.pets do
-		Config.PETS_PAR_NOM[pet.nom] = { nom = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme or Config.formeDe(pet.nom) }
+		pet.forme = pet.forme or Config.formeDe(pet.nom)
+		for _, taille in Config.TAILLES do
+			local nom = Config.nomAvecTaille(pet.nom, taille)
+			Config.PETS_PAR_NOM[nom] = {
+				nom = nom, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme,
+				couleur = pet.couleur, taille = taille.echelle, nomTaille = taille.nom, puissance = pet.puissance * taille.bonus,
+			}
+		end
 	end
 end
 
--- Vrai si le pet a est plus rare que le pet b
+-- Vrai si le pet a est meilleur que le pet b (le plus puissant gagne)
 function Config.plusRare(a, b)
 	if not b then
 		return true
+	end
+	if a.puissance and b.puissance and a.puissance ~= b.puissance then
+		return a.puissance > b.puissance
 	end
 	local ordreA, ordreB = Config.RARETES[a.rarete].ordre, Config.RARETES[b.rarete].ordre
 	if ordreA ~= ordreB then
@@ -346,15 +377,10 @@ Config.BOSS = {
 }
 
 -- Géodes que le boss peut donner (de la plus commune à la plus rare)
-Config.GEODES_BOSS = {
-	{ cle = "Prairie", poids = 100 },
-	{ cle = "Topaze", poids = 60 },
-	{ cle = "Emeraude", poids = 30 },
-	{ cle = "Foret", poids = 14 },
-	{ cle = "Volcan", poids = 6 },
-	{ cle = "Obsidienne", poids = 2 },
-	{ cle = "Cosmique", poids = 0.6 },
-}
+Config.GEODES_BOSS = {}
+for i = 1, 12 do
+	table.insert(Config.GEODES_BOSS, { cle = Config.LISTE_OEUFS[i], poids = 100 / 1.9 ^ (i - 1) })
+end
 
 -- part : ta part des dégâts (0 à 1). Plus elle est grande, plus les géodes rares sortent.
 function Config.geodeBoss(part)
