@@ -4,9 +4,15 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
+
 local joueur = Players.LocalPlayer
-local HAUTEUR_ILE = 650
-local SEUIL = 450 -- au-dessus de cette hauteur, on est dans le ciel
+-- l'île des parcours est loin de la carte : le serveur donne sa position
+local function origine()
+	return workspace:GetAttribute("OrigineParcours") or Vector3.new(6000, 600, 0)
+end
+local HAUTEUR_ILE = origine().Y
 
 local nuages = nil
 local densiteNormale = nil
@@ -25,7 +31,7 @@ local function creerNuages()
 		p.Color = couleur
 		p.Transparency = transparence
 		p.Size = Vector3.new(2048, 1, 2048)
-		p.CFrame = CFrame.new(0, y, 0)
+		p.CFrame = CFrame.new(origine().X, y, origine().Z)
 		p.Parent = dossier
 	end
 	couche(HAUTEUR_ILE - 70, 0.35, Color3.fromRGB(255, 255, 255))
@@ -48,7 +54,8 @@ local function creerNuages()
 			p.Material = Enum.Material.SmoothPlastic
 			p.Color = Color3.fromRGB(250, 252, 255)
 			p.Size = Vector3.one * taille * (1 - k * 0.2)
-			p.CFrame = CFrame.new(math.cos(a) * r + (k - 1) * taille * 0.55, HAUTEUR_ILE - 80 + hasard:NextNumber(-4, 6), math.sin(a) * r + hasard:NextNumber(-8, 8))
+			p.CFrame = CFrame.new(origine().X + math.cos(a) * r + (k - 1) * taille * 0.55, HAUTEUR_ILE - 80 + hasard:NextNumber(-4, 6),
+				origine().Z + math.sin(a) * r + hasard:NextNumber(-8, 8))
 			p.Parent = dossier
 		end
 	end
@@ -56,13 +63,43 @@ local function creerNuages()
 	return dossier
 end
 
+-- vent doux en fond quand on est sur l'île (son « wind » posé dans ServerStorage), pas trop fort
+local vent = nil
+local function demarrerVent()
+	local source = Sons.sonDuPack({ "wind", "vent" })
+	if not source then
+		return
+	end
+	vent = Instance.new("Sound")
+	vent.Name = "VentParcours"
+	vent.SoundId = source.SoundId
+	vent.Looped = true
+	vent.Volume = 0
+	vent.Parent = game:GetService("SoundService")
+	vent:Play()
+	game:GetService("TweenService"):Create(vent, TweenInfo.new(2), { Volume = 0.12 }):Play()
+end
+
+-- bruitage quand on tombe ou qu'on touche un piège
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+task.spawn(function()
+	local evMort = remotes:WaitForChild("ParcoursMort", 30)
+	if evMort then
+		evMort.OnClientEvent:Connect(function()
+			Sons.jouer("Mort")
+		end)
+	end
+end)
+
 RunService.Heartbeat:Connect(function()
 	local perso = joueur.Character
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-	local enHaut = racine ~= nil and racine.Position.Y > SEUIL
+	local o = origine()
+	local enHaut = racine ~= nil and (Vector3.new(racine.Position.X, 0, racine.Position.Z) - Vector3.new(o.X, 0, o.Z)).Magnitude < 1500
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if enHaut and not nuages then
 		nuages = creerNuages()
+		demarrerVent()
 		if atmosphere then
 			densiteNormale = atmosphere.Density
 			atmosphere.Density = math.max(atmosphere.Density, 0.45)
@@ -70,6 +107,10 @@ RunService.Heartbeat:Connect(function()
 	elseif not enHaut and nuages then
 		nuages:Destroy()
 		nuages = nil
+		if vent then
+			vent:Destroy()
+			vent = nil
+		end
 		if atmosphere and densiteNormale then
 			atmosphere.Density = densiteNormale
 		end

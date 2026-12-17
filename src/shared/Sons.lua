@@ -89,6 +89,10 @@ Sons.LISTE = {
 	Eau = MUET,
 	Coup = MUET,
 	Equiper = { variantes = { { POP_MIGNON, 1.1 } }, volume = 0.15, fixe = true },
+	Mort = { variantes = { { SPLAT, 0.9 } }, volume = 0.35, fixe = true }, -- tombé ou touché un piège
+	Cash = { variantes = { { PIECES, 1 } }, volume = 0.35, fixe = true }, -- on récupère son argent
+	Rare = { variantes = { { MAGIE_DOUCE, 1.1 } }, volume = 0.35, fixe = true }, -- objet ou pet rare / épique
+	TresRare = { variantes = { { MAGIE_FORTE, 1 } }, volume = 0.4, fixe = true }, -- légendaire et plus
 }
 local _ = { BOUTON, SNAP, CHOC, SAUT, EAU, FUSEE, COUP, VERRE, SPLAT, BASSE, EPEE, FENTE, DEGAINE, BOUM, ATTERRIR }
 
@@ -109,8 +113,14 @@ Sons.VOLUME_GENERAL = 0.5
 
 -- Sons insérés à la main dans ServerStorage (copiés dans ReplicatedStorage/Sons3D par Modeles3D.server.lua).
 -- [nom du bruitage] = mot cherché dans le nom du son : s'il y est, il remplace le nôtre.
+-- (sauf : mots qui ne doivent PAS être dans le nom, ex. « Magic Sound » sans « Ding »)
 Sons.REMPLACEMENTS = {
 	Clic = { "click", "clic" },
+	Mort = { "death", "mort", "die", "oof" },
+	Cash = { "cash", "register", "caisse" },
+	Rare = { "ding" },
+	TresRare = { "magic", sauf = { "ding" } },
+	Epee = { "whoosh", "swing", "sword", "slash" },
 }
 local function sonDuPack(nom)
 	local mots = Sons.REMPLACEMENTS[nom]
@@ -121,14 +131,28 @@ local function sonDuPack(nom)
 	for _, son in dossier:GetChildren() do
 		if son:IsA("Sound") then
 			local n = string.lower(son.Name)
-			for _, mot in mots do
+			local exclu = false
+			for _, mot in mots.sauf or {} do
 				if n:find(mot, 1, true) then
-					return son
+					exclu = true
+				end
+			end
+			if not exclu then
+				for _, mot in ipairs(mots) do
+					if n:find(mot, 1, true) then
+						return son
+					end
 				end
 			end
 		end
 	end
 	return nil
+end
+Sons.sonDuPack = function(mots)
+	Sons.REMPLACEMENTS._ponctuel = mots
+	local son = sonDuPack("_ponctuel")
+	Sons.REMPLACEMENTS._ponctuel = nil
+	return son
 end
 
 -- Joue un son pour ce joueur (à utiliser dans les scripts côté joueur)
@@ -170,6 +194,12 @@ function Sons.jouerSur(partie, nom, hauteur)
 	local son = Instance.new("Sound")
 	son.SoundId = id
 	son.Volume = infos.volume * Sons.VOLUME_GENERAL
+	local remplacant = sonDuPack(nom)
+	if remplacant then
+		son.SoundId = remplacant.SoundId
+		son.Volume = math.clamp(remplacant.Volume, 0.1, 1) * Sons.VOLUME_GENERAL
+		h = 1
+	end
 	son.PlaybackSpeed = (hauteur or 1) * h
 	son.RollOffMaxDistance = 80
 	son.RollOffMinDistance = 5

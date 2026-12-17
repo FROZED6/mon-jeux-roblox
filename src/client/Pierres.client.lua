@@ -153,7 +153,8 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 	-- éclatement : flash blanc, la pierre disparaît, l'objet apparaît
 	local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.05 })
 	tween(flash, 0.45 + rang * 0.03, { BackgroundTransparency = 1 })
-	Sons.jouer(rang >= 5 and "GrosTirage" or "Revelation")
+	-- son selon la rareté (sons « Ding Magic » et « Magic » posés dans ServerStorage s'ils sont là)
+	Sons.jouer(rang >= 5 and "TresRare" or (rang >= 3 and "Rare" or "Revelation"))
 	if rang >= 6 then
 		Sons.jouer("Basse")
 	end

@@ -14,15 +14,21 @@ evFini.Name = "ParcoursFini" -- serveur -> joueur : (clé, argent, minutes de bo
 evFini.Parent = remotes
 
 local ATTENTE = 600 -- 10 minutes entre deux récompenses du même parcours
-local ORIGINE = CFrame.new(0, 650, 0) -- l'île des parcours, haut dans le ciel au-dessus de la carte (on voit tout le monde en bas)
+-- l'île des parcours : très loin de la carte et dans le ciel, pour qu'on ne la voie jamais d'en bas
+local ORIGINE = CFrame.new(6000, 600, 0)
+workspace:SetAttribute("OrigineParcours", ORIGINE.Position)
+local ROUGE_PIEGE = Color3.fromRGB(255, 35, 45) -- tous les pièges ont exactement ce rouge, lumineux
+local evMort = remotes:FindFirstChild("ParcoursMort") or Instance.new("RemoteEvent")
+evMort.Name = "ParcoursMort" -- serveur -> joueur : tu es tombé ou tu as touché un piège (bruitage)
+evMort.Parent = remotes
 
 local PARCOURS = {
-	{ cle = "facile", nom = "FACILE", couleur = Color3.fromRGB(110, 220, 120), nombre = 14, ecart = { 4, 6 }, taille = { 9, 12 }, montee = 1,
+	{ cle = "facile", nom = "FACILE", couleur = Color3.fromRGB(110, 220, 120), nombre = 14, ecart = { 5, 7 }, taille = { 14, 18 }, montee = 1,
 		pieges = 0, minimum = 2000, secondes = 120, boost = 0 },
-	{ cle = "moyen", nom = "MOYEN", couleur = Color3.fromRGB(255, 180, 60), nombre = 20, ecart = { 5, 7 }, taille = { 6, 9 }, montee = 1.2,
+	{ cle = "moyen", nom = "MOYEN", couleur = Color3.fromRGB(255, 180, 60), nombre = 18, ecart = { 6, 8.5 }, taille = { 11, 14 }, montee = 1.3,
 		pieges = 0.35, minimum = 10000, secondes = 300, boost = 300 },
-	{ cle = "difficile", nom = "DIFFICILE", couleur = Color3.fromRGB(240, 80, 90), nombre = 26, ecart = { 6.5, 8 }, taille = { 4.5, 6.5 }, montee = 1.3,
-		pieges = 0.6, minimum = 50000, secondes = 900, boost = 900 },
+	{ cle = "difficile", nom = "DIFFICILE", couleur = Color3.fromRGB(240, 80, 90), nombre = 22, ecart = { 7.5, 10 }, taille = { 8, 11 }, montee = 1.5,
+		pieges = 0.55, minimum = 50000, secondes = 900, boost = 900 },
 }
 
 local dossier = Instance.new("Folder")
@@ -160,8 +166,22 @@ end
 cylindre(30, 0.4, ORIGINE * CFrame.new(0, 0.2, 0), { Name = "Place", Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(200, 195, 185) })
 -- fleurs et buissons tout autour
 local hasard = Random.new(7)
-for _ = 1, 40 do
+-- angles des chemins (les trois parcours et le portail de retour) : rien n'y pousse
+local ANGLES_CHEMINS = { math.rad(40), 0, math.rad(-40), math.pi }
+local function surUnCheminIle(a, r)
+	for _, c in ANGLES_CHEMINS do
+		local ecart = math.abs((a - c + math.pi) % (2 * math.pi) - math.pi)
+		if math.sin(math.min(ecart, math.pi / 2)) * r < 9 and ecart < math.pi / 2 then
+			return true
+		end
+	end
+	return r < 18
+end
+for _ = 1, 60 do
 	local a, r = hasard:NextNumber(0, math.pi * 2), hasard:NextNumber(18, 56)
+	if surUnCheminIle(a, r) then
+		continue
+	end
 	local position = ORIGINE * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r)
 	if hasard:NextNumber() < 0.5 then
 		bloc({ Name = "Buisson", Shape = Enum.PartType.Ball, Size = Vector3.one * hasard:NextNumber(3, 5), CFrame = position * CFrame.new(0, 1, 0),
@@ -190,6 +210,7 @@ vide.Touched:Connect(function(partie)
 		return pos.Y < hauteurVide + 30 and pos.Y > hauteurVide - 150
 	end) then
 		teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
+		evMort:FireClient(joueur)
 	else
 		-- il a quitté le parcours autrement : on oublie son drapeau
 		reprise[joueur] = nil
@@ -237,30 +258,35 @@ for i, p in PARCOURS do
 	bloc({ Name = "Chemin", Size = Vector3.new(38, 0.3, 8), CFrame = ORIGINE * direction * CFrame.new(33, 0.15, 0), Material = Enum.Material.Cobblestone,
 		Color = Color3.fromRGB(200, 195, 185) })
 	bloc({ Name = "BordChemin", Size = Vector3.new(38, 0.25, 9), CFrame = ORIGINE * direction * CFrame.new(33, 0.12, 0), Color = p.couleur:Lerp(Color3.new(1, 1, 1), 0.4) })
-	-- plateformes
+	-- plateformes : grandes, propres (un bord plus foncé dessous), qui montent et descendent
 	local position = debut
 	local hauteur = 0
-	local cote = 0
 	local plateformes = {}
+	local milieu = math.floor(p.nombre / 2)
+	-- profil de hauteur : des montées, des descentes et des paliers, différent pour chaque parcours
+	local pente = 0
 	for k = 1, p.nombre do
 		local ecart = hasardP:NextNumber(p.ecart[1], p.ecart[2])
 		local taille = hasardP:NextNumber(p.taille[1], p.taille[2])
-		-- parcours bien en ligne droite, d'un bout à l'autre (pas de plateforme décalée sur le côté)
-		cote = 0
-		hauteur += hasardP:NextNumber(-0.5, 1) * p.montee
+		if k % 4 == 1 then
+			pente = hasardP:NextNumber(-1, 1.6) -- nouvelle section : ça monte ou ça descend
+		end
+		hauteur += (pente * 2.2 + hasardP:NextNumber(-0.6, 0.6)) * p.montee
+		hauteur = math.clamp(hauteur, -14, 40)
+		local cote = math.sin(k * 0.9 + i) * (i == 1 and 2 or 4) -- léger zigzag
 		position = position * CFrame.new(ecart + taille / 2, 0, 0)
 		local cf = CFrame.new((position * CFrame.new(0, hauteur, cote)).Position) * direction
-		local teinte = p.couleur:Lerp(Color3.new(1, 1, 1), (k % 2) * 0.35)
-		local plateforme
-		local forme = hasardP:NextNumber()
-		-- une seule ligne blanche d'un bout à l'autre, dans le sens du parcours (montre où aller)
-		if forme < 0.3 then
+		local teinte = p.couleur:Lerp(Color3.new(1, 1, 1), (k % 2) * 0.3)
+		local rond = hasardP:NextNumber() < 0.35
+		local plateforme, dessous
+		if rond then
 			plateforme = cylindre(taille, 1.6, cf, { Name = "Plateforme", Color = teinte })
+			dessous = cylindre(taille - 1.2, 1, cf * CFrame.new(0, -1.1, 0), { Name = "DessousPlateforme", Color = p.couleur:Lerp(Color3.new(0, 0, 0), 0.35), CanCollide = false })
 		else
 			plateforme = bloc({ Name = "Plateforme", Size = Vector3.new(taille, 1.6, taille), CFrame = cf, Color = teinte })
+			dessous = bloc({ Name = "DessousPlateforme", Size = Vector3.new(taille - 1.2, 1, taille - 1.2), CFrame = cf * CFrame.new(0, -1.1, 0),
+				Color = p.couleur:Lerp(Color3.new(0, 0, 0), 0.35), CanCollide = false })
 		end
-		bloc({ Name = "Ligne", Size = Vector3.new(taille - 0.1, 0.06, 0.7), CFrame = cf * CFrame.new(0, 0.82, 0), Color = Color3.fromRGB(255, 255, 255),
-			CanCollide = false, CanQuery = false })
 		table.insert(plateformes, plateforme)
 		if k == 1 then
 			-- en commençant un autre parcours, on oublie le drapeau de l'ancien
@@ -272,25 +298,27 @@ for i, p in PARCOURS do
 			end)
 		end
 		position = position * CFrame.new(taille / 2, 0, 0)
-		-- pièges des parcours moyen et difficile
-		local piege = k > 2 and k < p.nombre - 1 and hasardP:NextNumber() < p.pieges
+		-- pièges des parcours moyen et difficile (jamais sur le drapeau ni juste à côté)
+		local piege = k > 2 and k < p.nombre - 1 and math.abs(k - milieu) > 1 and hasardP:NextNumber() < p.pieges
 		if piege then
 			local sorte = hasardP:NextInteger(1, 3)
 			if sorte == 1 then
-				-- barre qui tourne : il faut sauter par-dessus
-				local barre = bloc({ Name = "Tourniquet", Size = Vector3.new(taille + 3, 0.8, 0.8), CFrame = cf * CFrame.new(0, 1.8, 0), Color = Color3.fromRGB(255, 60, 70),
+				-- barre rouge lumineuse qui tourne : il faut sauter par-dessus
+				local barre = bloc({ Name = "Tourniquet", Size = Vector3.new(taille + 2, 0.9, 0.9), CFrame = cf * CFrame.new(0, 2, 0), Color = ROUGE_PIEGE,
 					Material = Enum.Material.Neon, CanCollide = false })
 				barre:SetAttribute("Piege", true)
-				local tour = TweenService:Create(barre, TweenInfo.new(i == 3 and 1.6 or 2.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+				bloc({ Name = "AxeTourniquet", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 1.6, 1.6), CFrame = cf * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+					Color = Color3.fromRGB(60, 55, 70), Material = Enum.Material.Metal, CanCollide = false })
+				local tour = TweenService:Create(barre, TweenInfo.new(i == 3 and 1.7 or 2.5, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
 					{ CFrame = barre.CFrame * CFrame.Angles(0, math.rad(-179.9), 0) })
 				tour:Play()
 			elseif sorte == 2 then
-				-- plateforme qui disparaît un moment
+				dessous:Destroy()
+				-- plateforme de verre qui disparaît un moment
 				task.spawn(function()
-					local decalage = hasardP:NextNumber(0, 2)
-					task.wait(decalage)
+					task.wait(hasardP:NextNumber(0, 2))
 					while plateforme.Parent do
-						task.wait(2.2)
+						task.wait(2.4)
 						TweenService:Create(plateforme, TweenInfo.new(0.4), { Transparency = 0.8 }):Play()
 						task.wait(0.4)
 						plateforme.CanCollide = false
@@ -301,21 +329,17 @@ for i, p in PARCOURS do
 				end)
 				plateforme.Material = Enum.Material.Glass
 			else
-				-- petits blocs de lave sur la plateforme
-				for _ = 1, (i == 3 and 2 or 1) do
-					local lave = bloc({ Name = "Lave", Size = Vector3.new(taille * 0.35, 0.3, taille * 0.35),
-						CFrame = cf * CFrame.new(hasardP:NextNumber(-taille / 4, taille / 4), 0.9, hasardP:NextNumber(-taille / 4, taille / 4)),
-						Color = Color3.fromRGB(255, 90, 30), Material = Enum.Material.Neon, CanCollide = false })
-					lave:SetAttribute("Piege", true)
-				end
+				dessous:Destroy()
+				-- plateforme qui monte et descend (il faut sauter au bon moment)
+				local va = TweenService:Create(plateforme, TweenInfo.new(i == 3 and 1.8 or 2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ CFrame = plateforme.CFrame + Vector3.new(0, i == 3 and 6 or 4, 0) })
+				va:Play()
 			end
 		end
-		-- drapeau de reprise au milieu du parcours
-		if k == math.floor(p.nombre / 2) then
-			local mat = bloc({ Name = "Mat", Size = Vector3.new(0.4, 7, 0.4), CFrame = cf * CFrame.new(0, 4.3, 0), Color = Color3.fromRGB(240, 240, 240), CanCollide = false })
-			local _ = mat
-			local drapeau = bloc({ Name = "Drapeau", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(1.7, 6.6, 0), Color = p.couleur, CanCollide = false })
-			local _ = drapeau
+		-- drapeau de reprise au milieu du parcours (sur une plateforme sans piège)
+		if k == milieu then
+			bloc({ Name = "Mat", Size = Vector3.new(0.4, 7, 0.4), CFrame = cf * CFrame.new(-taille / 2 + 1.2, 4.3, -taille / 2 + 1.2), Color = Color3.fromRGB(240, 240, 240), CanCollide = false })
+			bloc({ Name = "Drapeau", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(-taille / 2 + 2.9, 6.6, -taille / 2 + 1.2), Color = p.couleur, CanCollide = false })
 			local zone = bloc({ Name = "Reprise", Size = Vector3.new(taille, 5, taille), CFrame = cf * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
 			zone.Touched:Connect(function(partie)
 				local joueur = personnageDe(partie)
@@ -326,63 +350,14 @@ for i, p in PARCOURS do
 			end)
 		end
 	end
-	-- arrivée : grand podium avec un drapeau doré
-	position = position * CFrame.new(10, 0, 0)
+	-- arrivée : juste une grande zone au sol, dorée et lumineuse
+	position = position * CFrame.new(12, 0, 0)
 	local cfFin = CFrame.new((position * CFrame.new(0, hauteur, 0)).Position) * direction
-	cylindre(16, 2, cfFin, { Name = "Arrivee", Color = Color3.fromRGB(255, 220, 90), Material = Enum.Material.SmoothPlastic })
-	cylindre(17, 0.5, cfFin * CFrame.new(0, -1.2, 0), { Name = "BordArrivee", Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
-	-- grand drapeau doré au centre, dans un cercle de lumière
-	local or_ = Color3.fromRGB(255, 200, 50)
-	cylindre(2.4, 1, cfFin * CFrame.new(0, 1.5, 0), { Name = "SocleDrapeau", Color = Color3.fromRGB(240, 235, 225) })
-	cylindre(1.6, 0.6, cfFin * CFrame.new(0, 2.3, 0), { Name = "SocleDrapeau", Color = or_, Material = Enum.Material.Metal, Reflectance = 0.2 })
-	bloc({ Name = "MatDore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(16, 0.55, 0.55), CFrame = cfFin * CFrame.new(0, 10.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = or_, Material = Enum.Material.Metal, Reflectance = 0.25 })
-	local boule = bloc({ Name = "BouleDrapeau", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.3, CFrame = cfFin * CFrame.new(0, 19, 0),
-		Color = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Neon })
-	-- toile en plusieurs bandes qui ondulent (chaque bande décalée)
-	local bandes = {}
-	for i = 1, 6 do
-		local bande = bloc({ Name = "ToileDrapeau", Size = Vector3.new(1.05, 4.2, 0.15), CFrame = cfFin * CFrame.new(0.3 + i, 16.2, 0),
-			Color = (i % 2 == 0) and or_ or Color3.fromRGB(255, 215, 90), Material = Enum.Material.SmoothPlastic, CanCollide = false })
-		bandes[i] = bande
-	end
-	local etoile = bloc({ Name = "EtoileDrapeau", Size = Vector3.new(2, 2, 0.2), CFrame = cfFin * CFrame.new(3.8, 16.2, 0) * CFrame.Angles(0, 0, math.rad(45)),
-		Color = Color3.fromRGB(255, 255, 240), Material = Enum.Material.Neon, CanCollide = false })
-	task.spawn(function()
-		local t = 0
-		while dossier.Parent do
-			t += task.wait(0.05)
-			for i, bande in bandes do
-				local onde = math.sin(t * 4 - i * 0.8) * 0.18 * i
-				bande.CFrame = cfFin * CFrame.new(0.3 + i, 16.2, onde) * CFrame.Angles(0, math.sin(t * 4 - i * 0.8) * 0.25, 0)
-			end
-			etoile.CFrame = cfFin * CFrame.new(3.8, 16.2, math.sin(t * 4 - 3.2) * 0.6) * CFrame.Angles(0, 0, math.rad(45))
-		end
-	end)
-	-- cercle doré au sol qui marque la zone d'arrivée
-	cylindre(13, 0.12, cfFin * CFrame.new(0, 1.06, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 225, 110), Material = Enum.Material.Neon,
-		Transparency = 0.35, CanCollide = false })
-	cylindre(11.6, 0.14, cfFin * CFrame.new(0, 1.07, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 220, 90), CanCollide = false })
-	local halo = bloc({ Name = "HaloArrivee", Shape = Enum.PartType.Cylinder, Size = Vector3.new(10, 13, 13),
-		CFrame = cfFin * CFrame.new(0, 6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 230, 130), Material = Enum.Material.ForceField,
-		Transparency = 0.2, CanCollide = false, CanQuery = false })
-	local _ = halo
-	local paillettes = Instance.new("ParticleEmitter")
-	paillettes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	paillettes.Color = ColorSequence.new(Color3.fromRGB(255, 225, 110))
-	paillettes.LightEmission = 1
-	paillettes.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
-	paillettes.Lifetime = NumberRange.new(1.2, 2)
-	paillettes.Speed = NumberRange.new(2, 5)
-	paillettes.Rate = 25
-	paillettes.SpreadAngle = Vector2.new(25, 25)
-	paillettes.Parent = boule
-	local lumiere = Instance.new("PointLight")
-	lumiere.Color = Color3.fromRGB(255, 220, 120)
-	lumiere.Range = 24
-	lumiere.Brightness = 2
-	lumiere.Parent = boule
-	local zoneFin = bloc({ Name = "ZoneArrivee", Size = Vector3.new(14, 8, 14), CFrame = cfFin * CFrame.new(0, 4, 0), Transparency = 1, CanCollide = false })
+	cylindre(20, 1.6, cfFin, { Name = "Arrivee", Color = Color3.fromRGB(255, 225, 120), Material = Enum.Material.SmoothPlastic })
+	cylindre(14, 0.1, cfFin * CFrame.new(0, 0.82, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 210, 70), Material = Enum.Material.Neon,
+		CanCollide = false, CanQuery = false })
+	cylindre(12.6, 0.12, cfFin * CFrame.new(0, 0.83, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 235, 150), CanCollide = false, CanQuery = false })
+	local zoneFin = bloc({ Name = "ZoneArrivee", Size = Vector3.new(14, 6, 14), CFrame = cfFin * CFrame.new(0, 3.5, 0), Transparency = 1, CanCollide = false })
 	local dejaTouche = {}
 	zoneFin.Touched:Connect(function(partie)
 		local joueur, modele = personnageDe(partie)
@@ -402,8 +377,9 @@ for i, p in PARCOURS do
 	end)
 	-- panneau à l'entrée avec le temps d'attente (mis à jour côté joueur)
 	local repereP = ORIGINE * direction * CFrame.new(44, 0, -15)
-	for _, z in { -3.2, 3.2 } do
-		bloc({ Name = "PiquetPanneau", Size = Vector3.new(0.5, 5.4, 0.5), CFrame = repereP * CFrame.new(0, 2.5, z), Color = Color3.fromRGB(140, 95, 60),
+	-- piquets sur les côtés, à l'extérieur du cadre (ils ne traversent plus le panneau)
+	for _, z in { -4, 4 } do
+		bloc({ Name = "PiquetPanneau", Size = Vector3.new(0.5, 5.4, 0.5), CFrame = repereP * CFrame.new(0, 2.7, z), Color = Color3.fromRGB(140, 95, 60),
 			Material = Enum.Material.Wood })
 	end
 	bloc({ Name = "CadrePanneau", Size = Vector3.new(0.5, 3.6, 7.4), CFrame = repereP * CFrame.new(0, 3.6, 0), Color = Color3.fromRGB(120, 80, 50), Material = Enum.Material.Wood })
@@ -428,6 +404,7 @@ for _, objet in dossier:GetDescendants() do
 				return (pos - objet.Position).Magnitude < math.max(objet.Size.X, objet.Size.Z) + 6
 			end) then
 				teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
+				evMort:FireClient(joueur)
 			end
 			touche[joueur] = nil
 		end)
@@ -452,17 +429,27 @@ local function creerPortail(cf, couleur, texte, parent)
 	end
 	morceau({ Name = "Socle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 16, 16), CFrame = cf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Material = Enum.Material.Marble, Color = Color3.fromRGB(235, 230, 222) })
-	local segments = 24
+	-- anneau bien rond : beaucoup de petits cylindres bout à bout (un vrai tube circulaire), un liseré lumineux
+	-- à l'intérieur, et des gemmes régulières tout autour
+	local segments = 72
+	local RAYON = 6.6
 	for k = 0, segments - 1 do
 		local a = (k + 0.5) / segments * math.pi * 2
-		morceau({ Name = "Anneau", Size = Vector3.new(1.6, 2 * math.pi * 6.5 / segments + 0.15, 1.8), CFrame = cf * CFrame.new(math.cos(a) * 6.5, 8 + math.sin(a) * 6.5, 0) * CFrame.Angles(0, 0, a),
-			Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 115, 130) })
-		if k % 3 == 0 then
-			morceau({ Name = "Gemme", Size = Vector3.new(0.8, 0.8, 2), CFrame = cf * CFrame.new(math.cos(a) * 6.5, 8 + math.sin(a) * 6.5, 0) * CFrame.Angles(0, 0, a + math.pi / 4),
-				Material = Enum.Material.Neon, Color = couleur, CanCollide = false })
+		local longueur = 2 * math.pi * RAYON / segments + 0.12
+		local centre = cf * CFrame.new(math.cos(a) * RAYON, 8 + math.sin(a) * RAYON, 0)
+		morceau({ Name = "Anneau", Shape = Enum.PartType.Cylinder, Size = Vector3.new(longueur, 1.9, 1.9), CFrame = centre * CFrame.Angles(0, 0, a + math.pi / 2),
+			Material = Enum.Material.Marble, Color = Color3.fromRGB(236, 232, 245) })
+		local interieur = cf * CFrame.new(math.cos(a) * (RAYON - 1), 8 + math.sin(a) * (RAYON - 1), 0)
+		morceau({ Name = "Liseré", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2 * math.pi * (RAYON - 1) / segments + 0.1, 0.4, 0.4),
+			CFrame = interieur * CFrame.Angles(0, 0, a + math.pi / 2), Material = Enum.Material.Neon, Color = couleur, CanCollide = false })
+		if k % 9 == 0 then
+			morceau({ Name = "Gemme", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.1, CFrame = centre * CFrame.new(0, 0, -1),
+				Material = Enum.Material.Neon, Color = couleur:Lerp(Color3.new(1, 1, 1), 0.3), CanCollide = false })
+			morceau({ Name = "Gemme", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.1, CFrame = centre * CFrame.new(0, 0, 1),
+				Material = Enum.Material.Neon, Color = couleur:Lerp(Color3.new(1, 1, 1), 0.3), CanCollide = false })
 		end
 	end
-	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 12, 12), CFrame = cf * CFrame.new(0, 8, 0) * CFrame.Angles(0, math.rad(90), 0),
+	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 11.4, 11.4), CFrame = cf * CFrame.new(0, 8, 0) * CFrame.Angles(0, math.rad(90), 0),
 		Material = Enum.Material.Neon, Color = couleur, Transparency = 0.35, CanCollide = false })
 	local particules = Instance.new("ParticleEmitter")
 	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
