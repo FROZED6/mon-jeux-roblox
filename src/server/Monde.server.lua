@@ -782,6 +782,40 @@ end
 -- clôtures du pack (une section de barrière), pour l'enclos
 local CLOTURES = modelesDesPacks({ "fence", "cloture", "clôture" }, "Clotures")
 
+-- minerais du pack « Géode » : un modèle par niveau de la machine à pierres, du plus simple au plus rare.
+-- Tri « naturel » (Ore2 avant Ore10) ; une boule d'argile du pack passe en premier.
+local function cleNaturelle(nom)
+	nom = string.lower(nom)
+	return (nom:gsub("%d+", function(n)
+		return string.format("%08d", tonumber(n))
+	end))
+end
+local MINERAIS = modelesDesPacks({ "géode", "geode" }, "Geode")
+table.sort(MINERAIS, function(a, b)
+	local argileA = cleNaturelle(a.Name):find("clay") or cleNaturelle(a.Name):find("argile")
+	local argileB = cleNaturelle(b.Name):find("clay") or cleNaturelle(b.Name):find("argile")
+	if (argileA ~= nil) ~= (argileB ~= nil) then
+		return argileA ~= nil
+	end
+	return cleNaturelle(a.Name) < cleNaturelle(b.Name)
+end)
+-- copie partagée (ReplicatedStorage.Minerais : « 01 », « 02 »...) pour les pierres tenues en main et l'ouverture
+do
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Minerais"
+	for i, m in MINERAIS do
+		if i > #Config.NIVEAUX_PIERRES then
+			break
+		end
+		local copie = m:Clone()
+		copie.Name = string.format("%02d", i)
+		copie:SetAttribute("NomPack", m.Name)
+		copie.Parent = dossier
+	end
+	dossier.Parent = ReplicatedStorage
+	print(("[Geode] %d niveaux de pierre avec un modèle du pack"):format(math.min(#MINERAIS, #Config.NIVEAUX_PIERRES)))
+end
+
 -- une lampe du pack sans lumière en reçoit une, sur sa partie la plus haute (ou la partie en néon)
 local function allumer(modele)
 	if modele:FindFirstChildWhichIsA("Light", true) then
@@ -1658,8 +1692,10 @@ local function construireBase(i)
 	-- devant, le rebord s'ouvre entre les deux piliers de l'arche : c'est la vraie entrée de la base
 	local OUVERTURE = 11.5
 	local longueurAvant = (TAILLE_BASE + 4) / 2 - OUVERTURE
-	for _, cote in { { 0, demi + 1, TAILLE_BASE + 4, 2 }, { -(OUVERTURE + longueurAvant / 2), -demi - 1, longueurAvant, 2 }, { OUVERTURE + longueurAvant / 2, -demi - 1, longueurAvant, 2 },
-		{ demi + 1, 0, 2, TAILLE_BASE }, { -demi - 1, 0, 2, TAILLE_BASE } } do
+	local LONGUEUR = BASE_Z_FOND - BASE_Z_AVANT -- 140 : la base est plus courte qu'avant
+	local MILIEU_Z = (BASE_Z_FOND + BASE_Z_AVANT) / 2
+	for _, cote in { { 0, BASE_Z_FOND + 1, TAILLE_BASE + 4, 2 }, { -(OUVERTURE + longueurAvant / 2), -demi - 1, longueurAvant, 2 }, { OUVERTURE + longueurAvant / 2, -demi - 1, longueurAvant, 2 },
+		{ demi + 1, MILIEU_Z, 2, LONGUEUR }, { -demi - 1, MILIEU_Z, 2, LONGUEUR } } do
 		part({ Name = "Bordure", Size = Vector3.new(cote[3], 1.6, cote[4]), CFrame = repere * CFrame.new(cote[1], 0.5, cote[2]),
 			Material = Enum.Material.Concrete, Color = GRIS, Parent = modele })
 	end
@@ -1676,13 +1712,31 @@ local function construireBase(i)
 	rampe.Parent = modele
 	part({ Name = "SeuilEntree", Size = Vector3.new(OUVERTURE * 2, 0.22, 2.2), CFrame = repere * CFrame.new(0, 1.04, -demi + 1.1),
 		Material = Enum.Material.Slate, Color = Color3.fromRGB(150, 144, 136), Parent = modele })
-	part({ Name = "Sol", Size = Vector3.new(TAILLE_BASE, 1, TAILLE_BASE), CFrame = repere * CFrame.new(0, 0.5, 0),
+	part({ Name = "Herbe", Size = Vector3.new(TAILLE_BASE, 1, LONGUEUR), CFrame = repere * CFrame.new(0, 0.5, MILIEU_Z),
 		Material = Enum.Material.Grass, Color = Color3.fromRGB(120, 185, 80), Parent = modele })
-	-- allée en pierre de l'entrée jusqu'aux socles, et allée des socles
-	part({ Name = "Allee", Size = Vector3.new(16, 0.2, TAILLE_BASE * 0.78), CFrame = repere * CFrame.new(0, 1.05, -TAILLE_BASE * 0.11),
-		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
-	part({ Name = "Allee", Size = Vector3.new(TAILLE_BASE * 0.62, 0.2, 16), CFrame = repere * CFrame.new(0, 1.06, TAILLE_BASE * 0.29 - 12),
-		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
+	-- « Sol » : point de repère invisible au centre de l'ancienne base (les autres scripts placent tout par rapport à lui)
+	part({ Name = "Sol", Size = Vector3.new(1, 1, 1), CFrame = repere * CFrame.new(0, 0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false,
+		Parent = modele })
+	-- grande allée en pierre de l'entrée jusqu'au fond
+	local PAVE = Color3.fromRGB(175, 170, 160)
+	local function allee(x1, z1, x2, z2)
+		local bord = Color3.fromRGB(140, 134, 126)
+		part({ Name = "Allee", Size = Vector3.new(math.abs(x2 - x1), 0.2, math.abs(z2 - z1)), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.05, (z1 + z2) / 2),
+			Material = Enum.Material.Cobblestone, Color = PAVE, Parent = modele })
+		-- petite bordure plus foncée de chaque côté (un chemin propre)
+		if math.abs(x2 - x1) > math.abs(z2 - z1) then
+			for _, z in { math.min(z1, z2) - 0.4, math.max(z1, z2) + 0.4 } do
+				part({ Name = "BordAllee", Size = Vector3.new(math.abs(x2 - x1), 0.3, 0.8), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.08, z),
+					Material = Enum.Material.Slate, Color = bord, Parent = modele })
+			end
+		else
+			for _, x in { math.min(x1, x2) - 0.4, math.max(x1, x2) + 0.4 } do
+				part({ Name = "BordAllee", Size = Vector3.new(0.8, 0.3, math.abs(z2 - z1)), CFrame = repere * CFrame.new(x, 1.08, (z1 + z2) / 2),
+					Material = Enum.Material.Slate, Color = bord, Parent = modele })
+			end
+		end
+	end
+	allee(-8, BASE_Z_AVANT + 2, 8, BASE_Z_FOND - 2)
 
 
 	-- muret de pierre tout autour (ouvert devant) : deux rangées de pierres de teintes variées et une couverture
@@ -1696,28 +1750,32 @@ local function construireBase(i)
 		for p = 0, nombre - 1 do
 			local milieu = depart + direction * (p + 0.5) * pas
 			local cf = repere * CFrame.lookAt(milieu, milieu + direction)
-			part({ Name = "MuretBas", Size = Vector3.new(2.6, 1.7, pas + 0.05), CFrame = cf * CFrame.new(0, 1.85, 0), Material = Enum.Material.Slate,
+			-- muret plus haut : trois rangées de pierres et une couverture (environ 7 studs)
+			part({ Name = "MuretBas", Size = Vector3.new(2.8, 2.4, pas + 0.05), CFrame = cf * CFrame.new(0, 2.2, 0), Material = Enum.Material.Slate,
 				Color = PIERRES[hasardMur:NextInteger(1, #PIERRES)], Parent = modele })
-			-- rangée du haut décalée : deux pierres de longueurs différentes
-			local coupe = hasardMur:NextNumber(0.35, 0.65) * pas
-			part({ Name = "MuretHaut", Size = Vector3.new(2.3, 1.4, coupe - 0.1), CFrame = cf * CFrame.new(0, 3.4, -pas / 2 + coupe / 2), Material = Enum.Material.Cobblestone,
-				Color = PIERRES[hasardMur:NextInteger(1, #PIERRES)], Parent = modele })
-			part({ Name = "MuretHaut", Size = Vector3.new(2.3, 1.4, pas - coupe - 0.1), CFrame = cf * CFrame.new(0, 3.4, coupe / 2), Material = Enum.Material.Cobblestone,
-				Color = PIERRES[hasardMur:NextInteger(1, #PIERRES)], Parent = modele })
-			part({ Name = "Couverture", Size = Vector3.new(3, 0.5, pas + 0.1), CFrame = cf * CFrame.new(0, 4.35, 0), Material = Enum.Material.Limestone,
+			for rang, y in { 4.25, 5.95 } do
+				-- rangées décalées : deux pierres de longueurs différentes
+				local coupe = hasardMur:NextNumber(0.35, 0.65) * pas
+				local largeur = rang == 1 and 2.6 or 2.4
+				part({ Name = "MuretHaut", Size = Vector3.new(largeur, 1.7, coupe - 0.1), CFrame = cf * CFrame.new(0, y, -pas / 2 + coupe / 2), Material = Enum.Material.Cobblestone,
+					Color = PIERRES[hasardMur:NextInteger(1, #PIERRES)], Parent = modele })
+				part({ Name = "MuretHaut", Size = Vector3.new(largeur, 1.7, pas - coupe - 0.1), CFrame = cf * CFrame.new(0, y, coupe / 2), Material = Enum.Material.Cobblestone,
+					Color = PIERRES[hasardMur:NextInteger(1, #PIERRES)], Parent = modele })
+			end
+			part({ Name = "Couverture", Size = Vector3.new(3.2, 0.6, pas + 0.1), CFrame = cf * CFrame.new(0, 7.1, 0), Material = Enum.Material.Limestone,
 				Color = Color3.fromRGB(200, 194, 182), Parent = modele })
 		end
 		-- un gros pilier de pierre à chaque bout
 		for _, bout in { depart, fin } do
-			part({ Name = "PilierMuret", Size = Vector3.new(3.6, 5.4, 3.6), CFrame = repere * CFrame.new(bout + Vector3.new(0, 3.2, 0)), Material = Enum.Material.Slate,
+			part({ Name = "PilierMuret", Size = Vector3.new(4, 8.4, 4), CFrame = repere * CFrame.new(bout + Vector3.new(0, 4.7, 0)), Material = Enum.Material.Slate,
 				Color = Color3.fromRGB(118, 113, 108), Parent = modele })
-			part({ Name = "ChapeauMuret", Size = Vector3.new(4.2, 0.6, 4.2), CFrame = repere * CFrame.new(bout + Vector3.new(0, 6.2, 0)), Material = Enum.Material.Limestone,
+			part({ Name = "ChapeauMuret", Size = Vector3.new(4.8, 0.7, 4.8), CFrame = repere * CFrame.new(bout + Vector3.new(0, 9.2, 0)), Material = Enum.Material.Limestone,
 				Color = Color3.fromRGB(200, 194, 182), Parent = modele })
 		end
 	end
-	muret(Vector3.new(-demi, 0, demi), Vector3.new(demi, 0, demi))
-	muret(Vector3.new(-demi, 0, -demi), Vector3.new(-demi, 0, demi))
-	muret(Vector3.new(demi, 0, -demi), Vector3.new(demi, 0, demi))
+	muret(Vector3.new(-demi, 0, BASE_Z_FOND), Vector3.new(demi, 0, BASE_Z_FOND))
+	muret(Vector3.new(-demi, 0, -demi), Vector3.new(-demi, 0, BASE_Z_FOND))
+	muret(Vector3.new(demi, 0, -demi), Vector3.new(demi, 0, BASE_Z_FOND))
 	muret(Vector3.new(-demi, 0, -demi), Vector3.new(-17, 0, -demi))
 	muret(Vector3.new(17, 0, -demi), Vector3.new(demi, 0, -demi))
 
@@ -1839,11 +1897,14 @@ local function construireBase(i)
 	-- ===== Enclos (à gauche de l'entrée) : les pets s'y promènent et remplissent la machine à pierres =====
 	-- (repère de la base : x vers la gauche quand on entre, z vers le fond ; l'entrée est à z = -demi)
 	local BOIS_ENCLOS = Color3.fromRGB(135, 92, 56)
-	local E_X1, E_X2, E_Z1, E_Z2 = 28, demi - 5, -demi + 5, -50
+	-- enclos plus petit, en bas à gauche, avec une herbe plus foncée ; la machine à pierres est juste derrière lui
+	local E_X1, E_X2, E_Z1, E_Z2 = 30, demi - 6, -demi + 5, -86
 	local centreEnclos = (repere * CFrame.new((E_X1 + E_X2) / 2, 0, (E_Z1 + E_Z2) / 2)).Position
 	local rayonEnclos = math.min(E_X2 - E_X1, E_Z2 - E_Z1) / 2 - 4
+	local zoneEnclos = repere * CFrame.new((E_X1 + E_X2) / 2, 1.15, (E_Z1 + E_Z2) / 2)
+	local tailleEnclos = Vector3.new(E_X2 - E_X1 - 8, 0, E_Z2 - E_Z1 - 8)
 	part({ Name = "SolEnclos", Size = Vector3.new(E_X2 - E_X1, 0.12, E_Z2 - E_Z1), CFrame = repere * CFrame.new((E_X1 + E_X2) / 2, 1.04, (E_Z1 + E_Z2) / 2),
-		Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(128, 176, 82), CanCollide = false, Parent = modele })
+		Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(78, 132, 56), CanCollide = false, Parent = modele })
 	-- barrière en bois : poteaux et deux lisses, avec un portail ouvert du côté de l'allée
 	-- avec la clôture du pack : des sections mises bout à bout le long du côté (coupées au portail)
 	local function barriereDuPack(a, b, porte)
@@ -1959,62 +2020,76 @@ local function construireBase(i)
 	local petsFouille = Instance.new("Folder")
 	petsFouille.Name = "PetsFouille"
 	petsFouille.Parent = modele
+	-- dépôt : là où les pets apportent ce qu'ils ont trouvé (l'entrée de la machine, au bord de l'enclos)
+	local depot = (repere * CFrame.new(94, 1.15, E_Z2 - 3)).Position
 	for s = 1, #SOCLES do
-		socles[s] = { partie = {}, etiquette = {}, centre = centreEnclos, rayon = rayonEnclos }
+		socles[s] = { partie = {}, etiquette = {}, centre = centreEnclos, rayon = rayonEnclos, zone = zoneEnclos, taille = tailleEnclos, depot = depot }
 	end
 
-	-- ===== Deuxième chemin, en travers de la base =====
-	for _, sens in { -1, 1 } do
-		part({ Name = "Allee", Size = Vector3.new(demi - 8, 0.2, 14), CFrame = repere * CFrame.new(sens * (8 + (demi - 8) / 2), 1.04, -37),
-			Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
-	end
+	-- ===== Chemins =====
+	-- chemin en travers de la base, d'un muret à l'autre
+	allee(-demi + 4, -44, -8, -30)
+	allee(8, -44, demi - 4, -30)
+	-- chemin vers la machine à pierres
+	allee(8, -71, 76, -61)
+	-- chemin devant les présentoirs, jusqu'au bout
+	allee(-demi + 4, -112, -8, -102)
 
-	-- chemin entre les présentoirs et la machine : il part du chemin en travers et monte vers le fond
-	-- (il s'arrête avant la machine et ne passe pas dessus)
-	part({ Name = "Allee", Size = Vector3.new(12, 0.2, 86), CFrame = repere * CFrame.new(44, 1.04, -30 + 43),
-		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
-
-	-- ===== Machine à pierres (au-dessus de l'enclos, l'avant regarde l'allée) =====
+	-- ===== Machine à pierres (derrière l'enclos, l'avant regarde l'allée) =====
+	-- Les pets déposent ce qu'ils trouvent dans la goulotte (au bord de l'enclos). La cuve se remplit et montre
+	-- la pierre en train de se former ; l'écran affiche le niveau, la barre et le pourcentage.
 	local machine = Instance.new("Model")
 	machine.Name = "MachinePierres"
 	machine:SetAttribute("Remplissage", 0)
 	machine.Parent = modele
-	local rm = repere * CFrame.new(86, 0, 4) * CFrame.Angles(0, math.rad(90), 0) -- -Z de rm = vers l'allée
+	local rm = repere * CFrame.new(94, 0, -66) * CFrame.Angles(0, math.rad(90), 0) -- -Z de rm = vers l'allée ; +X de rm = vers l'enclos
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rm * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = machine })
 	end
-	local METAL_M = Color3.fromRGB(78, 74, 92)
-	local CUIVRE_M = Color3.fromRGB(205, 135, 75)
-	local PIERRE_M = Color3.fromRGB(130, 124, 118)
-	bloc("Socle", Vector3.new(26, 1.2, 22), CFrame.new(0, 1.6, 2), PIERRE_M, Enum.Material.Slate)
-	bloc("Corps", Vector3.new(16, 10, 12), CFrame.new(0, 7.2, 5), METAL_M, Enum.Material.DiamondPlate)
-	bloc("Bandeau", Vector3.new(16.6, 1, 12.6), CFrame.new(0, 12.6, 5), CUIVRE_M, Enum.Material.Metal)
-	bloc("Bandeau", Vector3.new(16.6, 0.8, 12.6), CFrame.new(0, 2.6, 5), CUIVRE_M, Enum.Material.Metal)
-	-- grande cuve en verre : le liquide monte avec la barre
-	local cuveCF = CFrame.new(0, 19, 5)
-	local cuve = bloc("Cuve", Vector3.new(12, 10, 10), cuveCF * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(210, 235, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
-	cuve.Transparency = 0.6
-	cuve.CanCollide = false
-	local liquide = bloc("Liquide", Vector3.new(0.4, 9, 9), CFrame.new(0, 13.4, 5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
-		Enum.Material.Neon, Enum.PartType.Cylinder)
-	liquide.CanCollide = false
-	liquide.Transparency = 0.15
-	bloc("Couvercle", Vector3.new(1, 11, 11), CFrame.new(0, 25.3, 5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
-	-- trémie sur le côté (là où les pets versent ce qu'ils trouvent) et tuyau qui vient de l'enclos
-	bloc("Tremie", Vector3.new(7, 3, 7), CFrame.new(10.5, 14, 9), METAL_M, Enum.Material.Metal)
-	bloc("BordTremie", Vector3.new(7.6, 0.6, 7.6), CFrame.new(10.5, 15.7, 9), CUIVRE_M, Enum.Material.Metal)
-	-- goulotte à l'avant et plateau où sort la pierre
-	bloc("Goulotte", Vector3.new(5, 1, 6), CFrame.new(0, 6, -3.5) * CFrame.Angles(math.rad(-25), 0, 0), CUIVRE_M, Enum.Material.Metal)
-	bloc("Plateau", Vector3.new(0.8, 6, 6), CFrame.new(0, 2.6, -7.5), PIERRE_M:Lerp(Color3.new(1, 1, 1), 0.2), Enum.Material.Marble, Enum.PartType.Cylinder).CFrame =
-		rm * CFrame.new(0, 2.6, -7.5) * CFrame.Angles(0, 0, math.rad(90))
-	-- 6 voyants : un par niveau atteint
-	local voyants = {}
-	for k = 1, #Config.NIVEAUX_PIERRES do
-		local v = bloc("Voyant" .. k, Vector3.new(1, 1, 1), CFrame.new(-6.25 + (k - 1) * 2.5, 10.6, -1.1), Color3.fromRGB(60, 58, 70), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		voyants[k] = v
+	local METAL_M = Color3.fromRGB(64, 70, 96)
+	local CUIVRE_M = Color3.fromRGB(226, 164, 86)
+	local CLAIR_M = Color3.fromRGB(236, 232, 240)
+	local PIERRE_M = Color3.fromRGB(140, 134, 128)
+	-- socle en pierre et pieds
+	bloc("Socle", Vector3.new(26, 1, 20), CFrame.new(0, 1.5, 1), PIERRE_M, Enum.Material.Slate)
+	bloc("BordSocle", Vector3.new(26.8, 0.4, 20.8), CFrame.new(0, 1.05, 1), PIERRE_M:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
+	-- corps arrondi : un bloc avec deux gros cylindres sur les côtés
+	bloc("Corps", Vector3.new(14, 9, 11), CFrame.new(0, 6.5, 3), METAL_M, Enum.Material.SmoothPlastic)
+	for _, x in { -7, 7 } do
+		bloc("CoteRond", Vector3.new(9, 11, 11), CFrame.new(x, 6.5, 3) * CFrame.Angles(0, 0, math.rad(90)), METAL_M, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		bloc("Cerclage", Vector3.new(9.2, 11.3, 11.3), CFrame.new(x, 6.5, 3) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder).Size =
+			Vector3.new(0.6, 11.4, 11.4)
 	end
-	-- écran à l'avant : niveau, nom de la pierre et barre
-	local ecran = bloc("Ecran", Vector3.new(12, 5, 0.3), CFrame.new(0, 7, -1.1), Color3.fromRGB(25, 24, 34), Enum.Material.SmoothPlastic)
+	bloc("BandeauHaut", Vector3.new(14.2, 0.8, 11.2), CFrame.new(0, 11.2, 3), CUIVRE_M, Enum.Material.Metal)
+	-- dôme de verre : on y voit la pierre se former
+	local CENTRE_DOME = CFrame.new(0, 17, 3)
+	local dome = bloc("Dome", Vector3.new(11, 11, 11), CENTRE_DOME, Color3.fromRGB(220, 240, 255), Enum.Material.Glass, Enum.PartType.Ball)
+	dome.Transparency = 0.7
+	dome.CanCollide = false
+	bloc("BaseDome", Vector3.new(1, 11.6, 11.6), CFrame.new(0, 12, 3) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local lueur = bloc("LueurDome", Vector3.new(0.3, 9.5, 9.5), CFrame.new(0, 12.6, 3) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
+		Enum.Material.Neon, Enum.PartType.Cylinder)
+	lueur.CanCollide = false
+	local lumiereDome = Instance.new("PointLight")
+	lumiereDome.Range = 14
+	lumiereDome.Brightness = 1.2
+	lumiereDome.Parent = lueur
+	-- goulotte d'entrée : elle descend jusqu'au bord de l'enclos (là où les pets déposent)
+	local entree = (rm:PointToObjectSpace(depot))
+	bloc("Goulotte", Vector3.new(entree.X - 7, 1, 6), CFrame.new((entree.X + 7) / 2, 4.6, 3) * CFrame.Angles(0, 0, math.rad(-14)), CUIVRE_M, Enum.Material.Metal)
+	for _, z in { 0, 6 } do
+		bloc("BordGoulotte", Vector3.new(entree.X - 7, 1.6, 0.5), CFrame.new((entree.X + 7) / 2, 5.2, z) * CFrame.Angles(0, 0, math.rad(-14)), METAL_M, Enum.Material.SmoothPlastic)
+	end
+	local bouche = bloc("BoucheDepot", Vector3.new(4, 4, 7), CFrame.new(entree.X, 2.8, 3), METAL_M, Enum.Material.SmoothPlastic)
+	bloc("AnneauDepot", Vector3.new(0.4, 5, 5), CFrame.new(entree.X, 3.2, 3) * CFrame.Angles(0, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 70, 70),
+		Enum.Material.Neon, Enum.PartType.Cylinder).CanCollide = false
+	local _ = bouche
+	-- sortie à l'avant : plateau où apparaît la pierre prête
+	bloc("Plateau", Vector3.new(0.8, 7, 7), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
+	bloc("BordPlateau", Vector3.new(0.5, 7.6, 7.6), CFrame.new(0, 2.1, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- écran à l'avant : niveau, nom de la pierre, barre et pourcentage (tout est affiché sur la machine)
+	local ecran = bloc("Ecran", Vector3.new(11, 5.6, 0.3), CFrame.new(0, 7, -2.6), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic)
+	bloc("CadreEcran", Vector3.new(11.8, 6.4, 0.25), CFrame.new(0, 7, -2.5), CUIVRE_M, Enum.Material.Metal)
 	local guiEcran = Instance.new("SurfaceGui")
 	guiEcran.Face = Enum.NormalId.Front
 	guiEcran.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -2033,12 +2108,12 @@ local function construireBase(i)
 		t.Parent = guiEcran
 		return t
 	end
-	local titreEcran = texteEcran(0.06, 0.26, "MACHINE À PIERRES", Color3.fromRGB(255, 220, 140))
-	local niveauEcran = texteEcran(0.36, 0.24, "Les pets la remplissent", Color3.new(1, 1, 1))
+	local niveauEcran = texteEcran(0.05, 0.2, "NIVEAU 0", Color3.fromRGB(255, 220, 140))
+	local nomEcran = texteEcran(0.27, 0.26, "Les pets la remplissent", Color3.new(1, 1, 1))
 	local fondBarre = Instance.new("Frame")
-	fondBarre.Position = UDim2.fromScale(0.08, 0.68)
-	fondBarre.Size = UDim2.fromScale(0.84, 0.2)
-	fondBarre.BackgroundColor3 = Color3.fromRGB(55, 52, 70)
+	fondBarre.Position = UDim2.fromScale(0.07, 0.6)
+	fondBarre.Size = UDim2.fromScale(0.86, 0.17)
+	fondBarre.BackgroundColor3 = Color3.fromRGB(50, 48, 66)
 	fondBarre.BorderSizePixel = 0
 	fondBarre.Parent = guiEcran
 	Instance.new("UICorner", fondBarre).CornerRadius = UDim.new(1, 0)
@@ -2048,9 +2123,9 @@ local function construireBase(i)
 	barre.BorderSizePixel = 0
 	barre.Parent = fondBarre
 	Instance.new("UICorner", barre).CornerRadius = UDim.new(1, 0)
-	local _ = titreEcran
-	-- enseigne au-dessus
-	local enseigneM = bloc("EnseigneMachine", Vector3.new(14, 2.6, 0.4), CFrame.new(0, 27.6, 5), Color3.fromRGB(60, 40, 28), Enum.Material.Wood)
+	local suivantEcran = texteEcran(0.8, 0.15, "", Color3.fromRGB(200, 200, 215))
+	-- grande enseigne en haut
+	local enseigneM = bloc("EnseigneMachine", Vector3.new(15, 2.8, 0.5), CFrame.new(0, 24.3, 3), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -2066,24 +2141,16 @@ local function construireBase(i)
 		t.Text = "MACHINE À PIERRES"
 		t.TextColor3 = Color3.fromRGB(255, 215, 120)
 		t.Parent = gui
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 3
+		trait.Color = Color3.fromRGB(70, 40, 10)
+		trait.Parent = t
 	end
-	-- tuyau qui part de l'enclos, passe au-dessus du chemin et arrive dans la trémie
-	do
-		local depart = (repere * CFrame.new(80, 4, E_Z2 + 4)).Position
-		local haut1 = (repere * CFrame.new(80, 16, E_Z2 + 4)).Position
-		local arrivee = (rm * CFrame.new(10.5, 16, 9)).Position
-		local haut2 = Vector3.new(arrivee.X, haut1.Y, arrivee.Z)
-		for _, seg in { { depart, haut1 }, { haut1, haut2 }, { haut2, arrivee } } do
-			local l = (seg[2] - seg[1]).Magnitude
-			if l > 0.3 then
-				part({ Name = "Tuyau", Size = Vector3.new(1.6, 1.6, l + 1.4), CFrame = CFrame.lookAt((seg[1] + seg[2]) / 2, seg[2]), Material = Enum.Material.Metal,
-					Color = CUIVRE_M, Parent = machine })
-			end
-		end
-		part({ Name = "PiedTuyau", Size = Vector3.new(3, 3, 3), CFrame = CFrame.new(depart - Vector3.new(0, 1, 0)), Material = Enum.Material.Metal, Color = METAL_M, Parent = machine })
+	for _, x in { -6.5, 6.5 } do
+		bloc("TigeEnseigne", Vector3.new(0.4, 1.6, 0.4), CFrame.new(x, 22.6, 3), CUIVRE_M, Enum.Material.Metal)
 	end
 	-- la pierre prête, posée sur le plateau, et le bouton pour la récupérer
-	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 4.1, -7.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
+	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 4.1, -6.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
 	apercu.CanCollide = false
 	apercu.Transparency = 1
 	local invite = Instance.new("ProximityPrompt")
@@ -2095,45 +2162,125 @@ local function construireBase(i)
 	invite.RequiresLineOfSight = false
 	invite.Enabled = false
 	invite.Parent = apercu
+	-- la pierre en train de se former dans le dôme (modèle du pack « Géode » s'il est là)
+	local formee = nil
+	local niveauAffiche = -1
+	local function pierreDansDome(niveau)
+		if niveau == niveauAffiche then
+			return
+		end
+		niveauAffiche = niveau
+		if formee then
+			formee:Destroy()
+			formee = nil
+		end
+		local source = MINERAIS[math.max(niveau, 1)]
+		if source then
+			formee = poserModele(source, rm * CENTRE_DOME * CFrame.new(0, -3.2, 0), 4.2, machine, "PierreDome", false, true)
+		end
+	end
+	task.spawn(function()
+		while machine.Parent do
+			if formee and formee.Parent then
+				formee:PivotTo(formee:GetPivot() * CFrame.Angles(0, math.rad(2), 0))
+			end
+			task.wait(0.05)
+		end
+	end)
 	local function afficherMachine()
 		local remplissage = machine:GetAttribute("Remplissage") or 0
 		local niveau, avance = Config.niveauPierre(remplissage)
 		local infos = Config.NIVEAUX_PIERRES[niveau]
 		local suivant = Config.NIVEAUX_PIERRES[niveau + 1]
 		local couleur = (infos or Config.NIVEAUX_PIERRES[1]).couleur
-		niveauEcran.Text = infos and ("Niveau " .. niveau .. " : " .. infos.nom) or "Les pets la remplissent..."
-		niveauEcran.TextColor3 = infos and couleur:Lerp(Color3.new(1, 1, 1), 0.35) or Color3.new(1, 1, 1)
-		barre.Size = UDim2.fromScale(math.max(avance, 0.03), 1)
-		barre.BackgroundColor3 = (suivant or infos or Config.NIVEAUX_PIERRES[1]).couleur
-		local h = 0.4 + 9 * (suivant and avance or 1)
-		liquide.Size = Vector3.new(h, 9, 9)
-		liquide.CFrame = rm * CFrame.new(0, 14 + h / 2, 5) * CFrame.Angles(0, 0, math.rad(90))
-		liquide.Color = (suivant or infos).couleur
-		for k, v in voyants do
-			v.Color = k <= niveau and Config.NIVEAUX_PIERRES[k].couleur or Color3.fromRGB(60, 58, 70)
-			v.Material = k <= niveau and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		end
+		local cible = suivant or infos
+		local multi = machine:GetAttribute("Multiplicateur") or 1
+		niveauEcran.Text = "NIVEAU " .. niveau .. " / " .. #Config.NIVEAUX_PIERRES .. (multi > 1 and ("   x" .. string.format("%.2f", multi)) or "")
+		nomEcran.Text = infos and infos.nom or "Les pets la remplissent..."
+		nomEcran.TextColor3 = infos and couleur:Lerp(Color3.new(1, 1, 1), 0.35) or Color3.new(1, 1, 1)
+		barre.Size = UDim2.fromScale(math.max(suivant and avance or 1, 0.03), 1)
+		barre.BackgroundColor3 = cible.couleur
+		suivantEcran.Text = suivant and ("Vers " .. suivant.nom .. " : " .. math.floor(avance * 100) .. " %") or "NIVEAU MAXIMUM !"
+		lueur.Color = cible.couleur
+		lumiereDome.Color = cible.couleur
 		apercu.Transparency = infos and 0 or 1
 		apercu.Color = couleur
-		apercu.Size = Vector3.new(2.2, 1.9, 2) * (1 + niveau * 0.12)
+		apercu.Size = Vector3.new(2.2, 1.9, 2) * (1 + niveau * 0.06)
 		invite.Enabled = infos ~= nil
 		invite.ActionText = infos and ("Récupérer : " .. infos.nom) or "Récupérer"
-		invite.ObjectText = suivant and ("Niveau suivant : " .. suivant.nom .. " (" .. math.floor(avance * 100) .. " %)") or "Niveau maximum !"
+		invite.ObjectText = "Machine à pierres"
+		pierreDansDome(infos and niveau or 0)
 	end
 	machine:GetAttributeChangedSignal("Remplissage"):Connect(afficherMachine)
+	machine:GetAttributeChangedSignal("Multiplicateur"):Connect(afficherMachine)
 	afficherMachine()
 
-	-- panneaux d'amélioration là où ils servent :
-	-- vitesse de fouille et coins de fouille devant les socles des pets, au fond ;
+	-- ===== Panneaux d'amélioration (là où ils servent) =====
+	-- tournés vers le chemin ; le pet le plus proche du joueur voit le panneau de face
+	local versAllee = CFrame.Angles(0, math.rad(90), 0) -- pour un panneau du côté gauche (x > 0), regarde l'allée
 	local panneaux = {
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(-14, 1, 40), Color3.fromRGB(90, 200, 255), ""),
-		coin = creerPanneauAmelioration(modele, repere * CFrame.new(14, 1, 40), Color3.fromRGB(255, 190, 80), ""),
+		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(64, 1, -53) * CFrame.Angles(0, math.rad(180), 0), Color3.fromRGB(90, 200, 255), ""),
+		machine = creerPanneauAmelioration(modele, repere * CFrame.new(64, 1, -79) * CFrame.Angles(0, math.rad(180), 0), Color3.fromRGB(190, 120, 255), ""),
+		coin = creerPanneauAmelioration(modele, repere * CFrame.new(20, 1, -82) * versAllee, Color3.fromRGB(255, 190, 80), ""),
 	}
 
+	-- ===== Machine à cash (petit carré vert près de l'entrée) =====
+	-- L'argent ne se ramasse plus tout seul : il s'accumule ici (et pendant qu'on est absent).
+	local cash = Instance.new("Model")
+	cash.Name = "MachineCash"
+	cash.Parent = modele
+	local rc = repere * CFrame.new(-20, 0, -108) * CFrame.Angles(0, math.rad(-90), 0) -- l'avant regarde l'allée
+	local function blocCash(nom, taille, cf, couleur, matiere, forme)
+		return part({ Name = nom, Size = taille, CFrame = rc * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = cash })
+	end
+	blocCash("DalleCash", Vector3.new(14, 0.3, 14), CFrame.new(0, 1.1, 0), Color3.fromRGB(70, 200, 110), Enum.Material.SmoothPlastic)
+	blocCash("BordCash", Vector3.new(14.8, 0.2, 14.8), CFrame.new(0, 1.0, 0), Color3.fromRGB(30, 120, 60), Enum.Material.SmoothPlastic)
+	blocCash("CorpsCash", Vector3.new(7, 6, 5), CFrame.new(0, 4.25, 2.5), Color3.fromRGB(40, 50, 70), Enum.Material.SmoothPlastic)
+	blocCash("HautCash", Vector3.new(7.4, 0.6, 5.4), CFrame.new(0, 7.5, 2.5), Color3.fromRGB(255, 205, 70), Enum.Material.Metal)
+	local ecranCash = blocCash("EcranCash", Vector3.new(6, 3.2, 0.2), CFrame.new(0, 4.8, -0.05), Color3.fromRGB(15, 30, 20), Enum.Material.SmoothPlastic)
+	local pileCash = blocCash("PileCash", Vector3.new(3, 0.6, 2), CFrame.new(0, 1.6, -2.5), Color3.fromRGB(110, 210, 110), Enum.Material.SmoothPlastic)
+	local guiCash = Instance.new("SurfaceGui")
+	guiCash.Face = Enum.NormalId.Front
+	guiCash.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	guiCash.PixelsPerStud = 50
+	guiCash.LightInfluence = 0
+	guiCash.Parent = ecranCash
+	local texteCash = Instance.new("TextLabel")
+	texteCash.Size = UDim2.fromScale(1, 0.55)
+	texteCash.Position = UDim2.fromScale(0, 0.4)
+	texteCash.BackgroundTransparency = 1
+	texteCash.Font = Enum.Font.LuckiestGuy
+	texteCash.TextScaled = true
+	texteCash.Text = "0 $"
+	texteCash.TextColor3 = Color3.fromRGB(120, 255, 140)
+	texteCash.Parent = guiCash
+	local titreCash = texteCash:Clone()
+	titreCash.Size = UDim2.fromScale(1, 0.35)
+	titreCash.Position = UDim2.fromScale(0, 0.04)
+	titreCash.Text = "TON ARGENT"
+	titreCash.TextColor3 = Color3.fromRGB(255, 225, 120)
+	titreCash.Parent = guiCash
+	local inviteCash = Instance.new("ProximityPrompt")
+	inviteCash.Name = "RecupererCash"
+	inviteCash.ActionText = "Récupérer l'argent"
+	inviteCash.ObjectText = "Machine à cash"
+	inviteCash.HoldDuration = 0
+	inviteCash.MaxActivationDistance = 12
+	inviteCash.RequiresLineOfSight = false
+	inviteCash.Parent = pileCash
+	local zoneCash = blocCash("ZoneCash", Vector3.new(12, 6, 12), CFrame.new(0, 4, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	zoneCash.Transparency = 1
+	zoneCash.CanCollide = false
+	zoneCash.CanQuery = false
+
+	-- ===== Emplacement de l'incubateur (machine à fusion) : herbe plus foncée qui marque l'endroit =====
+	part({ Name = "ZoneIncubateur", Size = Vector3.new(26, 0.12, 30), CFrame = repere * CFrame.new(-80, 1.04, -14), Material = Enum.Material.LeafyGrass,
+		Color = Color3.fromRGB(70, 122, 50), CanCollide = false, Parent = modele })
 	return {
 		panneaux = panneaux, affiche = affiche, photo = photo, pseudo = pseudo,
 		modele = modele, couleur = couleur, socles = socles, texteNom = texteNom, proprietaire = nil,
 		petsFouille = petsFouille, connexions = {}, machine = machine, texteEnclos = texteEnclos,
+		cash = { texte = texteCash, invite = inviteCash, zone = zoneCash, pile = pileCash },
 	}
 end
 
@@ -2239,6 +2386,13 @@ local function activerSocle(base, s)
 	valeur.Name = tostring(s)
 	valeur:SetAttribute("Centre", socle.centre + Vector3.new(0, 1.15, 0))
 	valeur:SetAttribute("Rayon", socle.rayon)
+	if socle.zone then
+		valeur:SetAttribute("Zone", socle.zone)
+		valeur:SetAttribute("Taille", socle.taille)
+	end
+	if socle.depot then
+		valeur:SetAttribute("Depot", socle.depot)
+	end
 	valeur:SetAttribute("Fouilles", 0)
 	valeur.Parent = base.petsFouille
 	socle.valeur = valeur
@@ -2259,7 +2413,10 @@ local function lancerFouille(base, joueur, argent)
 						-- les pets ne rapportent pas d'argent eux-mêmes : ils remplissent la machine à pierres.
 						-- Plus le pet est rare, plus il remplit vite.
 						local evenement = Config.evenementActuel()
+						local ameliorationsJ = joueur:FindFirstChild("Ameliorations")
+						local niveauMachine = ameliorationsJ and ameliorationsJ:FindFirstChild("Machine") and ameliorationsJ.Machine.Value or 0
 						local apport = Config.apportPet(pet) * (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1)
+							* (1 + Config.MACHINE_BONUS * niveauMachine)
 						if base.machine then
 							base.machine:SetAttribute("Remplissage", (base.machine:GetAttribute("Remplissage") or 0) + apport)
 						end
@@ -2288,6 +2445,7 @@ local function donnerBase(joueur)
 	local ameliorations = joueur:WaitForChild("Ameliorations")
 	local nombreSocles = ameliorations:WaitForChild("Socles")
 	local niveauVitesse = ameliorations:WaitForChild("Vitesse")
+	local niveauMachine = ameliorations:WaitForChild("Machine")
 
 	for _, base in bases do
 		if base.proprietaire == nil then
@@ -2340,6 +2498,14 @@ local function donnerBase(joueur)
 					t.Text = "ENCLOS  " .. ns .. "/" .. #SOCLES
 				end
 				base.panneaux.coin.activer(SOCLES[ns + 1] ~= nil)
+				local nm = niveauMachine.Value
+				local prixM = Config.prixMachine(nm)
+				base.panneaux.machine.afficher("Multiplicateur machine", "Niveau " .. nm .. " / " .. Config.MACHINE_NIVEAUX,
+					"x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * nm) .. (prixM and ("  >  x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * (nm + 1))) or ""), prixM)
+				base.panneaux.machine.activer(prixM ~= nil)
+				if base.machine then
+					base.machine:SetAttribute("Multiplicateur", 1 + Config.MACHINE_BONUS * nm)
+				end
 			end
 
 			local function acheter(prix, appliquer)
@@ -2372,6 +2538,15 @@ local function donnerBase(joueur)
 					end)
 				end
 			end))
+			table.insert(base.connexions, base.panneaux.machine.bouton.MouseClick:Connect(function(qui)
+				local prix = Config.prixMachine(niveauMachine.Value)
+				if qui == joueur and prix then
+					acheter(prix, function()
+						niveauMachine.Value += 1
+					end)
+				end
+			end))
+			table.insert(base.connexions, niveauMachine.Changed:Connect(rafraichir))
 			table.insert(base.connexions, niveauVitesse.Changed:Connect(rafraichir))
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
 			rafraichir()

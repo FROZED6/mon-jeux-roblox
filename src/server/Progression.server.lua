@@ -412,7 +412,7 @@ local function repereFusion(joueur)
 		return nil, nil
 	end
 	-- de l'autre côté de l'allée, en face de la machine à pierres ; l'avant regarde l'allée
-	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(-70, 0, 12) * CFrame.Angles(0, math.rad(-90), 0)
+	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(-80, 0, -14) * CFrame.Angles(0, math.rad(-90), 0)
 	return repere, base
 end
 
@@ -433,8 +433,9 @@ local function panneauDeblocage(repere, parent, joueur)
 		return p
 	end
 	-- emplacement réservé : dalle avec un contour rose, et un grand panneau en bois
-	bloc("Dalle", Vector3.new(22, 0.3, 16), CFrame.new(0, 0.15, 2), Color3.fromRGB(200, 190, 210), Enum.Material.SmoothPlastic)
-	bloc("Contour", Vector3.new(22.6, 0.2, 16.6), CFrame.new(0, 0.1, 2), Color3.fromRGB(255, 110, 210), Enum.Material.Neon)
+	-- emplacement de l'incubateur : herbe plus foncée bordée de pierre (la machine apparaît ici une fois achetée)
+	bloc("Dalle", Vector3.new(24, 0.16, 18), CFrame.new(0, 0.08, 2), Color3.fromRGB(52, 96, 38), Enum.Material.LeafyGrass)
+	bloc("Contour", Vector3.new(25, 0.1, 19), CFrame.new(0, 0.05, 2), Color3.fromRGB(120, 116, 110), Enum.Material.Slate)
 	for _, x in { -4.5, 4.5 } do
 		bloc("Poteau", Vector3.new(0.8, 7, 0.8), CFrame.new(x, 3.5, 0), Color3.fromRGB(110, 75, 45), Enum.Material.Wood)
 	end
@@ -460,12 +461,12 @@ local function panneauDeblocage(repere, parent, joueur)
 		trait.Color = Color3.fromRGB(50, 30, 20)
 		trait.Parent = t
 	end
-	ligne("MACHINE À FUSION", 0.08, 0.3, Color3.fromRGB(255, 140, 220))
+	ligne("INCUBATEUR", 0.08, 0.3, Color3.fromRGB(255, 140, 220))
 	ligne("Fusionne 5 pets pareils en un plus gros", 0.42, 0.2, Color3.new(1, 1, 1))
 	ligne("Débloquer : " .. formaterPrix(Config.PRIX_FUSION), 0.66, 0.26, Color3.fromRGB(255, 220, 90))
 	local invite = Instance.new("ProximityPrompt")
 	invite.ActionText = "Débloquer (" .. formaterPrix(Config.PRIX_FUSION) .. ")"
-	invite.ObjectText = "Machine à fusion"
+	invite.ObjectText = "Incubateur"
 	invite.HoldDuration = 0.5
 	invite.MaxActivationDistance = 14
 	invite.RequiresLineOfSight = false
@@ -476,7 +477,7 @@ local function panneauDeblocage(repere, parent, joueur)
 		end
 		local stats = joueur:FindFirstChild("leaderstats")
 		if not stats or stats.Argent.Value < Config.PRIX_FUSION then
-			evNotif:FireClient(joueur, "Il te faut " .. formaterPrix(Config.PRIX_FUSION) .. " pour débloquer la machine à fusion.")
+			evNotif:FireClient(joueur, "Il te faut " .. formaterPrix(Config.PRIX_FUSION) .. " pour débloquer l'incubateur.")
 			return
 		end
 		stats.Argent.Value -= Config.PRIX_FUSION

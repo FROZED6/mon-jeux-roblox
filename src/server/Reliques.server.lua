@@ -68,6 +68,10 @@ local function charger(joueur)
 			rel.i = d.n
 			d.n += 1
 		end
+		-- il n'y a plus que 6 piliers : un objet posé sur un ancien 7e ou 8e revient dans le sac
+		if rel.pose and rel.pose > Config.PRESENTOIRS then
+			rel.pose = nil
+		end
 	end
 	donnees[joueur] = d
 	return d
@@ -170,25 +174,46 @@ local function construireGalerie(base)
 	end
 	local MARBRE = Color3.fromRGB(238, 232, 222)
 	local OR = Color3.fromRGB(240, 190, 60)
-	-- 8 présentoirs le long de l'allée, 4 de chaque côté (les 3 premiers près de l'entrée)
+	-- 6 piliers à droite de l'allée (zone blanche du schéma), en 2 rangées de 3, devant le chemin qui longe l'entrée
 	local PLACES = {
-		Vector3.new(18, 0, -72), Vector3.new(-18, 0, -72), Vector3.new(18, 0, -96), Vector3.new(-18, 0, -96),
-		Vector3.new(18, 0, 10), Vector3.new(-18, 0, 10), Vector3.new(18, 0, 30), Vector3.new(-18, 0, 30),
+		Vector3.new(-62, 0, -92), Vector3.new(-94, 0, -92), Vector3.new(-62, 0, -78),
+		Vector3.new(-94, 0, -78), Vector3.new(-62, 0, -64), Vector3.new(-94, 0, -64),
 	}
+	-- dallage blanc sous les piliers, avec des joints sombres (les carrés noirs du schéma)
+	bloc("DallageGalerie", Vector3.new(50, 0.14, 46), CFrame.new(-78, 0.07, -78), Color3.fromRGB(242, 240, 236), Enum.Material.Marble)
+	for _, x in { -86, -70 } do
+		bloc("Joint", Vector3.new(0.3, 0.16, 46), CFrame.new(x, 0.08, -78), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
+	end
+	for _, z in { -85, -71 } do
+		bloc("Joint", Vector3.new(50, 0.16, 0.3), CFrame.new(-78, 0.08, z), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
+	end
+	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do
 		local cf = CFrame.new(PLACES[k] or PLACES[1])
-		-- dalle en marbre avec un liseré doré, puis le socle, la colonne et le plateau
-		bloc("DallePresentoir", Vector3.new(9, 0.24, 9), cf * CFrame.new(0, 0.12, 0), MARBRE, Enum.Material.Marble)
-		bloc("BordDalle", Vector3.new(9.6, 0.2, 9.6), cf * CFrame.new(0, 0.1, 0), OR, Enum.Material.Metal)
-		bloc("Base", Vector3.new(4.4, 0.6, 4.4), cf * CFrame.new(0, 0.5, 0), Color3.fromRGB(200, 192, 180), Enum.Material.Marble, true)
-		bloc("Colonne", Vector3.new(3.2, 2.6, 3.2), cf * CFrame.new(0, 2, 0), MARBRE, Enum.Material.Marble, true)
-		bloc("Liseré", Vector3.new(3.5, 0.3, 3.5), cf * CFrame.new(0, 3.2, 0), OR, Enum.Material.Metal, true)
-		local dessus = bloc("Dessus", Vector3.new(4, 0.4, 4), cf * CFrame.new(0, 3.5, 0), MARBRE, Enum.Material.Marble, true)
-		local halo = bloc("Halo", Vector3.new(3.6, 0.08, 3.6), cf * CFrame.new(0, 3.75, 0), Color3.fromRGB(120, 120, 120), Enum.Material.Neon, true)
+		-- socle carré sombre, puis colonne ronde en marbre à trois étages, liserés dorés et plateau rond
+		bloc("DallePresentoir", Vector3.new(10, 0.3, 10), cf * CFrame.new(0, 0.15, 0), GRIS, Enum.Material.Slate)
+		bloc("BordDalle", Vector3.new(10.6, 0.22, 10.6), cf * CFrame.new(0, 0.11, 0), OR, Enum.Material.Metal)
+		bloc("Marche", Vector3.new(7, 0.5, 7), cf * CFrame.new(0, 0.55, 0), MARBRE, Enum.Material.Marble, true)
+		bloc("Base", Vector3.new(5.2, 0.7, 5.2), cf * CFrame.new(0, 1.15, 0), Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
+		bloc("Liseré", Vector3.new(5.4, 0.18, 5.4), cf * CFrame.new(0, 1.55, 0), OR, Enum.Material.Metal, true)
+		bloc("Colonne", Vector3.new(3.4, 2.6, 3.4), cf * CFrame.new(0, 2.9, 0), MARBRE, Enum.Material.Marble, true)
+		for a = 0, 7 do
+			local angle = a / 8 * math.pi * 2
+			bloc("Cannelure", Vector3.new(0.35, 2.6, 0.35), cf * CFrame.new(math.cos(angle) * 1.68, 2.9, math.sin(angle) * 1.68), Color3.fromRGB(222, 216, 206), Enum.Material.Marble)
+		end
+		bloc("Chapiteau", Vector3.new(4.6, 0.5, 4.6), cf * CFrame.new(0, 4.45, 0), Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
+		bloc("LiseréHaut", Vector3.new(4.8, 0.16, 4.8), cf * CFrame.new(0, 4.75, 0), OR, Enum.Material.Metal, true)
+		local dessus = bloc("Dessus", Vector3.new(4.2, 0.3, 4.2), cf * CFrame.new(0, 4.95, 0), Color3.fromRGB(40, 38, 52), Enum.Material.SmoothPlastic, true)
+		local halo = bloc("Halo", Vector3.new(4.5, 0.1, 4.5), cf * CFrame.new(0, 4.86, 0), Color3.fromRGB(120, 120, 120), Enum.Material.Neon, true)
 		halo.CanCollide = false
+		-- lumière douce qui éclaire l'objet par le haut
+		local lumiere = Instance.new("PointLight")
+		lumiere.Range = 9
+		lumiere.Brightness = 0.8
+		lumiere.Parent = halo
 		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7.5, 0))
-		emplacements[k] = { cf = repere * cf * CFrame.new(0, 3.75, 0), halo = halo, nom = nom, gain = gain, modele = nil, cle = nil }
+		emplacements[k] = { cf = repere * cf * CFrame.new(0, 5.1, 0), halo = halo, lumiere = lumiere, dessus = dessus, nom = nom, gain = gain, modele = nil, cle = nil }
 	end
 	dossier.Parent = base
 	galeries[base.Name] = emplacements
@@ -259,7 +284,21 @@ local function afficher(joueur)
 			end
 			if rel then
 				local modele = ModelesReliques.creer(rel, 0.9)
-				modele:PivotTo(e.cf)
+				-- l'objet est posé sur le plateau (pas planté dedans) et garde ses proportions :
+				-- un objet large a un plateau plus large, un objet haut reste haut
+				local _, taille = modele:GetBoundingBox()
+				local plusGrand = math.max(taille.X, taille.Y, taille.Z, 0.05)
+				if plusGrand > 4.2 then
+					pcall(function()
+						modele:ScaleTo(modele:GetScale() * 4.2 / plusGrand)
+					end)
+				end
+				modele:PivotTo(e.cf * (modele:GetPivot() - modele:GetPivot().Position))
+				local boite, tailleFinale = modele:GetBoundingBox()
+				modele:PivotTo(modele:GetPivot() + (e.cf.Position - (boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0))))
+				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) + 0.8, 3.2, 4.6)
+				e.dessus.Size = Vector3.new(e.dessus.Size.X, largeur, largeur)
+				e.halo.Size = Vector3.new(e.halo.Size.X, largeur + 0.3, largeur + 0.3)
 				modele.Parent = e.halo.Parent
 				e.modele = modele
 				local couleur = Config.RARETES[Config.RARETES_RELIQUES[rel.r].rarete].couleur
@@ -267,6 +306,7 @@ local function afficher(joueur)
 				e.nom.Text = Config.nomRelique(rel)
 				e.nom.TextColor3 = mutation and mutation.couleur or couleur
 				e.halo.Color = couleur
+				e.lumiere.Color = couleur
 			elseif k <= debloques then
 				e.nom.Text = "Présentoir libre"
 				e.nom.TextColor3 = Color3.fromRGB(230, 230, 230)
@@ -402,6 +442,46 @@ local ouverture = {} -- [joueur] = heure de fin de l'animation en cours
 
 local function modelePierre(niveau)
 	local infos = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
+	-- d'abord le minerai du pack « Géode » pour ce niveau (copié dans ReplicatedStorage.Minerais)
+	local minerais = game:GetService("ReplicatedStorage"):FindFirstChild("Minerais")
+	local source = minerais and minerais:FindFirstChild(string.format("%02d", niveau))
+	if source then
+		local copie = source:Clone()
+		local modele = copie
+		if copie:IsA("BasePart") then
+			modele = Instance.new("Model")
+			copie.Parent = modele
+		end
+		for _, e in modele:GetDescendants() do
+			if e:IsA("LuaSourceContainer") or e:IsA("Sound") then
+				e:Destroy()
+			end
+		end
+		local _, taille = modele:GetBoundingBox()
+		pcall(function()
+			modele:ScaleTo(modele:GetScale() * (1.5 + niveau * 0.06) / math.max(taille.X, taille.Y, taille.Z, 0.05))
+		end)
+		local boite, tailleFinale = modele:GetBoundingBox()
+		local poignee = Instance.new("Part")
+		poignee.Transparency = 1
+		poignee.Size = tailleFinale
+		poignee.CFrame = boite
+		for _, e in modele:GetDescendants() do
+			if e:IsA("BasePart") then
+				e.Anchored = false
+				e.CanCollide = false
+				e.CanQuery = false
+				e.Massless = true
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = poignee
+				soudure.Part1 = e
+				soudure.Parent = e
+			end
+		end
+		modele.Name = "Minerai"
+		modele.Parent = poignee
+		return poignee
+	end
 	-- d'abord un vrai modèle du pack de fossiles (inséré dans ServerStorage sous le nom PackFossiles)
 	local pack = ServerStorage:FindFirstChild("PackFossiles")
 	if pack then

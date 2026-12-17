@@ -20,6 +20,11 @@ local POLICE = Enum.Font.LuckiestGuy
 local animaux = {} -- [StringValue] = infos du pet affiché
 
 local function pointDansZone(infos)
+	if infos.zoneEnclos then
+		-- enclos rectangulaire (base) : un point au hasard dedans
+		local demiX, demiZ = math.max(1, infos.tailleEnclos.X / 2 - 2), math.max(1, infos.tailleEnclos.Z / 2 - 2)
+		return (infos.zoneEnclos * CFrame.new(math.random() * 2 * demiX - demiX, 0, math.random() * 2 * demiZ - demiZ)).Position
+	end
 	if infos.centre then
 		local a = math.random() * math.pi * 2
 		local r = math.sqrt(math.random()) * infos.rayon
@@ -114,6 +119,9 @@ local function afficher(valeur, zone, fouille)
 		modele = modele,
 		zone = zone,
 		centre = fouille and valeur:GetAttribute("Centre"),
+		zoneEnclos = fouille and valeur:GetAttribute("Zone") or nil,
+		tailleEnclos = fouille and valeur:GetAttribute("Taille") or nil,
+		depot = fouille and valeur:GetAttribute("Depot") or nil,
 		rayon = fouille and math.max(1, (valeur:GetAttribute("Rayon") or 8) - (pet.taille or 1) * 2) or nil,
 		pause = math.random() * 2,
 		direction = CFrame.new(),
@@ -166,6 +174,26 @@ local function suivre(dossier, fouille)
 					task.delay(1.1, function()
 						if animaux[valeur] == infos then
 							montrerTrouvaille(infos, valeur)
+							if infos.depot and not infos.porte then
+								-- une petite pierre au-dessus de sa tête, qu'il va déposer dans la machine
+								local _, taille = infos.modele:GetBoundingBox()
+								local caillou = Instance.new("Part")
+								caillou.Name = "Caillou"
+								caillou.Shape = Enum.PartType.Ball
+								caillou.Size = Vector3.new(1.1, 0.95, 1) * math.clamp(taille.Y / 3, 0.8, 1.6)
+								caillou.Material = Enum.Material.Slate
+								caillou.Color = Color3.fromRGB(150, 140, 130)
+								caillou.Anchored = true
+								caillou.CanCollide = false
+								caillou.CanQuery = false
+								caillou.CanTouch = false
+								caillou.CastShadow = false
+								caillou.Parent = infos.modele
+								infos.porte = caillou
+								infos.hauteurPorte = taille.Y + 0.4
+								infos.cible = infos.depot
+								infos.pause = 0.25
+							end
 						end
 					end)
 				end
@@ -202,9 +230,24 @@ RunService.RenderStepped:Connect(function(dt)
 				infos.pause -= dt
 			else
 				local ecart = (infos.cible - infos.position) * Vector3.new(1, 0, 1)
-				if ecart.Magnitude < 0.5 then
+				if ecart.Magnitude < (infos.porte and 1.6 or 0.5) then
+					if infos.porte then
+						-- arrivé à l'entrée de la machine : il lâche la pierre dedans
+						local caillou = infos.porte
+						infos.porte = nil
+						TweenService:Create(caillou, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+							{ CFrame = CFrame.new(infos.depot - Vector3.new(0, 0.6, 0)), Size = caillou.Size * 0.3 }):Play()
+						task.delay(0.4, function()
+							caillou:Destroy()
+						end)
+						if (camera.CFrame.Position - infos.depot).Magnitude < 60 then
+							Sons.jouerSur(infos.modele.PrimaryPart or caillou, "Clic")
+						end
+						infos.pause = 0.5
+					else
+						infos.pause = 1 + math.random() * 3
+					end
 					infos.cible = pointDansZone(infos)
-					infos.pause = 1 + math.random() * 3
 				else
 					local pas = math.min(infos.vitesse * dt, ecart.Magnitude)
 					infos.position += ecart.Unit * pas
@@ -219,6 +262,9 @@ RunService.RenderStepped:Connect(function(dt)
 			infos.marche += ((enMarche and 1 or 0) - infos.marche) * math.min(1, dt * 8)
 			infos.creuse += (creuseVoulu - infos.creuse) * math.min(1, dt * 10)
 			ModelesPets.animer(infos.modele, CFrame.new(infos.position) * infos.direction, t + infos.phase, infos.marche, infos.creuse)
+			if infos.porte then
+				infos.porte.CFrame = CFrame.new(infos.position + Vector3.new(0, infos.hauteurPorte + math.abs(math.sin(t * 8)) * 0.15, 0))
+			end
 		end
 	end
 end)

@@ -467,7 +467,7 @@ end
 Config.CADEAU_DELAI = 20 * 3600 -- on peut reprendre un cadeau 20 heures après le précédent
 Config.CADEAU_PERTE = 48 * 3600 -- après 48 heures sans venir, la série recommence au jour 1
 Config.CADEAUX = {
-	{ argent = 500 },
+	{ argent = 100 },
 	{ geode = "Topaze" },
 	{ argent = 3000 },
 	{ geode = "Emeraude" },
@@ -666,6 +666,7 @@ Config.PASS = {
 	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
 	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 2999 },
 	{ cle = "PassHorsLigne", id = 0, nom = "Hors ligne illimité", texte = "Tes gains continuent sans limite quand tu n'es pas là", robux = 149 },
+	{ cle = "PassAutoCash", id = 0, nom = "Ramassage auto", texte = "L'argent de ta machine à cash arrive tout seul dans ta poche", robux = 199 },
 	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 399 },
 }
 Config.PRODUITS = {
@@ -903,13 +904,23 @@ Config.RARETES_RELIQUES = {
 -- ===== Machine à pierres =====
 -- Les pets de l'enclos remplissent la machine. Plus la barre est pleine, meilleure est la pierre qu'on récupère :
 -- seuil = remplissage à atteindre, chance = multiplicateur de chance quand on l'ouvre.
+-- 15 niveaux : de la boule d'argile au minerai le plus rare (les modèles viennent du pack « Géode », dans l'ordre).
 Config.NIVEAUX_PIERRES = {
-	{ nom = "Pierre", seuil = 10, chance = 1, couleur = Color3.fromRGB(150, 145, 140) },
-	{ nom = "Fossile", seuil = 60, chance = 3, couleur = Color3.fromRGB(200, 170, 120) },
-	{ nom = "Minerai", seuil = 300, chance = 10, couleur = Color3.fromRGB(120, 170, 200) },
-	{ nom = "Géode", seuil = 1500, chance = 40, couleur = Color3.fromRGB(170, 110, 230) },
-	{ nom = "Cristal", seuil = 8000, chance = 200, couleur = Color3.fromRGB(110, 230, 230) },
-	{ nom = "Météorite", seuil = 40000, chance = 1500, couleur = Color3.fromRGB(255, 120, 60) },
+	{ nom = "Boule d'argile", seuil = 10, chance = 1, couleur = Color3.fromRGB(196, 140, 100) },
+	{ nom = "Caillou", seuil = 30, chance = 2, couleur = Color3.fromRGB(150, 145, 140) },
+	{ nom = "Silex", seuil = 80, chance = 4, couleur = Color3.fromRGB(110, 110, 120) },
+	{ nom = "Charbon", seuil = 200, chance = 8, couleur = Color3.fromRGB(60, 58, 64) },
+	{ nom = "Cuivre", seuil = 500, chance = 15, couleur = Color3.fromRGB(215, 120, 70) },
+	{ nom = "Fer", seuil = 1200, chance = 30, couleur = Color3.fromRGB(190, 180, 170) },
+	{ nom = "Quartz", seuil = 3000, chance = 60, couleur = Color3.fromRGB(240, 220, 235) },
+	{ nom = "Argent", seuil = 7000, chance = 120, couleur = Color3.fromRGB(205, 215, 230) },
+	{ nom = "Or", seuil = 16000, chance = 250, couleur = Color3.fromRGB(255, 205, 60) },
+	{ nom = "Améthyste", seuil = 35000, chance = 500, couleur = Color3.fromRGB(170, 100, 235) },
+	{ nom = "Saphir", seuil = 75000, chance = 1000, couleur = Color3.fromRGB(70, 120, 255) },
+	{ nom = "Émeraude", seuil = 160000, chance = 2000, couleur = Color3.fromRGB(60, 220, 120) },
+	{ nom = "Rubis", seuil = 350000, chance = 4000, couleur = Color3.fromRGB(240, 50, 80) },
+	{ nom = "Diamant", seuil = 750000, chance = 8000, couleur = Color3.fromRGB(150, 240, 255) },
+	{ nom = "Météorite", seuil = 1600000, chance = 15000, couleur = Color3.fromRGB(255, 110, 40) },
 }
 -- niveau atteint (0 = pas encore de pierre) et avancée vers le niveau suivant (0 à 1)
 function Config.niveauPierre(remplissage)
@@ -927,6 +938,14 @@ function Config.niveauPierre(remplissage)
 	return niveau, math.clamp((remplissage - depart) / (suivant.seuil - depart), 0, 1)
 end
 -- ce qu'un pet ajoute à la machine à chaque tour (les pets rares remplissent beaucoup plus vite)
+Config.MACHINE_NIVEAUX = 100
+Config.MACHINE_BONUS = 0.05 -- +5 % de remplissage par niveau
+function Config.prixMachine(niveau) -- prix pour passer au niveau « niveau + 1 »
+	if niveau >= Config.MACHINE_NIVEAUX then
+		return nil
+	end
+	return prixRond(5000 * 1.15 ^ niveau)
+end
 function Config.apportPet(pet)
 	local infos = Config.RARETES[pet.rarete]
 	return (infos and infos.force or 1) ^ 0.45 * (pet.dore and 1.5 or 1)
@@ -961,7 +980,7 @@ Config.MUTATIONS_RELIQUES = {
 Config.CHANCE_RELIQUE = 0.3 -- par fouille (les pets ne rapportent rien eux-mêmes : seulement ce qu'ils trouvent)
 Config.SECONDES_VENTE = 60 -- une relique vendue rapporte 60 secondes de ses gains
 Config.MAX_RELIQUES = 60 -- reliques gardées au maximum
-Config.PRESENTOIRS = 8 -- présentoirs dans chaque base
+Config.PRESENTOIRS = 6 -- piliers (présentoirs) dans chaque base
 function Config.presentoirsDebloques(joueur)
 	local stats = joueur:FindFirstChild("leaderstats")
 	local rebirths = stats and stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0

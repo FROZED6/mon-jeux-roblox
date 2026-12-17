@@ -222,6 +222,10 @@ local function chargerJoueur(joueur)
 	enclos.Name = "Enclos" -- niveau de l'enclos (nombre de pets qui se baladent)
 	enclos.Value = donnees.Enclos or 0
 	enclos.Parent = ameliorations
+	local niveauMachine = Instance.new("IntValue")
+	niveauMachine.Name = "Machine" -- multiplicateur de la machine à pierres (jusqu'à 100 niveaux)
+	niveauMachine.Value = donnees.Machine or 0
+	niveauMachine.Parent = ameliorations
 	-- améliorations permanentes (gardées après un rebirth)
 	for _, b in Config.BONUS do
 		local v = Instance.new("IntValue")
@@ -344,6 +348,7 @@ local function sauverJoueur(joueur)
 		donnees.Fontaine = ameliorations.Fontaine.Value
 		donnees.Vitesse = ameliorations.Vitesse.Value
 		donnees.Enclos = ameliorations.Enclos.Value
+		donnees.Machine = ameliorations.Machine.Value
 		donnees.Bonus = {}
 		for _, b in Config.BONUS do
 			local v = ameliorations:FindFirstChild(b.cle)

@@ -97,10 +97,31 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 	local pierre = Instance.new("Model")
 	local corps = ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(4, 3.4, 3.7), Material = niveau >= 5 and Enum.Material.Glass or Enum.Material.Slate,
 		Color = infosPierre.couleur:Lerp(Color3.fromRGB(110, 105, 100), 0.35), Anchored = true, CFrame = CFrame.new() })
-	for k = 1, 3 + niveau do
-		local a = k * 2.1
-		ui("Part", pierre, { Size = Vector3.new(0.7, 1.2, 0.7), Material = Enum.Material.Glass, Color = infosPierre.couleur, Anchored = true,
-			CFrame = CFrame.new(math.cos(a) * 1.5, math.sin(k) * 1.1, math.sin(a) * 1.5) * CFrame.Angles(a, k, a * 0.5) })
+	-- le vrai minerai du pack « Géode » pour ce niveau, s'il est là
+	local minerais = game:GetService("ReplicatedStorage"):FindFirstChild("Minerais")
+	local source = minerais and minerais:FindFirstChild(string.format("%02d", niveau))
+	if source then
+		corps.Transparency = 1
+		local copie = source:Clone()
+		local _, taille = (copie:IsA("Model") and copie or pierre):GetBoundingBox()
+		if copie:IsA("Model") then
+			pcall(function()
+				copie:ScaleTo(copie:GetScale() * 4 / math.max(taille.X, taille.Y, taille.Z, 0.05))
+			end)
+			copie:PivotTo(CFrame.new() * (copie:GetPivot() - copie:GetPivot().Position))
+			local boite = copie:GetBoundingBox()
+			copie:PivotTo(copie:GetPivot() - boite.Position)
+		else
+			copie.Size = copie.Size * (4 / math.max(copie.Size.X, copie.Size.Y, copie.Size.Z, 0.05))
+			copie.CFrame = CFrame.new()
+		end
+		copie.Parent = pierre
+	else
+		for k = 1, 3 + niveau do
+			local a = k * 2.1
+			ui("Part", pierre, { Size = Vector3.new(0.7, 1.2, 0.7), Material = Enum.Material.Glass, Color = infosPierre.couleur, Anchored = true,
+				CFrame = CFrame.new(math.cos(a) * 1.5, math.sin(k) * 1.1, math.sin(a) * 1.5) * CFrame.Angles(a, k, a * 0.5) })
+		end
 	end
 	pierre.PrimaryPart = corps
 	pierre.Parent = vuePierre
@@ -132,7 +153,7 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 		local secousse = (force ^ 2) * (0.03 + rang * 0.004)
 		scene.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * secousse * 0.5, 0.42 + (math.random() - 0.5) * secousse * 0.5)
 		scene.Rotation = (math.random() - 0.5) * 30 * secousse
-		corps.CFrame = CFrame.Angles(0, t * (1 + force * 4), 0)
+		pierre:PivotTo(CFrame.Angles(0, t * (1 + force * 4), 0))
 		if not fini and force >= (etapes + 1) / 4 and etapes < 3 then
 			etapes += 1
 			fissure(0.5 + (math.random() - 0.5) * 0.3, 0.5 + (math.random() - 0.5) * 0.3, 0.25 + etapes * 0.1, math.random(0, 180))
