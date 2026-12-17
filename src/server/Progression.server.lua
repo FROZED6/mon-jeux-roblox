@@ -72,6 +72,16 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 	stats.Rebirths.Value = fait + 1
 	evChat:FireAllClients(joueur.DisplayName .. " a fait son rebirth n°" .. (fait + 1) .. " ! (x" .. Config.bonusRebirth(fait + 1) .. " d'argent)",
 		Color3.fromRGB(255, 200, 90))
+	-- nouveaux œufs débloqués par ce rebirth ?
+	local nouveaux = {}
+	for _, cle in Config.LISTE_OEUFS do
+		if Config.rebirthRequis(cle) == fait + 1 then
+			table.insert(nouveaux, Config.OEUFS[cle].nom)
+		end
+	end
+	if #nouveaux > 0 then
+		evNotif:FireClient(joueur, "Nouveaux œufs débloqués : " .. nouveaux[1] .. (#nouveaux > 1 and (" et " .. (#nouveaux - 1) .. " autres !") or " !"))
+	end
 	local perso = joueur.Character
 	if perso and perso.PrimaryPart then
 		Sons.jouerSur(perso.PrimaryPart, "Rebirth")

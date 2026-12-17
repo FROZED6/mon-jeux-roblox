@@ -96,6 +96,8 @@ local LIGNES = {
 	{ "Verrouillé", "Locked", "Bloqueado" },
 	{ "Vitesse de fouille", "Dig speed", "Velocidad de excavación" },
 	{ "ÉPUISÉ", "SOLD OUT", "AGOTADO" },
+	{ "PROCHAIN OBJECTIF", "NEXT GOAL", "PRÓXIMO OBJETIVO" },
+	{ "REBIRTH PRÊT !", "REBIRTH READY!", "¡REBIRTH LISTO!" },
 	{ "ŒUFS", "EGGS", "HUEVOS" },
 	{ "PETS", "PETS", "MASCOTAS" },
 	{ "RELIQUES", "RELICS", "RELIQUIAS" },

@@ -474,7 +474,12 @@ end
 local function majBoutonAcheter()
 	local oeuf = Config.OEUFS[choisi]
 	local reste = dernierStock[choisi] or 0
-	if reste > 0 then
+	local requis = Config.rebirthRequis(choisi)
+	if Config.rebirthsDe(joueur) < requis then
+		texteAcheter.Text = "VERROUILLÉ  ·  REBIRTH " .. requis
+		degradeAcheter.Color = ColorSequence.new(Color3.fromRGB(150, 110, 230), Color3.fromRGB(90, 60, 170))
+		traitAcheter.Color = Color3.fromRGB(45, 25, 90)
+	elseif reste > 0 then
 		texteAcheter.Text = "ACHETER  " .. formaterPrix(oeuf.prix)
 		degradeAcheter.Color = ColorSequence.new(Color3.fromRGB(110, 230, 110), Color3.fromRGB(40, 170, 70))
 		traitAcheter.Color = Color3.fromRGB(20, 90, 30)
@@ -594,9 +599,14 @@ local function rafraichirBoutique()
 		local reste = math.max(0, stock[cle] - achats)
 		dernierStock[cle] = reste
 		-- les œufs en stock passent devant
-		ligne.case.LayoutOrder = ligne.numero + (reste > 0 and 0 or 100)
-		ligne.voile.Visible = reste == 0
-		if reste > 0 then
+		local requis = Config.rebirthRequis(cle)
+		local bloque = Config.rebirthsDe(joueur) < requis
+		ligne.case.LayoutOrder = ligne.numero + ((reste > 0 and not bloque) and 0 or (bloque and 200 or 100))
+		ligne.voile.Visible = reste == 0 or bloque
+		if bloque then
+			ligne.stock.Text = "R" .. requis
+			ligne.badge.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
+		elseif reste > 0 then
 			ligne.stock.Text = "x" .. reste
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 		else
@@ -618,7 +628,8 @@ local function ouvrirBoutique()
 	local argent = joueur:FindFirstChild("leaderstats") and joueur.leaderstats:FindFirstChild("Argent")
 	local meilleur = nil
 	for _, cle in Config.LISTE_OEUFS do
-		if (dernierStock[cle] or 0) > 0 and (not argent or Config.OEUFS[cle].prix <= argent.Value) then
+		if (dernierStock[cle] or 0) > 0 and Config.rebirthsDe(joueur) >= Config.rebirthRequis(cle)
+			and (not argent or Config.OEUFS[cle].prix <= argent.Value) then
 			meilleur = cle
 		end
 	end
@@ -1199,7 +1210,7 @@ local RANGEES = math.ceil(NB_BOUTONS / 2)
 local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
 local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
 local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0),
-	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS), BackgroundTransparency = 1, ZIndex = 20 })
+	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS + 84), BackgroundTransparency = 1, ZIndex = 20 })
 -- sur petit écran (téléphone), tout rapetisse pour ne rien cacher
 local echelleGauche = ui("UIScale", gauche)
 local function adapterGauche()
@@ -1394,6 +1405,72 @@ local function majRevenu()
 end
 joueur:GetAttributeChangedSignal("ArgentParSeconde"):Connect(majRevenu)
 majRevenu()
+
+-- ----- Prochain objectif : un petit guide sous les boutons (pas une quête, juste le prochain cap) -----
+local objectif = ui("Frame", gauche, { Name = "Objectif", Position = UDim2.fromOffset(0, 58 + HAUTEUR_BOUTONS + 10), Size = UDim2.new(1, 0, 0, 72),
+	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
+ui("UICorner", objectif, { CornerRadius = UDim.new(0, 14) })
+degrade(objectif, Color3.fromRGB(70, 60, 110), Color3.fromRGB(36, 30, 58))
+local traitObjectif = ui("UIStroke", objectif, { Color = Color3.fromRGB(150, 120, 255), Thickness = 2.5 })
+local titreObjectif = texte(objectif, "PROCHAIN OBJECTIF", { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 13), ZIndex = 21,
+	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 175, 255) })
+local texteObjectif = texte(objectif, "", { Position = UDim2.fromOffset(10, 19), Size = UDim2.new(1, -20, 0, 26), ZIndex = 21,
+	TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
+local fondJauge = ui("Frame", objectif, { Position = UDim2.new(0, 10, 1, -22), Size = UDim2.new(1, -20, 0, 15),
+	BackgroundColor3 = Color3.fromRGB(20, 16, 34), ZIndex = 21 })
+ui("UICorner", fondJauge, { CornerRadius = UDim.new(1, 0) })
+local jauge = ui("Frame", fondJauge, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+ui("UICorner", jauge, { CornerRadius = UDim.new(1, 0) })
+local degradeJauge = degrade(jauge, Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 150, 40), 0)
+local texteJauge = texte(fondJauge, "", { Position = UDim2.fromScale(0, 0.05), Size = UDim2.fromScale(1, 0.9), ZIndex = 23 })
+
+-- choisit le cap le plus utile : l'œuf débloqué le moins cher qu'on ne peut pas encore se payer,
+-- sinon le rebirth (qui débloque les œufs suivants)
+local function majObjectif()
+	local stats = joueur:FindFirstChild("leaderstats")
+	local argent = stats and stats:FindFirstChild("Argent")
+	if not argent then
+		return
+	end
+	local rebirths = Config.rebirthsDe(joueur)
+	local cible, nomCible, prochainBloque = nil, nil, nil
+	for _, cle in Config.LISTE_OEUFS do
+		local oeuf = Config.OEUFS[cle]
+		if rebirths < Config.rebirthRequis(cle) then
+			prochainBloque = prochainBloque or cle
+		elseif oeuf.prix > argent.Value and not cible then
+			cible, nomCible = oeuf.prix, "Acheter : " .. oeuf.nom
+		end
+	end
+	local prixR = Config.prixRebirth(rebirths)
+	if not cible or (prochainBloque and prixR <= argent.Value) then
+		cible = prixR
+		if argent.Value >= prixR then
+			titreObjectif.Text = "REBIRTH PRÊT !"
+		else
+			titreObjectif.Text = "PROCHAIN OBJECTIF"
+		end
+		nomCible = "Rebirth " .. (rebirths + 1) .. (prochainBloque and (" : débloque " .. Config.OEUFS[prochainBloque].nom) or "")
+		traitObjectif.Color = Color3.fromRGB(255, 120, 200)
+		degradeJauge.Color = ColorSequence.new(Color3.fromRGB(255, 150, 220), Color3.fromRGB(200, 80, 255))
+	else
+		titreObjectif.Text = "PROCHAIN OBJECTIF"
+		traitObjectif.Color = Color3.fromRGB(150, 120, 255)
+		degradeJauge.Color = ColorSequence.new(Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 150, 40))
+	end
+	texteObjectif.Text = nomCible
+	texteJauge.Text = formaterArgent(math.min(argent.Value, cible)) .. " / " .. formaterArgent(cible)
+	tween(jauge, 0.3, { Size = UDim2.fromScale(math.clamp(argent.Value / cible, 0, 1), 1) })
+end
+task.spawn(function()
+	local stats = joueur:WaitForChild("leaderstats")
+	stats:WaitForChild("Argent").Changed:Connect(majObjectif)
+	local r = stats:WaitForChild("Rebirths", 10)
+	if r then
+		r.Changed:Connect(majObjectif)
+	end
+	majObjectif()
+end)
 
 -- bon retour : ce que tes pets ont gagné pendant ton absence
 task.spawn(function()

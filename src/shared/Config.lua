@@ -460,6 +460,27 @@ end
 function Config.bonusRebirth(fait)
 	return 1 + 0.5 * fait
 end
+
+-- Vraie progression : les gros œufs se débloquent avec les rebirths
+-- œufs 1 à 8 libres, 9 à 14 : rebirth 1, 15 à 20 : rebirth 2, 21 à 25 : rebirth 4, 26 à 30 : rebirth 6
+local PALIERS_REBIRTH = { { 26, 6 }, { 21, 4 }, { 15, 2 }, { 9, 1 } }
+function Config.rebirthRequis(cle)
+	local oeuf = Config.OEUFS[cle]
+	if not oeuf then
+		return 0
+	end
+	for _, palier in PALIERS_REBIRTH do
+		if oeuf.numero >= palier[1] then
+			return palier[2]
+		end
+	end
+	return 0
+end
+function Config.rebirthsDe(joueur)
+	local stats = joueur:FindFirstChild("leaderstats")
+	local r = stats and stats:FindFirstChild("Rebirths")
+	return r and r.Value or 0
+end
 -- ===== Améliorations permanentes (gardées même après un rebirth) =====
 Config.BONUS = {
 	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 5000, facteur = 2.6, max = 20, effet = 0.1 },

@@ -152,6 +152,12 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 
+	local requis = Config.rebirthRequis(cle)
+	if Config.rebirthsDe(joueur) < requis then
+		evNotif:FireClient(joueur, "Cet œuf se débloque au rebirth " .. requis .. " !")
+		return
+	end
+
 	local cycle = verifierCycle(joueur)
 	local stock = Config.stockDuCycle(cycle)[cle]
 	local achats = joueur:GetAttribute("Achats_" .. cle) or 0
