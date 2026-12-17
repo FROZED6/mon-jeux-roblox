@@ -372,7 +372,82 @@ end
 
 -- parent : un cadre (carré de préférence). style : la table « style » d'un œuf de Config ou sa clé.
 -- Renvoie le cadre de l'œuf (qui remplit le parent).
+-- Version pour l'écran du joueur : le VRAI œuf 3D (le même que dans la boutique) rendu dans un petit cadre,
+-- avec la lumière, les reflets et le volume, et qui se balance doucement. (Sur le serveur, ou si le rendu 3D
+-- n'est pas possible, on garde le dessin plat.)
+local balances = setmetatable({}, { __mode = "k" }) -- [modèle] = { pivot, phase }
+local boucleBalance = nil
+local function demarrerBalance()
+	if boucleBalance then
+		return
+	end
+	boucleBalance = game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock()
+		for modele, infos in balances do
+			if modele.Parent then
+				modele:PivotTo(infos.pivot * CFrame.Angles(0, math.sin(t * 0.9 + infos.phase) * 0.35, math.sin(t * 1.7 + infos.phase) * 0.05))
+			else
+				balances[modele] = nil
+			end
+		end
+	end)
+end
+
 function Oeuf2D.dessiner(parent, style, z)
+	local RunService = game:GetService("RunService")
+	if RunService:IsClient() and not (parent:FindFirstAncestorWhichIsA("BillboardGui") or parent:FindFirstAncestorWhichIsA("SurfaceGui")) then
+		local ok, vue = pcall(function()
+			local styleOeuf = style
+			if typeof(styleOeuf) == "string" then
+				local Config = require(script.Parent:WaitForChild("Config"))
+				styleOeuf = Config.OEUFS[styleOeuf] and Config.OEUFS[styleOeuf].style
+			end
+			local cadreVue = Instance.new("ViewportFrame")
+			cadreVue.Name = "Oeuf2D"
+			cadreVue.AnchorPoint = Vector2.new(0.5, 0.5)
+			cadreVue.Position = UDim2.fromScale(0.5, 0.5)
+			cadreVue.Size = UDim2.fromScale(1, 1)
+			cadreVue.BackgroundTransparency = 1
+			cadreVue.ZIndex = z or 1
+			cadreVue.Ambient = Color3.fromRGB(175, 175, 190)
+			cadreVue.LightColor = Color3.fromRGB(255, 252, 245)
+			cadreVue.LightDirection = Vector3.new(-0.8, -1.2, -1)
+			Instance.new("UIAspectRatioConstraint").Parent = cadreVue
+			local oeuf = ModelesOeufs.creer(styleOeuf, 4)
+			for _, d in oeuf:GetDescendants() do
+				if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
+					d:Destroy()
+				end
+			end
+			local pivot = CFrame.Angles(0, math.rad(-18), 0)
+			oeuf:PivotTo(pivot)
+			oeuf.Parent = cadreVue
+			local camera = Instance.new("Camera")
+			camera.FieldOfView = 30
+			local cadreOeuf, tailleOeuf = oeuf:GetBoundingBox()
+			local distance = (tailleOeuf.Y / 2) / math.tan(math.rad(15)) * 1.12
+			camera.CFrame = CFrame.lookAt(cadreOeuf.Position + Vector3.new(0, tailleOeuf.Y * 0.08, -distance), cadreOeuf.Position)
+			camera.Parent = cadreVue
+			cadreVue.CurrentCamera = camera
+			-- ombre douce sous l'œuf
+			local ombre = cadre(cadreVue, (z or 1), NOIR, 0.75)
+			ombre.AnchorPoint = Vector2.new(0.5, 0.5)
+			ombre.Position = UDim2.fromScale(0.52, 0.95)
+			ombre.Size = UDim2.fromScale(0.5, 0.06)
+			rond(ombre)
+			balances[oeuf] = { pivot = pivot, phase = math.random() * 6 }
+			demarrerBalance()
+			cadreVue.Parent = parent
+			return cadreVue
+		end)
+		if ok and vue then
+			return vue
+		end
+	end
+	return Oeuf2D.dessinerPlat(parent, style, z)
+end
+
+function Oeuf2D.dessinerPlat(parent, style, z)
 	z = z or 1
 	if typeof(style) == "string" then
 		local Config = require(script.Parent:WaitForChild("Config"))
