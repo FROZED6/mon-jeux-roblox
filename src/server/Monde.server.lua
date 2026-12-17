@@ -14,11 +14,14 @@ local RAYON_PLACE = 119 -- place du centre (25 % plus grande)
 local RAYON_BASES = 470
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
-local RAYON_FORET = { 600, 700 }
-local RAYON_MONTAGNES = { 720, 900 } -- la falaise commence un peu derrière les bases
+-- la base est plus courte : de l'entrée (z = -120) jusqu'au muret du fond (z = 20), dans le repère de la base
+local BASE_DEMI_X = 120
+local BASE_Z_AVANT = -120
+local BASE_Z_FOND = 20
+local RAYON_FORET = { 515, 590 }
+local RAYON_MONTAGNES = { 615, 820 } -- la falaise commence juste derrière la forêt, derrière les bases
 local TAILLE_CARTE = 3200
-local LAC = Vector3.new(math.sin(math.rad(67.5)) * 630, 0, math.cos(math.rad(67.5)) * 630)
-local RAYON_LAC = 60
+-- (plus de lac : son rond de sable sans eau était laid)
 
 -- Améliorations de base : chaque coin de fouille débloqué fait creuser un pet de plus
 -- (les meilleurs pets du sac sont placés automatiquement)
@@ -339,178 +342,64 @@ local function montagne(centre, hauteur, rayon, detail)
 end
 
 -- ===== Falaise tout autour de la carte =====
--- Un mur de roche presque droit (on ne peut pas grimper), avec des couches de roche de deux teintes,
--- un plateau d'herbe en haut avec des sapins, et des sommets enneigés posés dessus par endroits.
-local HERBE_PIED = { Color3.fromRGB(98, 150, 66), Color3.fromRGB(92, 142, 62), Color3.fromRGB(104, 154, 70) }
-local SAPIN = { Color3.fromRGB(46, 96, 58), Color3.fromRGB(40, 86, 52), Color3.fromRGB(54, 104, 62) }
-local STRATES = { Color3.fromRGB(150, 128, 104), Color3.fromRGB(128, 108, 88) }
-local CHAINE = {
-	segments = 180,
-	-- distance depuis le pied, et part de la hauteur de la crête : le mur monte presque droit jusqu'au plateau (0.6),
-	-- puis les sommets s'élèvent plus loin derrière
-	profil = { { -10, -0.03 }, { 0, 0 }, { 3, 0.12 }, { 6, 0.25 }, { 9, 0.37 }, { 12, 0.48 }, { 15, 0.56 }, { 19, 0.6 },
-		{ 34, 0.62 }, { 60, 0.68 }, { 95, 0.8 }, { 135, 0.93 }, { 175, 1 } },
-	plateau = 8, -- rang du bord du plateau
-}
-local hasardChaine = Random.new(4242)
-local phases = { hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28) }
-local function hauteurCrete(a)
-	-- falaise régulière, et de grands sommets de temps en temps derrière
-	local base = 170 + 18 * math.sin(a * 5 + phases[1]) + 10 * math.sin(a * 13 + phases[2])
-	local pic = math.max(0, math.sin(a * 6 + phases[3])) ^ 3 * 130
-	return base + pic
-end
-local sommets = {} -- [segment][rang] = point
-for i = 0, CHAINE.segments - 1 do
-	sommets[i] = {}
-	local aBase = i / CHAINE.segments * math.pi * 2
-	local crete = hauteurCrete(aBase)
-	local hautFalaise = 170 * 0.6 -- même hauteur de falaise partout : le plateau est bien à plat
-	for j, rang in CHAINE.profil do
-		local a = aBase + ((j > 1 and j < #CHAINE.profil) and hasardChaine:NextNumber(-0.004, 0.004) or 0)
-		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-1.5, 1.5) or 0)
-		local y
-		if j <= CHAINE.plateau then
-			y = rang[2] / 0.6 * hautFalaise + (j > 2 and hasardChaine:NextNumber(-1.5, 1.5) or 0)
-		else
-			y = hautFalaise + (rang[2] - 0.6) / 0.4 * (crete - hautFalaise) + hasardChaine:NextNumber(-4, 4)
-		end
-		sommets[i][j] = Vector3.new(math.sin(a) * r, y, math.cos(a) * r)
-	end
-end
-local function couleurChaine(a, b, c)
-	local y = (a.Y + b.Y + c.Y) / 3
-	local normale = (b - a):Cross(c - a).Unit
-	local raide = math.abs(normale.Y) < 0.5
-	if raide and y < 110 then
-		-- couches de roche, comme une vraie falaise
-		return nuance(STRATES[math.floor(y / 13) % 2 + 1])
-	elseif y > 210 and not raide then
-		return nuance(auHasard(NEIGE))
-	elseif y > 195 then
-		return nuance(auHasard(ROCHE_CLAIRE))
-	elseif y < 8 then
-		return nuance(auHasard(HERBE_PIED))
-	elseif not raide and y < 150 then
-		return nuance(auHasard(HERBE))
-	end
-	return nuance(auHasard(ROCHE))
-end
-for i = 0, CHAINE.segments - 1 do
-	local suivant = (i + 1) % CHAINE.segments
-	for j = 1, #CHAINE.profil - 1 do
-		local a, b = sommets[i][j], sommets[suivant][j]
-		local c, d = sommets[i][j + 1], sommets[suivant][j + 1]
-		triangle(a, b, c, couleurChaine(a, b, c), Enum.Material.SmoothPlastic)
-		triangle(b, d, c, couleurChaine(b, d, c), Enum.Material.SmoothPlastic)
-	end
-end
--- rebord d'herbe en haut de la falaise et rochers tombés au pied
-for i = 0, CHAINE.segments - 1, 3 do
-	local p = sommets[i][1]
-	local direction = Vector3.new(p.X, 0, p.Z).Unit
-	local taille = hasardChaine:NextNumber(6, 14)
-	local roc = Instance.new("Part")
-	roc.Name = "Eboulis"
-	roc.Anchored = true
-	roc.CastShadow = false
-	roc.Material = Enum.Material.Slate
-	roc.Color = nuance(STRATES[hasardChaine:NextInteger(1, 2)])
-	roc.Size = Vector3.new(taille, taille * 0.6, taille * 0.8)
-	roc.CFrame = CFrame.new(p - direction * hasardChaine:NextNumber(2, 8) + Vector3.new(0, taille * 0.2, 0))
-		* CFrame.Angles(hasardChaine:NextNumber(-0.3, 0.3), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(-0.3, 0.3))
-	roc.Parent = montagnes
-end
-
--- sapins sur les pentes d'herbe (pyramides en coins, trois étages)
-local function sapin(position, taille)
-	local modele = Instance.new("Model")
-	modele.Name = "Sapin"
-	local tronc = Instance.new("Part")
-	tronc.Anchored = true
-	tronc.CastShadow = false
-	tronc.Size = Vector3.new(taille * 0.18, taille * 0.35, taille * 0.18)
-	tronc.CFrame = CFrame.new(position + Vector3.new(0, taille * 0.15, 0))
-	tronc.Color = Color3.fromRGB(96, 66, 44)
-	tronc.Material = Enum.Material.Wood
-	tronc.Parent = modele
-	local couleur = auHasard(SAPIN)
-	local tourne = hasardChaine:NextNumber(0, math.pi / 2)
-	for etage = 0, 1 do
-		local largeur = taille * (0.5 - etage * 0.14)
-		local base = position + Vector3.new(0, taille * (0.22 + etage * 0.32), 0)
-		local pointe = base + Vector3.new(0, taille * (0.6 - etage * 0.08), 0)
-		local coins = {}
-		for k = 0, 3 do
-			local angle = tourne + k * math.pi / 2
-			coins[k] = base + Vector3.new(math.cos(angle), 0, math.sin(angle)) * largeur
-		end
-		for k = 0, 3 do
-			triangle(coins[k], coins[(k + 1) % 4], pointe, nuance(couleur:Lerp(Color3.new(1, 1, 1), etage * 0.05)), Enum.Material.SmoothPlastic)
-		end
-	end
-	modele.Parent = montagnes
-end
-for i = 0, CHAINE.segments - 1 do
-	for j = CHAINE.plateau, CHAINE.plateau + 2 do
-		local p = sommets[i][j]
-		if p.Y < 150 and hasardChaine:NextNumber() < 0.3 then
-			local suivant = sommets[(i + 1) % CHAINE.segments][j]
-			local point = p:Lerp(suivant, hasardChaine:NextNumber(0.2, 0.8))
-			-- un peu enfoncé dans la pente pour ne pas flotter
-			sapin(point - Vector3.new(0, 3, 0), hasardChaine:NextNumber(16, 26))
-		end
-	end
-end
-
--- cascade qui tombe de la montagne, en face du lac, avec un petit bassin au pied
+-- Une vraie falaise en terrain (roche Roblox) : un mur de roche presque droit et irrégulier, avec des corniches
+-- et des couches, un plateau d'herbe en haut, et de grands sommets enneigés plus loin derrière.
+-- (le terrain a l'air naturel et lisse, au lieu des grands triangles d'avant)
+terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(128, 118, 106))
+terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(102, 96, 90))
+local HAUT_FALAISE = 105
 do
-	local a = math.rad(67.5 + 180)
-	local direction = Vector3.new(math.sin(a), 0, math.cos(a))
-	local i = math.floor((a % (math.pi * 2)) / (math.pi * 2) * CHAINE.segments + 0.5) % CHAINE.segments
-	local hautCascade = sommets[i][CHAINE.plateau]
-	local pied = direction * (DEBUT_MONTAGNES + 10)
-	local longueur = (hautCascade - pied).Magnitude
-	local eau = Instance.new("Part")
-	eau.Name = "Cascade"
-	eau.Anchored = true
-	eau.CanCollide = false
-	eau.CastShadow = false
-	eau.Material = Enum.Material.Glass
-	eau.Color = Color3.fromRGB(150, 210, 255)
-	eau.Transparency = 0.25
-	eau.Size = Vector3.new(14, 1.2, longueur)
-	eau.CFrame = CFrame.lookAt((hautCascade + pied) / 2 - direction * 3, hautCascade - direction * 3)
-	eau.Parent = montagnes
-	local ecume = Instance.new("ParticleEmitter")
-	ecume.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	ecume.Color = ColorSequence.new(Color3.new(1, 1, 1))
-	ecume.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
-	ecume.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 9) })
-	ecume.Lifetime = NumberRange.new(1, 1.6)
-	ecume.Rate = 14
-	ecume.Speed = NumberRange.new(2, 5)
-	ecume.SpreadAngle = Vector2.new(60, 60)
-	local pierreEcume = Instance.new("Part")
-	pierreEcume.Name = "Ecume"
-	pierreEcume.Anchored = true
-	pierreEcume.CanCollide = false
-	pierreEcume.Transparency = 1
-	pierreEcume.Size = Vector3.new(12, 1, 12)
-	pierreEcume.CFrame = CFrame.new(pied - direction * 12 + Vector3.new(0, 1, 0))
-	pierreEcume.Parent = montagnes
-	ecume.Parent = pierreEcume
-	terrain:FillCylinder(CFrame.new(pied - direction * 18 + Vector3.new(0, -2, 0)), 4, 22, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(pied - direction * 18 + Vector3.new(0, -2.6, 0)), 4, 18, Enum.Material.Water)
+	local hasardFalaise = Random.new(4242)
+	local R = DEBUT_MONTAGNES
+	local SEGMENTS = 220
+	local largeurSegment = 2 * math.pi * (R + 30) / SEGMENTS
+	for i = 0, SEGMENTS - 1 do
+		local a = (i + hasardFalaise:NextNumber(-0.2, 0.2)) / SEGMENTS * math.pi * 2
+		local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
+		local function repere(rayon, y)
+			local p = dehors * rayon + Vector3.new(0, y, 0)
+			return CFrame.lookAt(p, p + dehors)
+		end
+		local haut = HAUT_FALAISE + hasardFalaise:NextNumber(-8, 10)
+		-- le massif : de la roche pleine, du pied jusqu'au plateau, sur 190 studs de profondeur
+		terrain:FillBlock(repere(R + 100, haut / 2 - 10) * CFrame.Angles(0, hasardFalaise:NextNumber(-0.04, 0.04), 0),
+			Vector3.new(largeurSegment * 1.5, haut + 20, 200), Enum.Material.Rock)
+		-- la face : des blocs penchés qui avancent plus ou moins (corniches, couches de roche plus sombre)
+		for etage = 0, 2 do
+			local y = haut * (0.15 + etage * 0.3)
+			local hauteurBloc = haut * hasardFalaise:NextNumber(0.25, 0.4)
+			local avance = hasardFalaise:NextNumber(0, 7)
+			terrain:FillBlock(repere(R + 4 - avance, y) * CFrame.Angles(hasardFalaise:NextNumber(-0.12, 0.05), hasardFalaise:NextNumber(-0.2, 0.2), hasardFalaise:NextNumber(-0.1, 0.1)),
+				Vector3.new(largeurSegment * hasardFalaise:NextNumber(0.8, 1.4), hauteurBloc, 14), etage == 1 and Enum.Material.Slate or Enum.Material.Rock)
+		end
+		-- éboulis au pied
+		if hasardFalaise:NextNumber() < 0.45 then
+			terrain:FillBall(dehors * (R - hasardFalaise:NextNumber(0, 6)) + Vector3.new(0, 0, 0), hasardFalaise:NextNumber(4, 9), Enum.Material.Basalt)
+		end
+		-- plateau d'herbe en haut (avec un rebord de roche au bord)
+		terrain:FillBlock(repere(R + 115, haut + 1.5), Vector3.new(largeurSegment * 1.5, 5, 165), Enum.Material.LeafyGrass)
+		-- grands sommets enneigés plus loin derrière
+		if i % 6 == 0 then
+			local r = hasardFalaise:NextNumber(55, 95)
+			local centre = dehors * (R + hasardFalaise:NextNumber(170, 250)) + Vector3.new(0, haut + r * 0.35, 0)
+			terrain:FillBall(centre, r, Enum.Material.Rock)
+			terrain:FillBall(centre + Vector3.new(0, r * 0.55, 0), r * 0.48, Enum.Material.Snow)
+		end
+		if i % 25 == 0 then
+			task.wait() -- on laisse respirer le serveur
+		end
+	end
 end
 
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
 
--- pas de nuages Roblox : vus d'en bas ils ressemblaient à de la fumée
-local anciensNuages = terrain:FindFirstChildOfClass("Clouds")
-if anciensNuages then
-	anciensNuages:Destroy()
-end
+-- nuages dans le ciel (les nuages de Roblox, hauts et doux)
+local nuagesCiel = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+nuagesCiel.Cover = 0.58
+nuagesCiel.Density = 0.42
+nuagesCiel.Color = Color3.fromRGB(255, 255, 255)
+nuagesCiel.Enabled = true
+nuagesCiel.Parent = terrain
 
 -- mur invisible tout autour : on ne peut pas sortir de la carte
 do
@@ -525,11 +414,7 @@ do
 	end
 end
 
--- un lac avec une plage (sable doré, pas blanc)
 terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 190, 140))
-terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -2, 0)), 4, RAYON_LAC + 10, Enum.Material.Sand)
-terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -3, 0)), 6, RAYON_LAC, Enum.Material.Water)
-terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -9, 0)), 6, RAYON_LAC, Enum.Material.Sand)
 
 -- ===== Végétation =====
 local foret = Instance.new("Folder")
@@ -717,8 +602,8 @@ local function sorteAuHasard()
 	return "cerisier" -- quelques arbres roses seulement
 end
 
-local function loinDuLac(position)
-	return (position - LAC).Magnitude > RAYON_LAC + 15
+local function loinDuLac(_position)
+	return true
 end
 
 local function loinDesBases(position, marge)
@@ -726,7 +611,7 @@ local function loinDesBases(position, marge)
 		local a = (i - 1) / NOMBRE_BASES * math.pi * 2
 		local centreBase = Vector3.new(math.sin(a) * RAYON_BASES, 0, math.cos(a) * RAYON_BASES)
 		local local_ = CFrame.lookAt(centreBase, Vector3.zero):PointToObjectSpace(position)
-		if math.abs(local_.X) < TAILLE_BASE / 2 + marge and math.abs(local_.Z) < TAILLE_BASE / 2 + marge then
+		if math.abs(local_.X) < BASE_DEMI_X + marge and local_.Z > BASE_Z_AVANT - marge and local_.Z < BASE_Z_FOND + marge then
 			return false
 		end
 	end
@@ -847,7 +732,8 @@ local function modelesDesPacks(mots, etiquette)
 end
 
 -- copie d'un modèle de pack : ancré, sans collision, à la hauteur voulue, le bas posé sur « cf »
-local function poserModele(source, cf, hauteur, parent, nom, solide)
+-- parTaille : « hauteur » est alors la plus grande dimension (pour les modèles plats ou larges, comme une fleur couchée)
+local function poserModele(source, cf, hauteur, parent, nom, solide, parTaille)
 	local modele = source:Clone()
 	if modele:IsA("BasePart") then
 		local m = Instance.new("Model")
@@ -855,8 +741,9 @@ local function poserModele(source, cf, hauteur, parent, nom, solide)
 		modele = m
 	end
 	local _, taille = modele:GetBoundingBox()
+	local reference = parTaille and math.max(taille.X, taille.Y, taille.Z) or taille.Y
 	pcall(function()
-		modele:ScaleTo(modele:GetScale() * hauteur / math.max(taille.Y, 0.05))
+		modele:ScaleTo(modele:GetScale() * hauteur / math.max(reference, 0.05))
 	end)
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -1011,7 +898,8 @@ task.spawn(function()
 	local function planter(position, echelle, plat)
 		local sol, normale = surLeSol(position)
 		if sol and normale > (plat or 0.9) then
-			if #arbresDuPack > 0 and hasard:NextNumber() < 0.65 then
+			-- seulement les arbres du pack quand il est là (plus nos anciens arbres)
+			if #arbresDuPack > 0 then
 				arbreDuPack(sol, echelle)
 			else
 				arbre(sol - Vector3.new(0, 0.2, 0), echelle, sorteAuHasard())
@@ -1046,8 +934,23 @@ task.spawn(function()
 			planter(position, tailleArbre())
 		end
 	end
+	-- arbres sur le plateau en haut de la falaise (on les voit dépasser du bord)
+	if #arbresDuPack > 0 then
+		for numero = 1, 260 do
+			pause(numero)
+			planter(pointAuHasard(DEBUT_MONTAGNES + 25, DEBUT_MONTAGNES + 150), hasard:NextNumber(1.2, 2.3), 0.85)
+		end
+	end
 	-- rochers solides : beaucoup au pied des montagnes, quelques-uns dans la forêt et la prairie
+	-- rochers des packs (nom avec « rock » ou « roche ») : ils remplacent nos rochers faits à la main
+	local rochersDuPack = modelesDesPacks({ "rock", "roche" }, "Rochers")
 	local function rochers(sol)
+		if #rochersDuPack > 0 then
+			local source = rochersDuPack[hasard:NextInteger(1, #rochersDuPack)]
+			poserModele(source, CFrame.new(sol - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0),
+				hasard:NextNumber(3, 9), foret, "Rocher", true, true)
+			return
+		end
 		local groupe = Instance.new("Model")
 		groupe.Name = "Rochers"
 		local grand = hasard:NextNumber(4, 11)
@@ -1124,7 +1027,7 @@ task.spawn(function()
 		fleurs.Parent = foret
 		local function fleurDuPack(sol, hauteur)
 			local source = fleursDuPack[hasard:NextInteger(1, #fleursDuPack)]
-			for _, d in poserModele(source, CFrame.new(sol - Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0), hauteur, fleurs, "Fleur"):GetDescendants() do
+			for _, d in poserModele(source, CFrame.new(sol - Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0), hauteur, fleurs, "Fleur", false, true):GetDescendants() do
 				if d:IsA("BasePart") then
 					d.CastShadow = false
 				end
@@ -1135,7 +1038,7 @@ task.spawn(function()
 				local position = centre + Vector3.new(hasard:NextNumber(-ecart, ecart), 0, hasard:NextNumber(-ecart, ecart))
 				local sol, normale = surLeSol(position)
 				if sol and normale > 0.85 and endroitLibre(position, 3) then
-					fleurDuPack(sol, hasard:NextNumber(1.4, 2.6))
+					fleurDuPack(sol, hasard:NextNumber(1.2, 2.2))
 				end
 			end
 		end
