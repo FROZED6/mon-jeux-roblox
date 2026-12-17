@@ -74,16 +74,24 @@ local function moyenneSequence(seq)
 	return s / #seq.Keypoints
 end
 
+-- un nombre utilisable (pas NaN, pas l'infini) : sinon 0
+local function sur(x, maximum)
+	if typeof(x) ~= "number" or x ~= x or x == math.huge or x == -math.huge then
+		return 0
+	end
+	return math.clamp(x, 0, maximum or 1e6)
+end
+
 function AurasPack.noter(unite)
 	local note = 0
 	local r, g, b, poids = 0, 0, 0, 0
 	for _, d in unite:GetDescendants() do
 		if d:IsA("ParticleEmitter") then
-			local vie = (d.Lifetime.Min + d.Lifetime.Max) / 2
-			local taille = maxSequence(d.Size)
-			local opacite = 1 - math.clamp(moyenneSequence(d.Transparency), 0, 1)
-			local visible = math.max(d.Rate, 0) * vie * taille * taille * (0.5 + d.LightEmission) * opacite
-			note += 12 + math.sqrt(visible) * 8
+			local vie = sur((d.Lifetime.Min + d.Lifetime.Max) / 2, 20)
+			local taille = sur(maxSequence(d.Size), 50)
+			local opacite = 1 - sur(moyenneSequence(d.Transparency), 1)
+			local visible = sur(sur(d.Rate, 500) * vie * taille * taille * (0.5 + sur(d.LightEmission, 1)) * opacite)
+			note += 12 + math.min(400, math.sqrt(visible) * 8)
 			local p = math.max(0.1, visible)
 			for _, k in d.Color.Keypoints do
 				r += k.Value.R * p
@@ -92,11 +100,11 @@ function AurasPack.noter(unite)
 				poids += p
 			end
 		elseif d:IsA("Beam") then
-			note += 22 + math.min(30, (d.Width0 + d.Width1) * 3)
+			note += 22 + math.min(30, sur(d.Width0 + d.Width1, 100) * 3)
 		elseif d:IsA("Trail") then
 			note += 14
 		elseif d:IsA("Light") then
-			note += 6 + math.min(20, d.Brightness * d.Range * 0.6)
+			note += 6 + math.min(20, sur(d.Brightness, 100) * sur(d.Range, 100) * 0.6)
 		elseif d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") then
 			note += 8
 		elseif d:IsA("BasePart") and d.Transparency < 0.95 then
@@ -104,8 +112,8 @@ function AurasPack.noter(unite)
 			note += 18
 		end
 	end
-	local couleur = poids > 0 and Color3.new(r / poids, g / poids, b / poids) or Color3.new(1, 1, 1)
-	return math.floor(note + 0.5), couleur
+	local couleur = poids > 0 and Color3.new(math.clamp(r / poids, 0, 1), math.clamp(g / poids, 0, 1), math.clamp(b / poids, 0, 1)) or Color3.new(1, 1, 1)
+	return math.floor(sur(note, 1e7) + 0.5), couleur
 end
 
 -- ===== Nettoyage d'une aura du pack =====
@@ -175,8 +183,17 @@ local function chercherUnites(o, liste, profondeur)
 	if profondeur > 6 or not contientEffets(o) then
 		return
 	end
-	if estRangement(o) then
+	-- un groupe qui contient plusieurs auras complètes (ex. « Main Auras ») : on prend chaque aura séparément
+	local sousAuras = {}
+	if not o:FindFirstChildOfClass("Humanoid") then
 		for _, enfant in o:GetChildren() do
+			if (enfant:IsA("Model") or enfant:IsA("Folder")) and contientEffets(enfant) then
+				table.insert(sousAuras, enfant)
+			end
+		end
+	end
+	if estRangement(o) or #sousAuras >= 2 then
+		for _, enfant in (#sousAuras >= 2 and sousAuras or o:GetChildren()) do
 			chercherUnites(enfant, liste, profondeur + 1)
 		end
 	else

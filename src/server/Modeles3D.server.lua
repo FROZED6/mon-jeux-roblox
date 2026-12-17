@@ -32,11 +32,15 @@ local function modelesDuHaut(racine)
 	local liste = {}
 	for _, d in racine:GetDescendants() do
 		local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
-		local estPiece = d:IsA("MeshPart") and not d.Parent:IsA("Model")
+		local estPiece = d:IsA("MeshPart") and not d.Parent:IsA("Model") and not d.Parent:IsA("BasePart")
 		if estModele or estPiece then
+			-- pas un morceau d'un autre modèle (ni une pièce collée sous une autre pièce : yeux, lueur, ailes...),
+			-- et pas rangé dans un dossier d'auras ou d'effets du pack
 			local parent, dedans = d.Parent, false
 			while parent and parent ~= racine do
-				if parent:IsA("Model") then
+				local n = string.lower(parent.Name)
+				if parent:IsA("Model") or parent:IsA("BasePart") or n:find("aura", 1, true) or n:find("vfx", 1, true) or n:find("effect", 1, true)
+					or n:find("particle", 1, true) then
 					dedans = true
 					break
 				end
@@ -64,9 +68,13 @@ local function taillePack(nom)
 	return "Petit"
 end
 
--- copie propre (une MeshPart seule devient un Model)
+-- copie propre (une MeshPart seule devient un Model) ; « Meshes/chat-jelly_fruit_mesh » devient « chat jelly fruit »
 local function copier(objet)
 	local copie = objet:Clone()
+	if copie.Name:sub(1, 7) == "Meshes/" then
+		local propre = copie.Name:sub(8):gsub("_mesh$", ""):gsub("[_%-]", " ")
+		copie.Name = propre
+	end
 	if copie:IsA("BasePart") then
 		local m = Instance.new("Model")
 		m.Name = copie.Name
@@ -109,6 +117,13 @@ local function raisonRefusPet(modele)
 	end
 	if n == "part" or n == "model" or n == "meshpart" or n == "union" then
 		return "pas de nom"
+	end
+	-- des morceaux d'effets rangés à part dans certains packs (lueurs, yeux, boules de feu, lumières...)
+	local base = n:gsub("%s%d+$", "")
+	local MORCEAUX = { sa = true, extra = true, transparent = true, _prop = true, eyes = true, pupil = true, runes = true, glow = true, neon = true,
+		wisp = true, snowflakes = true, fireball = true, lightsa = true, lightsb = true, blackhole_dots = true, galaxy = true, sphere = true, body = true }
+	if MORCEAUX[base] then
+		return "morceau d'effet"
 	end
 	-- il faut un vrai corps : assez de pièces visibles et pleines
 	local volume, total = 0, 0
@@ -369,4 +384,30 @@ end
 
 if #packsPets == 0 then
 	print("[Pets] aucun pack trouvé : les noms doivent commencer par « Pets »")
+end
+
+-- ===== Diagnostic : les fichiers refusés par Roblox (« Asset is not approved » / « archived ») =====
+-- Ces images ou formes ne s'affichent pas (l'objet devient noir ou disparaît). On écrit dans Output où elles sont,
+-- pour pouvoir supprimer ou remplacer l'objet. Ajoute ici les numéros qu'Output signale.
+do
+	local REFUSES = { "12867093437", "13980004222", "14390491754", "14687560696" }
+	local PROPRIETES = { "MeshId", "TextureID", "Texture", "ColorMap", "Image", "SoundId" }
+	task.delay(2, function()
+		for _, lieu in { ServerStorage, game:GetService("ReplicatedStorage"), workspace } do
+			for _, d in lieu:GetDescendants() do
+				for _, prop in PROPRIETES do
+					local ok, valeur = pcall(function()
+						return (d :: any)[prop]
+					end)
+					if ok and typeof(valeur) == "string" and valeur ~= "" then
+						for _, id in REFUSES do
+							if valeur:find(id, 1, true) then
+								print(("[Refusé] %s (%s = %s) : ce fichier ne s'affiche pas"):format(d:GetFullName(), prop, id))
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
 end
