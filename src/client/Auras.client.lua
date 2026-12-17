@@ -42,6 +42,47 @@ local function couleurRarete(aura)
 	return r and r.couleur or Color3.new(1, 1, 1)
 end
 
+-- ton modèle de coffre le plus proche de la rareté (copiés par CoffresBoss.server dans ReplicatedStorage.ModelesCoffres)
+local function modeleCoffre(indice, infos)
+	local dossier = ReplicatedStorage:FindFirstChild("ModelesCoffres")
+	local meilleur, ecart = nil, math.huge
+	for _, m in dossier and dossier:GetChildren() or {} do
+		local r = m:GetAttribute("Rarete") or 1
+		local e = math.abs(r - indice) + (r > indice and 0.5 or 0)
+		if e < ecart then
+			meilleur, ecart = m, e
+		end
+	end
+	if meilleur then
+		return meilleur:Clone()
+	end
+	-- pas de modèle : un coffre simple en 3D, aux couleurs de la rareté
+	local m = Instance.new("Model")
+	local function bloc(nom, taille, cf, couleur, matiere)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Anchored = true
+		p.Size = taille
+		p.CFrame = cf
+		p.Color = couleur
+		p.Material = matiere
+		p.Parent = m
+		return p
+	end
+	bloc("Caisse", Vector3.new(3.6, 2, 2.4), CFrame.new(0, 1, 0), infos.couleur, Enum.Material.Wood)
+	local lid = Instance.new("Model")
+	lid.Name = "Lid"
+	lid.Parent = m
+	bloc("Couvercle", Vector3.new(3.7, 0.9, 2.5), CFrame.new(0, 2.45, 0), infos.couleur:Lerp(Color3.new(1, 1, 1), 0.15), Enum.Material.Wood).Parent = lid
+	for _, x in { -1.2, 1.2 } do
+		bloc("Bande", Vector3.new(0.35, 2.05, 2.45), CFrame.new(x, 1, 0), infos.metal, Enum.Material.Metal)
+		bloc("BandeHaut", Vector3.new(0.35, 0.95, 2.55), CFrame.new(x, 2.45, 0), infos.metal, Enum.Material.Metal).Parent = lid
+	end
+	bloc("Serrure", Vector3.new(0.6, 0.7, 0.2), CFrame.new(0, 1.9, -1.3), infos.metal, Enum.Material.Metal)
+	m.PrimaryPart = m:FindFirstChild("Caisse")
+	return m
+end
+
 local file = {}
 local enCours = false
 
@@ -71,31 +112,52 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 		ui("UIGradient", bras, { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) }) })
 		table.insert(rayons, bras)
 	end
-	local corps = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.9, 0.48),
-		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 })
-	ui("UICorner", corps, { CornerRadius = UDim.new(0.12, 0) })
-	ui("UIStroke", corps, { Color = Color3.fromRGB(30, 20, 30), Thickness = 4 })
-	ui("UIGradient", corps, { Rotation = 90, Color = ColorSequence.new(coffre.couleur, coffre.couleur:Lerp(Color3.new(0, 0, 0), 0.35)) })
-	local couvercle = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.94, 0.3),
-		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 })
-	ui("UICorner", couvercle, { CornerRadius = UDim.new(0.45, 0) })
-	ui("UIStroke", couvercle, { Color = Color3.fromRGB(30, 20, 30), Thickness = 4 })
-	ui("UIGradient", couvercle, { Rotation = 90, Color = ColorSequence.new(coffre.couleur:Lerp(Color3.new(1, 1, 1), 0.25), coffre.couleur) })
-	-- bandes de métal et serrure
-	local bandes = {}
-	for _, x in { 0.2, 0.8 } do
-		local b = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.45), Size = UDim2.fromScale(0.08, 0.48),
-			BackgroundColor3 = coffre.metal, ZIndex = 5 })
-		ui("UIStroke", b, { Color = Color3.fromRGB(30, 20, 30), Thickness = 2 })
-		table.insert(bandes, b)
+	-- le vrai coffre 3D (ton modèle de la bonne rareté), dans une fenêtre 3D au milieu de l'écran
+	local vue = ui("ViewportFrame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(1.5, 1.5),
+		BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 160, 190), LightColor = Color3.fromRGB(255, 245, 225),
+		LightDirection = Vector3.new(-0.6, -1, -0.8), ZIndex = 3 })
+	local monde = ui("WorldModel", vue)
+	local modele = modeleCoffre(indiceCoffre, coffre)
+	modele.Parent = monde
+	local boite, taille = modele:GetBoundingBox()
+	local base = CFrame.new(-boite.Position) * modele:GetPivot()
+	local camera = ui("Camera", vue, { FieldOfView = 30 })
+	vue.CurrentCamera = camera
+	local rayon = math.max(taille.X, taille.Y, taille.Z)
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, rayon * 0.55, rayon * 2.3), Vector3.new(0, -rayon * 0.05, 0))
+	-- le couvercle de ton modèle (s'il a un morceau qui s'appelle lid / top / couvercle...) pivote vers l'arrière
+	local couvercle = nil
+	for _, d in modele:GetDescendants() do
+		local n = string.lower(d.Name)
+		if (d:IsA("BasePart") or d:IsA("Model")) and (n:find("lid") or n:find("couvercle") or n:find("cover") or n == "top" or n:find("haut")) then
+			couvercle = d
+			break
+		end
 	end
-	local serrure = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.14, 0.17),
-		BackgroundColor3 = coffre.metal, ZIndex = 6 })
-	ui("UICorner", serrure, { CornerRadius = UDim.new(0.3, 0) })
-	ui("UIStroke", serrure, { Color = Color3.fromRGB(30, 20, 30), Thickness = 3 })
-	local trou = ui("Frame", serrure, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.25, 0.4),
-		BackgroundColor3 = Color3.fromRGB(30, 20, 30), ZIndex = 7 })
-	ui("UICorner", trou, { CornerRadius = UDim.new(1, 0) })
+	local morceauxCouvercle = {}
+	if couvercle then
+		local parts = couvercle:IsA("BasePart") and { couvercle } or {}
+		for _, d in couvercle:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+		for _, p in parts do
+			table.insert(morceauxCouvercle, { p, p.CFrame })
+		end
+	end
+	local orientation = CFrame.Angles(0, math.rad(200), 0)
+	local function poser(cf)
+		modele:PivotTo(cf * base)
+	end
+	poser(orientation)
+	local tourne3D = RunService.RenderStepped:Connect(function(dt)
+		orientation = CFrame.Angles(0, dt * 0.6, 0) * orientation
+	end)
+	local secousse = CFrame.new()
+	local suivi = RunService.RenderStepped:Connect(function()
+		poser(secousse * orientation)
+	end)
 
 	Sons.jouer("OuvrirMenu")
 	tween(echelle, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -106,21 +168,39 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	for k = 1, 3 do
 		Sons.jouer("Coffre", 0.9 + k * 0.1)
 		for _ = 1, 6 do
-			scene.Rotation = (math.random() - 0.5) * 6 * k
-			scene.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.006 * k, 0.45)
+			secousse = CFrame.Angles(0, 0, math.rad((math.random() - 0.5) * 8 * k)) * CFrame.new((math.random() - 0.5) * 0.04 * k * rayon, 0, 0)
 			task.wait(0.03)
 		end
-		scene.Rotation = 0
-		scene.Position = UDim2.fromScale(0.5, 0.45)
+		secousse = CFrame.new()
 		task.wait(0.22)
 	end
 	-- il s'ouvre : le couvercle s'envole, flash, rayons
 	Sons.jouer("Revelation")
-	tween(couvercle, 0.5, { Position = UDim2.fromScale(0.62, -0.1), Rotation = 35, BackgroundTransparency = 1 })
-	for _, d in couvercle:GetChildren() do
-		if d:IsA("UIStroke") then
-			tween(d, 0.4, { Transparency = 1 })
+	if #morceauxCouvercle > 0 then
+		-- le couvercle bascule vers l'arrière autour de sa charnière
+		suivi:Disconnect()
+		tourne3D:Disconnect()
+		local c: any = couvercle
+		local boiteC, tailleC
+		if c:IsA("Model") then
+			boiteC, tailleC = c:GetBoundingBox()
+		else
+			boiteC, tailleC = c.CFrame, c.Size
 		end
+		local charniere = boiteC * CFrame.new(0, -tailleC.Y / 2, tailleC.Z / 2)
+		local angle = Instance.new("NumberValue")
+		tween(angle, 0.45, { Value = 1 }, Enum.EasingStyle.Back)
+		local lienCouvercle
+		lienCouvercle = RunService.RenderStepped:Connect(function()
+			local rot = charniere * CFrame.Angles(math.rad(-105 * angle.Value), 0, 0) * charniere:Inverse()
+			for _, m in morceauxCouvercle do
+				m[1].CFrame = rot * m[2]
+			end
+		end)
+		task.delay(1.2, function()
+			lienCouvercle:Disconnect()
+			angle:Destroy()
+		end)
 	end
 	local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, ZIndex = 50 })
 	tween(flash, 0.5, { BackgroundTransparency = 1 })
@@ -134,14 +214,11 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	end)
 	task.wait(0.35)
 	-- le coffre descend un peu et s'efface : la roulette prend la place
-	for _, o in { corps, serrure, trou, bandes[1], bandes[2] } do
-		tween(o, 0.35, { BackgroundTransparency = 1 })
-		for _, d in o:GetChildren() do
-			if d:IsA("UIStroke") then
-				tween(d, 0.3, { Transparency = 1 })
-			end
-		end
-	end
+	tween(vue, 0.4, { ImageTransparency = 1 })
+	task.delay(0.45, function()
+		suivi:Disconnect()
+		tourne3D:Disconnect()
+	end)
 	tween(nomCoffre, 0.3, { TextTransparency = 1 })
 	tween(traitNom, 0.3, { Transparency = 1 })
 
