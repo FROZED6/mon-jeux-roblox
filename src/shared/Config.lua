@@ -33,19 +33,19 @@ local DEFINITIONS_OEUFS = {
 		pets = { { "Petite taupe", Color3.fromRGB(110, 85, 70) }, { "Lapin des champs", Color3.fromRGB(200, 170, 130) }, { "Hamster gris", Color3.fromRGB(150, 140, 135) }, { "Poussin", Color3.fromRGB(255, 220, 90) }, { "Chaton tigré", Color3.fromRGB(235, 150, 70) }, { "Ourson miel", Color3.fromRGB(200, 150, 70) }, { "Renardeau", Color3.fromRGB(230, 120, 50) } } },
 	{ cle = "Topaze", nom = "Œuf de bronze", prix = 500, apparition = 0.9, stock = { 2, 5 },
 		style = { couleur = Color3.fromRGB(190, 118, 60), matiere = "Metal", reflet = 0.1, motifs = {"bande"}, couleur2 = Color3.fromRGB(120, 70, 35) },
-		pets = { { "Écureuil roux", Color3.fromRGB(190, 95, 45) }, { "Hérisson des bois", Color3.fromRGB(150, 110, 80) }, { "Hibou brun", Color3.fromRGB(130, 95, 60) }, { "Ourson brun", Color3.fromRGB(120, 80, 50) }, { "Cerf des bois", Color3.fromRGB(170, 115, 70) }, { "Renard des bois", Color3.fromRGB(200, 110, 50) }, { "Loup gris", Color3.fromRGB(140, 140, 150) } } },
+		pets = { { "Écureuil roux", Color3.fromRGB(190, 95, 45) }, { "Raton laveur", Color3.fromRGB(150, 110, 80) }, { "Hibou brun", Color3.fromRGB(130, 95, 60) }, { "Ourson brun", Color3.fromRGB(120, 80, 50) }, { "Cerf des bois", Color3.fromRGB(170, 115, 70) }, { "Renard des bois", Color3.fromRGB(200, 110, 50) }, { "Loup gris", Color3.fromRGB(140, 140, 150) } } },
 	{ cle = "Emeraude", nom = "Œuf d'argent", prix = 3000, apparition = 0.8, stock = { 2, 4 },
 		style = { couleur = Color3.fromRGB(205, 210, 218), matiere = "Metal", reflet = 0.25, motifs = {"bande", "rayures"}, couleur2 = Color3.fromRGB(140, 146, 156) },
-		pets = { { "Lapin des neiges", Color3.fromRGB(245, 245, 250) }, { "Renard polaire", Color3.fromRGB(235, 240, 245) }, { "Loup blanc", Color3.fromRGB(235, 235, 240) }, { "Pingouin", Color3.fromRGB(40, 45, 60) }, { "Hibou des neiges", Color3.fromRGB(240, 240, 235) }, { "Hérisson des neiges", Color3.fromRGB(230, 230, 235) }, { "Ours polaire", Color3.fromRGB(250, 250, 245) } } },
+		pets = { { "Lapin des neiges", Color3.fromRGB(245, 245, 250) }, { "Renard polaire", Color3.fromRGB(235, 240, 245) }, { "Loup blanc", Color3.fromRGB(235, 235, 240) }, { "Pingouin", Color3.fromRGB(40, 45, 60) }, { "Hibou des neiges", Color3.fromRGB(240, 240, 235) }, { "Panda", Color3.fromRGB(230, 230, 235) }, { "Ours polaire", Color3.fromRGB(250, 250, 245) } } },
 	{ cle = "Foret", nom = "Œuf d'or", prix = 10000, apparition = 0.7, stock = { 2, 4 },
 		style = { couleur = Color3.fromRGB(250, 196, 60), matiere = "Metal", reflet = 0.3, motifs = {"bande", "gemmes", "couronne"}, couleur2 = Color3.fromRGB(200, 140, 30), couleur3 = Color3.fromRGB(230, 40, 70) },
-		pets = { { "Hamster doré", Color3.fromRGB(240, 190, 90) }, { "Chat des sables", Color3.fromRGB(220, 190, 130) }, { "Lynx doré", Color3.fromRGB(230, 180, 90) }, { "Lionceau", Color3.fromRGB(225, 170, 80) }, { "Aigle royal", Color3.fromRGB(110, 80, 55) }, { "Scarabée solaire", Color3.fromRGB(255, 190, 40) }, { "Lion doré", Color3.fromRGB(240, 190, 60) } } },
+		pets = { { "Hamster doré", Color3.fromRGB(240, 190, 90) }, { "Singe des sables", Color3.fromRGB(220, 190, 130) }, { "Lynx doré", Color3.fromRGB(230, 180, 90) }, { "Lionceau", Color3.fromRGB(225, 170, 80) }, { "Aigle royal", Color3.fromRGB(110, 80, 55) }, { "Scarabée solaire", Color3.fromRGB(255, 190, 40) }, { "Lion doré", Color3.fromRGB(240, 190, 60) } } },
 	{ cle = "Volcan", nom = "Œuf de diamant", prix = 25000, apparition = 0.6, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(170, 235, 255), matiere = "Glass", transparence = 0.2, reflet = 0.35, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 255, 255), couleur3 = Color3.fromRGB(200, 245, 255) },
 		pets = { { "Chat de cristal", Color3.fromRGB(170, 230, 255) }, { "Lapin de diamant", Color3.fromRGB(200, 240, 255) }, { "Hibou de cristal", Color3.fromRGB(190, 230, 255) }, { "Crabe de quartz", Color3.fromRGB(230, 200, 255) }, { "Golem de cristal", Color3.fromRGB(130, 200, 255) }, { "Phénix de diamant", Color3.fromRGB(180, 240, 255) }, { "Licorne de diamant", Color3.fromRGB(220, 250, 255) } } },
 	{ cle = "Obsidienne", nom = "Œuf de jade", prix = 60000, apparition = 0.55, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(70, 170, 110), matiere = "Marble", motifs = {"vagues"}, couleur2 = Color3.fromRGB(40, 120, 75) },
-		pets = { { "Grenouille verte", Color3.fromRGB(90, 180, 70) }, { "Tortue des marais", Color3.fromRGB(90, 130, 70) }, { "Serpent de jade", Color3.fromRGB(60, 170, 100) }, { "Salamandre tachetée", Color3.fromRGB(240, 170, 40) }, { "Caméléon", Color3.fromRGB(120, 200, 90) }, { "Iguane vert", Color3.fromRGB(100, 180, 80) }, { "Crocodile", Color3.fromRGB(70, 110, 60) } } },
+		pets = { { "Grenouille verte", Color3.fromRGB(90, 180, 70) }, { "Tortue des marais", Color3.fromRGB(90, 130, 70) }, { "Serpent de jade", Color3.fromRGB(60, 170, 100) }, { "Salamandre tachetée", Color3.fromRGB(240, 170, 40) }, { "Caméléon", Color3.fromRGB(120, 200, 90) }, { "Axolotl", Color3.fromRGB(100, 180, 80) }, { "Crocodile", Color3.fromRGB(70, 110, 60) } } },
 	{ cle = "Cosmique", nom = "Œuf de rubis", prix = 130000, apparition = 0.5, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(220, 40, 70), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 200, 210), couleur3 = Color3.fromRGB(255, 90, 90) },
 		pets = { { "Lézard de braise", Color3.fromRGB(220, 90, 40) }, { "Renard de feu", Color3.fromRGB(240, 100, 30) }, { "Golem de rubis", Color3.fromRGB(180, 40, 60) }, { "Crabe magma", Color3.fromRGB(200, 60, 40) }, { "Phénix de braise", Color3.fromRGB(255, 120, 40) }, { "Salamandre ardente", Color3.fromRGB(255, 90, 40) }, { "Dragon rouge", Color3.fromRGB(200, 40, 40) } } },
@@ -69,7 +69,7 @@ local DEFINITIONS_OEUFS = {
 		pets = { { "Hérisson givré", Color3.fromRGB(190, 220, 240) }, { "Renard de givre", Color3.fromRGB(210, 235, 255) }, { "Pingouin givré", Color3.fromRGB(170, 210, 240) }, { "Hibou de glace", Color3.fromRGB(180, 220, 250) }, { "Ours des glaces", Color3.fromRGB(220, 240, 255) }, { "Licorne des glaces", Color3.fromRGB(210, 240, 255) }, { "Dragon de givre", Color3.fromRGB(150, 210, 255) } } },
 	{ cle = "O14", nom = "Œuf de tempête", prix = 18000000, apparition = 0.25, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(70, 80, 110), matiere = "Slate", motifs = {"eclairs"}, couleur2 = Color3.fromRGB(255, 240, 90) },
-		pets = { { "Corbeau orageux", Color3.fromRGB(50, 50, 70) }, { "Aigle tonnerre", Color3.fromRGB(90, 100, 140) }, { "Chauve-souris d'orage", Color3.fromRGB(60, 60, 90) }, { "Loup de foudre", Color3.fromRGB(80, 90, 130) }, { "Lion de tempête", Color3.fromRGB(110, 120, 160) }, { "Golem de foudre", Color3.fromRGB(90, 90, 130) }, { "Oiseau-tonnerre", Color3.fromRGB(255, 220, 60) } } },
+		pets = { { "Corbeau orageux", Color3.fromRGB(50, 50, 70) }, { "Aigle tonnerre", Color3.fromRGB(90, 100, 140) }, { "Chauve-souris d'orage", Color3.fromRGB(60, 60, 90) }, { "Loup de foudre", Color3.fromRGB(80, 90, 130) }, { "Griffon de tempête", Color3.fromRGB(110, 120, 160) }, { "Golem de foudre", Color3.fromRGB(90, 90, 130) }, { "Oiseau-tonnerre", Color3.fromRGB(255, 220, 60) } } },
 	{ cle = "O15", nom = "Œuf du désert", prix = 36000000, apparition = 0.22, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(225, 190, 120), matiere = "Sandstone", motifs = {"rayures", "gemmes"}, couleur2 = Color3.fromRGB(160, 110, 60), couleur3 = Color3.fromRGB(60, 160, 230) },
 		pets = { { "Scarabée doré", Color3.fromRGB(220, 170, 40) }, { "Serpent des sables", Color3.fromRGB(200, 160, 100) }, { "Crabe des dunes", Color3.fromRGB(210, 170, 110) }, { "Lynx du désert", Color3.fromRGB(210, 170, 110) }, { "Sphinx", Color3.fromRGB(230, 200, 130) }, { "Lion des sables", Color3.fromRGB(220, 180, 110) }, { "Phénix du désert", Color3.fromRGB(255, 170, 60) } } },
@@ -81,10 +81,10 @@ local DEFINITIONS_OEUFS = {
 		pets = { { "Crabe corail", Color3.fromRGB(255, 110, 90) }, { "Grenouille corail", Color3.fromRGB(255, 140, 120) }, { "Pingouin corail", Color3.fromRGB(240, 120, 110) }, { "Tortue corail", Color3.fromRGB(240, 120, 110) }, { "Serpent corail", Color3.fromRGB(255, 90, 80) }, { "Dragon corail", Color3.fromRGB(255, 100, 100) }, { "Hydre corail", Color3.fromRGB(250, 80, 110) } } },
 	{ cle = "O18", nom = "Œuf de cerisier", prix = 300000000, apparition = 0.16, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(255, 200, 220), matiere = "SmoothPlastic", motifs = {"fleurs"}, couleur2 = Color3.fromRGB(255, 140, 180) },
-		pets = { { "Lapin cerisier", Color3.fromRGB(255, 210, 225) }, { "Chat sakura", Color3.fromRGB(255, 180, 205) }, { "Hibou sakura", Color3.fromRGB(250, 190, 210) }, { "Renard sakura", Color3.fromRGB(250, 170, 200) }, { "Cerf sakura", Color3.fromRGB(240, 190, 210) }, { "Licorne sakura", Color3.fromRGB(255, 200, 225) }, { "Phénix sakura", Color3.fromRGB(255, 150, 190) } } },
+		pets = { { "Lapin cerisier", Color3.fromRGB(255, 210, 225) }, { "Kitsune sakura", Color3.fromRGB(255, 180, 205) }, { "Koala sakura", Color3.fromRGB(250, 190, 210) }, { "Renard sakura", Color3.fromRGB(250, 170, 200) }, { "Cerf sakura", Color3.fromRGB(240, 190, 210) }, { "Licorne sakura", Color3.fromRGB(255, 200, 225) }, { "Phénix sakura", Color3.fromRGB(255, 150, 190) } } },
 	{ cle = "O19", nom = "Œuf bonbon", prix = 600000000, apparition = 0.15, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(255, 170, 220), matiere = "SmoothPlastic", motifs = {"rayures", "pois"}, couleur2 = Color3.fromRGB(120, 220, 255) },
-		pets = { { "Hamster bonbon", Color3.fromRGB(255, 180, 210) }, { "Ours guimauve", Color3.fromRGB(255, 235, 240) }, { "Grenouille gélifiée", Color3.fromRGB(120, 230, 200) }, { "Lapin caramel", Color3.fromRGB(220, 150, 90) }, { "Licorne arc-en-ciel", Color3.fromRGB(255, 200, 255) }, { "Hibou réglisse", Color3.fromRGB(40, 30, 35) }, { "Dragon sucre d'orge", Color3.fromRGB(255, 90, 120) } } },
+		pets = { { "Hamster bonbon", Color3.fromRGB(255, 180, 210) }, { "Vache fraise", Color3.fromRGB(255, 235, 240) }, { "Grenouille gélifiée", Color3.fromRGB(120, 230, 200) }, { "Cochon caramel", Color3.fromRGB(220, 150, 90) }, { "Licorne arc-en-ciel", Color3.fromRGB(255, 200, 255) }, { "Hibou réglisse", Color3.fromRGB(40, 30, 35) }, { "Dragon sucre d'orge", Color3.fromRGB(255, 90, 120) } } },
 	{ cle = "O20", nom = "Œuf mécanique", prix = 1200000000, apparition = 0.14, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(150, 155, 165), matiere = "DiamondPlate", motifs = {"bande", "engrenage"}, couleur2 = Color3.fromRGB(205, 150, 60) },
 		pets = { { "Taupe mécanique", Color3.fromRGB(150, 150, 160) }, { "Hibou robot", Color3.fromRGB(170, 175, 185) }, { "Crabe mécanique", Color3.fromRGB(150, 150, 160) }, { "Chat robot", Color3.fromRGB(130, 140, 150) }, { "Golem d'acier", Color3.fromRGB(120, 125, 135) }, { "Lion d'acier", Color3.fromRGB(140, 145, 155) }, { "Dragon mécanique", Color3.fromRGB(180, 140, 80) } } },
@@ -96,7 +96,7 @@ local DEFINITIONS_OEUFS = {
 		pets = { { "Golem runique", Color3.fromRGB(90, 100, 110) }, { "Cerf runique", Color3.fromRGB(110, 120, 130) }, { "Hibou runique", Color3.fromRGB(100, 120, 140) }, { "Renard runique", Color3.fromRGB(100, 110, 130) }, { "Gardien runique", Color3.fromRGB(80, 140, 170) }, { "Lion runique", Color3.fromRGB(90, 130, 160) }, { "Dragon runique", Color3.fromRGB(60, 90, 130) } } },
 	{ cle = "O23", nom = "Œuf de lumière", prix = 10000000000, apparition = 0.11, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(255, 245, 200), matiere = "SmoothPlastic", motifs = {"coeur", "rayons"}, couleur2 = Color3.fromRGB(255, 230, 120), couleur3 = Color3.fromRGB(255, 250, 220) },
-		pets = { { "Fée lumineuse", Color3.fromRGB(255, 240, 180) }, { "Licorne de lumière", Color3.fromRGB(255, 250, 230) }, { "Hibou de lumière", Color3.fromRGB(255, 245, 200) }, { "Lion solaire", Color3.fromRGB(255, 210, 90) }, { "Phénix solaire", Color3.fromRGB(255, 200, 60) }, { "Dragon de lumière", Color3.fromRGB(255, 230, 150) }, { "Gardien solaire", Color3.fromRGB(255, 230, 140) } } },
+		pets = { { "Fée lumineuse", Color3.fromRGB(255, 240, 180) }, { "Pégase de lumière", Color3.fromRGB(255, 250, 230) }, { "Hibou de lumière", Color3.fromRGB(255, 245, 200) }, { "Lion solaire", Color3.fromRGB(255, 210, 90) }, { "Phénix solaire", Color3.fromRGB(255, 200, 60) }, { "Dragon de lumière", Color3.fromRGB(255, 230, 150) }, { "Gardien solaire", Color3.fromRGB(255, 230, 140) } } },
 	{ cle = "O24", nom = "Œuf toxique", prix = 20000000000, apparition = 0.1, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(120, 220, 60), matiere = "SmoothPlastic", motifs = {"pois", "coeur"}, couleur2 = Color3.fromRGB(60, 140, 30), couleur3 = Color3.fromRGB(180, 255, 90) },
 		pets = { { "Grenouille toxique", Color3.fromRGB(130, 230, 60) }, { "Champignon toxique", Color3.fromRGB(150, 60, 200) }, { "Crabe toxique", Color3.fromRGB(120, 200, 60) }, { "Serpent venimeux", Color3.fromRGB(90, 200, 60) }, { "Golem toxique", Color3.fromRGB(80, 150, 50) }, { "Chauve-souris toxique", Color3.fromRGB(110, 60, 150) }, { "Hydre toxique", Color3.fromRGB(110, 220, 80) } } },
@@ -251,6 +251,13 @@ end
 -- Retrouver un pet par son nom (pour la statue, l'inventaire...)
 -- Forme 3D du pet (oreilles, queue, ailes...) devinée d'après son nom
 local MOTS_FORMES = {
+	-- nouvelles espèces (avant les autres mots pour qu'elles gagnent)
+	{ "dragon mécanique", "dragon" }, { "raton", "raton" }, { "panda", "panda" }, { "singe", "singe" }, { "axolotl", "axolotl" },
+	{ "kitsune", "kitsune" }, { "cochon", "cochon" }, { "griffon", "griffon" }, { "pégase", "pegase" }, { "koala", "koala" },
+	{ "vache", "vache" }, { "robot", "robot" }, { "mécanique", "robot" }, { "fantôme", "fantome" }, { "démon", "demon" },
+	{ "alien", "alien" }, { "tigré", "tigre" }, { "poussin", "poussin" }, { "scarabée", "scarabee" }, { "crocodile", "crocodile" },
+	{ "komodo", "crocodile" }, { "serpent", "lezard" }, { "salamandre", "lezard" }, { "caméléon", "lezard" }, { "iguane", "lezard" },
+	{ "lézard", "lezard" },
 	{ "champignon", "champignon" }, { "licorne", "licorne" }, { "phénix", "phenix" }, { "lion", "lion" }, { "sphinx", "lion" },
 	{ "taupe", "taupe" }, { "hamster", "hamster" }, { "tortue", "tortue" }, { "golem", "golem" }, { "titan", "golem" },
 	{ "loup", "loup" }, { "cerf", "cerf" }, { "cureuil", "ecureuil" }, { "hibou", "hibou" }, { "pingouin", "pingouin" },
@@ -311,6 +318,35 @@ function Config.nomAvecTaille(nom, taille)
 		return nom
 	end
 	return nom .. " (" .. taille.nom .. ")"
+end
+
+-- anciens noms de pets renommés en nouvelles espèces : les sauvegardes sont converties au chargement
+Config.ANCIENS_NOMS = {
+	["Hérisson des bois"] = "Raton laveur",
+	["Hérisson des neiges"] = "Panda",
+	["Chat des sables"] = "Singe des sables",
+	["Iguane vert"] = "Axolotl",
+	["Chat sakura"] = "Kitsune sakura",
+	["Lapin caramel"] = "Cochon caramel",
+	["Lion de tempête"] = "Griffon de tempête",
+	["Licorne de lumière"] = "Pégase de lumière",
+	["Hibou sakura"] = "Koala sakura",
+	["Ours guimauve"] = "Vache fraise",
+}
+-- convertit un nom complet (avec taille et « doré ») d'un ancien pet vers le nouveau nom
+function Config.nomActuel(nom)
+	if typeof(nom) ~= "string" then
+		return nom
+	end
+	for ancien, nouveau in Config.ANCIENS_NOMS do
+		if string.sub(nom, 1, #ancien) == ancien then
+			local reste = string.sub(nom, #ancien + 1)
+			if reste == "" or string.sub(reste, 1, 1) == " " then
+				return nouveau .. reste
+			end
+		end
+	end
+	return nom
 end
 
 -- Pets dorés : couleur et multiplicateur de puissance

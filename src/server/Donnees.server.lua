@@ -145,7 +145,13 @@ local function chargerJoueur(joueur)
 	-- Inventaire des pets : un compteur par pet obtenu
 	local inventaire = Instance.new("Folder")
 	inventaire.Name = "Inventaire"
+	-- (les pets renommés en nouvelles espèces sont convertis ici)
+	local petsCharges = {}
 	for nom, nombre in donnees.Pets or {} do
+		local actuel = Config.nomActuel(nom)
+		petsCharges[actuel] = (petsCharges[actuel] or 0) + nombre
+	end
+	for nom, nombre in petsCharges do
 		local compteur = Instance.new("IntValue")
 		compteur.Name = nom
 		compteur.Value = nombre
@@ -174,7 +180,7 @@ local function chargerJoueur(joueur)
 		end
 	end
 	for _, nom in donnees.Index or {} do
-		decouvrir(nom)
+		decouvrir(Config.nomActuel(nom))
 	end
 	for _, compteur in inventaire:GetChildren() do
 		decouvrir(compteur.Name)
@@ -258,7 +264,15 @@ local function chargerJoueur(joueur)
 	end
 
 	-- favoris (pets protégés) et raretés supprimées automatiquement à l'ouverture
-	joueur:SetAttribute("Favoris", typeof(donnees.Favoris) == "string" and donnees.Favoris or "[]")
+	local favoris = typeof(donnees.Favoris) == "string" and donnees.Favoris or "[]"
+	pcall(function()
+		local liste = game:GetService("HttpService"):JSONDecode(favoris)
+		for k, nom in liste do
+			liste[k] = Config.nomActuel(nom)
+		end
+		favoris = game:GetService("HttpService"):JSONEncode(liste)
+	end)
+	joueur:SetAttribute("Favoris", favoris)
 	-- machine à fusion : les anciens joueurs qui ont déjà fait un rebirth l'ont déjà débloquée
 	if donnees.FusionDebloquee == true or (donnees.FusionDebloquee == nil and (donnees.Rebirths or 0) > 0) then
 		joueur:SetAttribute("FusionDebloquee", true)
