@@ -150,7 +150,68 @@ end)
 -- ===== Effets dans le monde =====
 local effets = {}
 local lumiereAvant = nil
+
+-- Tempête de neige : l'herbe (le sol et les pièces en herbe) et le vert des montagnes deviennent blancs
+-- petit à petit, puis reprennent leur couleur à la fin. Seulement chez le joueur (rien n'est sauvegardé).
+local NEIGE = Color3.fromRGB(236, 243, 252)
+local enneige = nil -- { terrain = {[matière] = couleur}, pieces = {[pièce] = {couleur, force}} }
+local tacheNeige = nil
+local function estVert(c)
+	local h, s = c:ToHSV()
+	return h > 0.17 and h < 0.45 and s > 0.2
+end
+local function enneiger(actif)
+	local terrain = workspace.Terrain
+	if actif and not enneige then
+		enneige = { terrain = {}, pieces = {} }
+		for _, m in { Enum.Material.LeafyGrass, Enum.Material.Grass } do
+			enneige.terrain[m] = terrain:GetMaterialColor(m)
+		end
+		local montagnes = workspace:FindFirstChild("Montagnes", true)
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("BasePart") and not d:FindFirstAncestorWhichIsA("Tool") and not (d.Parent and d.Parent:FindFirstChildOfClass("Humanoid")) then
+				if d.Material == Enum.Material.Grass or d.Material == Enum.Material.LeafyGrass then
+					enneige.pieces[d] = { d.Color, 0.85 }
+				elseif montagnes and d:IsDescendantOf(montagnes) and estVert(d.Color) then
+					enneige.pieces[d] = { d.Color, 0.7 } -- pentes d'herbe et sapins : un peu de neige dessus
+				end
+			end
+		end
+	elseif not actif and not enneige then
+		return
+	end
+	local etat = enneige
+	if tacheNeige then
+		task.cancel(tacheNeige)
+	end
+	tacheNeige = task.spawn(function()
+		local duree = 3
+		local debut = os.clock()
+		while true do
+			local a = math.clamp((os.clock() - debut) / duree, 0, 1)
+			local force = actif and a or 1 - a
+			for m, c in etat.terrain do
+				terrain:SetMaterialColor(m, c:Lerp(NEIGE, 0.9 * force))
+			end
+			for piece, infos in etat.pieces do
+				if piece.Parent then
+					piece.Color = infos[1]:Lerp(NEIGE, infos[2] * force)
+				end
+			end
+			if a >= 1 then
+				break
+			end
+			task.wait(0.1)
+		end
+		if not actif then
+			enneige = nil
+		end
+		tacheNeige = nil
+	end)
+end
+
 local function arreterEffets()
+	enneiger(false)
 	for _, e in effets do
 		e:Destroy()
 	end
@@ -207,6 +268,7 @@ local function lancerEffets(e)
 	arreterEffets()
 	if e.cle == "neige" then
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), 160, 6, 0.5, Effets.active("snow"))
+		enneiger(true)
 		lumiereAvant = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 2, { OutdoorAmbient = Color3.fromRGB(170, 190, 215) })
 	elseif e.cle == "or" then
