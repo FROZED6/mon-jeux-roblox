@@ -288,9 +288,330 @@ nouvelleForme("champignon", function(f)
 	end
 end)
 
+-- ===== Vraies ailes =====
+-- Ailes à plumes : un bras (le bord de l'aile), une rangée de petites plumes de couverture,
+-- puis 7 grandes plumes en éventail, de plus en plus longues vers le bout. Bout des plumes plus clair.
+-- Ailes de dragon / chauve-souris : des os (bras, poignet, 3 doigts avec griffes) et une membrane tendue entre eux.
+local function triangleLocal(liste, nom, a, b, c, teinteCode, epaisseur)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	local droite = ac:Cross(ab).Unit
+	local haut = bc:Cross(droite).Unit
+	local arriere = bc.Unit
+	local hauteur = math.abs(ab:Dot(haut))
+	for k, infos in { { (a + b) / 2, droite, math.abs(ab:Dot(arriere)), arriere }, { (a + c) / 2, -droite, math.abs(ac:Dot(arriere)), -arriere } } do
+		local rotation = CFrame.fromMatrix(Vector3.zero, infos[2], haut, infos[4])
+		table.insert(liste, { nom .. k, Vector3.new(epaisseur or 0.1, hauteur, infos[3]), infos[1], rotation, teinteCode, "coin" })
+	end
+end
+
+local function segment(liste, nom, a, b, epaisseur, teinteCode)
+	local milieu = (a + b) / 2
+	local rotation = CFrame.lookAt(Vector3.zero, b - a).Rotation
+	table.insert(liste, { nom, Vector3.new(epaisseur, epaisseur, (b - a).Magnitude + epaisseur * 0.6), milieu, rotation, teinteCode })
+end
+
+local function miroir(v)
+	return Vector3.new(-v.X, v.Y, v.Z)
+end
+
+local function ailesPlumes(liste, options)
+	options = options or {}
+	local taille = options.taille or 1
+	local bout = options.bout or "claire"
+	for _, signe in { 1, -1 } do
+		local cote = signe == 1 and "D" or "G"
+		local function p(v)
+			return signe == 1 and v or miroir(v)
+		end
+		local racine = Vector3.new(1.05, 2.35, 0.35)
+		-- repère de l'aile : vers l'extérieur et un peu vers le haut/l'arrière, et vers l'arrière/le bas
+		local u = Vector3.new(1, 0.45, 0.45).Unit
+		local v = (Vector3.new(0.1, -0.5, 1) - u * Vector3.new(0.1, -0.5, 1):Dot(u)).Unit
+		local n = u:Cross(v).Unit
+		-- bras de l'aile
+		local coude = racine + u * 1.5 * taille
+		segment(liste, "AileBras" .. cote, p(racine), p(coude), 0.5 * taille, "principale")
+		-- grandes plumes en éventail
+		for k = 1, 7 do
+			local phi = 0.05 + (k - 1) / 6 * 1.35
+			local d = (u * math.cos(phi) + v * math.sin(phi)).Unit
+			local depart = racine:Lerp(coude, 1 - (k - 1) / 7) + n * (k * 0.015)
+			local longueur = (2.3 - (k - 1) * 0.17) * taille
+			local centre = depart + d * longueur / 2
+			local rotation = CFrame.lookAt(Vector3.zero, p(d), p(n)).Rotation
+			table.insert(liste, { "AilePlume" .. k .. cote, Vector3.new(0.5 * taille, 0.12 * taille, longueur), p(centre), rotation, k % 2 == 0 and "foncee" or "nuance" })
+			-- bout de la plume plus clair
+			local pointe = depart + d * longueur * 0.86
+			table.insert(liste, { "AileBout" .. k .. cote, Vector3.new(0.42 * taille, 0.13 * taille, longueur * 0.3), p(pointe), rotation, bout })
+		end
+		-- plumes de couverture (plus courtes et rondes, par-dessus)
+		for k = 1, 4 do
+			local phi = 0.2 + (k - 1) / 3 * 1.1
+			local d = (u * math.cos(phi) + v * math.sin(phi)).Unit
+			local depart = racine:Lerp(coude, 1 - (k - 1) / 4 * 0.9) + n * 0.14
+			local longueur = 1.05 * taille
+			local rotation = CFrame.lookAt(Vector3.zero, p(d), p(n)).Rotation
+			table.insert(liste, { "AileCouverture" .. k .. cote, Vector3.new(0.7 * taille, 0.16 * taille, longueur), p(depart + d * longueur / 2), rotation, "principale" })
+		end
+	end
+end
+
+local function ailesMembrane(liste, options)
+	options = options or {}
+	local taille = options.taille or 1
+	local membrane = options.membrane or "sombre"
+	for _, signe in { 1, -1 } do
+		local cote = signe == 1 and "D" or "G"
+		local function p(v)
+			return signe == 1 and v or miroir(v)
+		end
+		local racine = Vector3.new(0.95, 2.6, 0.45)
+		local poignet = racine + Vector3.new(1.3, 1.0, 0.35) * taille
+		local doigts = {
+			poignet + Vector3.new(1.5, 0.55, 0.55) * taille,
+			poignet + Vector3.new(1.3, -0.45, 1.3) * taille,
+			poignet + Vector3.new(0.55, -1.25, 1.65) * taille,
+		}
+		local attache = racine + Vector3.new(0.15, -0.95, 1.2) * taille
+		segment(liste, "AileOs" .. cote, p(racine), p(poignet), 0.26 * taille, "principale")
+		for k, bout in doigts do
+			segment(liste, "AileDoigt" .. k .. cote, p(poignet), p(bout), 0.17 * taille, "principale")
+			table.insert(liste, { "AileGriffe" .. k .. cote, Vector3.new(0.18, 0.18, 0.34) * taille, p(bout), CFrame.lookAt(Vector3.zero, p(bout - poignet)).Rotation,
+				Color3.fromRGB(250, 240, 215) })
+		end
+		table.insert(liste, { "AilePoignet" .. cote, Vector3.new(0.34, 0.34, 0.34) * taille, p(poignet), nil, "principale" })
+		-- membrane entre les doigts (un peu en retrait pour faire une jolie courbe)
+		triangleLocal(liste, "AileMembraneA" .. cote, p(poignet), p(doigts[1]), p(doigts[2]), membrane, 0.08)
+		triangleLocal(liste, "AileMembraneB" .. cote, p(poignet), p(doigts[2]), p(doigts[3]), membrane, 0.08)
+		triangleLocal(liste, "AileMembraneC" .. cote, p(poignet), p(doigts[3]), p(attache), membrane, 0.08)
+		triangleLocal(liste, "AileMembraneD" .. cote, p(racine), p(poignet), p(attache), membrane, 0.08)
+	end
+end
+
+-- on remplace les anciennes ailes (deux boules) par de vraies ailes
+local function sansAnciennesAiles(nom)
+	local liste = {}
+	for _, piece in FORMES[nom] do
+		local n = piece[1]
+		if not (n:match("^Aile") or n:match("^BoutAile") or n:match("^Os[GD]$")) then
+			table.insert(liste, piece)
+		end
+	end
+	FORMES[nom] = liste
+end
+for _, nom in { "oiseau", "hibou", "phenix", "dragon", "chauvesouris" } do
+	sansAnciennesAiles(nom)
+end
+ailesPlumes(FORMES.oiseau, { taille = 0.85 })
+ailesPlumes(FORMES.hibou, { taille = 0.9 })
+ailesPlumes(FORMES.phenix, { taille = 1.1, bout = "neon" })
+ailesMembrane(FORMES.dragon, { taille = 1 })
+ailesMembrane(FORMES.chauvesouris, { taille = 0.9 })
+
+-- ===== Nouvelles espèces =====
+nouvelleForme("panda", function(f)
+	paire(f, "Oreille", Vector3.new(0.85, 0.85, 0.45), Vector3.new(0.95, 4.1, -0.9), nil, NOIR)
+	paire(f, "TacheOeil", Vector3.new(0.85, 1.0, 0.3), Vector3.new(0.6, 3.28, -1.92), Vector3.new(0, 0, -20), NOIR)
+	paire(f, "Epaule", Vector3.new(1.2, 1.0, 1.4), Vector3.new(0.75, 1.55, -0.3), nil, NOIR)
+	table.insert(f, { "Bambou", Vector3.new(0.3, 0.3, 1.8), Vector3.new(0.4, 1.2, -1.6), Vector3.new(0, 70, 20), Color3.fromRGB(120, 190, 80) })
+	table.insert(f, { "FeuilleBambou", Vector3.new(0.5, 0.1, 0.9), Vector3.new(1.1, 1.45, -1.9), Vector3.new(0, 40, 10), Color3.fromRGB(80, 160, 70) })
+	table.insert(f, { "Queue", Vector3.new(0.6, 0.6, 0.6), Vector3.new(0, 1.6, 1.75), nil, BLANC })
+end)
+
+nouvelleForme("koala", function(f)
+	paire(f, "Oreille", Vector3.new(1.25, 1.25, 0.5), Vector3.new(1.25, 3.85, -0.9), nil, "principale")
+	paire(f, "IntOreille", Vector3.new(0.85, 0.85, 0.2), Vector3.new(1.25, 3.85, -1.12), nil, "claire")
+	table.insert(f, { "GrosNez", Vector3.new(0.6, 0.8, 0.5), Vector3.new(0, 2.95, -2.15), nil, Color3.fromRGB(50, 45, 55) })
+	table.insert(f, { "Feuille", Vector3.new(0.9, 0.1, 0.5), Vector3.new(0, 2.35, -2.15), Vector3.new(0, 20, 0), Color3.fromRGB(110, 170, 90) })
+end)
+
+nouvelleForme("singe", function(f)
+	paire(f, "Oreille", Vector3.new(0.7, 0.85, 0.3), Vector3.new(1.3, 3.15, -0.9), nil, "principale")
+	paire(f, "IntOreille", Vector3.new(0.45, 0.6, 0.15), Vector3.new(1.32, 3.15, -1.0), nil, "claire")
+	table.insert(f, { "Visage", Vector3.new(1.8, 1.6, 0.6), Vector3.new(0, 3.0, -1.75), nil, "claire" })
+	table.insert(f, { "Meche", Vector3.new(0.6, 0.5, 0.5), Vector3.new(0, 4.25, -1.3), Vector3.new(-30, 0, 0), "foncee" })
+	segment(f, "Queue1", Vector3.new(0, 1.5, 1.5), Vector3.new(0, 2.6, 2.6), 0.32, "principale")
+	segment(f, "Queue2", Vector3.new(0, 2.6, 2.6), Vector3.new(0, 3.5, 2.2), 0.3, "principale")
+	table.insert(f, { "Banane", Vector3.new(0.3, 0.3, 1.1), Vector3.new(-0.8, 1.3, -1.6), Vector3.new(0, 30, 30), Color3.fromRGB(255, 225, 80) })
+end)
+
+nouvelleForme("cochon", function(f)
+	paire(f, "Oreille", Vector3.new(0.8, 0.7, 0.3), Vector3.new(0.85, 4.0, -1.0), Vector3.new(-30, 0, -30), "principale")
+	table.insert(f, { "Groin", Vector3.new(0.95, 0.75, 0.5), Vector3.new(0, 2.85, -2.25), nil, "claire" })
+	paire(f, "Narine", Vector3.new(0.18, 0.26, 0.1), Vector3.new(0.18, 2.85, -2.5), nil, "sombre")
+	segment(f, "Queue1", Vector3.new(0, 1.9, 1.6), Vector3.new(0.2, 2.2, 1.85), 0.2, "principale")
+	segment(f, "Queue2", Vector3.new(0.2, 2.2, 1.85), Vector3.new(-0.1, 2.45, 1.9), 0.18, "principale")
+end)
+
+nouvelleForme("vache", function(f)
+	paire(f, "Corne", Vector3.new(0.3, 0.75, 0.3), Vector3.new(0.7, 4.35, -0.9), Vector3.new(0, 0, -35), Color3.fromRGB(250, 240, 215))
+	paire(f, "Oreille", Vector3.new(0.9, 0.45, 0.3), Vector3.new(1.35, 3.7, -0.9), Vector3.new(0, 0, -25), "principale")
+	table.insert(f, { "Mufle", Vector3.new(1.5, 0.9, 0.7), Vector3.new(0, 2.7, -2.0), nil, ROSE })
+	paire(f, "Narine", Vector3.new(0.2, 0.25, 0.1), Vector3.new(0.3, 2.8, -2.35), nil, "sombre")
+	for k, pos in { Vector3.new(-0.6, 2.45, 0.2), Vector3.new(0.7, 2.3, 0.9), Vector3.new(0.2, 2.55, -0.3), Vector3.new(-0.9, 1.6, 1.2) } do
+		table.insert(f, { "Tache" .. k, Vector3.new(0.8, 0.25, 0.7), pos, nil, NOIR })
+	end
+	table.insert(f, { "Cloche", Vector3.new(0.5, 0.55, 0.5), Vector3.new(0, 1.85, -1.75), nil, Color3.fromRGB(240, 196, 80) })
+	segment(f, "Queue", Vector3.new(0, 2.0, 1.6), Vector3.new(0, 1.0, 2.0), 0.15, "principale")
+end)
+
+nouvelleForme("poussin", function(f)
+	table.insert(f, { "Bec", Vector3.new(0.6, 0.35, 0.6), Vector3.new(0, 2.85, -2.2), Vector3.new(10, 0, 0), ORANGE })
+	for k = -1, 1 do
+		table.insert(f, { "Houppe" .. k + 2, Vector3.new(0.22, 0.8, 0.22), Vector3.new(k * 0.2, 4.45, -1.0), Vector3.new(0, 0, -k * 25), "principale" })
+	end
+	paire(f, "Pied", Vector3.new(0.7, 0.2, 0.9), Vector3.new(0.5, 0.1, -0.9), nil, ORANGE)
+	table.insert(f, { "Coquille", Vector3.new(2.6, 1.0, 3.0), Vector3.new(0, 0.6, 0.25), nil, Color3.fromRGB(250, 246, 235) })
+end)
+ailesPlumes(FORMES.poussin, { taille = 0.55 })
+
+nouvelleForme("axolotl", function(f)
+	for _, signe in { 1, -1 } do
+		for k = 1, 3 do
+			local y = 3.5 + (k - 2) * 0.45
+			table.insert(f, { "Branchie" .. k .. (signe == 1 and "D" or "G"), Vector3.new(0.3, 0.3, 1.0), Vector3.new(signe * 1.45, y, -0.9),
+				Vector3.new(0, signe * 50, signe * (k - 2) * -25), "neon" })
+		end
+	end
+	table.insert(f, { "Sourire", Vector3.new(1.3, 0.1, 0.15), Vector3.new(0, 2.65, -2.07), nil, "sombre" })
+	table.insert(f, { "Queue", Vector3.new(0.5, 1.2, 2.6), Vector3.new(0, 1.5, 2.3), Vector3.new(-10, 0, 0), "principale" })
+	table.insert(f, { "Nageoire", Vector3.new(0.15, 0.9, 2.4), Vector3.new(0, 2.3, 0.6), nil, "claire" })
+end)
+
+nouvelleForme("raton", function(f)
+	paire(f, "Oreille", Vector3.new(0.8, 1.1, 0.4), Vector3.new(0.9, 4.25, -0.85), Vector3.new(0, 0, -18), "principale")
+	paire(f, "IntOreille", Vector3.new(0.45, 0.65, 0.2), Vector3.new(0.9, 4.2, -1.06), Vector3.new(0, 0, -18), BLANC)
+	table.insert(f, { "Bandeau", Vector3.new(2.2, 0.75, 0.4), Vector3.new(0, 3.3, -1.85), nil, "sombre" })
+	table.insert(f, { "Queue", Vector3.new(1.0, 1.0, 2.6), Vector3.new(0, 2.0, 2.2), Vector3.new(-35, 0, 0), "principale" })
+	for k = 1, 3 do
+		table.insert(f, { "AnneauQueue" .. k, Vector3.new(1.05, 1.05, 0.35), Vector3.new(0, 1.7 + k * 0.42, 1.85 + k * 0.6), Vector3.new(-35, 0, 0), "sombre" })
+	end
+end)
+
+nouvelleForme("tigre", function(f)
+	paire(f, "Oreille", Vector3.new(0.75, 0.8, 0.4), Vector3.new(0.9, 4.15, -0.95), nil, "principale")
+	paire(f, "IntOreille", Vector3.new(0.4, 0.45, 0.2), Vector3.new(0.9, 4.12, -1.15), nil, BLANC)
+	for i, z in { -0.4, 0.2, 0.8, 1.3 } do
+		table.insert(f, { "Rayure" .. i, Vector3.new(2.3, 0.3, 0.26), Vector3.new(0, 2.5 - math.abs(z) * 0.1, z), Vector3.new(0, 0, 0), NOIR })
+	end
+	for i, x in { -0.5, 0, 0.5 } do
+		table.insert(f, { "RayureTete" .. i, Vector3.new(0.18, 0.55, 0.2), Vector3.new(x, 4.15, -1.3), Vector3.new(-30, 0, 0), NOIR })
+	end
+	table.insert(f, { "Queue", Vector3.new(0.4, 0.4, 2.0), Vector3.new(0, 2.0, 2.05), Vector3.new(-35, 0, 0), "principale" })
+	table.insert(f, { "BoutQueue", Vector3.new(0.45, 0.45, 0.6), Vector3.new(0, 2.65, 2.85), Vector3.new(-35, 0, 0), NOIR })
+end)
+
+nouvelleForme("griffon", function(f)
+	table.insert(f, { "Bec", Vector3.new(0.6, 0.55, 1.0), Vector3.new(0, 2.9, -2.3), Vector3.new(25, 0, 0), OR })
+	paire(f, "Aigrette", Vector3.new(0.4, 1.0, 0.35), Vector3.new(0.8, 4.3, -0.8), Vector3.new(-20, 0, -20), "claire")
+	table.insert(f, { "Collerette", Vector3.new(2.3, 1.0, 1.4), Vector3.new(0, 2.25, -1.2), nil, "claire" })
+	table.insert(f, { "Queue", Vector3.new(0.35, 0.35, 1.9), Vector3.new(0, 2.0, 2.05), Vector3.new(-35, 0, 0), "principale" })
+	table.insert(f, { "BoutQueue", Vector3.new(0.65, 0.65, 0.65), Vector3.new(0, 2.65, 2.8), nil, "foncee" })
+end)
+ailesPlumes(FORMES.griffon, { taille = 1.05 })
+
+nouvelleForme("pegase", function(f)
+	paire(f, "Oreille", Vector3.new(0.5, 1.0, 0.35), Vector3.new(0.85, 4.2, -0.75), Vector3.new(0, 0, -15), "principale")
+	for k, pos in { Vector3.new(0, 4.15, -0.35), Vector3.new(0, 3.65, 0.15), Vector3.new(0, 3.05, 0.45), Vector3.new(0, 2.5, 0.6) } do
+		table.insert(f, { "Criniere" .. k, Vector3.new(0.8, 0.8, 0.8), pos, nil, "claire" })
+	end
+	table.insert(f, { "Queue", Vector3.new(0.9, 0.9, 1.7), Vector3.new(0, 1.95, 2.1), Vector3.new(-30, 0, 0), "claire" })
+end)
+ailesPlumes(FORMES.pegase, { taille = 1.1, bout = BLANC })
+
+nouvelleForme("kitsune", function(f)
+	paire(f, "Oreille", Vector3.new(1, 2, 0.45), Vector3.new(0.8, 4.55, -0.85), Vector3.new(0, 0, -22), "principale")
+	paire(f, "IntOreille", Vector3.new(0.55, 1.3, 0.2), Vector3.new(0.8, 4.5, -1.08), Vector3.new(0, 0, -22), "claire")
+	for k = -1, 1 do
+		table.insert(f, { "Queue" .. k + 2, Vector3.new(1.1, 1.1, 2.6), Vector3.new(k * 0.9, 2.4, 2.2), Vector3.new(-45, k * 28, 0), "principale" })
+		table.insert(f, { "BoutQueue" .. k + 2, Vector3.new(0.9, 0.9, 0.9), Vector3.new(k * 1.45, 3.35, 3.1), nil, "neon" })
+	end
+	table.insert(f, { "Marque", Vector3.new(0.3, 0.6, 0.15), Vector3.new(0, 3.95, -1.95), nil, "neon" })
+end)
+
+nouvelleForme("lezard", function(f)
+	table.insert(f, { "Museau", Vector3.new(1.3, 0.7, 1.3), Vector3.new(0, 2.75, -2.2), nil, "principale" })
+	paire(f, "Narine", Vector3.new(0.12, 0.12, 0.1), Vector3.new(0.25, 3.0, -2.85), nil, "sombre")
+	for k = 1, 4 do
+		table.insert(f, { "Ecaille" .. k, Vector3.new(0.3, 0.55, 0.45), Vector3.new(0, 2.6, -0.2 + k * 0.5), Vector3.new(-20, 0, 0), "foncee" })
+	end
+	segment(f, "Queue1", Vector3.new(0, 1.4, 1.5), Vector3.new(0, 0.9, 2.9), 0.7, "principale")
+	segment(f, "Queue2", Vector3.new(0, 0.9, 2.9), Vector3.new(0.4, 0.6, 3.9), 0.45, "principale")
+end)
+
+nouvelleForme("crocodile", function(f)
+	table.insert(f, { "Machoire", Vector3.new(1.5, 0.6, 2.0), Vector3.new(0, 2.7, -2.5), nil, "principale" })
+	table.insert(f, { "MachoireBas", Vector3.new(1.4, 0.45, 1.8), Vector3.new(0, 2.3, -2.4), nil, "claire" })
+	for k = 1, 4 do
+		paire(f, "Dent" .. k, Vector3.new(0.13, 0.22, 0.13), Vector3.new(0.62, 2.48, -1.8 - k * 0.38), nil, BLANC)
+	end
+	paire(f, "Narine", Vector3.new(0.2, 0.2, 0.2), Vector3.new(0.3, 3.05, -3.35), nil, "foncee")
+	for k = 1, 5 do
+		paire(f, "Ecaille" .. k, Vector3.new(0.35, 0.3, 0.4), Vector3.new(0.4, 2.6, -0.4 + k * 0.42), nil, "foncee")
+	end
+	segment(f, "Queue1", Vector3.new(0, 1.3, 1.5), Vector3.new(0, 0.8, 3.1), 0.8, "principale")
+	segment(f, "Queue2", Vector3.new(0, 0.8, 3.1), Vector3.new(0, 0.5, 4.2), 0.5, "principale")
+end)
+
+nouvelleForme("scarabee", function(f)
+	paire(f, "Elytre", Vector3.new(1.35, 1.0, 2.7), Vector3.new(0.62, 2.35, 0.4), Vector3.new(0, 0, -10), "foncee")
+	table.insert(f, { "Ligne", Vector3.new(0.08, 1.0, 2.6), Vector3.new(0, 2.85, 0.4), nil, "sombre" })
+	table.insert(f, { "Corne", Vector3.new(0.35, 1.5, 0.35), Vector3.new(0, 4.4, -1.5), Vector3.new(-40, 0, 0), "sombre" })
+	paire(f, "Antenne", Vector3.new(0.12, 1.0, 0.12), Vector3.new(0.5, 4.35, -1.4), Vector3.new(-25, 0, -25), "sombre")
+	for k = 1, 3 do
+		paire(f, "PattePlus" .. k, Vector3.new(0.18, 0.18, 0.9), Vector3.new(1.3, 0.7, -0.6 + k * 0.6), Vector3.new(0, 70, -25), "sombre")
+	end
+	paire(f, "Tache", Vector3.new(0.4, 0.15, 0.4), Vector3.new(0.65, 2.95, 0.6), nil, "neon")
+end)
+
+nouvelleForme("robot", function(f)
+	table.insert(f, { "Antenne", Vector3.new(0.15, 1.0, 0.15), Vector3.new(0, 4.6, -0.95), nil, Color3.fromRGB(120, 125, 135) })
+	table.insert(f, { "LumiereAntenne", Vector3.new(0.45, 0.45, 0.45), Vector3.new(0, 5.15, -0.95), nil, "neon" })
+	paire(f, "Boulon", Vector3.new(0.5, 0.5, 0.5), Vector3.new(1.3, 3.1, -0.95), nil, Color3.fromRGB(150, 155, 165))
+	table.insert(f, { "Ecran", Vector3.new(1.2, 0.8, 0.2), Vector3.new(0, 1.6, -1.45), nil, "neon" })
+	for k = 1, 3 do
+		table.insert(f, { "Vis" .. k, Vector3.new(0.2, 0.2, 0.12), Vector3.new((k - 2) * 0.6, 2.4, -1.3), nil, Color3.fromRGB(150, 155, 165) })
+	end
+	table.insert(f, { "Cle", Vector3.new(0.25, 1.1, 0.25), Vector3.new(0, 2.5, 1.85), Vector3.new(0, 0, 90), Color3.fromRGB(150, 155, 165) })
+end)
+
+nouvelleForme("fantome", function(f)
+	table.insert(f, { "Drap", Vector3.new(3.0, 2.6, 3.2), Vector3.new(0, 1.6, 0.2), nil, "claire" })
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		table.insert(f, { "Frange" .. k, Vector3.new(0.9, 0.9, 0.9), Vector3.new(math.cos(a) * 1.25, 0.45, 0.2 + math.sin(a) * 1.3), nil, "claire" })
+	end
+	table.insert(f, { "Bouche", Vector3.new(0.45, 0.55, 0.15), Vector3.new(0, 2.5, -2.07), nil, NOIR })
+	table.insert(f, { "Halo", Vector3.new(1.8, 0.18, 1.8), Vector3.new(0, 4.6, -0.9), nil, "neon" })
+end)
+
+nouvelleForme("alien", function(f)
+	paire(f, "Antenne", Vector3.new(0.15, 1.3, 0.15), Vector3.new(0.6, 4.6, -0.9), Vector3.new(0, 0, -25), "principale")
+	paire(f, "BouleAntenne", Vector3.new(0.5, 0.5, 0.5), Vector3.new(0.9, 5.25, -0.9), nil, "neon")
+	table.insert(f, { "TroisiemeOeil", Vector3.new(0.5, 0.6, 0.2), Vector3.new(0, 3.95, -1.85), nil, NOIR })
+	table.insert(f, { "RefletTroisieme", Vector3.new(0.16, 0.2, 0.08), Vector3.new(0.08, 4.05, -1.95), nil, BLANC })
+	table.insert(f, { "Ceinture", Vector3.new(2.6, 0.3, 3.1), Vector3.new(0, 1.35, 0.25), nil, "neon" })
+end)
+
+nouvelleForme("demon", function(f)
+	paire(f, "Corne", Vector3.new(0.4, 1.3, 0.4), Vector3.new(0.75, 4.45, -0.7), Vector3.new(-20, 0, -30), Color3.fromRGB(40, 30, 40))
+	paire(f, "Croc", Vector3.new(0.14, 0.28, 0.1), Vector3.new(0.25, 2.45, -2.42), nil, BLANC)
+	segment(f, "Queue1", Vector3.new(0, 1.6, 1.5), Vector3.new(0, 2.6, 2.8), 0.22, "foncee")
+	table.insert(f, { "BoutQueue", Vector3.new(0.6, 0.6, 0.15), Vector3.new(0, 2.75, 3.0), Vector3.new(0, 0, 45), "foncee" })
+end)
+ailesMembrane(FORMES.demon, { taille = 0.75 })
+
 
 -- formes sans museau (elles ont un bec, une grande bouche...)
-local SANS_MUSEAU = { oiseau = true, hibou = true, pingouin = true, phenix = true, grenouille = true }
+local SANS_MUSEAU = { oiseau = true, hibou = true, pingouin = true, phenix = true, grenouille = true, poussin = true, griffon = true, axolotl = true,
+	lezard = true, crocodile = true, scarabee = true, robot = true, fantome = true, alien = true, koala = true, cochon = true, vache = true, panda = false }
 
 ModelesPets.LISTE_FORMES = {}
 for nom in FORMES do
@@ -362,7 +683,7 @@ local function matiere(code, grain)
 end
 
 local function ajouter(modele, piece, couleur, echelle, grain)
-	local p = Instance.new("Part")
+	local p = Instance.new(piece[6] == "coin" and "WedgePart" or "Part")
 	p.Name = piece[1]
 	p.Size = piece[2] * echelle
 	local rotation = piece[4] or Vector3.zero
@@ -383,9 +704,11 @@ local function ajouter(modele, piece, couleur, echelle, grain)
 	if typeof(piece[5]) == "string" then
 		p:SetAttribute("Teinte", piece[5])
 	end
-	local forme = Instance.new("SpecialMesh")
-	forme.MeshType = Enum.MeshType.Sphere
-	forme.Parent = p
+	if piece[6] ~= "coin" then
+		local forme = Instance.new("SpecialMesh")
+		forme.MeshType = Enum.MeshType.Sphere
+		forme.Parent = p
+	end
 	p.Parent = modele
 	return p
 end
