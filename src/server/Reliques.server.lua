@@ -900,6 +900,8 @@ task.spawn(function()
 						payer(joueur, total)
 					else
 						joueur:SetAttribute("ArgentStocke", (joueur:GetAttribute("ArgentStocke") or 0) + total)
+						-- chaque versement ajoute une liasse sur la pile (le montant ne compte pas)
+						joueur:SetAttribute("VersementsCash", (joueur:GetAttribute("VersementsCash") or 0) + 1)
 					end
 					Config.compterRevenu(joueur, total)
 				end

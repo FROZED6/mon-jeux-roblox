@@ -285,6 +285,7 @@ local function chargerJoueur(joueur)
 	joueur:SetAttribute("ArgentParSeconde", revenu)
 	joueur:SetAttribute("RevenuCumul", 0)
 	joueur:SetAttribute("ArgentStocke", tonumber(donnees.Stocke) or 0) -- argent qui attend dans la machine à cash
+	joueur:SetAttribute("VersementsCash", math.max(0, math.floor(tonumber(donnees.Versements) or 0))) -- hauteur de la pile de billets
 	if typeof(donnees.Reglages) == "string" and #donnees.Reglages < 500 then
 		joueur:SetAttribute("Reglages", donnees.Reglages)
 	end
@@ -307,6 +308,7 @@ local function chargerJoueur(joueur)
 		if absence >= 60 and gain > 0 then
 			-- les gains hors ligne attendent dans la machine à cash
 			joueur:SetAttribute("ArgentStocke", (joueur:GetAttribute("ArgentStocke") or 0) + gain)
+			joueur:SetAttribute("VersementsCash", (joueur:GetAttribute("VersementsCash") or 0) + 1)
 			joueur:SetAttribute("GainHorsLigne", gain)
 			joueur:SetAttribute("AbsenceSecondes", absence)
 		end
@@ -375,6 +377,7 @@ local function sauverJoueur(joueur)
 	donnees.Revenu = (joueur:GetAttribute("ArgentParSeconde") or 0) / (donnees.BoostReste > 0 and 2 or 1) / (evenement and evenement.argent or 1)
 	donnees.Sauve = os.time()
 	donnees.Stocke = math.floor(joueur:GetAttribute("ArgentStocke") or 0)
+	donnees.Versements = math.min(100000, math.floor(joueur:GetAttribute("VersementsCash") or 0))
 	donnees.Reglages = joueur:GetAttribute("Reglages")
 	donnees.Parcours = {}
 	for _, cle in { "facile", "moyen", "difficile" } do

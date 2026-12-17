@@ -28,6 +28,7 @@ local function recuperer(joueur)
 		return
 	end
 	joueur:SetAttribute("ArgentStocke", 0)
+	joueur:SetAttribute("VersementsCash", 0)
 	argent.Value += stock
 	evCash:FireClient(joueur, stock)
 end

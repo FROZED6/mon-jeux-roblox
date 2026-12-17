@@ -2782,21 +2782,22 @@ local function construireBase(i)
 				d.CanQuery = false
 			end
 		end
+		-- une liasse = ton modèle « Money », toujours à la même taille (il tient sur le plateau) ;
+		-- la pile est montée chez chaque joueur (MachineCash.client.lua), une liasse par versement
 		local _, tailleArgent = argentVisuel:GetBoundingBox()
-		-- à sa taille maximale, il remplit le plateau (4.6 x 2.4) sans dépasser 3 studs de haut
-		local echelle = math.min(4.6 / math.max(tailleArgent.X, tailleArgent.Z, 0.05), 3 / math.max(tailleArgent.Y, 0.05))
+		local echelle = math.min(2.4 / math.max(tailleArgent.X, tailleArgent.Z, 0.05), 1.2 / math.max(tailleArgent.Y, 0.05))
 		pcall(function()
 			argentVisuel:ScaleTo(argentVisuel:GetScale() * echelle)
 		end)
-		argentVisuel:SetAttribute("EchelleMax", argentVisuel:GetScale())
-		local basArgent = (rc * CFrame.new(0, 2.3, -3.6)).Position
-		argentVisuel:SetAttribute("BasArgent", basArgent)
-		-- tourné comme la machine, posé sur le plateau
-		local pivotArgent = argentVisuel:GetPivot()
-		argentVisuel:PivotTo(CFrame.new(pivotArgent.Position) * (rc - rc.Position) * (pivotArgent - pivotArgent.Position))
-		local boiteArgent, tailleA = argentVisuel:GetBoundingBox()
-		argentVisuel:PivotTo(argentVisuel:GetPivot() + (basArgent - (boiteArgent.Position - Vector3.new(0, tailleA.Y / 2, 0))))
-		argentVisuel.Parent = cash
+		if not game:GetService("ReplicatedStorage"):FindFirstChild("LiasseCash") then
+			argentVisuel.Name = "LiasseCash"
+			local boite = argentVisuel:GetBoundingBox()
+			argentVisuel.WorldPivot = boite
+			argentVisuel:PivotTo(CFrame.new())
+			argentVisuel.Parent = game:GetService("ReplicatedStorage")
+		else
+			argentVisuel:Destroy()
+		end
 		pileCash.Transparency = 1
 	end
 	-- roue de coffre-fort sur le côté droit
