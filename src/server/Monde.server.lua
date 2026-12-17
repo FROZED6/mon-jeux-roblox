@@ -14,11 +14,11 @@ local RAYON_PLACE = 119 -- place du centre (25 % plus grande)
 local RAYON_BASES = 470
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
-local RAYON_FORET = { 680, 900 }
-local RAYON_MONTAGNES = { 960, 1060 }
+local RAYON_FORET = { 600, 700 }
+local RAYON_MONTAGNES = { 720, 900 } -- la falaise commence un peu derrière les bases
 local TAILLE_CARTE = 3200
-local LAC = Vector3.new(math.sin(math.rad(67.5)) * 790, 0, math.cos(math.rad(67.5)) * 790)
-local RAYON_LAC = 80
+local LAC = Vector3.new(math.sin(math.rad(67.5)) * 630, 0, math.cos(math.rad(67.5)) * 630)
+local RAYON_LAC = 60
 
 -- Améliorations de base : chaque coin de fouille débloqué fait creuser un pet de plus
 -- (les meilleurs pets du sac sont placés automatiquement)
@@ -338,53 +338,61 @@ local function montagne(centre, hauteur, rayon, detail)
 	end
 end
 
--- ===== Chaîne de montagnes continue tout autour de la carte =====
--- Une seule grande muraille de montagnes, sans trou : le pied touche l'herbe partout et ferme la carte.
--- Elle monte doucement (pentes d'herbe avec des sapins), devient rocheuse puis enneigée en haut.
+-- ===== Falaise tout autour de la carte =====
+-- Un mur de roche presque droit (on ne peut pas grimper), avec des couches de roche de deux teintes,
+-- un plateau d'herbe en haut avec des sapins, et des sommets enneigés posés dessus par endroits.
 local HERBE_PIED = { Color3.fromRGB(98, 150, 66), Color3.fromRGB(92, 142, 62), Color3.fromRGB(104, 154, 70) }
 local SAPIN = { Color3.fromRGB(46, 96, 58), Color3.fromRGB(40, 86, 52), Color3.fromRGB(54, 104, 62) }
+local STRATES = { Color3.fromRGB(150, 128, 104), Color3.fromRGB(128, 108, 88) }
 local CHAINE = {
 	segments = 180,
-	-- distance depuis le début des montagnes, et part de la hauteur de la crête (beaucoup de rangs = beaucoup de facettes)
-	profil = { { -14, -0.04 }, { 12, 0.03 }, { 34, 0.08 }, { 58, 0.14 }, { 86, 0.21 }, { 118, 0.29 }, { 152, 0.38 }, { 190, 0.48 },
-		{ 230, 0.58 }, { 272, 0.68 }, { 316, 0.78 }, { 362, 0.87 }, { 410, 0.94 }, { 460, 1 } },
+	-- distance depuis le pied, et part de la hauteur de la crête : le mur monte presque droit jusqu'au plateau (0.6),
+	-- puis les sommets s'élèvent plus loin derrière
+	profil = { { -10, -0.03 }, { 0, 0 }, { 3, 0.12 }, { 6, 0.25 }, { 9, 0.37 }, { 12, 0.48 }, { 15, 0.56 }, { 19, 0.6 },
+		{ 34, 0.62 }, { 60, 0.68 }, { 95, 0.8 }, { 135, 0.93 }, { 175, 1 } },
+	plateau = 8, -- rang du bord du plateau
 }
 local hasardChaine = Random.new(4242)
 local phases = { hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(0, 6.28) }
 local function hauteurCrete(a)
-	-- grandes vagues + petites : des sommets, des cols, jamais deux fois la même forme
-	local h = 225 + 55 * math.sin(a * 3 + phases[1]) + 32 * math.sin(a * 7 + phases[2]) + 18 * math.sin(a * 13 + phases[3]) + 10 * math.sin(a * 29 + phases[1] * 2)
-	return math.clamp(h, 140, 330)
+	-- falaise régulière, et de grands sommets de temps en temps derrière
+	local base = 170 + 18 * math.sin(a * 5 + phases[1]) + 10 * math.sin(a * 13 + phases[2])
+	local pic = math.max(0, math.sin(a * 6 + phases[3])) ^ 3 * 130
+	return base + pic
 end
 local sommets = {} -- [segment][rang] = point
 for i = 0, CHAINE.segments - 1 do
 	sommets[i] = {}
 	local aBase = i / CHAINE.segments * math.pi * 2
 	local crete = hauteurCrete(aBase)
-	-- éperons : un segment sur trois avance un peu, ça fait des arêtes qui descendent vers la vallée
-	local eperon = (i % 4 == 0) and 1 or (i % 4 == 2 and -0.5 or 0)
+	local hautFalaise = 170 * 0.6 -- même hauteur de falaise partout : le plateau est bien à plat
 	for j, rang in CHAINE.profil do
-		local a = aBase + ((j > 1 and j < #CHAINE.profil) and hasardChaine:NextNumber(-0.006, 0.006) or 0)
-		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-6, 6) or 0) - eperon * 12 * math.min(1, rang[1] / 200)
-		-- petites bosses et creux sur les pentes (rochers, ravins) : la surface n'est jamais plate
-		local y = rang[2] * crete * (j > 1 and hasardChaine:NextNumber(0.92, 1.08) or 1) + (j > 2 and hasardChaine:NextNumber(-4, 4) or 0)
+		local a = aBase + ((j > 1 and j < #CHAINE.profil) and hasardChaine:NextNumber(-0.004, 0.004) or 0)
+		local r = DEBUT_MONTAGNES + rang[1] + (j > 1 and hasardChaine:NextNumber(-1.5, 1.5) or 0)
+		local y
+		if j <= CHAINE.plateau then
+			y = rang[2] / 0.6 * hautFalaise + (j > 2 and hasardChaine:NextNumber(-1.5, 1.5) or 0)
+		else
+			y = hautFalaise + (rang[2] - 0.6) / 0.4 * (crete - hautFalaise) + hasardChaine:NextNumber(-4, 4)
+		end
 		sommets[i][j] = Vector3.new(math.sin(a) * r, y, math.cos(a) * r)
 	end
 end
 local function couleurChaine(a, b, c)
 	local y = (a.Y + b.Y + c.Y) / 3
 	local normale = (b - a):Cross(c - a).Unit
-	local raide = math.abs(normale.Y) < 0.55
-	if y > 205 and not (raide and y < 235) then
+	local raide = math.abs(normale.Y) < 0.5
+	if raide and y < 110 then
+		-- couches de roche, comme une vraie falaise
+		return nuance(STRATES[math.floor(y / 13) % 2 + 1])
+	elseif y > 210 and not raide then
 		return nuance(auHasard(NEIGE))
-	elseif y > 190 then
+	elseif y > 195 then
 		return nuance(auHasard(ROCHE_CLAIRE))
-	elseif y < 34 then
+	elseif y < 8 then
 		return nuance(auHasard(HERBE_PIED))
-	elseif y < 70 and not raide then
+	elseif not raide and y < 150 then
 		return nuance(auHasard(HERBE))
-	elseif y < 90 then
-		return nuance(auHasard(HERBE):Lerp(TERRE, 0.5))
 	end
 	return nuance(auHasard(ROCHE))
 end
@@ -396,6 +404,22 @@ for i = 0, CHAINE.segments - 1 do
 		triangle(a, b, c, couleurChaine(a, b, c), Enum.Material.SmoothPlastic)
 		triangle(b, d, c, couleurChaine(b, d, c), Enum.Material.SmoothPlastic)
 	end
+end
+-- rebord d'herbe en haut de la falaise et rochers tombés au pied
+for i = 0, CHAINE.segments - 1, 3 do
+	local p = sommets[i][1]
+	local direction = Vector3.new(p.X, 0, p.Z).Unit
+	local taille = hasardChaine:NextNumber(6, 14)
+	local roc = Instance.new("Part")
+	roc.Name = "Eboulis"
+	roc.Anchored = true
+	roc.CastShadow = false
+	roc.Material = Enum.Material.Slate
+	roc.Color = nuance(STRATES[hasardChaine:NextInteger(1, 2)])
+	roc.Size = Vector3.new(taille, taille * 0.6, taille * 0.8)
+	roc.CFrame = CFrame.new(p - direction * hasardChaine:NextNumber(2, 8) + Vector3.new(0, taille * 0.2, 0))
+		* CFrame.Angles(hasardChaine:NextNumber(-0.3, 0.3), hasardChaine:NextNumber(0, 6.28), hasardChaine:NextNumber(-0.3, 0.3))
+	roc.Parent = montagnes
 end
 
 -- sapins sur les pentes d'herbe (pyramides en coins, trois étages)
@@ -428,9 +452,9 @@ local function sapin(position, taille)
 	modele.Parent = montagnes
 end
 for i = 0, CHAINE.segments - 1 do
-	for j = 2, 7 do
+	for j = CHAINE.plateau, CHAINE.plateau + 2 do
 		local p = sommets[i][j]
-		if p.Y > 6 and p.Y < 85 and hasardChaine:NextNumber() < 0.16 then
+		if p.Y < 150 and hasardChaine:NextNumber() < 0.3 then
 			local suivant = sommets[(i + 1) % CHAINE.segments][j]
 			local point = p:Lerp(suivant, hasardChaine:NextNumber(0.2, 0.8))
 			-- un peu enfoncé dans la pente pour ne pas flotter
@@ -444,7 +468,7 @@ do
 	local a = math.rad(67.5 + 180)
 	local direction = Vector3.new(math.sin(a), 0, math.cos(a))
 	local i = math.floor((a % (math.pi * 2)) / (math.pi * 2) * CHAINE.segments + 0.5) % CHAINE.segments
-	local hautCascade = sommets[i][8]
+	local hautCascade = sommets[i][CHAINE.plateau]
 	local pied = direction * (DEBUT_MONTAGNES + 10)
 	local longueur = (hautCascade - pied).Magnitude
 	local eau = Instance.new("Part")
@@ -480,13 +504,6 @@ do
 	terrain:FillCylinder(CFrame.new(pied - direction * 18 + Vector3.new(0, -2.6, 0)), 4, 18, Enum.Material.Water)
 end
 
--- grands sommets enneigés au loin, derrière la chaîne
-for k = 1, 16 do
-	local a = (k + hasardMontagnes:NextNumber(-0.3, 0.3)) / 16 * math.pi * 2
-	local r = DEBUT_MONTAGNES + 620 + hasardMontagnes:NextNumber(-40, 40)
-	local hauteur = hasardMontagnes:NextNumber(400, 620)
-	montagne(Vector3.new(math.sin(a) * r, 0, math.cos(a) * r), hauteur, hauteur * 0.6 + 60, 1)
-end
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
 
 -- pas de nuages Roblox : vus d'en bas ils ressemblaient à de la fumée
