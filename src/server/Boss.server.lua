@@ -1868,12 +1868,31 @@ task.spawn(function()
 	-- vrais tonneaux (ventre bombé, douelles, cerclages en fer, couvercle) pleins d'armes, et caisses de chaque côté.
 	-- Si tu mets un modèle « Tonneau » ou « Barrel » dans ServerStorage, c'est lui qui est utilisé.
 	local tonneauDuPack = nil
-	for _, enfant in game:GetService("ServerStorage"):GetChildren() do
+	-- on cherche partout dans ServerStorage (même rangé dans un dossier de pack), et on garde le modèle le plus haut
+	for _, enfant in game:GetService("ServerStorage"):GetDescendants() do
 		local n = string.lower(enfant.Name)
-		if (n:find("tonneau") or n:find("barrel") or n:find("baril")) and (enfant:IsA("Model") or enfant:IsA("BasePart")) then
-			tonneauDuPack = enfant:IsA("Model") and enfant:FindFirstChildWhichIsA("Model") or enfant
-			break
+		if (n:find("tonneau") or n:find("barrel") or n:find("baril") or n:find("keg"))
+			and (enfant:IsA("Model") or enfant:IsA("MeshPart") or enfant:IsA("UnionOperation"))
+			and (enfant:IsA("BasePart") or enfant:FindFirstChildWhichIsA("BasePart", true)) then
+			local dansUnTonneau = false
+			local parent = enfant.Parent
+			while parent and parent ~= game:GetService("ServerStorage") do
+				local np = string.lower(parent.Name)
+				if parent:IsA("Model") and (np:find("tonneau") or np:find("barrel") or np:find("baril") or np:find("keg")) then
+					dansUnTonneau = true
+					break
+				end
+				parent = parent.Parent
+			end
+			if not dansUnTonneau then
+				tonneauDuPack = enfant
+				print("[Tonneau] modèle utilisé : " .. enfant:GetFullName())
+				break
+			end
 		end
+	end
+	if not tonneauDuPack then
+		print("[Tonneau] aucun modèle « barrel » / « tonneau » dans ServerStorage : tonneau construit à la place")
 	end
 	local function tonneau(x, z)
 		if tonneauDuPack then
