@@ -1147,7 +1147,7 @@ task.spawn(function()
 		return hasard:NextNumber(1.7, 2.5)
 	end
 	-- forêt dense
-	for numero = 1, 640 do
+	for numero = 1, 280 do -- (moitié moins d'arbres qu'avant : la carte respire)
 		pause(numero)
 		local position = pointAuHasard(RAYON_FORET[1], DEBUT_MONTAGNES - 60)
 		if endroitLibre(position, 10) then
@@ -1155,7 +1155,7 @@ task.spawn(function()
 		end
 	end
 	-- arbres isolés dans la prairie
-	for numero = 1, 150 do
+	for numero = 1, 60 do
 		pause(numero)
 		local position = pointAuHasard(RAYON_PLACE + 40, RAYON_FORET[1])
 		if endroitLibre(position, 12) then
@@ -1164,7 +1164,7 @@ task.spawn(function()
 	end
 	-- arbres sur le plateau en haut de la falaise (on les voit dépasser du bord)
 	if #arbresDuPack > 0 then
-		for numero = 1, 260 do
+		for numero = 1, 120 do
 			pause(numero)
 			planter(pointAuHasard(DEBUT_MONTAGNES + 25, DEBUT_MONTAGNES + 150), hasard:NextNumber(1.2, 2.3), 0.85)
 		end
@@ -1196,11 +1196,11 @@ task.spawn(function()
 	-- rochers solides : beaucoup au pied des montagnes, quelques-uns dans la forêt et la prairie
 	-- rochers des packs (nom avec « rock » ou « roche ») : ils remplacent nos rochers faits à la main
 	local rochersDuPack = modelesDesPacks({ "rock", "roche" }, "Rochers")
-	local function rochers(sol)
+	local function rochers(sol, parent, facteurTaille)
 		if #rochersDuPack > 0 then
 			local source = rochersDuPack[hasard:NextInteger(1, #rochersDuPack)]
 			poserModele(source, CFrame.new(sol - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0),
-				hasard:NextNumber(3, 9), foret, "Rocher", true, true)
+				hasard:NextNumber(3, 9) * (facteurTaille or 1), parent or foret, "Rocher", true, true)
 			return
 		end
 		local groupe = Instance.new("Model")
@@ -1235,6 +1235,30 @@ task.spawn(function()
 		if sol and normale > 0.9 and endroitLibre(position, 10) then
 			rochers(sol)
 		end
+	end
+	-- détails sur les montagnes : gros rochers sur les pentes, buissons dans les prairies d'altitude
+	do
+		local details = Instance.new("Model")
+		details.Name = "DetailsMontagne"
+		pcall(function()
+			details.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+		end)
+		details.Parent = workspace
+		local nbRochers, nbBuissons = 0, 0
+		for numero = 1, 700 do
+			pause(numero)
+			local sol, normale = surLeSol(pointAuHasard(DEBUT_MONTAGNES + 40, DEBUT_MONTAGNES + 520))
+			if sol and sol.Y > HAUT_FALAISE - 5 and sol.Y < LIMITE_NEIGE then
+				if normale > 0.55 and normale < 0.92 and nbRochers < 160 then
+					rochers(sol, details, hasard:NextNumber(1.5, 3))
+					nbRochers += 1
+				elseif normale >= 0.85 and sol.Y < LIMITE_ARBRES + 30 and nbBuissons < 220 then
+					buisson(sol - Vector3.new(0, 0.3, 0), details)
+					nbBuissons += 1
+				end
+			end
+		end
+		print(("[Relief] détails des montagnes : %d rochers, %d buissons"):format(nbRochers, nbBuissons))
 	end
 	-- buissons dans la prairie et en bordure de forêt
 	for numero = 1, 220 do
