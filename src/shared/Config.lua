@@ -1162,8 +1162,6 @@ Config.EVENEMENTS = {
 		texte = "Mutation Diamant x3 sur les reliques", mutations = { [2] = 3 } },
 	{ cle = "or", nom = "Pluie d'or", poids = 30, couleur = Color3.fromRGB(255, 205, 60), rarete = "Peu commun",
 		texte = "Mutation Dorée x4 et argent x1.5", mutations = { [1] = 4 }, argent = 1.5 },
-	{ cle = "fouille", nom = "Grande fouille", poids = 25, couleur = Color3.fromRGB(170, 120, 70), rarete = "Peu commun",
-		texte = "Reliques trouvées x3", reliques = 3 },
 	{ cle = "cosmos", nom = "Nuit cosmique", poids = 12, couleur = Color3.fromRGB(160, 110, 255), rarete = "Rare",
 		texte = "Chance x2 pour les reliques et +30 % de chance aux œufs", chance = 2, chanceOeufs = 0.3 },
 	{ cle = "arcenciel", nom = "Arc-en-ciel", poids = 4, couleur = Color3.fromRGB(255, 120, 220), rarete = "Légendaire",
