@@ -2733,3 +2733,15 @@ Players.PlayerRemoving:Connect(libererBase)
 for _, joueur in Players:GetPlayers() do
 	task.spawn(donnerBase, joueur)
 end
+
+-- la carte est construite : l'écran de chargement attend qu'au moins 90 % de ses pièces soient arrivées chez le joueur
+do
+	local total = 0
+	for _, d in carte:GetDescendants() do
+		if d:IsA("BasePart") then
+			total += 1
+		end
+	end
+	carte:SetAttribute("PartiesCarte", total)
+	carte:SetAttribute("CartePrete", true)
+end

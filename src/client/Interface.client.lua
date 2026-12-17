@@ -823,6 +823,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 
 	-- fond sombre : un clic n'importe où passe l'animation
 	local fond = Instance.new("TextButton")
+	fond.Name = "RevelationPet" -- les annonces passent tout en haut pendant ce temps (le pet ne cache plus le pseudo)
 	fond.Size = UDim2.fromScale(1, 1)
 	fond.Text = ""
 	fond.AutoButtonColor = false

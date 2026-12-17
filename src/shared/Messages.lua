@@ -70,7 +70,11 @@ function Messages.afficherMorceaux(morceaux, duree)
 	local tailleTexte = math.clamp(math.floor(hauteurEcran * 0.034), 16, 32)
 	local ligne = Instance.new("Frame")
 	ligne.AnchorPoint = Vector2.new(0.5, 0.5)
-	ligne.Position = UDim2.fromScale(0.5, 0.4)
+	-- pendant l'apparition d'un pet (œuf ouvert), le message passe tout en haut pour ne pas être caché par le pet
+	local joueurLocal = game:GetService("Players").LocalPlayer
+	local guiJoueur = joueurLocal and joueurLocal:FindFirstChild("PlayerGui")
+	local revelation = guiJoueur and guiJoueur:FindFirstChild("RevelationPet", true)
+	ligne.Position = UDim2.fromScale(0.5, revelation and 0.09 or 0.4)
 	ligne.Size = UDim2.new(0.9, 0, 0, tailleTexte + 8)
 	ligne.BackgroundTransparency = 1
 	ligne.ZIndex = 50

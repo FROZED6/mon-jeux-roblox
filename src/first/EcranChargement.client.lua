@@ -9,7 +9,8 @@ local ContentProvider = game:GetService("ContentProvider")
 local STUDIO = "FROZED"
 local SOUS_TITRE = "ENTERTAINMENT"
 local DUREE_MIN = 4 -- secondes, même si tout est déjà chargé
-local DUREE_MAX = 25 -- on n'attend jamais plus longtemps
+local DUREE_MAX = 45 -- on n'attend jamais plus longtemps
+local SEUIL_CARTE = 0.9 -- part de la carte qui doit être chargée avant de pouvoir bouger
 
 local GLACE = Color3.fromRGB(150, 225, 255)
 local GLACE_CLAIRE = Color3.fromRGB(225, 248, 255)
@@ -176,6 +177,7 @@ end)
 local debut = os.clock()
 local progression = 0
 local fini = false
+local avanceCarte = 0 -- part de la carte déjà arrivée (0 à 1)
 local connexion = RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock() - debut
 	for _, f in flocons do
@@ -190,7 +192,7 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	reflet.Offset = Vector2.new(((t * 0.45) % 1.6) * 2 - 1.6, 0)
 	-- avance : ce qui reste à télécharger, et un minimum de temps pour voir le logo
 	local file = ContentProvider.RequestQueueSize
-	local voulu = math.min(t / DUREE_MIN, 1) * (game:IsLoaded() and 1 or 0.85) * (file > 0 and 0.92 or 1)
+	local voulu = math.min(t / DUREE_MIN, 1, 0.15 + avanceCarte * 0.85) * (game:IsLoaded() and 1 or 0.85) * (file > 0 and 0.97 or 1)
 	if fini then
 		voulu = 1
 	end
@@ -201,6 +203,17 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- attendre que le jeu soit chargé (sans jamais bloquer le joueur trop longtemps)
+-- et que la carte soit arrivée à au moins 90 % : jusque-là, le personnage ne peut pas bouger
+local function bloquer(perso)
+	local racine = perso:WaitForChild("HumanoidRootPart", 10)
+	if racine and not fini then
+		racine.Anchored = true
+	end
+end
+local lienPerso = joueur.CharacterAdded:Connect(bloquer)
+if joueur.Character then
+	task.spawn(bloquer, joueur.Character)
+end
 if not game:IsLoaded() then
 	local attente = os.clock()
 	repeat
@@ -211,10 +224,46 @@ local attente = os.clock()
 while ContentProvider.RequestQueueSize > 0 and os.clock() - attente < 8 do
 	task.wait(0.1)
 end
+-- la carte : le serveur dit combien elle a de pièces ; on attend d'en avoir 90 % (ou, avec le streaming, la zone autour de soi)
+local carte = workspace:WaitForChild("Carte", DUREE_MAX)
+while carte and os.clock() - debut < DUREE_MAX do
+	local total = carte:GetAttribute("PartiesCarte")
+	if total and total > 0 then
+		if workspace.StreamingEnabled then
+			local perso = joueur.Character
+			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+			if racine then
+				pcall(function()
+					joueur:RequestStreamAroundAsync(racine.Position, 8)
+				end)
+			end
+			avanceCarte = 1
+			break
+		end
+		local recu = 0
+		for _, d in carte:GetDescendants() do
+			if d:IsA("BasePart") then
+				recu += 1
+			end
+		end
+		avanceCarte = math.min(1, recu / (total * SEUIL_CARTE))
+		if avanceCarte >= 1 then
+			break
+		end
+	end
+	task.wait(0.4)
+end
+avanceCarte = 1
 while os.clock() - debut < DUREE_MIN do
 	task.wait(0.05)
 end
 fini = true
+lienPerso:Disconnect()
+local persoFin = joueur.Character
+local racineFin = persoFin and persoFin:FindFirstChild("HumanoidRootPart")
+if racineFin then
+	racineFin.Anchored = false
+end
 task.wait(0.6)
 
 -- sortie : tout s'efface, le logo grossit un peu
