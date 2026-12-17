@@ -413,9 +413,21 @@ local function pointAuHasard(min, max)
 	return Vector3.new(math.sin(angle) * distance, 0, math.cos(angle) * distance)
 end
 
+-- vrai si le point est sur (ou tout près) d'un des chemins qui vont de la place à la route
+local function surUnChemin(position, rayonRoute)
+	local r = position.Magnitude
+	if r > rayonRoute + 12 then
+		return false
+	end
+	local angle = math.atan2(position.X, position.Z)
+	local pas = math.pi / 4
+	local ecart = math.abs(angle - math.floor(angle / pas + 0.5) * pas)
+	return math.sin(ecart) * r < 16
+end
+
 local function endroitLibre(position, marge)
 	local rayonRoute = RAYON_BASES - TAILLE_BASE / 2 - 14
-	return position.Magnitude > RAYON_PLACE + 25 and math.abs(position.Magnitude - rayonRoute) > 22
+	return position.Magnitude > RAYON_PLACE + 25 and not surUnChemin(position, rayonRoute) and math.abs(position.Magnitude - rayonRoute) > 22
 		and (position - Config.BOSS.position).Magnitude > 50 -- place libre pour le boss
 		and loinDuLac(position) and loinDesBases(position, marge)
 end
@@ -531,22 +543,53 @@ local function etage(nom, hauteur, diametre, y, couleur, matiere)
 	local cfp, taillep = debout(hauteur, diametre, Vector3.new(0, hautPave + y + hauteur / 2, 0))
 	part({ Name = nom, CFrame = cfp, Size = taillep, Material = matiere, Color = couleur, Parent = statue })
 end
-etage("Base", 1.4, 38, 0, Color3.fromRGB(70, 68, 72), Enum.Material.Slate)
-etage("Marche1", 1.4, 34, 1.4, marbre, Enum.Material.Marble)
-etage("BandeOr1", 0.4, 34.4, 2.8, OR, Enum.Material.Metal)
-etage("Marche2", 1.4, 30, 3.2, marbre, Enum.Material.Marble)
-etage("Colonne", 8, 23, 4.6, marbre, Enum.Material.Marble)
-etage("BandeOr2", 0.6, 23.6, 6.4, OR, Enum.Material.Metal)
-etage("BandeOr3", 0.6, 23.6, 10.4, OR, Enum.Material.Metal)
-etage("Corniche", 0.8, 27, 12.6, OR, Enum.Material.Metal)
-etage("Plateau", 1.2, 28, 13.4, marbre, Enum.Material.Marble)
--- 8 petites boules dorées tout autour du plateau
-for k = 0, 7 do
-	local a = k / 8 * math.pi * 2
-	part({ Name = "BouleOr", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Material = Enum.Material.Metal, Color = OR,
-		Position = Vector3.new(math.sin(a) * 13.2, hautPave + 15.4, math.cos(a) * 13.2), Parent = statue })
+etage("Base", 1.4, 40, 0, Color3.fromRGB(70, 68, 72), Enum.Material.Slate)
+etage("Marche1", 1.4, 36, 1.4, marbre, Enum.Material.Marble)
+etage("BandeOr1", 0.4, 36.4, 2.8, OR, Enum.Material.Metal)
+etage("Marche2", 1.4, 32, 3.2, marbre, Enum.Material.Marble)
+etage("Marche3", 1.4, 28, 4.6, marbre, Enum.Material.Marble)
+etage("Plinthe", 2, 24, 6, marbre, Enum.Material.Marble)
+etage("BandeOr2", 0.5, 24.6, 8, OR, Enum.Material.Metal)
+etage("Fut", 14, 19, 8.5, marbre, Enum.Material.Marble)
+etage("AnneauOr1", 0.4, 19.8, 12.5, OR, Enum.Material.Metal)
+etage("AnneauOr2", 0.4, 19.8, 18.1, OR, Enum.Material.Metal)
+etage("BandeOr3", 0.5, 24.6, 22.5, OR, Enum.Material.Metal)
+etage("Chapiteau", 2, 23, 23, marbre, Enum.Material.Marble)
+etage("Corniche", 0.8, 27, 25, OR, Enum.Material.Metal)
+etage("Plateau", 1.4, 28, 25.8, marbre, Enum.Material.Marble)
+-- cannelures : fines colonnes collées tout autour du fût (comme un vrai pilier antique)
+for k = 0, 15 do
+	local a = k / 16 * math.pi * 2
+	local cfc, taillec = debout(14, 1.3, Vector3.new(math.sin(a) * 9.6, hautPave + 8.5 + 7, math.cos(a) * 9.6))
+	part({ Name = "Cannelure", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(250, 248, 242), Parent = statue })
 end
-local hautSocle = hautPave + 14.6
+-- quatre médaillons dorés avec un cristal au centre, sur les côtés du fût
+for k = 0, 3 do
+	local a = k / 4 * math.pi * 2 + math.pi / 4
+	local cfm = CFrame.lookAt(Vector3.new(math.sin(a) * 10.4, hautPave + 15.3, math.cos(a) * 10.4), Vector3.new(0, hautPave + 15.3, 0))
+	part({ Name = "Medaillon", Shape = Enum.PartType.Cylinder, CFrame = cfm * CFrame.Angles(0, math.rad(90), 0), Size = Vector3.new(0.5, 3.6, 3.6),
+		Material = Enum.Material.Metal, Color = OR, Parent = statue })
+	part({ Name = "CristalMedaillon", CFrame = cfm * CFrame.new(0, 0, 0.35) * CFrame.Angles(0, 0, math.rad(45)), Size = Vector3.new(1.5, 1.5, 0.6),
+		Material = Enum.Material.Neon, Color = Color3.fromRGB(150, 110, 240), Parent = statue })
+end
+-- huit cristaux taillés posés sur de petits socles dorés tout autour du plateau
+local COULEURS_CRISTAUX = { Color3.fromRGB(160, 110, 245), Color3.fromRGB(90, 200, 255) }
+for k = 0, 7 do
+	local a = (k + 0.5) / 8 * math.pi * 2
+	local pied = Vector3.new(math.sin(a) * 12.4, hautPave + 27.2, math.cos(a) * 12.4)
+	local cfs, tailles = debout(0.7, 1.8, pied + Vector3.new(0, 0.35, 0))
+	part({ Name = "SocleCristal", CFrame = cfs, Size = tailles, Material = Enum.Material.Metal, Color = OR, Parent = statue })
+	local cristal = part({ Name = "Cristal", Size = Vector3.new(1.1, 2.6, 1.1), CFrame = CFrame.new(pied + Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, a + math.rad(45), 0),
+		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
+	part({ Name = "PointeCristal", Size = Vector3.new(0.9, 0.9, 0.9), CFrame = cristal.CFrame * CFrame.new(0, 1.3, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		Material = Enum.Material.Glass, Color = COULEURS_CRISTAUX[k % 2 + 1], Transparency = 0.15, Parent = statue })
+	local lueur = Instance.new("PointLight")
+	lueur.Color = COULEURS_CRISTAUX[k % 2 + 1]
+	lueur.Range = 7
+	lueur.Brightness = 1.2
+	lueur.Parent = cristal
+end
+local hautSocle = hautPave + 27.2
 
 local ECHELLE_STATUE = 5.8
 local figure = ModelesPets.creer(Color3.fromRGB(220, 220, 225), ECHELLE_STATUE)
@@ -564,8 +607,9 @@ tete.Position = Vector3.new(0, hautSocle + 3.1 * ECHELLE_STATUE, 0)
 tete.Parent = statue
 
 local etiquette = Instance.new("BillboardGui")
-etiquette.Size = UDim2.fromOffset(420, 150)
-etiquette.StudsOffset = Vector3.new(0, 4 * ECHELLE_STATUE, 0)
+etiquette.Size = UDim2.fromScale(34, 12) -- taille en studs : reste au-dessus du pet de près comme de loin
+etiquette.StudsOffset = Vector3.new(0, 15, 0)
+etiquette.LightInfluence = 0
 etiquette.MaxDistance = 300
 etiquette.Parent = tete
 local function ligneTexte(y, h, couleur)
@@ -646,7 +690,7 @@ end)
 
 -- ===== Décor de la place : fontaine, muret, estrade des classements, stands =====
 -- Plan de la place (angle 0 = côté du point d'apparition) :
---   0° entrée principale • 90° boutique • 180° classements • 247° roulette
+--   une entrée en face de chaque base (tous les 45°) • 67,5° boutique • 112,5°, 157,5° et 202,5° classements • 247,5° roulette
 local BRIQUE = Color3.fromRGB(158, 98, 72)
 local PIERRE = Color3.fromRGB(196, 190, 180)
 local hasardDeco = Random.new(42)
@@ -692,22 +736,8 @@ do
 	end
 end
 
--- quatre colonnes de marbre à chapiteau doré autour de la fontaine
-for k = 0, 3 do
-	local a = math.rad(45 + k * 90)
-	local base = surPlace(a, 36, hautPave)
-	local cfc, taillec = debout(2, 5, base + Vector3.new(0, 1, 0))
-	part({ Name = "SocleColonne", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(240, 236, 228), Parent = place })
-	cfc, taillec = debout(16, 3.2, base + Vector3.new(0, 10, 0))
-	part({ Name = "Colonne", CFrame = cfc, Size = taillec, Material = Enum.Material.Marble, Color = Color3.fromRGB(240, 236, 228), Parent = place })
-	cfc, taillec = debout(1.2, 4.6, base + Vector3.new(0, 18.6, 0))
-	part({ Name = "Chapiteau", CFrame = cfc, Size = taillec, Material = Enum.Material.Metal, Color = Color3.fromRGB(222, 182, 80), Parent = place })
-	part({ Name = "BouleColonne", Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Position = base + Vector3.new(0, 20.7, 0),
-		Material = Enum.Material.Metal, Color = Color3.fromRGB(222, 182, 80), Parent = place })
-end
-
 -- muret tout autour de la place, avec des entrées
-local ENTREES = { 0, 45, 135, 225, 270, 315 } -- en degrés
+local ENTREES = { 0, 45, 90, 135, 180, 225, 270, 315 } -- en degrés : une entrée en face de chaque base
 local function dansEntree(a)
 	for _, e in ENTREES do
 		local ecart = math.abs((math.deg(a) - e + 180) % 360 - 180)
@@ -753,24 +783,65 @@ local HAUT_PLACE = hautPave + DECALAGE -- dessus des pavés
 do
 	local cfs, tailles = debout(DECALAGE + 3, (RAYON_PLACE + 4) * 2, Vector3.new(0, SOL + (DECALAGE - 3) / 2 - 0.45, 0))
 	part({ Name = "Soubassement", CFrame = cfs, Size = tailles, Material = Enum.Material.Slate, Color = Color3.fromRGB(95, 90, 88), Parent = place })
-	-- petites rampes en pierre à chaque entrée
+end
+
+-- ===== Chemins : un chemin de pierre part de chaque entrée de la place et va jusqu'à la route =====
+-- (un pour chaque base), avec deux larges marches devant l'entrée et des lampadaires.
+local RAYON_ROUTE = RAYON_BASES - TAILLE_BASE / 2 - 14
+local LARGEUR_ROUTE = 18
+local LARGEUR_CHEMIN = 14
+local chemins = Instance.new("Model")
+chemins.Name = "Chemins"
+chemins.Parent = carte
+do
+	local PIERRE_CHEMIN = Color3.fromRGB(168, 163, 155)
+	local BORDURE = Color3.fromRGB(105, 100, 96)
+	local hauteurMarches = HAUT_PLACE - SOL
 	for _, e in ENTREES do
 		local a = math.rad(e)
-		local debut = surPlace(a, RAYON_PLACE + 4, 0)
-		local longueur = 7
-		local hauteurRampe = HAUT_PLACE - SOL
-		local rampe = Instance.new("WedgePart")
-		rampe.Name = "Rampe"
-		rampe.Anchored = true
-		rampe.Material = Enum.Material.Slate
-		rampe.Color = Color3.fromRGB(120, 115, 112)
-		rampe.Size = Vector3.new(14, hauteurRampe, longueur)
-		-- la pente descend vers l'extérieur de la place
-		-- (le côté haut d'un coin est à l'arrière : l'avant regarde vers l'extérieur)
 		local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
-		local milieu = debut + Vector3.new(0, SOL + hauteurRampe / 2, 0) + dehors * (longueur / 2)
-		rampe.CFrame = CFrame.lookAt(milieu, milieu + dehors)
-		rampe.Parent = place
+		local function repereA(r, y)
+			local p = dehors * r + Vector3.new(0, y, 0)
+			return CFrame.lookAt(p, p + dehors)
+		end
+		-- deux marches larges collées au soubassement de la place
+		local debut = RAYON_PLACE + 4
+		for m = 1, 2 do
+			local haut = SOL + hauteurMarches * (3 - m) / 3
+			local epaisseur = haut - SOL + 1
+			part({ Name = "Marche", Size = Vector3.new(LARGEUR_CHEMIN + 6, epaisseur, 3.2), CFrame = repereA(debut + (m - 0.5) * 3.2, haut - epaisseur / 2),
+				Material = Enum.Material.Slate, Color = Color3.fromRGB(125, 120, 116), Parent = chemins })
+		end
+		-- le chemin lui-même, de la dernière marche jusqu'au bord de la route
+		local r1, r2 = debut + 6.4, RAYON_ROUTE - LARGEUR_ROUTE / 2
+		local longueur = r2 - r1 + 1
+		local milieu = (r1 + r2) / 2
+		part({ Name = "Chemin", Size = Vector3.new(LARGEUR_CHEMIN, 1, longueur), CFrame = repereA(milieu, SOL - 0.38),
+			Material = Enum.Material.Cobblestone, Color = PIERRE_CHEMIN, Parent = chemins })
+		for _, cote in { -1, 1 } do
+			part({ Name = "BordureChemin", Size = Vector3.new(1, 1, longueur), CFrame = repereA(milieu, SOL - 0.32) * CFrame.new(cote * (LARGEUR_CHEMIN / 2 + 0.5), 0, 0),
+				Material = Enum.Material.Slate, Color = BORDURE, Parent = chemins })
+		end
+		-- lampadaires de chaque côté, en alternance
+		local numero = 0
+		for r = r1 + 18, r2 - 10, 38 do
+			numero += 1
+			local cote = numero % 2 == 0 and 1 or -1
+			local pied = repereA(r, SOL) * CFrame.new(cote * (LARGEUR_CHEMIN / 2 + 2.2), 0, 0)
+			local cfp, taillep = debout(9, 0.6, (pied * CFrame.new(0, 4.5, 0)).Position)
+			part({ Name = "Lampadaire", CFrame = cfp, Size = taillep, Material = Enum.Material.Metal, Color = Color3.fromRGB(45, 45, 50), Parent = chemins })
+			local cfb, tailleb = debout(0.6, 1.4, (pied * CFrame.new(0, 0.3, 0)).Position)
+			part({ Name = "PiedLampadaire", CFrame = cfb, Size = tailleb, Material = Enum.Material.Metal, Color = Color3.fromRGB(45, 45, 50), Parent = chemins })
+			local lanterne = part({ Name = "Lanterne", Size = Vector3.new(1.3, 1.7, 1.3), CFrame = pied * CFrame.new(0, 9.6, 0),
+				Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 214, 140), Parent = chemins })
+			part({ Name = "ToitLanterne", Size = Vector3.new(1.8, 0.35, 1.8), CFrame = pied * CFrame.new(0, 10.6, 0),
+				Material = Enum.Material.Metal, Color = Color3.fromRGB(45, 45, 50), Parent = chemins })
+			local lumiere = Instance.new("PointLight")
+			lumiere.Color = Color3.fromRGB(255, 205, 140)
+			lumiere.Range = 14
+			lumiere.Brightness = 0.6
+			lumiere.Parent = lanterne
+		end
 	end
 end
 spawn.Position = Vector3.new(0, HAUT_PLACE + 0.5, 80)
@@ -778,8 +849,6 @@ workspace:SetAttribute("HauteurPlace", HAUT_PLACE)
 
 -- ===== Route en cercle qui relie toutes les bases =====
 -- Marcher dessus fait aller plus vite (géré côté joueur).
-local RAYON_ROUTE = RAYON_BASES - TAILLE_BASE / 2 - 14
-local LARGEUR_ROUTE = 18
 local route = Instance.new("Model")
 route.Name = "Route"
 route.Parent = carte
@@ -961,9 +1030,6 @@ local function construireBase(i)
 		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
 	part({ Name = "Allee", Size = Vector3.new(TAILLE_BASE * 0.62, 0.2, 16), CFrame = repere * CFrame.new(0, 1.06, TAILLE_BASE * 0.29 - 12),
 		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
-	-- tapis à la couleur du joueur devant l'entrée
-	part({ Name = "Tapis", Size = Vector3.new(16, 0.2, 30), CFrame = repere * CFrame.new(0, 1.2, -demi + 16),
-		Material = Enum.Material.Fabric, Color = couleur, Parent = modele })
 
 
 	-- barrière tout autour (ouverte devant)
@@ -994,9 +1060,16 @@ local function construireBase(i)
 			Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(140, 135, 130), Parent = modele })
 		part({ Name = "Chapeau", Size = Vector3.new(4.8, 1.2, 4.8), CFrame = repere * CFrame.new(x, 19, -demi),
 			Material = Enum.Material.Slate, Color = Color3.fromRGB(90, 85, 80), Parent = modele })
-		local drapeau = part({ Name = "Drapeau", Size = Vector3.new(0.2, 5, 3.5), CFrame = repere * CFrame.new(x, 13, -demi - 2.3),
-			Material = Enum.Material.Fabric, Color = couleur, Parent = modele })
-		drapeau.CFrame = drapeau.CFrame * CFrame.Angles(0, math.rad(90), 0)
+		-- lanterne simple accrochée au pilier
+		local lanterne = part({ Name = "Lanterne", Size = Vector3.new(1.2, 1.6, 1.2), CFrame = repere * CFrame.new(x, 12, -demi - 2.6),
+			Material = Enum.Material.Glass, Color = Color3.fromRGB(255, 210, 130), Parent = modele })
+		part({ Name = "Crochet", Size = Vector3.new(0.3, 0.3, 0.9), CFrame = repere * CFrame.new(x, 13, -demi - 2.2),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(50, 50, 55), Parent = modele })
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(255, 200, 130)
+		lumiere.Range = 12
+		lumiere.Brightness = 0.7
+		lumiere.Parent = lanterne
 	end
 	local enseigne = part({ Name = "Enseigne", Size = Vector3.new(28, 5.5, 1), CFrame = repere * CFrame.new(0, 16.5, -demi),
 		Material = Enum.Material.Wood, Color = Color3.fromRGB(110, 75, 45), Parent = modele })
@@ -1004,7 +1077,7 @@ local function construireBase(i)
 	-- photo et pseudo du propriétaire, visibles de loin au-dessus de la base
 	local affiche = Instance.new("BillboardGui")
 	affiche.Size = UDim2.fromOffset(260, 300)
-	affiche.StudsOffsetWorldSpace = Vector3.new(0, 26, 0)
+	affiche.StudsOffsetWorldSpace = Vector3.new(0, 55, 0)
 	affiche.MaxDistance = 700
 	affiche.LightInfluence = 0
 	affiche.Enabled = false
@@ -1080,12 +1153,14 @@ local function construireBase(i)
 	boutonFontaine.Enabled = false
 	boutonFontaine.Parent = emplacement
 
-	-- panneaux d'amélioration à droite de l'entrée, tournés vers l'allée
-	local versAllee = CFrame.Angles(0, math.rad(90), 0)
+	-- panneaux d'amélioration là où ils servent :
+	-- vitesse de fouille et coins de fouille devant les socles des pets, au fond ;
+	-- taille de l'enclos juste à côté de l'enclos.
+	local versAllee = CFrame.Angles(0, math.rad(-90), 0)
 	local panneaux = {
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -100) * versAllee, Color3.fromRGB(90, 200, 255), ""),
-		coin = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -84) * versAllee, Color3.fromRGB(255, 190, 80), ""),
-		enclos = creerPanneauAmelioration(modele, repere * CFrame.new(24, 1, -68) * versAllee, Color3.fromRGB(120, 230, 120), ""),
+		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(-14, 1, 40), Color3.fromRGB(90, 200, 255), ""),
+		coin = creerPanneauAmelioration(modele, repere * CFrame.new(14, 1, 40), Color3.fromRGB(255, 190, 80), ""),
+		enclos = creerPanneauAmelioration(modele, repere * CFrame.new(-34, 1, -76) * versAllee, Color3.fromRGB(120, 230, 120), ""),
 	}
 
 	-- enclos où les pets se baladent, à gauche de l'entrée

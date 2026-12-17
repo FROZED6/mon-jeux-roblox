@@ -41,10 +41,11 @@ local TAILLE_TOP = 100
 
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
+-- placés entre les entrées de la place (jamais devant le chemin d'une base)
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-49.5, 16, -85.7) },
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 16, -99) },
-	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(49.5, 16, -85.7) },
+	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-37.9, 16, -91.5) },
+	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(37.9, 16, -91.5) },
+	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(91.5, 16, -37.9) },
 }
 
 for _, c in CLASSEMENTS do
@@ -80,12 +81,27 @@ local FORMATS = { Argent = formaterNombre, Temps = formaterTemps, Oeufs = format
 -- ===== Données des joueurs =====
 local tempsDeJeu = {} -- [joueur] = secondes
 
+local chargesOk = {} -- [joueur] = true si sa sauvegarde a bien été lue
+
 local function chargerJoueur(joueur)
-	local ok, donnees = pcall(function()
-		return sauvegarde:GetAsync(tostring(joueur.UserId))
-	end)
-	if not ok then
-		warn("Chargement impossible (active l'accès aux API dans Studio ?) :", donnees)
+	-- on essaie plusieurs fois de lire la sauvegarde
+	local ok, donnees
+	for essai = 1, 4 do
+		ok, donnees = pcall(function()
+			return sauvegarde:GetAsync(tostring(joueur.UserId))
+		end)
+		if ok then
+			break
+		end
+		task.wait(essai)
+	end
+	if ok then
+		chargesOk[joueur] = true
+	else
+		-- IMPORTANT : si la lecture a échoué, on ne sauvegarde jamais ce joueur,
+		-- sinon on écraserait sa vraie partie avec une partie vide.
+		warn("Chargement impossible (dans Studio : Paramètres du jeu > Sécurité > Activer l'accès de Studio aux services API) :", donnees)
+		joueur:SetAttribute("SauvegardeOff", true)
 		donnees = nil
 	end
 	donnees = donnees or {}
@@ -178,7 +194,7 @@ end
 
 local function sauverJoueur(joueur)
 	local stats = joueur:FindFirstChild("leaderstats")
-	if not stats or not tempsDeJeu[joueur] then
+	if not stats or not tempsDeJeu[joueur] or not chargesOk[joueur] then
 		return
 	end
 	local donnees = {
@@ -231,11 +247,22 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	sauverJoueur(joueur)
 	tempsDeJeu[joueur] = nil
+	chargesOk[joueur] = nil
 end)
 
+-- à la fermeture du serveur : on sauve tout le monde en même temps et on attend la fin
 game:BindToClose(function()
+	local restants = 0
 	for _, joueur in Players:GetPlayers() do
-		sauverJoueur(joueur)
+		restants += 1
+		task.spawn(function()
+			sauverJoueur(joueur)
+			restants -= 1
+		end)
+	end
+	local debut = os.clock()
+	while restants > 0 and os.clock() - debut < 25 do
+		task.wait(0.1)
 	end
 end)
 

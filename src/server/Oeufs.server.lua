@@ -450,6 +450,69 @@ local function creerMarchand(repere, parent)
 	return modele
 end
 
+-- habits et accessoires du marchand, faits en pièces et soudés au corps
+-- (chapeau à large bord, grande barbe, tablier de cuir, ceinture, sacoche, pendentif en cristal)
+local function habillerMarchand(marchand)
+	local tete = marchand:FindFirstChild("Head")
+	local torse = marchand:FindFirstChild("UpperTorso")
+	local bas = marchand:FindFirstChild("LowerTorso")
+	if not (tete and torse and bas) then
+		return
+	end
+	local function piece(nom, taille, cf, couleur, matiere, accroche, forme)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = cf
+		p.Color = couleur
+		p.Material = matiere or Enum.Material.SmoothPlastic
+		if forme then
+			p.Shape = forme
+		end
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Anchored = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		local soudure = Instance.new("WeldConstraint")
+		soudure.Part0 = accroche
+		soudure.Part1 = p
+		soudure.Parent = p
+		p.Parent = marchand
+		return p
+	end
+	local h = tete.Size
+	local cfT = tete.CFrame
+	local couche = CFrame.Angles(0, 0, math.rad(90)) -- pour poser un cylindre à plat
+	local FEUTRE = Color3.fromRGB(60, 40, 75)
+	local OR = Color3.fromRGB(225, 185, 80)
+	local BARBE = Color3.fromRGB(235, 232, 225)
+	-- chapeau
+	piece("BordChapeau", Vector3.new(0.18, h.X * 2.3, h.X * 2.3), cfT * CFrame.new(0, h.Y * 0.42, 0) * couche, FEUTRE, Enum.Material.Fabric, tete, Enum.PartType.Cylinder)
+	piece("Chapeau", Vector3.new(h.Y * 0.85, h.X * 1.15, h.X * 1.15), cfT * CFrame.new(0, h.Y * 0.85, 0) * couche, FEUTRE, Enum.Material.Fabric, tete, Enum.PartType.Cylinder)
+	piece("RubanChapeau", Vector3.new(0.22, h.X * 1.18, h.X * 1.18), cfT * CFrame.new(0, h.Y * 0.56, 0) * couche, OR, Enum.Material.Metal, tete, Enum.PartType.Cylinder)
+	piece("CristalChapeau", Vector3.new(0.3, 0.3, 0.12), cfT * CFrame.new(0, h.Y * 0.56, -h.Z * 0.6) * CFrame.Angles(0, 0, math.rad(45)),
+		Color3.fromRGB(160, 110, 245), Enum.Material.Neon, tete)
+	-- barbe et moustache
+	piece("Barbe", Vector3.new(h.X * 0.8, h.Y * 0.75, h.Z * 0.35), cfT * CFrame.new(0, -h.Y * 0.45, -h.Z * 0.42), BARBE, Enum.Material.Fabric, tete)
+	piece("PointeBarbe", Vector3.new(h.X * 0.5, h.Y * 0.4, h.Z * 0.28), cfT * CFrame.new(0, -h.Y * 0.95, -h.Z * 0.4), BARBE, Enum.Material.Fabric, tete)
+	piece("Moustache", Vector3.new(h.X * 0.75, h.Y * 0.14, h.Z * 0.18), cfT * CFrame.new(0, -h.Y * 0.1, -h.Z * 0.55), BARBE, Enum.Material.Fabric, tete)
+	-- tablier de cuir, ceinture et boucle dorée
+	local t = torse.Size
+	piece("Tablier", Vector3.new(t.X * 0.8, t.Y * 0.95, 0.12), torse.CFrame * CFrame.new(0, -t.Y * 0.05, -t.Z / 2 - 0.06), Color3.fromRGB(130, 85, 50), Enum.Material.Leather, torse)
+	piece("Ceinture", Vector3.new(t.X * 1.04, 0.3, t.Z * 1.06), torse.CFrame * CFrame.new(0, -t.Y * 0.45, 0), Color3.fromRGB(45, 30, 22), Enum.Material.Leather, torse)
+	piece("Boucle", Vector3.new(0.4, 0.34, 0.1), torse.CFrame * CFrame.new(0, -t.Y * 0.45, -t.Z * 0.55), OR, Enum.Material.Metal, torse)
+	-- pendentif en cristal
+	piece("Pendentif", Vector3.new(0.32, 0.32, 0.12), torse.CFrame * CFrame.new(0, t.Y * 0.2, -t.Z / 2 - 0.15) * CFrame.Angles(0, 0, math.rad(45)),
+		Color3.fromRGB(90, 200, 255), Enum.Material.Neon, torse)
+	-- sacoche sur la hanche
+	local b = bas.Size
+	piece("Sacoche", Vector3.new(0.5, 0.8, 0.9), bas.CFrame * CFrame.new(b.X / 2 + 0.25, -0.1, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Leather, bas)
+	piece("RabatSacoche", Vector3.new(0.55, 0.3, 0.95), bas.CFrame * CFrame.new(b.X / 2 + 0.27, 0.25, 0), Color3.fromRGB(85, 55, 32), Enum.Material.Leather, bas)
+end
+
 local function creerStand(position)
 	local stand = Instance.new("Model")
 	stand.Name = "BoutiqueOeufs"
@@ -550,13 +613,25 @@ local function creerStand(position)
 
 	-- le marchand derrière le comptoir : un vrai personnage Roblox (le gnome si ça ne marche pas)
 	local okPersonnage = pcall(function()
-		local description = Players:GetHumanoidDescriptionFromUserId(1)
+		-- un personnage à nous (pas l'avatar par défaut) : peau, manches violettes, pantalon brun
+		local description = Instance.new("HumanoidDescription")
+		local PEAU = Color3.fromRGB(234, 184, 146)
+		description.HeadColor = PEAU
+		description.TorsoColor = Color3.fromRGB(88, 52, 120)
+		description.LeftArmColor = Color3.fromRGB(110, 66, 150)
+		description.RightArmColor = Color3.fromRGB(110, 66, 150)
+		description.LeftLegColor = Color3.fromRGB(78, 56, 40)
+		description.RightLegColor = Color3.fromRGB(78, 56, 40)
+		description.HeightScale = 1.08
+		description.WidthScale = 1.05
+		description.DepthScale = 1.05
 		local marchand = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 		marchand.Name = "Marchand"
 		local humanoide = marchand:FindFirstChildOfClass("Humanoid")
 		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		marchand.HumanoidRootPart.Anchored = true
 		marchand:PivotTo(repere * CFrame.new(0, 1 + humanoide.HipHeight + marchand.HumanoidRootPart.Size.Y / 2, 1))
+		habillerMarchand(marchand)
 		marchand.Parent = stand
 		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
 		local repos = Instance.new("Animation")
@@ -618,4 +693,5 @@ local function hauteurPlace()
 	end
 	return workspace:GetAttribute("HauteurPlace")
 end
-creerStand(Vector3.new(102, hauteurPlace() - 0.25, 0))
+-- entre deux entrées de la place (angle 67,5°), pour ne pas boucher un chemin
+creerStand(Vector3.new(math.sin(math.rad(67.5)) * 102, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 102))

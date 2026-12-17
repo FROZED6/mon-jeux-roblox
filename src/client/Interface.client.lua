@@ -125,21 +125,43 @@ local function dessinerGeode(parent, couleur, z)
 	return pierre
 end
 
--- ===== Messages en bas de l'écran =====
+-- ===== Messages au milieu de l'écran =====
+-- les anciens messages montent pour laisser la place au nouveau
+local messagesAffiches = {}
 local function notifier(message, couleur)
+	for _, ancien in messagesAffiches do
+		if ancien.Parent then
+			tween(ancien, 0.2, { Position = ancien.Position - UDim2.fromScale(0, 0.055) })
+		end
+	end
 	local t = texte(ecran, message, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.88, 0),
-		Size = UDim2.new(0.5, 0, 0.045, 0),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.42, 0),
+		Size = UDim2.new(0.5, 0, 0.05, 0),
 		TextColor3 = couleur or Color3.fromRGB(255, 230, 120),
 		ZIndex = 50,
 	})
-	tween(t, 0.3, { Position = UDim2.new(0.5, 0, 0.84, 0) }, Enum.EasingStyle.Back)
-	task.delay(2.5, function()
+	table.insert(messagesAffiches, t)
+	local echelle = Instance.new("UIScale")
+	echelle.Scale = 0.6
+	echelle.Parent = t
+	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(2.6, function()
 		tween(t, 0.4, { TextTransparency = 1 })
-		Debris:AddItem(t, 0.5)
+		task.wait(0.45)
+		local i = table.find(messagesAffiches, t)
+		if i then
+			table.remove(messagesAffiches, i)
+		end
+		t:Destroy()
 	end)
 end
+-- prévient si la sauvegarde ne marche pas (souvent : accès aux API désactivé dans Studio)
+task.delay(6, function()
+	if joueur:GetAttribute("SauvegardeOff") then
+		notifier("Sauvegarde désactivée : ta partie ne sera pas gardée !", Color3.fromRGB(255, 120, 110))
+	end
+end)
 remotes:WaitForChild("Notification").OnClientEvent:Connect(function(message)
 	Sons.jouer("Refus")
 	notifier(message)
@@ -669,8 +691,8 @@ local function teleporter(cible)
 	end
 end
 
--- ----- Argent en bas de l'écran -----
-local barreArgent = ui("Frame", ecran, { Name = "Argent", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.975),
+-- ----- Argent en haut au milieu de l'écran -----
+local barreArgent = ui("Frame", ecran, { Name = "Argent", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
 	Size = UDim2.fromScale(0.2, 0.065), BackgroundColor3 = Color3.new(1, 1, 1) })
 ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
 degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
