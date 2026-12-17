@@ -25,18 +25,28 @@ local CORPS = {
 	{ "PetitRefletD", Vector3.new(0.1, 0.1, 0.08), Vector3.new(0.48, 3.14, -2.18), nil, BLANC },
 	{ "JoueG", Vector3.new(0.5, 0.3, 0.2), Vector3.new(-0.95, 2.85, -1.85), Vector3.new(0, 20, 0), ROSE },
 	{ "JoueD", Vector3.new(0.5, 0.3, 0.2), Vector3.new(0.95, 2.85, -1.85), Vector3.new(0, -20, 0), ROSE },
-	{ "PatteAvG", Vector3.new(0.75, 0.95, 0.85), Vector3.new(-0.75, 0.48, -0.75), nil, "principale" },
-	{ "PatteAvD", Vector3.new(0.75, 0.95, 0.85), Vector3.new(0.75, 0.48, -0.75), nil, "principale" },
-	{ "PatteArG", Vector3.new(0.8, 0.95, 0.9), Vector3.new(-0.8, 0.48, 1.05), nil, "principale" },
-	{ "PatteArD", Vector3.new(0.8, 0.95, 0.9), Vector3.new(0.8, 0.48, 1.05), nil, "principale" },
-	-- petits doigts clairs au bout des pattes avant
-	{ "DoigtG1", Vector3.new(0.24, 0.22, 0.22), Vector3.new(-0.98, 0.14, -1.15), nil, "claire" },
-	{ "DoigtG2", Vector3.new(0.24, 0.22, 0.22), Vector3.new(-0.75, 0.14, -1.2), nil, "claire" },
-	{ "DoigtG3", Vector3.new(0.24, 0.22, 0.22), Vector3.new(-0.52, 0.14, -1.15), nil, "claire" },
-	{ "DoigtD1", Vector3.new(0.24, 0.22, 0.22), Vector3.new(0.98, 0.14, -1.15), nil, "claire" },
-	{ "DoigtD2", Vector3.new(0.24, 0.22, 0.22), Vector3.new(0.75, 0.14, -1.2), nil, "claire" },
-	{ "DoigtD3", Vector3.new(0.24, 0.22, 0.22), Vector3.new(0.52, 0.14, -1.15), nil, "claire" },
+	-- vraies pattes : cuisse (qui rentre dans le corps), jambe, pied arrondi, petits doigts et coussinets roses
+	-- (les noms commencent par PatteAv / PatteAr pour que l'animation les fasse marcher ; la cuisse est en premier = la hanche)
+	{ "PatteAvHautG", Vector3.new(0.82, 1.05, 0.88), Vector3.new(-0.72, 1.12, -0.72), nil, "principale" },
+	{ "PatteAvHautD", Vector3.new(0.82, 1.05, 0.88), Vector3.new(0.72, 1.12, -0.72), nil, "principale" },
+	{ "PatteAvG", Vector3.new(0.58, 1.0, 0.62), Vector3.new(-0.72, 0.6, -0.76), nil, "principale" },
+	{ "PatteAvD", Vector3.new(0.58, 1.0, 0.62), Vector3.new(0.72, 0.6, -0.76), nil, "principale" },
+	{ "PatteAvPiedG", Vector3.new(0.78, 0.42, 0.98), Vector3.new(-0.72, 0.21, -0.9), nil, "principale" },
+	{ "PatteAvPiedD", Vector3.new(0.78, 0.42, 0.98), Vector3.new(0.72, 0.21, -0.9), nil, "principale" },
+	{ "PatteArHautG", Vector3.new(1.0, 1.2, 1.15), Vector3.new(-0.8, 1.15, 1.0), nil, "principale" },
+	{ "PatteArHautD", Vector3.new(1.0, 1.2, 1.15), Vector3.new(0.8, 1.15, 1.0), nil, "principale" },
+	{ "PatteArG", Vector3.new(0.6, 0.95, 0.66), Vector3.new(-0.8, 0.58, 1.05), nil, "principale" },
+	{ "PatteArD", Vector3.new(0.6, 0.95, 0.66), Vector3.new(0.8, 0.58, 1.05), nil, "principale" },
+	{ "PatteArPiedG", Vector3.new(0.8, 0.42, 1.0), Vector3.new(-0.8, 0.21, 0.9), nil, "principale" },
+	{ "PatteArPiedD", Vector3.new(0.8, 0.42, 1.0), Vector3.new(0.8, 0.21, 0.9), nil, "principale" },
 }
+-- trois petits doigts clairs au bout de chaque pied
+for _, pied in { { "PatteAv", -0.72, -0.9 }, { "PatteAv", 0.72, -0.9 }, { "PatteAr", -0.8, 0.9 }, { "PatteAr", 0.8, 0.9 } } do
+	local cote = pied[2] < 0 and "G" or "D"
+	for k = -1, 1 do
+		table.insert(CORPS, { pied[1] .. "Doigt" .. cote .. (k + 2), Vector3.new(0.24, 0.2, 0.22), Vector3.new(pied[2] + k * 0.22, 0.13, pied[3] - 0.44 + math.abs(k) * 0.04), nil, "claire" })
+	end
+end
 
 local MUSEAU = {
 	{ "Museau", Vector3.new(1.2, 0.85, 0.8), Vector3.new(0, 2.75, -2.05), nil, "claire" },
@@ -651,6 +661,36 @@ end
 -- verni : très brillant ; cristal : verre (pour les plus rares)
 local GRAINS = { "vinyle", "peluche", "satin", "verni" }
 
+-- Peau de chaque famille d'animaux : des matières avec une vraie texture, qui vont avec l'animal.
+-- fourrure : poils (Carpet) et ventre tout doux (Fabric) ; plumes : plumage doux et ailes en tissu ;
+-- ecailles : cuir écailleux (Leather) et ventre lisse ; lisse : peau mouillée et brillante (grenouille, axolotl) ;
+-- carapace : coque brillante et dessous en cuir ; metal : robot ; magique : peau lisse et nacrée.
+local FAMILLES = {
+	oiseau = "plumes", hibou = "plumes", pingouin = "plumes", phenix = "plumes", poussin = "plumes", griffon = "plumes",
+	dragon = "ecailles", lezard = "ecailles", crocodile = "ecailles", demon = "ecailles", chauvesouris = "fourrure",
+	grenouille = "lisse", axolotl = "lisse",
+	tortue = "carapace", scarabee = "carapace", crabe = "carapace",
+	robot = "metal", golem = "pierre", champignon = "champignon",
+	esprit = "magique", fantome = "magique", alien = "magique",
+	cochon = "peau", 
+}
+local familleCourante = "fourrure"
+
+-- matières bien texturées par famille et par partie (principale = le pelage, claire = ventre et museau, foncee = taches, ailes...)
+local PEAUX = {
+	fourrure = { principale = Enum.Material.Carpet, foncee = Enum.Material.Carpet, nuance = Enum.Material.Carpet, sombre = Enum.Material.Fabric, claire = Enum.Material.Fabric },
+	plumes = { principale = Enum.Material.Fabric, foncee = Enum.Material.Carpet, nuance = Enum.Material.Fabric, sombre = Enum.Material.Fabric, claire = Enum.Material.Carpet },
+	ecailles = { principale = Enum.Material.Leather, foncee = Enum.Material.Leather, nuance = Enum.Material.Leather, sombre = Enum.Material.Leather, claire = Enum.Material.Rubber },
+	lisse = { principale = Enum.Material.SmoothPlastic, foncee = Enum.Material.Rubber, nuance = Enum.Material.SmoothPlastic, sombre = Enum.Material.Rubber, claire = Enum.Material.Rubber },
+	carapace = { principale = Enum.Material.Leather, foncee = Enum.Material.Plastic, nuance = Enum.Material.Leather, sombre = Enum.Material.Plastic, claire = Enum.Material.Leather },
+	metal = { principale = Enum.Material.Metal, foncee = Enum.Material.DiamondPlate, nuance = Enum.Material.Metal, sombre = Enum.Material.CorrodedMetal, claire = Enum.Material.SmoothPlastic },
+	pierre = { principale = Enum.Material.Slate, foncee = Enum.Material.Basalt, nuance = Enum.Material.Rock, sombre = Enum.Material.Basalt, claire = Enum.Material.Limestone },
+	champignon = { principale = Enum.Material.Plaster, foncee = Enum.Material.Plaster, nuance = Enum.Material.Plaster, sombre = Enum.Material.Fabric, claire = Enum.Material.Fabric },
+	magique = { principale = Enum.Material.SmoothPlastic, foncee = Enum.Material.Glass, nuance = Enum.Material.SmoothPlastic, sombre = Enum.Material.Glass, claire = Enum.Material.Fabric },
+	peau = { principale = Enum.Material.Plaster, foncee = Enum.Material.Plaster, nuance = Enum.Material.Plaster, sombre = Enum.Material.Fabric, claire = Enum.Material.Fabric },
+}
+local REFLETS = { lisse = 0.12, carapace = 0.1, metal = 0.08, magique = 0.1 }
+
 local function matiere(code, grain)
 	if code == "neon" or code == "iris" then
 		return Enum.Material.Neon, 0
@@ -659,16 +699,8 @@ local function matiere(code, grain)
 		-- couleurs fixes : yeux, nez, cornes...
 		return Enum.Material.SmoothPlastic, (code == NOIR) and 0.3 or 0.05
 	end
-	if grain == "peluche" then
-		return Enum.Material.Fabric, 0
-	elseif grain == "satin" then
-		if code == "claire" then
-			return Enum.Material.Fabric, 0
-		end
-		return Enum.Material.SmoothPlastic, 0.06
-	elseif grain == "verni" then
-		return Enum.Material.SmoothPlastic, 0.16
-	elseif grain == "dore" then
+	-- raretés spéciales : or et cristal par-dessus la peau
+	if grain == "dore" then
 		if code == "principale" or code == "foncee" or code == "sombre" then
 			return Enum.Material.Foil, 0.1
 		end
@@ -679,7 +711,23 @@ local function matiere(code, grain)
 		end
 		return Enum.Material.SmoothPlastic, 0.12
 	end
-	return Enum.Material.SmoothPlastic, 0.04
+	local peau = PEAUX[familleCourante] or PEAUX.fourrure
+	local m = peau[code] or Enum.Material.SmoothPlastic
+	-- un pet « verni » garde un pelage un peu brillant : le corps lisse, mais le ventre et les taches texturés
+	if grain == "verni" and code == "principale" and familleCourante == "fourrure" then
+		return Enum.Material.SmoothPlastic, 0.1
+	end
+	-- un pet « peluche » est tout en tissu doux
+	if grain == "peluche" and familleCourante == "fourrure" then
+		return Enum.Material.Fabric, 0
+	end
+	return m, REFLETS[familleCourante] or 0
+end
+
+-- tout le pet est monté un peu plus haut pour qu'on voie ses pattes ; les pièces posées au sol ne bougent pas
+local LEVEE = 0.45
+local function auSol(nom)
+	return nom:match("^PatteAv") or nom:match("^PatteAr") or nom:match("^Pied") or nom:match("^Griffe") or nom:match("^GrossePatte") or nom:match("^Doigt")
 end
 
 local function ajouter(modele, piece, couleur, echelle, grain)
@@ -687,10 +735,14 @@ local function ajouter(modele, piece, couleur, echelle, grain)
 	p.Name = piece[1]
 	p.Size = piece[2] * echelle
 	local rotation = piece[4] or Vector3.zero
+	local position = piece[3]
+	if not auSol(piece[1]) then
+		position += Vector3.new(0, LEVEE, 0)
+	end
 	if typeof(rotation) == "CFrame" then
-		p.CFrame = CFrame.new(piece[3] * echelle) * rotation
+		p.CFrame = CFrame.new(position * echelle) * rotation
 	else
-		p.CFrame = CFrame.new(piece[3] * echelle) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+		p.CFrame = CFrame.new(position * echelle) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
 	end
 	p.Anchored = true
 	p.CanCollide = false
@@ -751,8 +803,8 @@ local MOTIFS = {
 		end
 	end,
 	chaussettes = function(liste)
-		for _, patte in { { "PatteAvBoutG", -0.75, -0.75 }, { "PatteAvBoutD", 0.75, -0.75 }, { "PatteArBoutG", -0.8, 1.05 }, { "PatteArBoutD", 0.8, 1.05 } } do
-			table.insert(liste, { patte[1], Vector3.new(0.82, 0.5, 0.92), Vector3.new(patte[2], 0.27, patte[3]), nil, "claire" })
+		for _, patte in { { "PatteAvBoutG", -0.72, -0.9 }, { "PatteAvBoutD", 0.72, -0.9 }, { "PatteArBoutG", -0.8, 0.9 }, { "PatteArBoutD", 0.8, 0.9 } } do
+			table.insert(liste, { patte[1], Vector3.new(0.84, 0.5, 1.04), Vector3.new(patte[2], 0.24, patte[3]), nil, "claire" })
 		end
 		local position, orientation = surBoule(CENTRE_CORPS, DEMI_CORPS, Vector3.new(0, 0.2, -1))
 		table.insert(liste, { "MotifPlastron", Vector3.new(1.3, 1.5, 0.25), position, orientation, "claire" })
@@ -797,6 +849,7 @@ function ModelesPets.creer(couleur, echelle, forme, pet)
 	local modele = Instance.new("Model")
 	modele.Name = "Pet"
 	modele:SetAttribute("Forme", forme)
+	familleCourante = FAMILLES[forme] or "fourrure"
 	local ordre = pet and ORDRE[pet.rarete] or 1
 	local hasard = Random.new(graineDe(pet and (pet.base or pet.nom) or forme))
 	local grain = GRAINS[hasard:NextInteger(1, #GRAINS)]
@@ -917,7 +970,7 @@ local function groupeDe(p, local_, e)
 		return "tete"
 	end
 	-- ce qui est haut et devant appartient à la tête
-	if local_.Position.Y > 2.5 * e and local_.Position.Z < -0.3 * e and not racine:match("^Crin") then
+	if local_.Position.Y > (2.5 + LEVEE) * e and local_.Position.Z < -0.3 * e and not racine:match("^Crin") then
 		return "tete"
 	end
 	return "corps"
@@ -935,8 +988,13 @@ local function preparer(modele)
 			local groupe = groupeDe(p, local_, e)
 			table.insert(infos.groupes, groupe)
 			-- point d'attache de chaque patte (le haut de la patte)
-			if (p.Name:match("^PatteAv") or p.Name:match("^PatteAr") or p.Name:match("^GrossePatte")) and not infos.hanches[groupe] then
-				infos.hanches[groupe] = CFrame.new(local_.Position + Vector3.new(0, p.Size.Y * 0.4, 0))
+			-- (on garde la pièce la plus haute : la cuisse, pas le pied ni les doigts)
+			if p.Name:match("^PatteAv") or p.Name:match("^PatteAr") or p.Name:match("^GrossePatte") then
+				local hanche = local_.Position + Vector3.new(0, p.Size.Y * 0.4, 0)
+				local actuelle = infos.hanches[groupe]
+				if not actuelle or hanche.Y > actuelle.Position.Y then
+					infos.hanches[groupe] = CFrame.new(hanche)
+				end
 			end
 			-- les oreilles pivotent autour de leur base
 			if groupe:match("^oreille") then
@@ -953,11 +1011,11 @@ local function preparer(modele)
 	for _, nom in { "avantG", "avantD", "arriereG", "arriereD" } do
 		infos.hanches[nom] = infos.hanches[nom] or CFrame.new((nom:match("G$") and -0.75 or 0.75) * e, 0.9 * e, (nom:match("^avant") and -0.75 or 1.05) * e)
 	end
-	infos.cou = CFrame.new(0, 2.3 * e, -0.6 * e)
-	infos.baseQueue = CFrame.new(0, 1.6 * e, 1.5 * e)
-	infos.epaules = { aileG = CFrame.new(-1.1 * e, 2.1 * e, 0.2 * e), aileD = CFrame.new(1.1 * e, 2.1 * e, 0.2 * e) }
+	infos.cou = CFrame.new(0, (2.3 + LEVEE) * e, -0.6 * e)
+	infos.baseQueue = CFrame.new(0, (1.6 + LEVEE) * e, 1.5 * e)
+	infos.epaules = { aileG = CFrame.new(-1.1 * e, (2.1 + LEVEE) * e, 0.2 * e), aileD = CFrame.new(1.1 * e, (2.1 + LEVEE) * e, 0.2 * e) }
 	infos.avant = CFrame.new(0, 0, -1 * e)
-	infos.centre = CFrame.new(0, 1.4 * e, 0.2 * e)
+	infos.centre = CFrame.new(0, (1.4 + LEVEE) * e, 0.2 * e)
 	infos.axeOrbite = CFrame.new(0, 0, 0.1 * e)
 	-- chaque pet cligne des yeux à son rythme (jamais à t = 0 : les portraits ont les yeux ouverts)
 	infos.rythme = 3.2 + math.random() * 1.6
