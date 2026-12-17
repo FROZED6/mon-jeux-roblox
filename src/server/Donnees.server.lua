@@ -158,7 +158,20 @@ local function chargerJoueur(joueur)
 	fontaine.Name = "Fontaine"
 	fontaine.Value = donnees.Fontaine or false
 	fontaine.Parent = ameliorations
+	local vitesse = Instance.new("IntValue")
+	vitesse.Name = "Vitesse" -- niveau de vitesse de fouille
+	vitesse.Value = donnees.Vitesse or 0
+	vitesse.Parent = ameliorations
+	local enclos = Instance.new("IntValue")
+	enclos.Name = "Enclos" -- niveau de l'enclos (nombre de pets qui se baladent)
+	enclos.Value = donnees.Enclos or 0
+	enclos.Parent = ameliorations
 	ameliorations.Parent = joueur
+
+	-- cadeau quotidien et roulette
+	joueur:SetAttribute("CadeauDernier", donnees.CadeauDernier or 0)
+	joueur:SetAttribute("CadeauSerie", donnees.CadeauSerie or 0)
+	joueur:SetAttribute("RouletteProchaine", donnees.RouletteProchaine or 0)
 
 	stats.Parent = joueur
 end
@@ -185,7 +198,12 @@ local function sauverJoueur(joueur)
 	if ameliorations then
 		donnees.Socles = ameliorations.Socles.Value
 		donnees.Fontaine = ameliorations.Fontaine.Value
+		donnees.Vitesse = ameliorations.Vitesse.Value
+		donnees.Enclos = ameliorations.Enclos.Value
 	end
+	donnees.CadeauDernier = joueur:GetAttribute("CadeauDernier")
+	donnees.CadeauSerie = joueur:GetAttribute("CadeauSerie")
+	donnees.RouletteProchaine = joueur:GetAttribute("RouletteProchaine")
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	if inventaire then
 		for _, compteur in inventaire:GetChildren() do
@@ -359,7 +377,16 @@ local function rafraichir(c)
 	c.valeur.Value = HttpService:JSONEncode(top)
 end
 
+-- hauteur du dessus de la place (donnée par le script Monde une fois la place construite)
+local function hauteurPlace()
+	while workspace:GetAttribute("HauteurPlace") == nil do
+		task.wait(0.1)
+	end
+	return workspace:GetAttribute("HauteurPlace")
+end
+local hautPlace = hauteurPlace()
 for _, c in CLASSEMENTS do
+	c.position += Vector3.new(0, hautPlace, 0)
 	creerPanneau(c)
 end
 

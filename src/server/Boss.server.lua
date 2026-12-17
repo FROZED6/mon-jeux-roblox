@@ -31,7 +31,6 @@ etat:SetAttribute("Prochain", workspace:GetServerTimeNow() + Config.BOSS.premier
 etat.Parent = ReplicatedStorage
 
 local BOSS = Config.BOSS
-local SOL = 0.25 -- hauteur des pavés de la place
 
 -- ===== Outils =====
 local function argentDe(joueur)
@@ -272,7 +271,9 @@ end
 local function lancerCombat()
 	local choix = BOSS.types[math.random(#BOSS.types)]
 	local modele, clic, etiquette, barre = creerBoss(choix.couleur)
-	local base = CFrame.new(BOSS.position + Vector3.new(0, SOL, 0)) * CFrame.Angles(0, math.rad(-90), 0) -- regarde vers la statue
+	local sol = workspace:GetAttribute("HauteurPlace") or 0.25
+	local pied = BOSS.position + Vector3.new(0, sol, 0)
+	local base = CFrame.lookAt(pied, Vector3.new(0, sol, 0)) -- regarde vers la statue
 	modele:PivotTo(base * CFrame.new(0, 80, 0))
 	modele.Parent = workspace
 	etiquette.Text = choix.nom

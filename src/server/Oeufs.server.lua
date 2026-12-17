@@ -65,14 +65,8 @@ task.spawn(function()
 				remettreAZero(joueur, cycle)
 			end
 			local stock = Config.stockDuCycle(cycle)
-			local morceaux = {}
-			for _, cle in Config.LISTE_OEUFS do
-				if stock[cle] > 0 then
-					table.insert(morceaux, Config.OEUFS[cle].nom .. " x" .. stock[cle])
-				end
-			end
 			evNouveauStock:FireAllClients(stock)
-			evChat:FireAllClients("💎 [Boutique] Nouveau stock : " .. table.concat(morceaux, ", "), stock.Cosmique > 0)
+			evChat:FireAllClients("💎 [Boutique] Nouveau stock !", false)
 		end
 	end
 end)
@@ -281,6 +275,181 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 -- ===== Le stand de la boutique sur la place =====
+-- ===== Pépin, le gnome des géodes (marchand fait de formes arrondies, animé) =====
+local RunService = game:GetService("RunService")
+
+local function creerMarchand(repere, parent)
+	local modele = Instance.new("Model")
+	modele.Name = "Marchand"
+	local morceaux = {} -- { partie, groupe, position locale }
+	local PEAU = Color3.fromRGB(240, 190, 150)
+	local BARBE = Color3.fromRGB(245, 245, 240)
+	local CHAPEAU = Color3.fromRGB(110, 60, 180)
+	local TUNIQUE = Color3.fromRGB(60, 120, 90)
+	local TABLIER = Color3.fromRGB(150, 100, 60)
+	local CUIR = Color3.fromRGB(80, 50, 35)
+
+	local function piece(nom, groupe, taille, position, couleur, options)
+		options = options or {}
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.Color = couleur
+		p.Material = options.matiere or Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = options.ombre ~= false
+		p.Transparency = options.transparence or 0
+		if options.forme ~= "bloc" and options.forme ~= "cylindre" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = options.forme == "cone" and Enum.MeshType.FileMesh or Enum.MeshType.Sphere
+			if options.forme == "cone" then
+				mesh.MeshId = "rbxasset://fonts/rightarm.mesh"
+			end
+			mesh.Parent = p
+		elseif options.forme == "cylindre" then
+			p.Shape = Enum.PartType.Cylinder
+		end
+		p.Parent = modele
+		local rotation = options.rotation or Vector3.zero
+		table.insert(morceaux, { p, groupe, CFrame.new(position) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z)) })
+		return p
+	end
+
+	-- jambes et bottes
+	for _, x in { -0.8, 0.8 } do
+		piece("Botte", "corps", Vector3.new(1.3, 1, 1.8), Vector3.new(x, 0.5, -0.2), CUIR)
+		piece("Jambe", "corps", Vector3.new(1, 1.6, 1), Vector3.new(x, 1.5, 0), Color3.fromRGB(70, 60, 90))
+	end
+	-- gros ventre, tunique, tablier et ceinture
+	piece("Ventre", "corps", Vector3.new(3.4, 3.4, 3), Vector3.new(0, 3.6, 0), TUNIQUE)
+	piece("Tablier", "corps", Vector3.new(2.6, 2.8, 1), Vector3.new(0, 3.3, -1.15), TABLIER)
+	piece("Ceinture", "corps", Vector3.new(3.45, 0.45, 3.05), Vector3.new(0, 3.3, 0), CUIR)
+	piece("Boucle", "corps", Vector3.new(0.7, 0.55, 0.3), Vector3.new(0, 3.3, -1.55), Color3.fromRGB(230, 190, 70), { forme = "bloc", matiere = Enum.Material.Metal })
+	piece("Poche", "corps", Vector3.new(0.9, 0.7, 0.3), Vector3.new(0.6, 2.7, -1.62), TABLIER:Lerp(Color3.new(0, 0, 0), 0.2))
+	piece("Gemme", "corps", Vector3.new(0.35, 0.5, 0.35), Vector3.new(0.6, 3.1, -1.65), Color3.fromRGB(180, 120, 255), { matiere = Enum.Material.Neon })
+	-- tête
+	piece("Tete", "tete", Vector3.new(2.6, 2.4, 2.4), Vector3.new(0, 0, 0), PEAU)
+	piece("Nez", "tete", Vector3.new(0.9, 0.8, 0.9), Vector3.new(0, -0.15, -1.25), Color3.fromRGB(240, 150, 130))
+	for _, x in { -0.55, 0.55 } do
+		piece("Oeil", "tete", Vector3.new(0.38, 0.5, 0.2), Vector3.new(x, 0.35, -1.12), Color3.fromRGB(25, 20, 30))
+		piece("Reflet", "tete", Vector3.new(0.12, 0.15, 0.1), Vector3.new(x + 0.07, 0.45, -1.22), Color3.new(1, 1, 1))
+		piece("Sourcil", "tete", Vector3.new(0.7, 0.22, 0.3), Vector3.new(x * 1.1, 0.75, -1.05), BARBE, { rotation = Vector3.new(0, 0, -x * 18) })
+		piece("Oreille", "tete", Vector3.new(0.4, 0.8, 0.6), Vector3.new(x * 2.45, 0.1, 0), PEAU, { rotation = Vector3.new(0, 0, -x * 30) })
+	end
+	-- grande barbe et moustache
+	piece("Barbe", "tete", Vector3.new(2.6, 2.6, 1.4), Vector3.new(0, -1.3, -0.75), BARBE)
+	piece("BoutBarbe", "tete", Vector3.new(1.5, 1.6, 1), Vector3.new(0, -2.4, -0.85), BARBE)
+	piece("MoustacheG", "tete", Vector3.new(1.2, 0.45, 0.5), Vector3.new(-0.55, -0.55, -1.2), BARBE, { rotation = Vector3.new(0, 0, 15) })
+	piece("MoustacheD", "tete", Vector3.new(1.2, 0.45, 0.5), Vector3.new(0.55, -0.55, -1.2), BARBE, { rotation = Vector3.new(0, 0, -15) })
+	-- chapeau pointu avec une améthyste qui brille au bout
+	piece("BordChapeau", "tete", Vector3.new(3.2, 0.5, 3.2), Vector3.new(0, 1.0, 0), CHAPEAU:Lerp(Color3.new(0, 0, 0), 0.2), { forme = "cylindre", rotation = Vector3.new(0, 0, 90) })
+	piece("Chapeau1", "tete", Vector3.new(2.6, 1.4, 2.6), Vector3.new(0, 1.7, 0.1), CHAPEAU, { forme = "cylindre", rotation = Vector3.new(0, 0, 90) })
+	piece("Chapeau2", "tete", Vector3.new(1.9, 1.3, 1.9), Vector3.new(0, 2.85, 0.35), CHAPEAU, { forme = "cylindre", rotation = Vector3.new(-8, 0, 90) })
+	piece("Chapeau3", "tete", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 3.9, 0.75), CHAPEAU, { forme = "cylindre", rotation = Vector3.new(-18, 0, 90) })
+	piece("Chapeau4", "tete", Vector3.new(0.6, 1, 0.6), Vector3.new(0, 4.75, 1.25), CHAPEAU, { forme = "cylindre", rotation = Vector3.new(-30, 0, 90) })
+	piece("Ruban", "tete", Vector3.new(0.45, 2.65, 2.65), Vector3.new(0, 1.45, 0.1), Color3.fromRGB(230, 190, 70), { forme = "cylindre", rotation = Vector3.new(0, 0, 90) })
+	local pierreChapeau = piece("Amethyste", "tete", Vector3.new(0.7, 0.9, 0.7), Vector3.new(0, 5.35, 1.6), Color3.fromRGB(200, 130, 255), { matiere = Enum.Material.Neon })
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = Color3.fromRGB(200, 140, 255)
+	lumiere.Range = 10
+	lumiere.Brightness = 1
+	lumiere.Parent = pierreChapeau
+	-- bras : le gauche tient une géode qui brille, le droit fait coucou
+	piece("Epaule", "brasG", Vector3.new(1.1, 1.1, 1.1), Vector3.new(0, 0, 0), TUNIQUE)
+	piece("Bras", "brasG", Vector3.new(0.9, 1.8, 0.9), Vector3.new(0, -0.9, -0.3), TUNIQUE, { rotation = Vector3.new(30, 0, 0) })
+	piece("Main", "brasG", Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, -1.7, -0.9), PEAU)
+	piece("GeodeMain", "brasG", Vector3.new(1.3, 1.3, 1.3), Vector3.new(0, -1.25, -1.5), Color3.fromRGB(110, 105, 115), { matiere = Enum.Material.Slate })
+	piece("CristalMain", "brasG", Vector3.new(0.5, 0.9, 0.5), Vector3.new(0, -0.6, -1.55), Color3.fromRGB(120, 220, 255), { matiere = Enum.Material.Neon })
+	piece("Epaule", "brasD", Vector3.new(1.1, 1.1, 1.1), Vector3.new(0, 0, 0), TUNIQUE)
+	piece("Bras", "brasD", Vector3.new(0.9, 1.8, 0.9), Vector3.new(0, -0.9, 0), TUNIQUE)
+	piece("Main", "brasD", Vector3.new(0.95, 0.95, 0.95), Vector3.new(0, -1.85, 0), PEAU)
+
+	modele.Parent = parent
+
+	-- nom au-dessus de la tête
+	local tete = modele:FindFirstChild("Tete")
+	local etiquette = Instance.new("BillboardGui")
+	etiquette.Size = UDim2.fromOffset(240, 60)
+	etiquette.StudsOffset = Vector3.new(0, 6.6, 0)
+	etiquette.MaxDistance = 80
+	etiquette.Parent = tete
+	local nom = Instance.new("TextLabel")
+	nom.Size = UDim2.fromScale(1, 0.6)
+	nom.BackgroundTransparency = 1
+	nom.Font = Enum.Font.FredokaOne
+	nom.TextScaled = true
+	nom.Text = "Pépin"
+	nom.TextColor3 = Color3.fromRGB(220, 180, 255)
+	nom.TextStrokeTransparency = 0
+	nom.Parent = etiquette
+	local titre = nom:Clone()
+	titre.Position = UDim2.fromScale(0, 0.6)
+	titre.Size = UDim2.fromScale(1, 0.4)
+	titre.Text = "Gnome des géodes"
+	titre.TextColor3 = Color3.fromRGB(255, 230, 160)
+	titre.Parent = etiquette
+
+	-- animation : il respire, regarde le joueur le plus proche et fait coucou de temps en temps
+	local POSITION_TETE = Vector3.new(0, 6.6, -0.1)
+	local POSITION_BRAS_G = Vector3.new(-2, 4.6, -0.2)
+	local POSITION_BRAS_D = Vector3.new(2, 4.6, -0.2)
+	local regard = 0
+	local prochainCoucou = os.clock() + 4
+	local accumulateur = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulateur += dt
+		if accumulateur < 1 / 20 or not modele.Parent then
+			return
+		end
+		accumulateur = 0
+		local t = os.clock()
+		local souffle = math.sin(t * 2) * 0.08
+		-- tourner la tête vers le joueur le plus proche
+		local cible, meilleure = nil, 40
+		for _, joueur in Players:GetPlayers() do
+			local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+			if racine then
+				local d = (racine.Position - repere.Position).Magnitude
+				if d < meilleure then
+					cible, meilleure = racine.Position, d
+				end
+			end
+		end
+		local voulu = 0
+		if cible then
+			local localCible = repere:PointToObjectSpace(cible)
+			voulu = math.clamp(math.atan2(-localCible.X, -localCible.Z), -0.8, 0.8)
+		end
+		regard += (voulu - regard) * 0.2
+		-- coucou
+		local angleCoucou = 0
+		local depuis = t - prochainCoucou
+		if depuis > 0 then
+			if depuis < 2 then
+				angleCoucou = 1
+			else
+				prochainCoucou = t + math.random(5, 9)
+			end
+		end
+		local corps = CFrame.new(0, souffle, 0)
+		local groupes = {
+			corps = corps,
+			tete = corps * CFrame.new(POSITION_TETE) * CFrame.Angles(math.sin(t * 1.3) * 0.04, regard, math.sin(t * 0.9) * 0.05),
+			brasG = corps * CFrame.new(POSITION_BRAS_G) * CFrame.Angles(math.rad(-25) + math.sin(t * 2) * 0.05, 0, math.rad(-8)),
+			brasD = corps * CFrame.new(POSITION_BRAS_D) * CFrame.Angles(0, 0, angleCoucou * (math.rad(150) + math.sin(t * 10) * 0.35) + math.rad(8)),
+		}
+		local liste, cframes = {}, {}
+		for _, m in morceaux do
+			table.insert(liste, m[1])
+			table.insert(cframes, repere * groupes[m[2]] * m[3])
+		end
+		workspace:BulkMoveTo(liste, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+	return modele
+end
+
 local function creerStand(position)
 	local stand = Instance.new("Model")
 	stand.Name = "BoutiqueOeufs"
@@ -374,31 +543,8 @@ local function creerStand(position)
 		geodeDeco(CFrame.new(x, 7.3, -6.6), Config.OEUFS[cle].couleur, 2.4)
 	end
 
-	-- la marchande derrière le comptoir
-	pcall(function()
-		local description = Instance.new("HumanoidDescription")
-		description.HeadColor = Color3.fromRGB(234, 184, 146)
-		description.LeftArmColor = description.HeadColor
-		description.RightArmColor = description.HeadColor
-		description.TorsoColor = Color3.fromRGB(120, 70, 170)
-		description.LeftLegColor = Color3.fromRGB(60, 45, 80)
-		description.RightLegColor = Color3.fromRGB(60, 45, 80)
-		local marchande = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-		marchande.Name = "Marchande"
-		local humanoide = marchande:FindFirstChildOfClass("Humanoid")
-		humanoide.DisplayName = "Gemma la marchande"
-		humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
-		humanoide.NameDisplayDistance = 60
-		marchande.HumanoidRootPart.Anchored = true
-		marchande:PivotTo(repere * CFrame.new(0, 1 + humanoide.HipHeight + marchande.HumanoidRootPart.Size.Y / 2, 1.5))
-		marchande.Parent = stand
-		local animateur = humanoide:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoide)
-		local repos = Instance.new("Animation")
-		repos.AnimationId = "rbxassetid://507766388"
-		local piste = animateur:LoadAnimation(repos)
-		piste.Looped = true
-		piste:Play()
-	end)
+	-- le marchand derrière le comptoir
+	creerMarchand(repere * CFrame.new(0, 1, 2), stand)
 
 	-- lanternes suspendues aux coins du toit
 	for _, x in { -12, 12 } do
@@ -427,4 +573,11 @@ local function creerStand(position)
 	end)
 end
 
-creerStand(Vector3.new(82, 0, 0))
+-- hauteur du dessus de la place (donnée par le script Monde une fois la place construite)
+local function hauteurPlace()
+	while workspace:GetAttribute("HauteurPlace") == nil do
+		task.wait(0.1)
+	end
+	return workspace:GetAttribute("HauteurPlace")
+end
+creerStand(Vector3.new(82, hauteurPlace() - 0.25, 0))

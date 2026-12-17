@@ -51,6 +51,10 @@ local function texte(parent, contenu, props)
 	local trait = Instance.new("UIStroke")
 	trait.Thickness = 2
 	trait.Parent = t
+	-- le contour noir disparaît en même temps que le texte
+	t:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		trait.Transparency = t.TextTransparency
+	end)
 	for cle, valeur in props or {} do
 		t[cle] = valeur
 	end
@@ -609,11 +613,11 @@ end
 
 -- ----- Boutons à gauche -----
 local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.012, 0.5),
-	Size = UDim2.fromScale(0.07, 0.4), BackgroundTransparency = 1 })
-ui("UIListLayout", barre, { Padding = UDim.new(0.04, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	Size = UDim2.fromScale(0.07, 0.54), BackgroundTransparency = 1 })
+ui("UIListLayout", barre, { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder })
 
 local function boutonHUD(ordre, nom, couleur, dessiner, action)
-	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.new(1, 1, 1),
+	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.22), BackgroundColor3 = Color3.new(1, 1, 1),
 		Text = "", AutoButtonColor = false })
 	ui("UIAspectRatioConstraint", bouton, { AspectRatio = 1 })
 	ui("UICorner", bouton, { CornerRadius = UDim.new(0.28, 0) })
@@ -641,6 +645,20 @@ local function boutonHUD(ordre, nom, couleur, dessiner, action)
 		tween(echelle, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 		action()
 	end)
+	return bouton
+end
+
+local function iconeCadeau(parent)
+	local boite = ui("Frame", parent, { Position = UDim2.fromScale(0.12, 0.38), Size = UDim2.fromScale(0.76, 0.56), BackgroundColor3 = Color3.new(1, 1, 1) })
+	ui("UICorner", boite, { CornerRadius = UDim.new(0.15, 0) })
+	local couvercle = ui("Frame", parent, { Position = UDim2.fromScale(0.05, 0.24), Size = UDim2.fromScale(0.9, 0.2), BackgroundColor3 = Color3.new(1, 1, 1) })
+	ui("UICorner", couvercle, { CornerRadius = UDim.new(0.3, 0) })
+	ui("Frame", parent, { Position = UDim2.fromScale(0.43, 0.24), Size = UDim2.fromScale(0.14, 0.7), BackgroundColor3 = Color3.fromRGB(240, 80, 90), ZIndex = 3 })
+	for _, x in { 0.2, 0.52 } do
+		local noeud = ui("Frame", parent, { Position = UDim2.fromScale(x, 0.02), Size = UDim2.fromScale(0.28, 0.26), BackgroundTransparency = 1 })
+		rond(noeud)
+		ui("UIStroke", noeud, { Color = Color3.new(1, 1, 1), Thickness = 3 })
+	end
 end
 
 local function teleporter(cible)
@@ -880,47 +898,169 @@ boutonHUD(2, "Ma base", Color3.fromRGB(70, 160, 240), iconeMaison, function()
 	teleporter(base and base:FindFirstChild("Arrivee"))
 end)
 boutonHUD(3, "Sac", Color3.fromRGB(150, 95, 230), iconeSac, ouvrirSac)
+local boutonCadeau = boutonHUD(4, "Cadeau", Color3.fromRGB(240, 90, 110), iconeCadeau, function()
+	joueur:SetAttribute("OuvrirCadeau", os.clock())
+end)
+-- pastille rouge quand le cadeau du jour est prêt
+local pastilleCadeau = ui("Frame", boutonCadeau, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.92, 0.08), Size = UDim2.fromScale(0.28, 0.28),
+	BackgroundColor3 = Color3.fromRGB(255, 50, 60), ZIndex = 10, Visible = false })
+rond(pastilleCadeau)
+ui("UIStroke", pastilleCadeau, { Color = Color3.new(1, 1, 1), Thickness = 2 })
+task.spawn(function()
+	while true do
+		local dernier = joueur:GetAttribute("CadeauDernier") or 0
+		pastilleCadeau.Visible = joueur:GetAttribute("CadeauDernier") ~= nil and workspace:GetServerTimeNow() - dernier >= Config.CADEAU_DELAI
+		task.wait(2)
+	end
+end)
 
 -- ===== Grand affichage du nouveau stock =====
-remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function(stock)
+remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function()
 	Sons.jouer("NouveauStock")
-	local panneau = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32),
-		Size = UDim2.fromScale(0.6, 0.24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
-	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 4.2 })
-	ui("UICorner", panneau, { CornerRadius = UDim.new(0.12, 0) })
+	local panneau = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromScale(0.36, 0.11), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 40 })
+	ui("UIAspectRatioConstraint", panneau, { AspectRatio = 4.5 })
+	ui("UICorner", panneau, { CornerRadius = UDim.new(0.25, 0) })
 	degrade(panneau, Color3.fromRGB(60, 45, 100), Color3.fromRGB(26, 20, 44))
 	ui("UIStroke", panneau, { Color = Color3.fromRGB(190, 140, 255), Thickness = 3 })
 	local echelle = ui("UIScale", panneau, { Scale = 0 })
-
-	local titreStock = texte(panneau, "NOUVEAU STOCK !", { Position = UDim2.fromScale(0.05, 0.05), Size = UDim2.fromScale(0.9, 0.26),
+	texte(panneau, "💎 NOUVEAU STOCK ! 💎", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7),
 		ZIndex = 41, TextColor3 = Color3.fromRGB(255, 225, 120) })
-	local rangee = ui("Frame", panneau, { Position = UDim2.fromScale(0.04, 0.36), Size = UDim2.fromScale(0.92, 0.58),
-		BackgroundTransparency = 1, ZIndex = 41 })
-	ui("UIListLayout", rangee, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.012, 0) })
-	for _, cle in Config.LISTE_OEUFS do
-		local geode = Config.OEUFS[cle]
-		local quantite = stock[cle] or 0
-		local case = ui("Frame", rangee, { Size = UDim2.fromScale(0.125, 1), BackgroundColor3 = Color3.fromRGB(40, 32, 66), ZIndex = 41 })
-		ui("UICorner", case, { CornerRadius = UDim.new(0.15, 0) })
-		ui("UIStroke", case, { Color = quantite > 0 and geode.couleur or Color3.fromRGB(80, 80, 90), Thickness = 2 })
-		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.6, 0.6),
-			BackgroundTransparency = 1, ZIndex = 42 })
-		ui("UIAspectRatioConstraint", zone)
-		dessinerGeode(zone, quantite > 0 and geode.couleur or Color3.fromRGB(90, 90, 95), 42)
-		texte(case, quantite > 0 and ("x" .. quantite) or "—", { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.28),
-			ZIndex = 42, TextColor3 = quantite > 0 and Color3.new(1, 1, 1) or Color3.fromRGB(140, 140, 150) })
-	end
-	if (stock.Cosmique or 0) > 0 then
-		titreStock.Text = "✨ GÉODE COSMIQUE EN STOCK ! ✨"
-		titreStock.TextColor3 = Color3.fromRGB(200, 160, 255)
-	end
-
 	tween(echelle, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
-	task.delay(4.5, function()
+	task.delay(3, function()
 		tween(echelle, 0.3, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		Debris:AddItem(panneau, 0.4)
 	end)
+end)
+
+-- ===== Barre d'objets maison (remplace celle de Roblox) =====
+-- Les géodes achetées ou trouvées apparaissent ici. Clique (ou touche 1 à 7) pour la prendre en main,
+-- puis clique dans le monde pour l'ouvrir.
+local StarterGui = game:GetService("StarterGui")
+task.spawn(function()
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+		end) then
+			break
+		end
+		task.wait(1)
+	end
+end)
+
+local barreObjets = ui("Frame", ecran, { Name = "BarreObjets", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.895),
+	Size = UDim2.fromScale(0.5, 0.085), BackgroundTransparency = 1 })
+ui("UIListLayout", barreObjets, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+
+local function outilsDuJoueur()
+	local liste = {}
+	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+		if endroit then
+			for _, outil in endroit:GetChildren() do
+				if outil:IsA("Tool") and outil:GetAttribute("Geode") then
+					table.insert(liste, outil)
+				end
+			end
+		end
+	end
+	table.sort(liste, function(a, b)
+		return (table.find(Config.LISTE_OEUFS, a:GetAttribute("Geode")) or 99) < (table.find(Config.LISTE_OEUFS, b:GetAttribute("Geode")) or 99)
+	end)
+	return liste
+end
+
+local function prendreOuRanger(outil)
+	local personnage = joueur.Character
+	local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+	if not humanoide or not outil then
+		return
+	end
+	Sons.jouer("Clic")
+	if outil.Parent == personnage then
+		humanoide:UnequipTools()
+	else
+		humanoide:EquipTool(outil)
+	end
+end
+
+local function rafraichirBarre()
+	for _, enfant in barreObjets:GetChildren() do
+		if enfant:IsA("GuiObject") then
+			enfant:Destroy()
+		end
+	end
+	for numero, outil in outilsDuJoueur() do
+		local cle = outil:GetAttribute("Geode")
+		local geode = Config.OEUFS[cle]
+		local enMain = outil.Parent == joueur.Character
+		local case = ui("TextButton", barreObjets, { LayoutOrder = numero, Size = UDim2.fromScale(0.13, 1), Text = "", AutoButtonColor = false,
+			BackgroundColor3 = enMain and Color3.fromRGB(70, 60, 110) or Color3.fromRGB(32, 28, 48), BackgroundTransparency = 0.1 })
+		ui("UIAspectRatioConstraint", case, { AspectRatio = 1 })
+		ui("UICorner", case, { CornerRadius = UDim.new(0.2, 0) })
+		ui("UIStroke", case, { Color = enMain and Color3.new(1, 1, 1) or geode.couleur, Thickness = enMain and 4 or 2.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
+			BackgroundTransparency = 1 })
+		dessinerGeode(zone, geode.couleur, 2)
+		local nombre = string.match(outil.Name, "x(%d+)$") or "1"
+		texte(case, "x" .. nombre, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.95, 0.98), Size = UDim2.fromScale(0.6, 0.32),
+			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5 })
+		texte(case, tostring(numero), { Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.3, 0.26),
+			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(200, 200, 210), ZIndex = 5 })
+		case.Activated:Connect(function()
+			prendreOuRanger(outil)
+		end)
+	end
+end
+
+local function surveillerEndroit(endroit)
+	if not endroit then
+		return
+	end
+	endroit.ChildAdded:Connect(function()
+		task.defer(rafraichirBarre)
+	end)
+	endroit.ChildRemoved:Connect(function()
+		task.defer(rafraichirBarre)
+	end)
+	for _, outil in endroit:GetChildren() do
+		if outil:IsA("Tool") then
+			outil:GetPropertyChangedSignal("Name"):Connect(rafraichirBarre)
+		end
+	end
+	endroit.ChildAdded:Connect(function(outil)
+		if outil:IsA("Tool") then
+			outil:GetPropertyChangedSignal("Name"):Connect(rafraichirBarre)
+		end
+	end)
+end
+surveillerEndroit(joueur:WaitForChild("Backpack"))
+joueur.ChildAdded:Connect(function(enfant)
+	if enfant:IsA("Backpack") then
+		surveillerEndroit(enfant)
+		rafraichirBarre()
+	end
+end)
+if joueur.Character then
+	surveillerEndroit(joueur.Character)
+end
+joueur.CharacterAdded:Connect(function(personnage)
+	surveillerEndroit(personnage)
+	task.wait(0.6)
+	rafraichirBarre()
+end)
+rafraichirBarre()
+
+local TOUCHES = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven }
+game:GetService("UserInputService").InputBegan:Connect(function(entree, traite)
+	if traite then
+		return
+	end
+	local numero = table.find(TOUCHES, entree.KeyCode)
+	if numero then
+		prendreOuRanger(outilsDuJoueur()[numero])
+	end
 end)
 
 -- ===== Sprint : touche Maj ou bouton =====

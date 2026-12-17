@@ -165,7 +165,13 @@ Config.OEUFS = {
 -- ===== Fouille =====
 -- Chaque pet placé dans ta base creuse et trouve des trésors (vendus tout de suite).
 -- Plus le pet est rare, plus il trouve des trésors précieux et plus ils valent cher.
-Config.DELAI_FOUILLE = 3 -- secondes entre deux fouilles d'un pet
+Config.DELAI_FOUILLE = 10 -- secondes entre deux fouilles d'un pet (sans amélioration)
+
+-- Améliorations achetées sur les panneaux de la base
+Config.VITESSES = { 10, 9, 8, 7, 6, 5, 4, 3 } -- secondes entre deux fouilles, par niveau
+Config.PRIX_VITESSE = { 500, 2000, 7500, 25000, 80000, 250000, 750000 }
+Config.ENCLOS = { 2, 4, 6, 8, 10, 12 } -- pets qui se baladent dans l'enclos, par niveau
+Config.PRIX_ENCLOS = { 300, 1500, 6000, 25000, 100000 }
 
 Config.TRESORS = {
 	{ nom = "Caillou", valeur = 1, poids = 60, couleur = Color3.fromRGB(150, 150, 150) },
@@ -300,7 +306,7 @@ Config.BOSS = {
 	intervalle = 1800, -- secondes entre deux boss (30 minutes)
 	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
 	duree = 180, -- temps pour le battre (3 minutes)
-	position = Vector3.new(-60, 0, 0), -- sur la place, côté ouest (arène du boss)
+	position = Vector3.new(-42, 0, -36), -- sur la place, entre les classements et la roulette
 	types = {
 		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255) },
 		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255) },
@@ -337,6 +343,33 @@ function Config.geodeBoss(part)
 	end
 	return Config.GEODES_BOSS[1].cle
 end
+
+
+-- ===== Cadeau quotidien =====
+Config.CADEAU_DELAI = 20 * 3600 -- on peut reprendre un cadeau 20 heures après le précédent
+Config.CADEAU_PERTE = 48 * 3600 -- après 48 heures sans venir, la série recommence au jour 1
+Config.CADEAUX = {
+	{ argent = 500 },
+	{ geode = "Topaze" },
+	{ argent = 3000 },
+	{ geode = "Emeraude" },
+	{ argent = 15000 },
+	{ geode = "Foret" },
+	{ argent = 50000, geode = "Volcan" },
+}
+
+-- ===== Roulette de la place =====
+Config.ROULETTE_DELAI = 4 * 3600 -- un tour gratuit toutes les 4 heures
+Config.ROULETTE = {
+	{ nom = "1 000 $", argent = 1000, poids = 25, couleur = Color3.fromRGB(120, 200, 110) },
+	{ nom = "Améthyste", geode = "Prairie", poids = 18, couleur = Color3.fromRGB(170, 110, 240) },
+	{ nom = "5 000 $", argent = 5000, poids = 18, couleur = Color3.fromRGB(90, 170, 90) },
+	{ nom = "Topaze", geode = "Topaze", poids = 14, couleur = Color3.fromRGB(255, 180, 50) },
+	{ nom = "25 000 $", argent = 25000, poids = 10, couleur = Color3.fromRGB(60, 140, 70) },
+	{ nom = "Émeraude", geode = "Emeraude", poids = 9, couleur = Color3.fromRGB(40, 200, 110) },
+	{ nom = "Rubis", geode = "Foret", poids = 5, couleur = Color3.fromRGB(230, 50, 80) },
+	{ nom = "JACKPOT", geode = "Cosmique", poids = 1, couleur = Color3.fromRGB(120, 80, 255) },
+}
 
 local aleatoire = Random.new()
 

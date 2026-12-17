@@ -40,7 +40,10 @@ local function texte(parent, contenu, props)
 		TextScaled = true,
 		TextColor3 = Color3.new(1, 1, 1),
 	})
-	ui("UIStroke", t, { Thickness = 2 })
+	local trait = ui("UIStroke", t, { Thickness = 2 })
+	t:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		trait.Transparency = t.TextTransparency
+	end)
 	for cle, valeur in props or {} do
 		t[cle] = valeur
 	end
