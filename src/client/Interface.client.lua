@@ -1185,20 +1185,46 @@ local function iconeMaison(parent)
 	ui("UICorner", fenetre, { CornerRadius = UDim.new(0, 2) })
 end
 
+-- icône du sac à dos : un vrai petit sac cartoon (contour foncé, dégradé, poche avant, bretelles, boucle dorée, reflet)
 local function iconeSac(parent)
-	local anse = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08),
-		Size = UDim2.fromScale(0.4, 0.34), BackgroundTransparency = 1 })
-	rond(anse)
-	ui("UIStroke", anse, { Color = Color3.fromRGB(110, 65, 35), Thickness = 4 })
-	local sac = ui("Frame", parent, { Position = UDim2.fromScale(0.14, 0.28), Size = UDim2.fromScale(0.72, 0.64),
-		BackgroundColor3 = Color3.fromRGB(205, 135, 75) })
-	ui("UICorner", sac, { CornerRadius = UDim.new(0.3, 0) })
-	local rabat = ui("Frame", sac, { Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.38),
-		BackgroundColor3 = Color3.fromRGB(170, 105, 55) })
-	ui("UICorner", rabat, { CornerRadius = UDim.new(0.3, 0) })
-	local boucle = ui("Frame", sac, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.22, 0.2),
-		BackgroundColor3 = Color3.fromRGB(255, 210, 80) })
-	ui("UICorner", boucle, { CornerRadius = UDim.new(0.3, 0) })
+	local TRAIT = Color3.fromRGB(38, 30, 66)
+	local function forme(p, props, z, coin, trait)
+		props.ZIndex = z
+		local f = ui("Frame", p, props)
+		if coin then
+			ui("UICorner", f, { CornerRadius = coin })
+		end
+		if trait then
+			ui("UIStroke", f, { Color = TRAIT, Thickness = trait, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		end
+		return f
+	end
+	-- poignée du haut
+	local anse = forme(parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromScale(0.34, 0.26),
+		BackgroundTransparency = 1 }, 22, UDim.new(0.5, 0))
+	ui("UIStroke", anse, { Color = TRAIT, Thickness = 5 })
+	-- bretelles qui dépassent sur les côtés
+	for _, x in { 0.08, 0.8 } do
+		forme(parent, { Position = UDim2.fromScale(x, 0.3), Size = UDim2.fromScale(0.12, 0.5), BackgroundColor3 = Color3.fromRGB(150, 85, 45) }, 22, UDim.new(0.5, 0), 2.5)
+	end
+	-- le corps du sac
+	local corps = forme(parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.18), Size = UDim2.fromScale(0.7, 0.8),
+		BackgroundColor3 = Color3.new(1, 1, 1) }, 23, UDim.new(0.32, 0), 3)
+	ui("UIGradient", corps, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 190, 100), Color3.fromRGB(235, 115, 50)) })
+	-- rabat arrondi en haut
+	local rabat = forme(corps, { Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.42), BackgroundColor3 = Color3.new(1, 1, 1) }, 24, UDim.new(0.45, 0), 2.5)
+	ui("UIGradient", rabat, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 215, 140), Color3.fromRGB(250, 150, 70)) })
+	-- poche avant
+	local poche = forme(corps, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.92), Size = UDim2.fromScale(0.72, 0.36),
+		BackgroundColor3 = Color3.fromRGB(110, 200, 255) }, 24, UDim.new(0.35, 0), 2.5)
+	forme(poche, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.22), Size = UDim2.fromScale(0.7, 0.1),
+		BackgroundColor3 = Color3.fromRGB(50, 130, 210), BackgroundTransparency = 0.2 }, 25, UDim.new(1, 0))
+	-- boucle dorée sur le rabat
+	forme(corps, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.26, 0.15),
+		BackgroundColor3 = Color3.fromRGB(255, 215, 80) }, 25, UDim.new(0.35, 0), 2)
+	-- petit reflet
+	forme(corps, { Position = UDim2.fromScale(0.14, 0.1), Size = UDim2.fromScale(0.16, 0.1), BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.35 }, 26, UDim.new(1, 0))
 end
 
 -- ----- Colonne de gauche : l'argent en haut, puis les boutons ronds en 2 colonnes -----
@@ -1624,7 +1650,7 @@ ui("UIAspectRatioConstraint", zoneIconeSac, { AspectRatio = 1 })
 iconeSac(zoneIconeSac)
 for _, d in zoneIconeSac:GetDescendants() do
 	if d:IsA("GuiObject") then
-		d.ZIndex = 28
+		d.ZIndex = d.ZIndex + 6 -- (on garde l'ordre des couches de l'icône)
 	end
 end
 texte(enteteSac, "MON SAC", { Position = UDim2.fromScale(0.22, 0.12), Size = UDim2.fromScale(0.72, 0.76), ZIndex = 28 })
