@@ -83,7 +83,7 @@ local SEGMENTS = #Config.ROULETTE
 local ANGLE = 360 / SEGMENTS
 
 local sol = hauteurPlace()
-local position = Vector3.new(-74, sol, 0)
+local position = Vector3.new(-103, sol, 0) -- contre le muret, côté ouest
 local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
 local centreRoue = repere * CFrame.new(0, 13, 0)
 

@@ -580,4 +580,4 @@ local function hauteurPlace()
 	end
 	return workspace:GetAttribute("HauteurPlace")
 end
-creerStand(Vector3.new(82, hauteurPlace() - 0.25, 0))
+creerStand(Vector3.new(102, hauteurPlace() - 0.25, 0))

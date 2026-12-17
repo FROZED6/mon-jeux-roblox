@@ -306,7 +306,7 @@ Config.BOSS = {
 	intervalle = 1800, -- secondes entre deux boss (30 minutes)
 	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
 	duree = 180, -- temps pour le battre (3 minutes)
-	position = Vector3.new(-42, 0, -36), -- sur la place, entre les classements et la roulette
+	position = Vector3.new(0, 0, -230), -- dans la prairie entre la place et les bases (derrière les classements)
 	types = {
 		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255) },
 		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255) },

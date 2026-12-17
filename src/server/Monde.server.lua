@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
 
-local RAYON_PLACE = 95
+local RAYON_PLACE = 119 -- place du centre (25 % plus grande)
 local RAYON_BASES = 470
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
@@ -406,6 +406,7 @@ end
 local function endroitLibre(position, marge)
 	local rayonRoute = RAYON_BASES - TAILLE_BASE / 2 - 14
 	return position.Magnitude > RAYON_PLACE + 25 and math.abs(position.Magnitude - rayonRoute) > 22
+		and (position - Config.BOSS.position).Magnitude > 50 -- place libre pour le boss
 		and loinDuLac(position) and loinDesBases(position, marge)
 end
 
@@ -646,7 +647,7 @@ end)
 
 -- ===== Décor de la place : fontaine, muret, estrade des classements, stands =====
 -- Plan de la place (angle 0 = côté du point d'apparition) :
---   0° entrée principale • 90° boutique • 180° classements • 270° roulette (le boss apparaît à côté)
+--   0° entrée principale • 90° boutique • 180° classements • 270° roulette
 local BRIQUE = Color3.fromRGB(158, 98, 72)
 local PIERRE = Color3.fromRGB(196, 190, 180)
 local hasardDeco = Random.new(42)
@@ -693,7 +694,7 @@ do
 end
 
 -- muret tout autour de la place, avec des entrées
-local ENTREES = { 0, 45, 135, 225, 270, 315 } -- en degrés
+local ENTREES = { 0, 45, 135, 225, 315 } -- en degrés (l'ouest est fermé : la roulette est là)
 local function dansEntree(a)
 	for _, e in ENTREES do
 		local ecart = math.abs((math.deg(a) - e + 180) % 360 - 180)
@@ -733,7 +734,7 @@ end
 -- estrade des classements : marches en marbre et murs en brique derrière les panneaux
 for _, degres in { 150, 180, 210 } do
 	local a = math.rad(degres)
-	local position = surPlace(a, 79, 0)
+	local position = surPlace(a, 99, 0)
 	local repere = CFrame.lookAt(position, Vector3.new(0, 0, 0))
 	part({ Name = "Estrade", CFrame = repere * CFrame.new(0, 0.55, 0.5), Size = Vector3.new(28, 1.1, 10), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
 	part({ Name = "Marche", CFrame = repere * CFrame.new(0, 0.3, -5.5), Size = Vector3.new(28, 0.6, 2.5), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })

@@ -271,9 +271,8 @@ end
 local function lancerCombat()
 	local choix = BOSS.types[math.random(#BOSS.types)]
 	local modele, clic, etiquette, barre = creerBoss(choix.couleur)
-	local sol = workspace:GetAttribute("HauteurPlace") or 0.25
-	local pied = BOSS.position + Vector3.new(0, sol, 0)
-	local base = CFrame.lookAt(pied, Vector3.new(0, sol, 0)) -- regarde vers la statue
+	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
+	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
 	modele:PivotTo(base * CFrame.new(0, 80, 0))
 	modele.Parent = workspace
 	etiquette.Text = choix.nom
@@ -301,8 +300,8 @@ local function lancerCombat()
 	etat:SetAttribute("Fin", c.fin)
 	etat:SetAttribute("Actif", true)
 
-	evChat:FireAllClients("⚔️ [Boss] " .. choix.nom .. " est apparu au centre ! Clique dessus pour le frapper. Saute pour éviter ses ondes de choc !", true)
-	evAnnonce:FireAllClients("⚔️ " .. choix.nom .. " est apparu au centre !", "Mythique")
+	evChat:FireAllClients("⚔️ [Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Clique dessus pour le frapper. Saute pour éviter ses ondes de choc !", true)
+	evAnnonce:FireAllClients("⚔️ " .. choix.nom .. " est apparu dans la prairie !", "Mythique")
 
 	-- arrivée : il tombe du ciel
 	local arrivee = Instance.new("CFrameValue")
@@ -400,7 +399,7 @@ task.spawn(function()
 			local reste = etat:GetAttribute("Prochain") - workspace:GetServerTimeNow()
 			if reste <= 60 and not annonce then
 				annonce = true
-				evChat:FireAllClients("⚔️ [Boss] Un boss arrive au centre dans 1 minute ! Prépare-toi.", true)
+				evChat:FireAllClients("⚔️ [Boss] Un boss arrive dans la prairie (derrière les classements) dans 1 minute ! Prépare-toi.", true)
 			end
 			if reste <= 0 then
 				annonce = false

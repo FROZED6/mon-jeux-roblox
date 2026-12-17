@@ -612,14 +612,23 @@ local function iconeSac(parent)
 end
 
 -- ----- Boutons à gauche -----
-local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.012, 0.5),
-	Size = UDim2.fromScale(0.07, 0.54), BackgroundTransparency = 1 })
-ui("UIListLayout", barre, { Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0),
+	Size = UDim2.fromOffset(86, 4 * 86 + 3 * 10), BackgroundTransparency = 1, ZIndex = 20 })
+ui("UIListLayout", barre, { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+-- tout le HUD de gauche grandit ou rapetisse avec la taille de l'écran
+local echelleBarre = ui("UIScale", barre, { Scale = 1 })
+local function ajusterBarre()
+	local camera = workspace.CurrentCamera
+	if camera then
+		echelleBarre.Scale = math.clamp(camera.ViewportSize.Y / 1000, 0.6, 1.3)
+	end
+end
+ajusterBarre()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterBarre)
 
 local function boutonHUD(ordre, nom, couleur, dessiner, action)
-	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.22), BackgroundColor3 = Color3.new(1, 1, 1),
-		Text = "", AutoButtonColor = false })
-	ui("UIAspectRatioConstraint", bouton, { AspectRatio = 1 })
+	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromOffset(86, 86), BackgroundColor3 = Color3.new(1, 1, 1),
+		Text = "", AutoButtonColor = false, ZIndex = 20 })
 	ui("UICorner", bouton, { CornerRadius = UDim.new(0.28, 0) })
 	degrade(bouton, couleur:Lerp(Color3.new(1, 1, 1), 0.25), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
 	ui("UIStroke", bouton, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 3 })
