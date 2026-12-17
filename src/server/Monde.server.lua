@@ -347,99 +347,188 @@ local function montagne(centre, hauteur, rayon, detail)
 	end
 end
 
--- ===== Falaise tout autour de la carte =====
--- Une vraie falaise en terrain (roche Roblox) : un mur de roche presque droit et irrégulier, avec des corniches
--- et des couches, un plateau d'herbe en haut, et de grands sommets enneigés plus loin derrière.
--- (le terrain a l'air naturel et lisse, au lieu des grands triangles d'avant)
-terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(128, 118, 106))
-terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(102, 96, 90))
+-- ===== Falaise et montagnes : un vrai relief lisse en terrain (carte de hauteurs) =====
+-- Tout est calculé colonne par colonne (une colonne tous les 4 studs) puis écrit d'un coup avec WriteVoxels.
+-- Le remplissage de chaque voxel suit la DISTANCE à la surface (pas seulement la hauteur) : même les parois
+-- très raides restent lisses, sans les facettes « carton plié » de la roche Roblox.
+-- • la falaise : une paroi lisse et raide tout autour de la carte (même place qu'avant), avec des strates
+--   plus sombres, et un plateau d'herbe vallonné en haut ;
+-- • derrière : de vraies chaînes de montagnes (bruit « en crêtes » : arêtes, vallées, cols), de plus en plus hautes ;
+-- • les couleurs suivent l'altitude et la pente : herbe et terre en bas, roche lisse sur les pentes raides,
+--   neige au-dessus de la limite des neiges (qui ondule).
+terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(132, 124, 114))
+terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(98, 92, 88))
+terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(96, 146, 66))
+terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(112, 96, 74))
 local HAUT_FALAISE = 105
+local HAUTEUR_MONTAGNES = 430 -- hauteur des plus hauts sommets au-dessus du plateau
+local LIMITE_NEIGE = HAUT_FALAISE + 215
+local LIMITE_ARBRES = HAUT_FALAISE + 150
+local reliefTerrain = {}
 do
-	local hasardFalaise = Random.new(4242)
 	local R = DEBUT_MONTAGNES
-	local SEGMENTS = 220
-	local largeurSegment = 2 * math.pi * (R + 30) / SEGMENTS
-	for i = 0, SEGMENTS - 1 do
-		local a = (i + hasardFalaise:NextNumber(-0.2, 0.2)) / SEGMENTS * math.pi * 2
-		local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
-		local function repere(rayon, y)
-			local p = dehors * rayon + Vector3.new(0, y, 0)
-			return CFrame.lookAt(p, p + dehors)
-		end
-		local haut = HAUT_FALAISE + hasardFalaise:NextNumber(-8, 10)
-		-- le massif : de la roche pleine, du pied jusqu'au plateau, sur 190 studs de profondeur
-		terrain:FillBlock(repere(R + 100, haut / 2 - 10) * CFrame.Angles(0, hasardFalaise:NextNumber(-0.04, 0.04), 0),
-			Vector3.new(largeurSegment * 1.5, haut + 20, 200), Enum.Material.Rock)
-		-- la face, LISSE : des colonnes de roche rondes (cylindres debout) qui se chevauchent, plus ou moins avancées,
-		-- avec des renflements arrondis (corniches) et un rebord arrondi en haut. Plus aucun bloc penché
-		-- (c'est eux qui faisaient les grands triangles).
-		local avance = hasardFalaise:NextNumber(0, 6)
-		local rayonColonne = largeurSegment * hasardFalaise:NextNumber(0.75, 0.95)
-		terrain:FillCylinder(CFrame.new(dehors * (R + rayonColonne - avance) + Vector3.new(0, haut / 2 - 6, 0)), haut + 12, rayonColonne, Enum.Material.Rock)
-		for _ = 1, 2 do
-			local y = haut * hasardFalaise:NextNumber(0.2, 0.8)
-			local r = hasardFalaise:NextNumber(6, 10)
-			local cote = Vector3.new(dehors.Z, 0, -dehors.X) * hasardFalaise:NextNumber(-largeurSegment * 0.4, largeurSegment * 0.4)
-			terrain:FillBall(dehors * (R + r * 0.55 - avance) + cote + Vector3.new(0, y, 0), r, hasardFalaise:NextNumber() < 0.5 and Enum.Material.Slate or Enum.Material.Rock)
-		end
-		terrain:FillBall(dehors * (R + 9 - avance) + Vector3.new(0, haut - 2, 0), hasardFalaise:NextNumber(7, 10), Enum.Material.Rock)
-		-- éboulis au pied
-		if hasardFalaise:NextNumber() < 0.45 then
-			terrain:FillBall(dehors * (R - hasardFalaise:NextNumber(0, 6)), hasardFalaise:NextNumber(4, 9), Enum.Material.Basalt)
-		end
-		-- plateau d'herbe en haut (avec un rebord de roche au bord)
-		terrain:FillBlock(repere(R + 115, haut + 1.5), Vector3.new(largeurSegment * 1.5, 5, 165), Enum.Material.LeafyGrass)
-		if i % 25 == 0 then
-			task.wait() -- on laisse respirer le serveur
-		end
+	local MAX = math.ceil((R + 600) / 128) * 128 -- (multiple de 128 : les tuiles tombent sur la grille du terrain) jusqu'où le relief est dessiné (au-delà, on ne le voit plus derrière les sommets)
+	local RES = 4
+	local noise = math.noise
+	local function lisse(t)
+		t = math.clamp(t, 0, 1)
+		return t * t * (3 - 2 * t)
 	end
-end
+	-- crêtes : 1 - |bruit|, au carré : des arêtes fines et des vallées larges, comme de vraies montagnes
+	local function cretes(x, z)
+		local total, poids, freq, amp = 0, 0, 1 / 300, 1
+		for octave = 1, 4 do
+			local n = 1 - math.abs(noise(x * freq, z * freq, octave * 13.7))
+			total += n * n * amp
+			poids += amp
+			freq *= 2.05
+			amp *= 0.48
+		end
+		return total / poids
+	end
+	local function hauteur(x, z)
+		local r = math.sqrt(x * x + z * z)
+		local a = math.atan2(z, x)
+		-- bord de la falaise : la même place qu'avant, qui ondule doucement
+		local bord = R + noise(math.cos(a) * 4, math.sin(a) * 4, 3.1) * 9 + noise(math.cos(a) * 18, math.sin(a) * 18, 7.3) * 3
+		local d = r - bord
+		if d < -6 then
+			return nil, d
+		end
+		local hautFalaise = HAUT_FALAISE + noise(math.cos(a) * 6, math.sin(a) * 6, 11.9) * 9
+		-- paroi raide mais lisse (sur 16 studs), avec une petite corniche à mi-hauteur par endroits
+		local h = lisse(d / 16) * hautFalaise
+		h += math.max(0, noise(math.cos(a) * 25, math.sin(a) * 25, 5.5)) * 10 * lisse((d - 2) / 6) * (1 - lisse((d - 10) / 6))
+		-- plateau vallonné
+		local plateau = lisse((d - 14) / 30)
+		h += plateau * (noise(x / 90, z / 90, 21.1) * 10 + noise(x / 35, z / 35, 4.4) * 3)
+		-- montagnes : elles montent derrière le plateau, de plus en plus hautes en s'éloignant
+		local m = math.clamp((d - 120) / 260, 0, 1)
+		if m > 0 then
+			local force = m ^ 1.4 * (0.75 + 0.35 * noise(x / 700, z / 700, 31.7))
+			h += force * HAUTEUR_MONTAGNES * cretes(x, z)
+			-- quelques gros massifs en plus (silhouette variée)
+			h += force * 120 * math.max(0, noise(x / 420, z / 420, 41.3))
+		end
+		return h, d
+	end
+	reliefTerrain.hauteur = hauteur
 
--- ===== Vraies chaînes de montagnes derrière la falaise =====
--- Deux rangées de sommets qui se touchent (des crêtes, avec des cols entre les sommets), chaque sommet fait
--- de plusieurs couches arrondies de plus en plus petites et décalées : une silhouette de montagne, plus des boules.
--- La neige est posée ensuite au-dessus d'une altitude (vraie limite des neiges), seulement sur la roche.
-do
-	local hasardChaine = Random.new(9090)
-	local R = DEBUT_MONTAGNES
-	local function sommet(centre, r)
-		local derive = Vector3.new(hasardChaine:NextNumber(-1, 1), 0, hasardChaine:NextNumber(-1, 1)) * r * 0.12
-		for etage, infos in { { 0, 1 }, { 0.62, 0.74 }, { 1.12, 0.5 }, { 1.48, 0.3 }, { 1.72, 0.14 } } do
-			local c = centre + Vector3.new(0, infos[1] * r, 0) + derive * etage
-			terrain:FillBall(c, math.max(6, r * infos[2]), Enum.Material.Rock)
-		end
-	end
-	for rangee, infos in { { R + 190, 62, 95, 115 }, { R + 300, 90, 135, 150 } } do
-		local rayonChaine, rMin, rMax, pas = infos[1], infos[2], infos[3], infos[4]
-		local nombre = math.floor(2 * math.pi * rayonChaine / pas)
-		for k = 0, nombre - 1 do
-			local a = (k + hasardChaine:NextNumber(-0.25, 0.25)) / nombre * math.pi * 2 + rangee * 0.37
-			local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
-			local r = hasardChaine:NextNumber(rMin, rMax)
-			local base = dehors * (rayonChaine + hasardChaine:NextNumber(-25, 25)) + Vector3.new(0, HAUT_FALAISE - 10, 0)
-			sommet(base, r)
-			-- col entre ce sommet et le suivant : une crête plus basse qui les relie
-			local a2 = (k + 0.5) / nombre * math.pi * 2 + rangee * 0.37
-			local entre = Vector3.new(math.sin(a2), 0, math.cos(a2)) * rayonChaine + Vector3.new(0, HAUT_FALAISE - 10, 0)
-			terrain:FillBall(entre, r * 0.72, Enum.Material.Rock)
-			terrain:FillBall(entre + Vector3.new(0, r * 0.5, 0), r * 0.42, Enum.Material.Rock)
-			if k % 8 == 0 then
-				task.wait()
+	local TUILE = 16 -- colonnes par tuile (64 studs)
+	local debutX = -MAX
+	local nombre = math.ceil(2 * MAX / (TUILE * RES))
+	local tuilesFaites = 0
+	for tx = 0, nombre - 1 do
+		for tz = 0, nombre - 1 do
+			local x0 = debutX + tx * TUILE * RES
+			local z0 = debutX + tz * TUILE * RES
+			-- tuile entièrement dans la carte (loin du bord de la falaise) : rien à faire
+			local plusLoin = math.sqrt(math.max(math.abs(x0), math.abs(x0 + TUILE * RES)) ^ 2 + math.max(math.abs(z0), math.abs(z0 + TUILE * RES)) ^ 2)
+			if plusLoin < R - 30 then
+				continue
+			end
+			-- hauteurs des colonnes (avec une colonne de bord tout autour pour la pente)
+			local H = {}
+			local maxH, aEcrire, garder = -1e9, false, false
+			for i = 0, TUILE + 1 do
+				H[i] = {}
+				for k = 0, TUILE + 1 do
+					local x = x0 + (i - 0.5) * RES
+					local z = z0 + (k - 0.5) * RES
+					local h = hauteur(x, z)
+					H[i][k] = h or false
+					if h then
+						maxH = math.max(maxH, h)
+						if i >= 1 and i <= TUILE and k >= 1 and k <= TUILE then
+							aEcrire = true
+						end
+					elseif i >= 1 and i <= TUILE and k >= 1 and k <= TUILE then
+						garder = true
+					end
+				end
+			end
+			if not aEcrire then
+				continue
+			end
+			local yBas = -12
+			local yHaut = math.ceil((maxH + 12) / RES) * RES
+			local region = Region3.new(Vector3.new(x0, yBas, z0), Vector3.new(x0 + TUILE * RES, yHaut, z0 + TUILE * RES))
+			local materiaux, remplissage
+			if garder then
+				materiaux, remplissage = terrain:ReadVoxels(region, RES)
+			else
+				materiaux, remplissage = {}, {}
+			end
+			local nbY = (yHaut - yBas) / RES
+			for i = 1, TUILE do
+				materiaux[i] = materiaux[i] or {}
+				remplissage[i] = remplissage[i] or {}
+				local mi, ri = materiaux[i], remplissage[i]
+				for j = 1, nbY do
+					mi[j] = mi[j] or {}
+					ri[j] = ri[j] or {}
+				end
+				for k = 1, TUILE do
+					local h = H[i][k]
+					if h then
+						local x = x0 + (i - 0.5) * RES
+						local z = z0 + (k - 0.5) * RES
+						-- pente (studs de montée par stud) d'après les colonnes voisines
+						local hx1, hx0 = H[i + 1][k] or 0, H[i - 1][k] or 0
+						local hz1, hz0 = H[i][k + 1] or 0, H[i][k - 1] or 0
+						local gx, gz = (hx1 - hx0) / (2 * RES), (hz1 - hz0) / (2 * RES)
+						local pente = math.sqrt(gx * gx + gz * gz)
+						local facteur = math.sqrt(1 + pente * pente)
+						-- matière de surface selon l'altitude et la pente
+						local ondulation = noise(x / 120, z / 120, 3.3) * 1.5
+						local neige = LIMITE_NEIGE + noise(x / 140, z / 140, 61.2) * 45
+						local surface
+						if h > neige and pente < 2.4 then
+							surface = Enum.Material.Snow
+						elseif pente > 1.15 then
+							surface = nil -- roche (avec strates, voir plus bas)
+						elseif pente > 0.7 then
+							surface = noise(x / 30, z / 30, 9.9) > 0 and Enum.Material.Ground or Enum.Material.Mud
+						elseif h > LIMITE_ARBRES + 40 then
+							surface = noise(x / 40, z / 40, 2.2) > 0.25 and Enum.Material.Ground or Enum.Material.Grass
+						else
+							surface = noise(x / 45, z / 45, 2.2) > 0.42 and Enum.Material.Ground or Enum.Material.LeafyGrass
+						end
+						for j = 1, nbY do
+							local y = yBas + (j - 0.5) * RES
+							local occ = math.clamp(0.5 + (h - y) / facteur / RES, 0, 1)
+							local m
+							if occ <= 0 then
+								m = Enum.Material.Air
+							elseif surface and h - y < 6 then
+								m = surface
+							elseif h - y > 8 * facteur then
+								m = Enum.Material.Slate -- l'intérieur ne se voit jamais
+							else
+								-- roche lisse en couches : ardoise claire et basalte sombre en bandes qui ondulent
+								m = noise(y / 16 + ondulation, x / 400, z / 400) > 0.22 and Enum.Material.Basalt or Enum.Material.Slate
+							end
+							materiaux[i][j][k] = m
+							remplissage[i][j][k] = occ
+						end
+					elseif not garder then
+						for j = 1, nbY do
+							materiaux[i][j][k] = Enum.Material.Air
+							remplissage[i][j][k] = 0
+						end
+					end
+				end
+			end
+			pcall(function()
+				terrain:WriteVoxels(region, RES, materiaux, remplissage)
+			end)
+			tuilesFaites += 1
+			if tuilesFaites % 3 == 0 then
+				task.wait() -- on laisse respirer le serveur
 			end
 		end
 	end
-	-- limite des neiges : toute la roche au-dessus de cette altitude devient de la neige (par carrés de 256)
-	local LIMITE_NEIGE = HAUT_FALAISE + 120
-	local MAX = R + 600
-	for x = -MAX, MAX - 1, 256 do
-		for z = -MAX, MAX - 1, 256 do
-			local region = Region3.new(Vector3.new(x, LIMITE_NEIGE, z), Vector3.new(x + 256, LIMITE_NEIGE + 320, z + 256)):ExpandToGrid(4)
-			pcall(function()
-				terrain:ReplaceMaterial(region, 4, Enum.Material.Rock, Enum.Material.Snow)
-			end)
-		end
-		task.wait()
-	end
+	print(("[Relief] %d morceaux de falaise et de montagnes écrits"):format(tuilesFaites))
 end
 
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
@@ -996,7 +1085,7 @@ task.spawn(function()
 		return p:FindFirstChildWhichIsA("Decal") ~= nil or p:FindFirstChildWhichIsA("Texture") ~= nil
 			or nom:find("leaf") ~= nil or nom:find("leaves") ~= nil or nom:find("canop") ~= nil or nom:find("foliage") ~= nil or nom:find("bush") ~= nil
 	end
-	local function arbreDuPack(sol, echelle)
+	local function arbreDuPack(sol, echelle, parent)
 		local modele = arbresDuPack[hasard:NextInteger(1, #arbresDuPack)]:Clone()
 		local _, taille = modele:GetBoundingBox()
 		local hauteur = 15 * echelle * hasard:NextNumber(0.9, 1.15)
@@ -1030,7 +1119,7 @@ task.spawn(function()
 		local bas = boite.Position.Y - tailleFinale.Y / 2
 		modele:PivotTo(modele:GetPivot() + Vector3.new(0, sol.Y - bas - 0.4, 0))
 		modele.Name = "Arbre"
-		modele.Parent = foret
+		modele.Parent = parent or foret
 	end
 	local function planter(position, echelle, plat)
 		local sol, normale = surLeSol(position)
@@ -1077,6 +1166,30 @@ task.spawn(function()
 			pause(numero)
 			planter(pointAuHasard(DEBUT_MONTAGNES + 25, DEBUT_MONTAGNES + 150), hasard:NextNumber(1.2, 2.3), 0.85)
 		end
+	end
+	-- arbres sur les pentes douces des montagnes, jusqu'à la limite des arbres (forêts de montagne)
+	if #arbresDuPack > 0 then
+		-- rangés dans un modèle à part : de loin, Roblox les montre en version simplifiée (StreamingMesh)
+		-- au lieu de les faire disparaître, pour que les montagnes restent boisées vues de la place
+		local foretMontagne = Instance.new("Model")
+		foretMontagne.Name = "ForetMontagne"
+		pcall(function()
+			foretMontagne.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+		end)
+		foretMontagne.Parent = workspace
+		local plantes = 0
+		for numero = 1, 900 do
+			pause(numero)
+			local sol, normale = surLeSol(pointAuHasard(DEBUT_MONTAGNES + 150, DEBUT_MONTAGNES + 520))
+			if sol and normale > 0.8 and sol.Y > HAUT_FALAISE - 5 and sol.Y < LIMITE_ARBRES + hasard:NextNumber(-20, 20) then
+				arbreDuPack(sol, hasard:NextNumber(1.4, 2.8), foretMontagne)
+				plantes += 1
+				if plantes >= 420 then
+					break
+				end
+			end
+		end
+		print(("[Relief] %d arbres sur les montagnes"):format(plantes))
 	end
 	-- rochers solides : beaucoup au pied des montagnes, quelques-uns dans la forêt et la prairie
 	-- rochers des packs (nom avec « rock » ou « roche ») : ils remplacent nos rochers faits à la main
