@@ -15,7 +15,7 @@ local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
 local RAYON_FORET = { 680, 900 }
 local RAYON_MONTAGNES = { 960, 1060 }
-local TAILLE_CARTE = 2500
+local TAILLE_CARTE = 3200
 local LAC = Vector3.new(math.sin(math.rad(67.5)) * 790, 0, math.cos(math.rad(67.5)) * 790)
 local RAYON_LAC = 80
 
@@ -166,153 +166,103 @@ if math.abs(SOL) > 0.1 then
 	SOL = mesurerSol()
 end
 
--- ===== Montagnes réalistes =====
--- Un relief calculé point par point (bruit de Perlin) tout autour de la carte,
--- avec quelques très grands sommets. Écrit d'un coup dans le terrain.
+-- ===== Montagnes =====
+-- Faites en grandes facettes (style « low poly ») plutôt qu'en terrain :
+-- elles s'affichent toujours, même de très loin, et se construisent en une seconde.
 local DEBUT_MONTAGNES = RAYON_MONTAGNES[1]
-local GRANDS_SOMMETS = {
-	{ position = Vector3.new(0, 0, -1130), hauteur = 540, rayon = 320 },
-	{ position = Vector3.new(-830, 0, -790), hauteur = 420, rayon = 270 },
-	{ position = Vector3.new(870, 0, -710), hauteur = 450, rayon = 280 },
-	{ position = Vector3.new(-1010, 0, 430), hauteur = 370, rayon = 250 },
-	{ position = Vector3.new(960, 0, 630), hauteur = 390, rayon = 260 },
-	{ position = Vector3.new(-380, 0, 1120), hauteur = 330, rayon = 240 },
-	{ position = Vector3.new(450, 0, 1100), hauteur = 300, rayon = 230 },
-}
-
-local function douceur(a, b, x)
-	local t = math.clamp((x - a) / (b - a), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-
-local GRAINE = 17.3
-local function hauteurMontagne(x, z)
-	local distance = math.sqrt(x * x + z * z)
-	local anneau = douceur(DEBUT_MONTAGNES - 80, DEBUT_MONTAGNES + 200, distance)
-	if anneau <= 0 then
-		return 0
-	end
-	-- on « tord » un peu les coordonnées : les crêtes serpentent au lieu d'être des bosses rondes
-	local tx = x + math.noise(x / 400, z / 400, 3.7) * 90
-	local tz = z + math.noise(x / 400, z / 400, 9.1) * 90
-	-- crêtes : bruit « ridged » sur plusieurs échelles
-	local crete, amplitude, frequence = 0, 1, 1 / 300
-	for _ = 1, 5 do
-		local n = 1 - math.abs(math.noise(tx * frequence, tz * frequence, GRAINE))
-		crete += n * n * amplitude
-		amplitude *= 0.48
-		frequence *= 2.05
-	end
-	-- collines douces au pied des montagnes
-	local collines = (math.noise(x / 160, z / 160, 5.5) + 0.6) * 22
-	local h = anneau * (math.max(collines, 0) + crete * crete * 120)
-	for _, sommet in GRANDS_SOMMETS do
-		local dx, dz = x - sommet.position.X, z - sommet.position.Z
-		local d2 = (dx * dx + dz * dz) / (sommet.rayon * sommet.rayon)
-		if d2 < 6 then
-			h += math.exp(-d2 * 1.5) * sommet.hauteur * (0.8 + 0.2 * crete)
-		end
-	end
-	return h
-end
-
-local montagnesFinies = false
-task.spawn(function()
-	task.wait(4) -- on laisse le joueur arriver avant de construire les montagnes
-	local RESOLUTION = 4
-	local HAUT_MAX = 640
-	local TAILLE_MORCEAU = 32 -- voxels de côté par morceau (petits morceaux = pas de gros ralentissement)
-	local COTE = TAILLE_MORCEAU * RESOLUTION
-	local nombre = math.ceil(TAILLE_CARTE / COTE)
-	local demiCarte = nombre * COTE / 2 -- aligné sur la grille du terrain
-	local AIR = Enum.Material.Air
-	-- les morceaux les plus proches du centre d'abord : les montagnes visibles apparaissent en premier
-	local morceaux = {}
-	for mx = 0, nombre - 1 do
-		for mz = 0, nombre - 1 do
-			table.insert(morceaux, { mx, mz })
-		end
-	end
-	table.sort(morceaux, function(a, b)
-		return (a[1] - nombre / 2 + 0.5) ^ 2 + (a[2] - nombre / 2 + 0.5) ^ 2 < (b[1] - nombre / 2 + 0.5) ^ 2 + (b[2] - nombre / 2 + 0.5) ^ 2
-	end)
-	for _, numero in morceaux do
-		local mx, mz = numero[1], numero[2]
-		do
-			local x0 = -demiCarte + mx * COTE
-			local z0 = -demiCarte + mz * COTE
-			-- on saute les morceaux sans montagne (tout le centre de la carte)
-			local coinLoin = math.max(Vector3.new(x0, 0, z0).Magnitude, Vector3.new(x0 + COTE, 0, z0).Magnitude,
-				Vector3.new(x0, 0, z0 + COTE).Magnitude, Vector3.new(x0 + COTE, 0, z0 + COTE).Magnitude)
-			if coinLoin > DEBUT_MONTAGNES - 120 then
-				-- une rangée de plus de chaque côté pour calculer les pentes
-				local hauteurs = {}
-				local hMax = 0
-				for ix = 0, TAILLE_MORCEAU + 1 do
-					hauteurs[ix] = {}
-					for iz = 0, TAILLE_MORCEAU + 1 do
-						local h = hauteurMontagne(x0 + (ix - 0.5) * RESOLUTION, z0 + (iz - 0.5) * RESOLUTION)
-						hauteurs[ix][iz] = h
-						hMax = math.max(hMax, h)
-					end
-				end
-				if hMax > 2 then
-					local ny = math.min(math.ceil(hMax / RESOLUTION) + 1, HAUT_MAX / RESOLUTION)
-					local matieres, remplissage = {}, {}
-					for ix = 1, TAILLE_MORCEAU do
-						local colonneM, colonneR = {}, {}
-						matieres[ix], remplissage[ix] = colonneM, colonneR
-						for iy = 1, ny do
-							colonneM[iy], colonneR[iy] = {}, {}
-						end
-						for iz = 1, TAILLE_MORCEAU do
-							local h = hauteurs[ix][iz]
-							local px, pz = x0 + (ix - 0.5) * RESOLUTION, z0 + (iz - 0.5) * RESOLUTION
-							-- pente : différence entre les voisins
-							local gx = (hauteurs[ix + 1][iz] - hauteurs[ix - 1][iz]) / (2 * RESOLUTION)
-							local gz = (hauteurs[ix][iz + 1] - hauteurs[ix][iz - 1]) / (2 * RESOLUTION)
-							local pente = math.sqrt(gx * gx + gz * gz)
-							local bruit = math.noise(px / 60, pz / 60, 2.2)
-							local limiteNeige = 250 + bruit * 40
-							for iy = 1, ny do
-								local basVoxel = (iy - 1) * RESOLUTION
-								local plein = math.clamp((h - basVoxel) / RESOLUTION, 0, 1)
-								local matiere = AIR
-								if plein > 0 then
-									local y = basVoxel
-									if y > limiteNeige and pente < 2.4 then
-										matiere = Enum.Material.Snow
-									elseif pente > 1.25 then
-										-- falaises : bandes de roche claire et foncée
-										matiere = (math.floor((y + bruit * 12) / 14) % 3 == 0) and Enum.Material.Slate or Enum.Material.Rock
-									elseif y < 70 + bruit * 25 and pente < 0.75 then
-										matiere = Enum.Material.LeafyGrass
-									elseif y < 140 + bruit * 30 and pente < 1 then
-										matiere = Enum.Material.Ground
-									else
-										matiere = Enum.Material.Rock
-									end
-								end
-								colonneM[iy][iz] = matiere
-								colonneR[iy][iz] = plein
-							end
-						end
-					end
-					local region = Region3.new(Vector3.new(x0, 0, z0), Vector3.new(x0 + COTE, ny * RESOLUTION, z0 + COTE))
-					local ok, erreur = pcall(function()
-						terrain:WriteVoxels(region, RESOLUTION, matieres, remplissage)
-					end)
-					if not ok then
-						warn("Montagnes : morceau impossible à écrire :", erreur)
-					end
-					task.wait(0.03)
-				end
-			end
-		end
-	end
-	montagnesFinies = true
+local montagnes = Instance.new("Model")
+montagnes.Name = "Montagnes"
+pcall(function()
+	montagnes.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours envoyées aux joueurs, même loin
 end)
-terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(135, 126, 116))
+montagnes.Parent = carte
+
+-- dessine un triangle quelconque avec deux coins (WedgePart)
+local function triangle(a, b, c, couleur, matiere)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	local droite = ac:Cross(ab).Unit
+	local haut = bc:Cross(droite).Unit
+	local arriere = bc.Unit
+	local hauteur = math.abs(ab:Dot(haut))
+	for _, infos in { { (a + b) / 2, droite, math.abs(ab:Dot(arriere)), arriere }, { (a + c) / 2, -droite, math.abs(ac:Dot(arriere)), -arriere } } do
+		local coin = Instance.new("WedgePart")
+		coin.Anchored = true
+		coin.CanCollide = false
+		coin.CastShadow = false
+		coin.TopSurface = Enum.SurfaceType.Smooth
+		coin.BottomSurface = Enum.SurfaceType.Smooth
+		coin.Material = matiere
+		coin.Color = couleur
+		coin.Size = Vector3.new(1, hauteur, infos[3])
+		coin.CFrame = CFrame.fromMatrix(infos[1], infos[2], haut, infos[4])
+		coin.Parent = montagnes
+	end
+end
+
+local hasardMontagnes = Random.new(77)
+local ROCHE = { Color3.fromRGB(150, 140, 128), Color3.fromRGB(138, 128, 118), Color3.fromRGB(162, 152, 138), Color3.fromRGB(128, 120, 112) }
+local NEIGE = { Color3.fromRGB(245, 248, 252), Color3.fromRGB(232, 238, 246) }
+local HERBE = { Color3.fromRGB(96, 150, 66), Color3.fromRGB(110, 160, 72), Color3.fromRGB(86, 138, 62) }
+
+local function montagne(centre, hauteur, rayon)
+	local cotes = hasardMontagnes:NextInteger(7, 9)
+	local sommet = centre + Vector3.new(hasardMontagnes:NextNumber(-0.12, 0.12) * rayon, hauteur, hasardMontagnes:NextNumber(-0.12, 0.12) * rayon)
+	local bas, milieu, haut = {}, {}, {}
+	local depart = hasardMontagnes:NextNumber(0, math.pi * 2)
+	for k = 1, cotes do
+		local a = depart + k / cotes * math.pi * 2 + hasardMontagnes:NextNumber(-0.2, 0.2)
+		local direction = Vector3.new(math.sin(a), 0, math.cos(a))
+		local r = rayon * hasardMontagnes:NextNumber(0.8, 1.15)
+		bas[k] = centre + direction * r + Vector3.new(0, -6, 0)
+		milieu[k] = centre:Lerp(sommet, 0.38) + direction * r * hasardMontagnes:NextNumber(0.55, 0.7) + Vector3.new(0, hasardMontagnes:NextNumber(-0.06, 0.06) * hauteur, 0)
+		haut[k] = centre:Lerp(sommet, 0.72) + direction * r * hasardMontagnes:NextNumber(0.25, 0.36)
+	end
+	local neige = hauteur > 230
+	for k = 1, cotes do
+		local suivant = k % cotes + 1
+		local function choisir(liste)
+			return liste[hasardMontagnes:NextInteger(1, #liste)]
+		end
+		-- bas : herbe pour les collines, roche pour les grandes montagnes
+		local couleurBas = hauteur < 180 and choisir(HERBE) or choisir(ROCHE)
+		triangle(bas[k], bas[suivant], milieu[k], couleurBas, hauteur < 180 and Enum.Material.Grass or Enum.Material.Rock)
+		triangle(bas[suivant], milieu[suivant], milieu[k], couleurBas, hauteur < 180 and Enum.Material.Grass or Enum.Material.Rock)
+		-- milieu : roche
+		local couleurMilieu = choisir(ROCHE)
+		triangle(milieu[k], milieu[suivant], haut[k], couleurMilieu, Enum.Material.Rock)
+		triangle(milieu[suivant], haut[suivant], haut[k], couleurMilieu, Enum.Material.Rock)
+		-- haut : neige sur les grandes montagnes
+		local couleurHaut = neige and choisir(NEIGE) or choisir(ROCHE)
+		triangle(haut[k], haut[suivant], sommet, couleurHaut, neige and Enum.Material.Snow or Enum.Material.Rock)
+	end
+end
+
+-- trois rangées tout autour : collines devant, montagnes au milieu, grands sommets derrière
+local RANGEES = {
+	{ rayon = DEBUT_MONTAGNES + 80, nombre = 34, hauteur = { 70, 150 }, largeur = 1.2, collines = true },
+	{ rayon = DEBUT_MONTAGNES + 170, nombre = 26, hauteur = { 180, 320 }, largeur = 0.85 },
+	{ rayon = DEBUT_MONTAGNES + 330, nombre = 18, hauteur = { 330, 560 }, largeur = 0.7 },
+}
+for _, rangee in RANGEES do
+	for k = 1, rangee.nombre do
+		local a = (k + hasardMontagnes:NextNumber(-0.3, 0.3)) / rangee.nombre * math.pi * 2
+		local r = rangee.rayon + hasardMontagnes:NextNumber(-30, 30)
+		local centre = Vector3.new(math.sin(a) * r, 0, math.cos(a) * r)
+		local hauteur = hasardMontagnes:NextNumber(rangee.hauteur[1], rangee.hauteur[2])
+		-- pas de colline sur le lac
+		local presDuLac = rangee.collines and (centre - LAC).Magnitude < RAYON_LAC + hauteur * rangee.largeur + 60
+		if not presDuLac then
+			montagne(centre, hauteur, hauteur * rangee.largeur + 40)
+		end
+	end
+end
 terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
 
 -- un lac avec une plage
@@ -488,17 +438,6 @@ task.spawn(function()
 		local position = pointAuHasard(RAYON_PLACE + 40, RAYON_FORET[1])
 		if endroitLibre(position, 12) then
 			planter(position, hasard:NextNumber(0.8, 1.4))
-		end
-	end
-	-- arbres sur le bas des montagnes (une fois les montagnes construites)
-	while not montagnesFinies do
-		task.wait(0.5)
-	end
-	for numero = 1, 300 do
-		pause(numero)
-		local position = pointAuHasard(DEBUT_MONTAGNES - 90, TAILLE_CARTE / 2)
-		if loinDuLac(position) and hauteurMontagne(position.X, position.Z) < 90 then
-			planter(position, hasard:NextNumber(1, 1.6), 0.88)
 		end
 	end
 	-- champignons et troncs couchés dans la forêt
