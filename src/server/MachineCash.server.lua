@@ -111,6 +111,22 @@ task.spawn(function()
 				if basPile[pile] then
 					pile.CFrame = basPile[pile] * CFrame.new(0, hauteur / 2, 0)
 				end
+				-- ton modèle « Money » sur le plateau : caché quand il n'y a rien, puis il grossit avec l'argent
+				local visuel = machine:FindFirstChild("ArgentVisuel")
+				local maxi = visuel and visuel:GetAttribute("EchelleMax")
+				if visuel and maxi then
+					local facteur = stock > 0 and math.clamp(0.3 + math.log10(stock + 1) * 0.08, 0.3, 1) or 0.01
+					if math.abs(visuel:GetScale() - maxi * facteur) > maxi * 0.01 then
+						pcall(function()
+							visuel:ScaleTo(maxi * facteur)
+						end)
+						local bas = visuel:GetAttribute("BasArgent")
+						if bas then
+							local boite, taille = visuel:GetBoundingBox()
+							visuel:PivotTo(visuel:GetPivot() + (bas - (boite.Position - Vector3.new(0, taille.Y / 2, 0))))
+						end
+					end
+				end
 				local invite = pile:FindFirstChild("RecupererCash")
 				if invite then
 					invite.Enabled = stock > 0

@@ -2638,6 +2638,58 @@ local function construireBase(i)
 	end
 	blocCash("BordPlateauCash", Vector3.new(5, 0.5, 0.2), CFrame.new(0, 2.45, -4.95), OR_C, Enum.Material.Metal)
 	local pileCash = blocCash("PileCash", Vector3.new(3, 0.6, 2), CFrame.new(0, 2.6, -3.6), Color3.fromRGB(110, 210, 110), Enum.Material.SmoothPlastic)
+	-- ton modèle « Money » (ServerStorage) : c'est lui, l'argent posé sur le plateau ; il grossit avec l'argent qui attend
+	-- (MachineCash.server.lua). La pile verte reste là, invisible, pour le bouton « Récupérer ».
+	local sourceArgent = nil
+	for _, lieu in { game:GetService("ServerStorage"), workspace } do
+		for _, enfant in lieu:GetChildren() do
+			if string.lower(enfant.Name) == "money" and (enfant:IsA("Model") or enfant:IsA("BasePart")) then
+				sourceArgent = enfant
+				break
+			end
+		end
+		if sourceArgent then
+			break
+		end
+	end
+	if sourceArgent then
+		if sourceArgent.Parent == workspace then
+			sourceArgent.Parent = game:GetService("ServerStorage")
+		end
+		local argentVisuel = sourceArgent:Clone()
+		if argentVisuel:IsA("BasePart") then
+			local m = Instance.new("Model")
+			argentVisuel.Parent = m
+			argentVisuel = m
+		end
+		argentVisuel.Name = "ArgentVisuel"
+		for _, d in argentVisuel:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanTouch = false
+				d.CanQuery = false
+			end
+		end
+		local _, tailleArgent = argentVisuel:GetBoundingBox()
+		-- à sa taille maximale, il remplit le plateau (4.6 x 2.4) sans dépasser 3 studs de haut
+		local echelle = math.min(4.6 / math.max(tailleArgent.X, tailleArgent.Z, 0.05), 3 / math.max(tailleArgent.Y, 0.05))
+		pcall(function()
+			argentVisuel:ScaleTo(argentVisuel:GetScale() * echelle)
+		end)
+		argentVisuel:SetAttribute("EchelleMax", argentVisuel:GetScale())
+		local basArgent = (rc * CFrame.new(0, 2.3, -3.6)).Position
+		argentVisuel:SetAttribute("BasArgent", basArgent)
+		-- tourné comme la machine, posé sur le plateau
+		local pivotArgent = argentVisuel:GetPivot()
+		argentVisuel:PivotTo(CFrame.new(pivotArgent.Position) * (rc - rc.Position) * (pivotArgent - pivotArgent.Position))
+		local boiteArgent, tailleA = argentVisuel:GetBoundingBox()
+		argentVisuel:PivotTo(argentVisuel:GetPivot() + (basArgent - (boiteArgent.Position - Vector3.new(0, tailleA.Y / 2, 0))))
+		argentVisuel.Parent = cash
+		pileCash.Transparency = 1
+	end
 	-- roue de coffre-fort sur le côté droit
 	blocCash("PlaqueRoueCash", Vector3.new(0.2, 3.8, 3.8), CFrame.new(4.85, 5.2, 1), Color3.fromRGB(24, 80, 54), Enum.Material.Metal, Enum.PartType.Cylinder)
 	for k = 0, 11 do

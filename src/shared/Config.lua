@@ -1407,11 +1407,9 @@ Config.ARMES = {
 	{ nom = "Épée de fer", prix = 0, degats = 1.0, couleur = Color3.fromRGB(175, 180, 190), forme = "epee", modele = "Iron Sword" },
 	{ nom = "Dague", prix = 1000, degats = 1.2, couleur = Color3.fromRGB(190, 195, 205), forme = "epee", modele = "Dagger" },
 	{ nom = "Maillet en bois", prix = 3300, degats = 1.6, couleur = Color3.fromRGB(170, 120, 75), forme = "marteau", modele = "Wooden Mallet" },
-	{ nom = "Bouclier en bois", prix = 11000, degats = 2.0, couleur = Color3.fromRGB(160, 110, 65), forme = "marteau", modele = "Wooden Shield" },
 	{ nom = "Katana", prix = 36000, degats = 2.4, couleur = Color3.fromRGB(210, 215, 225), forme = "epee", modele = "Katana" },
 	{ nom = "Lance", prix = 120000, degats = 3.1, couleur = Color3.fromRGB(185, 190, 200), forme = "faux", modele = "Spear" },
 	{ nom = "Épée dorée", prix = 390000, degats = 3.8, couleur = Color3.fromRGB(255, 200, 70), forme = "epee", modele = "Golden Sword" },
-	{ nom = "Bouclier de chevalier", prix = 1300000, degats = 4.8, couleur = Color3.fromRGB(170, 180, 200), forme = "marteau", modele = "Knight Shield" },
 	{ nom = "Hache de guerre", prix = 4300000, degats = 6.0, couleur = Color3.fromRGB(150, 155, 165), forme = "hache", modele = "Battle Axe" },
 	{ nom = "Grande épée", prix = 14000000, degats = 7.5, couleur = Color3.fromRGB(160, 170, 190), forme = "epee", modele = "Greatsword" },
 	{ nom = "Double hache", prix = 46000000, degats = 9.3, couleur = Color3.fromRGB(140, 150, 170), forme = "hache", modele = "Double Axe" },
@@ -1419,7 +1417,6 @@ Config.ARMES = {
 	{ nom = "Trident", prix = 510000000, degats = 14.6, couleur = Color3.fromRGB(80, 200, 220), forme = "faux", modele = "Trident" },
 	{ nom = "Hallebarde", prix = 1700000000, degats = 18.2, couleur = Color3.fromRGB(170, 175, 190), forme = "hache", modele = "Halberd" },
 	{ nom = "Épée de glace", prix = 5500000000, degats = 22.7, couleur = Color3.fromRGB(140, 220, 255), forme = "epee", modele = "Ice Sword" },
-	{ nom = "Bouclier royal", prix = 18000000000, degats = 28.4, couleur = Color3.fromRGB(60, 110, 220), forme = "marteau", modele = "Royal Shield" },
 	{ nom = "Bâton magique", prix = 60000000000, degats = 35.5, couleur = Color3.fromRGB(170, 100, 255), forme = "faux", modele = "Magic Staff" },
 	{ nom = "Épée de feu", prix = 200000000000, degats = 44.4, couleur = Color3.fromRGB(255, 110, 40), forme = "epee", modele = "Fire Sword" },
 	{ nom = "Baguette de cristal", prix = 650000000000, degats = 55.5, couleur = Color3.fromRGB(200, 140, 255), forme = "faux", modele = "Crystal Wand" },
@@ -1428,7 +1425,10 @@ Config.ARMES = {
 }
 -- les sauvegardes d'avant gardaient le numéro de l'arme dans l'ancienne liste de 9 armes
 Config.ANCIENNES_ARMES = { "Épée de fer", "Katana", "Épée dorée", "Hache de guerre", "Marteau de guerre", "Épée de glace", "Épée de feu", "Faux du vide", "Sabre de diamant" }
+-- les boucliers ne sont plus des armes (on n'attaque pas avec un bouclier) : on garde l'arme juste avant
+Config.ARMES_RETIREES = { ["Bouclier en bois"] = "Maillet en bois", ["Bouclier de chevalier"] = "Épée dorée", ["Bouclier royal"] = "Épée de glace" }
 function Config.numeroArme(nom)
+	nom = Config.ARMES_RETIREES[nom] or nom
 	for i, arme in Config.ARMES do
 		if arme.nom == nom then
 			return i

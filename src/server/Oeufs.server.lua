@@ -765,26 +765,113 @@ local function creerStand(position)
 	barriere.Transparency = 1
 	barriere.CanQuery = false
 
-	-- enseigne posée sur le toit
-	local enseigne = bloc("Enseigne", Vector3.new(20, 5.4, 0.6), CFrame.new(0, 16.7, -8.6), boisFonce, Enum.Material.WoodPlanks)
-	bloc("CadreEnseigne", Vector3.new(21, 6.4, 0.3), CFrame.new(0, 16.7, -8.2), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
+	-- enseigne posée sur le toit : grand panneau arrondi en haut (comme un œuf), cadre doré avec des ampoules,
+	-- fond violet, « ŒUFS » en grand et « BOUTIQUE » dessous, deux beaux œufs sur des socles dorés de chaque côté
+	local OR_E = Color3.fromRGB(240, 192, 70)
+	local VIOLET_E = Color3.fromRGB(88, 50, 150)
+	for _, x in { -6, 6 } do
+		bloc("PiedEnseigne", Vector3.new(0.8, 2.6, 0.8), CFrame.new(x, 15.1, -8.4), boisFonce, Enum.Material.Wood)
+	end
+	local enseigne = bloc("Enseigne", Vector3.new(18, 5, 0.6), CFrame.new(0, 18.4, -8.6), VIOLET_E, Enum.Material.SmoothPlastic)
+	-- haut arrondi : un demi-disque couché derrière le panneau (dépasse au-dessus)
+	bloc("ArcEnseigne", Vector3.new(0.6, 9, 9), CFrame.new(0, 20.6, -8.6) * CFrame.Angles(0, math.rad(90), 0), VIOLET_E, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	bloc("CadreEnseigne", Vector3.new(19, 6, 0.4), CFrame.new(0, 18.4, -8.25), OR_E, Enum.Material.Metal)
+	bloc("CadreArc", Vector3.new(0.4, 10, 10), CFrame.new(0, 20.6, -8.25) * CFrame.Angles(0, math.rad(90), 0), OR_E, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- ampoules tout autour (bas et côtés du panneau, puis le long de l'arc)
+	local function ampoule(x, y)
+		local a = bloc("Ampoule", Vector3.new(0.45, 0.45, 0.45), CFrame.new(x, y, -8.95), Color3.fromRGB(255, 236, 170), Enum.Material.Neon, Enum.PartType.Ball)
+		a.CanCollide = false
+	end
+	for k = 0, 10 do
+		ampoule(-8.6 + k * 1.72, 16.15)
+	end
+	for _, x in { -9.1, 9.1 } do
+		for k = 0, 2 do
+			ampoule(x, 16.9 + k * 1.3)
+		end
+	end
+	for k = 1, 9 do
+		local a = math.rad(k * 18)
+		ampoule(math.cos(a) * 4.75, 20.6 + math.sin(a) * 4.75)
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
 	gui.Parent = enseigne
 	local titre = Instance.new("TextLabel")
-	titre.Size = UDim2.fromScale(1, 1)
+	titre.Size = UDim2.fromScale(0.9, 0.7)
+	titre.Position = UDim2.fromScale(0.05, 0.02)
 	titre.BackgroundTransparency = 1
 	titre.Text = "ŒUFS"
-	titre.TextColor3 = Color3.fromRGB(255, 230, 140)
+	titre.TextColor3 = Color3.new(1, 1, 1)
 	titre.Font = Enum.Font.LuckiestGuy
 	titre.TextScaled = true
+	local degrade = Instance.new("UIGradient")
+	degrade.Rotation = 90
+	degrade.Color = ColorSequence.new(Color3.fromRGB(255, 245, 200), Color3.fromRGB(255, 196, 70))
+	degrade.Parent = titre
 	local trait = Instance.new("UIStroke")
-	trait.Thickness = 3
-	trait.Color = Color3.fromRGB(60, 30, 10)
+	trait.Thickness = 4
+	trait.Color = Color3.fromRGB(50, 20, 80)
 	trait.Parent = titre
 	titre.Parent = gui
+	local sous = Instance.new("TextLabel")
+	sous.Size = UDim2.fromScale(0.6, 0.24)
+	sous.Position = UDim2.fromScale(0.2, 0.72)
+	sous.BackgroundTransparency = 1
+	sous.Text = "BOUTIQUE"
+	sous.TextColor3 = Color3.fromRGB(220, 200, 255)
+	sous.Font = Enum.Font.LuckiestGuy
+	sous.TextScaled = true
+	local traitSous = Instance.new("UIStroke")
+	traitSous.Thickness = 2.5
+	traitSous.Color = Color3.fromRGB(40, 15, 70)
+	traitSous.Parent = sous
+	sous.Parent = gui
+	-- un œuf dessiné dans l'arc (au-dessus du titre)
+	local guiArc = Instance.new("SurfaceGui")
+	guiArc.Face = Enum.NormalId.Left
+	guiArc.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	guiArc.PixelsPerStud = 30
+	guiArc.LightInfluence = 0
+	local arc = stand:FindFirstChild("ArcEnseigne")
+	if arc then
+		guiArc.Parent = arc
+		local oeuf = Instance.new("Frame")
+		oeuf.AnchorPoint = Vector2.new(0.5, 0.5)
+		oeuf.Position = UDim2.fromScale(0.5, 0.26)
+		oeuf.Size = UDim2.fromScale(0.2, 0.26)
+		oeuf.BackgroundColor3 = Color3.fromRGB(255, 240, 215)
+		oeuf.Parent = guiArc
+		local rond = Instance.new("UICorner")
+		rond.CornerRadius = UDim.new(0.5, 0)
+		rond.Parent = oeuf
+		local traitOeuf = Instance.new("UIStroke")
+		traitOeuf.Thickness = 3
+		traitOeuf.Color = OR_E
+		traitOeuf.Parent = oeuf
+		for _, tache in { { 0.35, 0.55, Color3.fromRGB(255, 140, 200) }, { 0.66, 0.35, Color3.fromRGB(120, 200, 255) }, { 0.6, 0.72, Color3.fromRGB(140, 230, 140) } } do
+			local f = Instance.new("Frame")
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Position = UDim2.fromScale(tache[1], tache[2])
+			f.Size = UDim2.fromScale(0.24, 0.17)
+			f.BackgroundColor3 = tache[3]
+			f.Parent = oeuf
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(1, 0)
+			c.Parent = f
+		end
+	end
+	-- deux beaux œufs sur des socles dorés, de chaque côté de l'enseigne
+	for i, x in { -11.6, 11.6 } do
+		bloc("SocleOeufToit", Vector3.new(1.2, 2.6, 2.6), CFrame.new(x, 14.6, -8.2) * CFrame.Angles(0, 0, math.rad(90)), OR_E, Enum.Material.Metal, Enum.PartType.Cylinder)
+		local cle = Config.LISTE_OEUFS[i == 1 and 8 or 16]
+		if cle and Config.OEUFS[cle] then
+			ModelesOeufs.creer(Config.OEUFS[cle].style, 3.2, repere * CFrame.new(x, 17, -8.2), true).Parent = stand
+		end
+	end
 
 	-- étagères au fond avec des géodes exposées
 	local function geodeDeco(cframeLocal, matiere, taille)
@@ -869,33 +956,9 @@ local function creerStand(position)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
 
-	-- zone au sol devant le comptoir : on marche dedans et la boutique s'ouvre (géré côté joueur)
-	local cfz = CFrame.new(0, 0.55, -11.6) * CFrame.Angles(0, 0, math.rad(90))
-	local zone = bloc("ZoneBoutique", Vector3.new(0.12, 8, 8), cfz, Color3.fromRGB(255, 205, 80), Enum.Material.Neon)
-	zone.Shape = Enum.PartType.Cylinder
-	zone.Transparency = 0.45
-	zone.CanCollide = false
-	local anneau = bloc("AnneauZone", Vector3.new(0.1, 8.8, 8.8), CFrame.new(0, 0.52, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 245, 200), Enum.Material.Neon)
-	anneau.Shape = Enum.PartType.Cylinder
-	anneau.Transparency = 0.3
-	anneau.CanCollide = false
-	local texteZone = bloc("TexteZone", Vector3.new(7, 0.05, 2), CFrame.new(0, 0.63, -11.6) * CFrame.Angles(0, math.pi, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
-	texteZone.Transparency = 1
-	texteZone.CanCollide = false
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Top
-	gui.LightInfluence = 0
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.Parent = texteZone
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.LuckiestGuy
-	t.TextScaled = true
-	t.Text = "BOUTIQUE"
-	t.TextColor3 = Color3.fromRGB(120, 70, 10)
-	t.Parent = gui
+	-- zone au sol devant le comptoir, grande et lumineuse : on marche dedans et la boutique s'ouvre (géré côté joueur)
+	local ZoneLumineuse = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ZoneLumineuse"))
+	ZoneLumineuse.creer(repere * CFrame.new(0, 0.5, -15.5), 11, Color3.fromRGB(255, 190, 60), "BOUTIQUE", "Entre dans le cercle", stand, "ZoneBoutique")
 
 	-- guirlande de fanions colorés sous l'auvent
 	local FANIONS = { Color3.fromRGB(240, 80, 90), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 200, 120), Color3.fromRGB(80, 160, 240), Color3.fromRGB(190, 110, 240) }

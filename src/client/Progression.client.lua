@@ -640,9 +640,10 @@ do
 	local choisie = nil
 	local function etatDe(i)
 		local possede = joueur:GetAttribute("Arme") or 1
-		if i == possede then
+		local tenue = math.clamp(joueur:GetAttribute("ArmeEquipee") or possede, 1, possede)
+		if i == tenue then
 			return "equipee"
-		elseif i < possede then
+		elseif i <= possede then
 			return "possedee"
 		elseif i == possede + 1 then
 			return "suivante"
@@ -653,7 +654,7 @@ do
 		choisie = i
 		local arme = Config.ARMES[i]
 		local possede = joueur:GetAttribute("Arme") or 1
-		local actuelle = Config.ARMES[possede] or Config.ARMES[1]
+		local actuelle = Config.ARMES[math.clamp(joueur:GetAttribute("ArmeEquipee") or possede, 1, possede)] or Config.ARMES[1]
 		local etat = etatDe(i)
 		for _, d in scene:GetChildren() do
 			d:Destroy()
@@ -670,7 +671,7 @@ do
 		if etat == "equipee" then
 			couleur, libelle = Color3.fromRGB(92, 120, 210), "Équipée"
 		elseif etat == "possedee" then
-			couleur, libelle = Color3.fromRGB(78, 82, 110), "Déjà à toi"
+			couleur, libelle = Color3.fromRGB(60, 150, 230), "Équiper"
 		elseif etat == "suivante" then
 			if argent() >= arme.prix then
 				couleur, libelle = VERT, "Acheter  ·  " .. court(arme.prix)
@@ -694,7 +695,12 @@ do
 		if not choisie then
 			return
 		end
-		if etatDe(choisie) == "suivante" and argent() >= Config.ARMES[choisie].prix then
+		local etat = etatDe(choisie)
+		if etat == "possedee" then
+			-- reprendre une ancienne arme
+			Sons.jouer("Degainer")
+			remotes.AcheterArme:FireServer(choisie)
+		elseif etat == "suivante" and argent() >= Config.ARMES[choisie].prix then
 			Sons.jouer("Degainer")
 			remotes.AcheterArme:FireServer(choisie)
 		else
@@ -756,6 +762,11 @@ do
 	end
 	joueur:GetAttributeChangedSignal("Arme"):Connect(function()
 		choisie = nil
+		if cadre.Visible then
+			armurerie.rafraichir()
+		end
+	end)
+	joueur:GetAttributeChangedSignal("ArmeEquipee"):Connect(function()
 		if cadre.Visible then
 			armurerie.rafraichir()
 		end

@@ -135,6 +135,9 @@ local function chargerJoueur(joueur)
 		numeroArme = Config.numeroArme(Config.ANCIENNES_ARMES[donnees.Arme] or "") or 1
 	end
 	joueur:SetAttribute("Arme", numeroArme or 1)
+	-- arme tenue en main : n'importe laquelle de celles déjà achetées (par défaut la meilleure)
+	local equipee = donnees.ArmeEquipeeNom and Config.numeroArme(donnees.ArmeEquipeeNom)
+	joueur:SetAttribute("ArmeEquipee", math.clamp(equipee or numeroArme or 1, 1, numeroArme or 1))
 
 	tempsDeJeu[joueur] = donnees.Temps or 0
 
@@ -347,6 +350,7 @@ local function sauverJoueur(joueur)
 		Rebirths = stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0,
 		Arme = joueur:GetAttribute("Arme") or 1,
 		ArmeNom = (Config.ARMES[joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]).nom,
+		ArmeEquipeeNom = (Config.ARMES[joueur:GetAttribute("ArmeEquipee") or joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]).nom,
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}

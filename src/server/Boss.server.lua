@@ -730,7 +730,8 @@ local function lancerCombat()
 		if not racine or (racine.Position - c.cf.Position).Magnitude > (depuisArme and 45 or 100) then
 			return
 		end
-		local arme = Config.ARMES[joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]
+		local meilleure = joueur:GetAttribute("Arme") or 1
+		local arme = Config.ARMES[math.clamp(joueur:GetAttribute("ArmeEquipee") or meilleure, 1, meilleure)] or Config.ARMES[1]
 		local degats = math.floor(puissance(joueur) * arme.degats * (depuisArme and 2.5 or 1))
 		local critique = math.random() < 0.1
 		if critique then
@@ -1405,7 +1406,13 @@ local function creerArme(joueur, numero)
 	return outil
 end
 
--- donne au joueur sa meilleure arme (et enlève l'ancienne)
+-- numéro de l'arme tenue : celle choisie parmi les armes achetées (sinon la meilleure)
+local function armeTenue(joueur)
+	local meilleure = joueur:GetAttribute("Arme") or 1
+	return math.clamp(joueur:GetAttribute("ArmeEquipee") or meilleure, 1, meilleure)
+end
+
+-- donne au joueur l'arme qu'il a choisie (et enlève l'ancienne)
 local function donnerArme(joueur)
 	local sac = joueur:FindFirstChildOfClass("Backpack")
 	if not sac then
@@ -1418,7 +1425,7 @@ local function donnerArme(joueur)
 			end
 		end
 	end
-	creerArme(joueur, joueur:GetAttribute("Arme") or 1).Parent = sac
+	creerArme(joueur, armeTenue(joueur)).Parent = sac
 end
 
 local function suivreJoueur(joueur)
@@ -1427,6 +1434,9 @@ local function suivreJoueur(joueur)
 		donnerArme(joueur)
 	end)
 	joueur:GetAttributeChangedSignal("Arme"):Connect(function()
+		donnerArme(joueur)
+	end)
+	joueur:GetAttributeChangedSignal("ArmeEquipee"):Connect(function()
 		donnerArme(joueur)
 	end)
 	if joueur.Character then
@@ -1440,7 +1450,15 @@ end
 
 evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 	local possede = joueur:GetAttribute("Arme") or 1
-	if typeof(numero) ~= "number" or numero ~= possede + 1 then
+	if typeof(numero) ~= "number" or numero ~= math.floor(numero) then
+		return
+	end
+	-- une arme déjà achetée : on la reprend en main
+	if numero >= 1 and numero <= possede then
+		joueur:SetAttribute("ArmeEquipee", numero)
+		return
+	end
+	if numero ~= possede + 1 then
 		return
 	end
 	local arme = Config.ARMES[numero]
@@ -1459,6 +1477,7 @@ evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 		return
 	end
 	argent.Value -= arme.prix
+	joueur:SetAttribute("ArmeEquipee", numero)
 	joueur:SetAttribute("Arme", numero)
 	evChat:FireAllClients(joueur.DisplayName .. " a acheté : " .. arme.nom .. " (dégâts x" .. arme.degats .. ")", Color3.fromRGB(140, 190, 255))
 end)
@@ -1582,6 +1601,27 @@ task.spawn(function()
 	end
 	bloc("Faitage", Vector3.new(27.4, 0.8, 0.8), CFrame.new(0, 17.4, -0.5), BOIS, Enum.Material.Wood)
 	bloc("Pignon", Vector3.new(24, 1, 15), CFrame.new(0, 13.4, -0.5), BOIS, Enum.Material.Wood)
+	-- les deux triangles du pignon (sur les côtés, sous le toit) sont fermés : crépi, poutres et petite fenêtre ronde
+	for _, x in { -11.5, 11.5 } do
+		for _, sens in { -1, 1 } do
+			local coin = Instance.new("WedgePart")
+			coin.Name = "TrianglePignon"
+			coin.Anchored = true
+			coin.Size = Vector3.new(1, 3.9, 7.5)
+			-- un coin est haut du côté +Z : celui de devant est tourné pour que les deux montent vers le faîte
+			coin.CFrame = repere * CFrame.new(x, 13.9 + 1.95, -0.5 + sens * 3.75) * CFrame.Angles(0, sens < 0 and 0 or math.pi, 0)
+			coin.Color = CREPI
+			coin.Material = Enum.Material.Plaster
+			coin.TopSurface = Enum.SurfaceType.Smooth
+			coin.BottomSurface = Enum.SurfaceType.Smooth
+			coin.Parent = modele
+		end
+		bloc("PoutrePignon", Vector3.new(1.2, 4, 0.8), CFrame.new(x, 15.9, -0.5), BOIS, Enum.Material.Wood)
+		local fenetre = bloc("FenetrePignon", Vector3.new(0.3, 1.8, 1.8), CFrame.new(x + (x > 0 and 0.45 or -0.45), 15.4, -2.5) * CFrame.Angles(0, 0, 0), Color3.fromRGB(255, 210, 120),
+			Enum.Material.Neon, Enum.PartType.Cylinder)
+		fenetre.CanCollide = false
+		bloc("CadreFenetrePignon", Vector3.new(0.25, 2.2, 2.2), CFrame.new(x + (x > 0 and 0.4 or -0.4), 15.4, -2.5), BOIS, Enum.Material.Wood, Enum.PartType.Cylinder)
+	end
 
 	-- cheminée en pierre qui fume au-dessus de la forge
 	bloc("Cheminee", Vector3.new(3, 8, 3), CFrame.new(8, 17, 5), PIERRE_FONCEE, Enum.Material.Cobblestone)
@@ -1667,20 +1707,81 @@ task.spawn(function()
 		bloc("PiedEnseigne", Vector3.new(0.8, 3, 0.8), CFrame.new(x * 8, 16.5, -8.1), BOIS, Enum.Material.Wood)
 	end
 	texteSur(enseigne, Enum.NormalId.Front, "ARMURERIE", Color3.fromRGB(215, 230, 255), Color3.fromRGB(20, 30, 60))
-	for _, cote in { -1, 1 } do
-		exposerArme(3, repere * CFrame.new(cote * 12.4, 19.2, -8.9) * CFrame.Angles(0, math.pi, math.rad(cote * 35)), modele)
+	-- deux armes croisées derrière le haut de l'enseigne (un maillet et une hache), tenues par un écusson doré :
+	-- elles sont fixées au panneau, plus dans le vide
+	bloc("EcussonEnseigne", Vector3.new(3.2, 3.2, 0.5), CFrame.new(0, 22.4, -8.3) * CFrame.Angles(0, 0, math.rad(45)), OR, Enum.Material.Metal)
+	bloc("CentreEcusson", Vector3.new(2.2, 2.2, 0.55), CFrame.new(0, 22.4, -8.3) * CFrame.Angles(0, 0, math.rad(45)), ROUGE, Enum.Material.Metal)
+	for k, cote in { -1, 1 } do
+		local numero = k == 1 and 3 or 8
+		if Config.ARMES[numero] then
+			exposerArme(numero, repere * CFrame.new(cote * 1.6, 22.6, -7.9) * CFrame.Angles(0, math.pi, math.rad(cote * -40)), modele)
+		end
 	end
 
-	-- tonneaux pleins d'armes et caisses de chaque côté
-	for _, x in { -14.2, 14.2 } do
-		bloc("Tonneau", Vector3.new(3.2, 3, 3), CFrame.new(x, 2, -10.5) * CFrame.Angles(0, 0, math.rad(90)), BOIS_CLAIR, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
-		for _, y in { 1, 3 } do
-			bloc("Cerclage", Vector3.new(0.25, 3.15, 3.15), CFrame.new(x, y, -10.5) * CFrame.Angles(0, 0, math.rad(90)), ACIER, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- vrais tonneaux (ventre bombé, douelles, cerclages en fer, couvercle) pleins d'armes, et caisses de chaque côté.
+	-- Si tu mets un modèle « Tonneau » ou « Barrel » dans ServerStorage, c'est lui qui est utilisé.
+	local tonneauDuPack = nil
+	for _, enfant in game:GetService("ServerStorage"):GetChildren() do
+		local n = string.lower(enfant.Name)
+		if (n:find("tonneau") or n:find("barrel") or n:find("baril")) and (enfant:IsA("Model") or enfant:IsA("BasePart")) then
+			tonneauDuPack = enfant:IsA("Model") and enfant:FindFirstChildWhichIsA("Model") or enfant
+			break
 		end
+	end
+	local function tonneau(x, z)
+		if tonneauDuPack then
+			local m = tonneauDuPack:Clone()
+			if m:IsA("BasePart") then
+				local mm = Instance.new("Model")
+				m.Parent = mm
+				m = mm
+			end
+			for _, d in m:GetDescendants() do
+				if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			local _, t = m:GetBoundingBox()
+			pcall(function()
+				m:ScaleTo(m:GetScale() * 3.4 / math.max(t.Y, 0.05))
+			end)
+			local boite, t2 = m:GetBoundingBox()
+			m:PivotTo(m:GetPivot() + ((repere * CFrame.new(x, 0.5, z)).Position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
+			m.Parent = modele
+			return
+		end
+		local function rondelle(nom, h, d, y, couleur, matiere)
+			bloc(nom, Vector3.new(h, d, d), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
+		end
+		-- ventre bombé : plus large au milieu
+		rondelle("TonneauBas", 1.05, 2.7, 1.05, BOIS_CLAIR, Enum.Material.WoodPlanks)
+		rondelle("TonneauMilieu", 1.25, 3.05, 2.1, BOIS_CLAIR, Enum.Material.WoodPlanks)
+		rondelle("TonneauHaut", 1.05, 2.7, 3.15, BOIS_CLAIR, Enum.Material.WoodPlanks)
+		-- douelles : fines lignes sombres verticales tout autour
+		for k = 0, 11 do
+			local a = k / 12 * math.pi * 2
+			bloc("Douelle", Vector3.new(0.08, 3.2, 0.12), CFrame.new(x + math.cos(a) * 1.45, 2.1, z + math.sin(a) * 1.45) * CFrame.Angles(0, -a, 0),
+				BOIS, Enum.Material.Wood)
+		end
+		-- cerclages en fer
+		for _, c in { { 0.75, 2.8 }, { 1.7, 3.12 }, { 2.5, 3.12 }, { 3.45, 2.8 } } do
+			rondelle("Cerclage", 0.22, c[2] + 0.06, c[1], ACIER, Enum.Material.Metal)
+		end
+		-- couvercle en planches, un peu enfoncé
+		rondelle("Couvercle", 0.15, 2.45, 3.62, BOIS, Enum.Material.WoodPlanks)
+		for k = -1, 1 do
+			bloc("PlancheCouvercle", Vector3.new(0.06, 0.05, 2.2), CFrame.new(x + k * 0.6, 3.71, z), BOIS:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Wood)
+		end
+	end
+	for _, x in { -14.2, 14.2 } do
+		tonneau(x, -10.5)
 		for k = 0, 2 do
-			exposerArme(2 + k, repere * CFrame.new(x - 0.6 + k * 0.6, 4.2, -10.5 + (k - 1) * 0.5) * CFrame.Angles(math.rad((k - 1) * 12), 0, math.rad((k - 1) * -10)), modele)
+			exposerArme(2 + k, repere * CFrame.new(x - 0.6 + k * 0.6, 4.9, -10.5 + (k - 1) * 0.5) * CFrame.Angles(math.rad((k - 1) * 12), 0, math.rad((k - 1) * -10)), modele)
 		end
 		bloc("Caisse", Vector3.new(2.6, 2.2, 2.6), CFrame.new(x, 1.6, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS, Enum.Material.WoodPlanks)
+		bloc("CadreCaisse", Vector3.new(2.7, 0.3, 2.7), CFrame.new(x, 2.55, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Wood)
 	end
 	-- deux armes légendaires qui tournent sur des colonnes, de chaque côté
 	local tournantes = {}
@@ -1766,19 +1867,9 @@ task.spawn(function()
 		Lanterne.creer(repere * CFrame.new(x, 9.2, -11.4), modele, 1)
 	end
 
-	-- zone au sol : on entre, l'armurerie s'ouvre (côté joueur)
-	local zone = bloc("ZoneArmes", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 170, 255),
-		Enum.Material.Neon, Enum.PartType.Cylinder)
-	zone.Transparency = 0.45
-	zone.CanCollide = false
-	local anneau = bloc("AnneauZone", Vector3.new(0.1, 8.8, 8.8), CFrame.new(0, 0.52, -11.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(220, 235, 255),
-		Enum.Material.Neon, Enum.PartType.Cylinder)
-	anneau.Transparency = 0.3
-	anneau.CanCollide = false
-	local texteZone = bloc("TexteZone", Vector3.new(7, 0.05, 2), CFrame.new(0, 0.63, -11.6) * CFrame.Angles(0, math.pi, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
-	texteZone.Transparency = 1
-	texteZone.CanCollide = false
-	texteSur(texteZone, Enum.NormalId.Top, "ARMURERIE", Color3.fromRGB(30, 50, 110), Color3.fromRGB(220, 235, 255))
+	-- zone au sol, plus grande et lumineuse : on entre, l'armurerie s'ouvre (côté joueur)
+	local ZoneLumineuse = require(Shared:WaitForChild("ZoneLumineuse"))
+	ZoneLumineuse.creer(repere * CFrame.new(0, 0.5, -15.5), 11, Color3.fromRGB(90, 150, 255), "ARMURERIE", "Entre dans le cercle", modele, "ZoneArmes")
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
