@@ -1861,6 +1861,11 @@ local function construireBase(i)
 			Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
 	end
 
+	-- chemin entre les présentoirs et la machine : il part du chemin en travers et monte vers le fond
+	-- (il s'arrête avant la machine et ne passe pas dessus)
+	part({ Name = "Allee", Size = Vector3.new(12, 0.2, 86), CFrame = repere * CFrame.new(44, 1.04, -30 + 43),
+		Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(175, 170, 160), Parent = modele })
+
 	-- ===== Machine à pierres (au-dessus de l'enclos, l'avant regarde l'allée) =====
 	local machine = Instance.new("Model")
 	machine.Name = "MachinePierres"
