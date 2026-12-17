@@ -2059,7 +2059,7 @@ local function rafraichirReliques()
 			tr1.Enabled = false
 		end
 		texte(fond, infosRarete.rarete, { Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.08), TextColor3 = couleur, ZIndex = 24 })
-		local t3 = texte(fond, taille.nom .. "  -  " .. string.format("%.2f", rel.p or 0) .. " kg", { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.07),
+		local t3 = texte(fond, taille.nom .. "  -  " .. Config.formaterKilos(rel.p), { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.07),
 			ZIndex = 24, TextColor3 = Color3.fromRGB(120, 110, 150) })
 		local tr3 = t3:FindFirstChildOfClass("UIStroke")
 		if tr3 then
@@ -2206,7 +2206,7 @@ local function montrerRelique(rel, vendue, prix)
 	if tr then
 		tr.Enabled = false
 	end
-	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. string.format("%.2f", rel.p or 0) .. " kg")
+	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. Config.formaterKilos(rel.p))
 	texte(carteR, detail, { Position = UDim2.new(0, x, 0.66, 0), Size = UDim2.new(1, -x - 10, 0.24, 0), TextColor3 = vendue and Color3.fromRGB(80, 210, 100) or couleur,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
 	if rare then
