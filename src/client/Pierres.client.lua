@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ModelesReliques = require(Shared:WaitForChild("ModelesReliques"))
 local Sons = require(Shared:WaitForChild("Sons"))
+local Effets = require(Shared:WaitForChild("Effets"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local joueur = Players.LocalPlayer
 
@@ -156,6 +157,35 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 	if rang >= 6 then
 		Sons.jouer("Basse")
 	end
+	-- objets très rares : des éclairs de couleur (pack « Sparkle ») crépitent derrière l'objet, devant la caméra
+	local eclairs = nil
+	if rang >= 6 then
+		local liste = Effets.electricite()
+		if #liste > 0 then
+			eclairs = Instance.new("Part")
+			eclairs.Name = "EclairsOuverture"
+			eclairs.Anchored = true
+			eclairs.CanCollide = false
+			eclairs.CanQuery = false
+			eclairs.CanTouch = false
+			eclairs.Transparency = 1
+			eclairs.Size = Vector3.new(6, 6, 1)
+			for _, e in liste do
+				e.Rate *= 1 + (rang - 6) * 0.5
+				e.Parent = eclairs
+			end
+			eclairs.Parent = workspace
+			local suivre
+			suivre = RunService.RenderStepped:Connect(function()
+				local camera = workspace.CurrentCamera
+				if not eclairs or not eclairs.Parent then
+					suivre:Disconnect()
+				elseif camera then
+					eclairs.CFrame = camera.CFrame * CFrame.new(0, 0.6, -14)
+				end
+			end)
+		end
+	end
 	vuePierre:Destroy()
 	fissures:Destroy()
 	texteAttente:Destroy()
@@ -253,6 +283,10 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 			return
 		end
 		ferme = true
+		if eclairs then
+			eclairs:Destroy()
+			eclairs = nil
+		end
 		tween(fond, 0.25, { BackgroundTransparency = 1 })
 		tween(echellePierre, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		tween(echelleBloc, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)

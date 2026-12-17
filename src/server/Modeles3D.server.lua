@@ -96,7 +96,7 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsPets, enfant)
 		elseif n:find("oeuf") or n:find("egg") then
 			table.insert(packsOeufs, enfant)
-		elseif n:find("spark") or n:find("snow") or n:find("neige") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
+		elseif n:find("spark") or n:find("electr") or n:find("lightning") or n:find("snow") or n:find("neige") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
 			table.insert(effets, enfant)
 		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
 			table.insert(boss, enfant)
@@ -219,11 +219,13 @@ for _, e in effets do
 			table.insert(liste, d)
 		end
 	end
-	for k, emetteur in liste do
-		local copie = emetteur:Clone()
-		copie.Name = k == 1 and e.Name or (e.Name .. " " .. k) -- au nom du pack (Sparks, Sparkle Effect...)
-		copie.Parent = dossierEffets
+	-- un dossier par pack, à son nom (Sparks, Sparkle Effect, Sparkle, Snow...)
+	local dossierPack = dossierEffets:FindFirstChild(e.Name) or Instance.new("Folder")
+	dossierPack.Name = e.Name
+	for _, emetteur in liste do
+		emetteur:Clone().Parent = dossierPack
 	end
+	dossierPack.Parent = dossierEffets
 	if e.Parent == workspace then
 		e.Parent = ServerStorage
 	end
