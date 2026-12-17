@@ -92,7 +92,18 @@ local function suivre(machine)
 			local auCentre = i == auMilieu
 			local m = preparer(source, auCentre and 3 or 1.5)
 			m.Parent = dossier
-			table.insert(etat.flottantes, { modele = m, indice = i, centre = auCentre, phase = i * 0.9, echelle = m:GetScale(), facteur = 1 })
+			-- chaque pierre a sa propre place au hasard dans le dôme (haut, bas, gauche, droite), sa vitesse et son sens
+			local rng = Random.new(i * 7919 + 13)
+			local direction = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.9, 1), rng:NextNumber(-1, 1))
+			if direction.Magnitude < 0.1 then
+				direction = Vector3.new(1, 0.2, 0)
+			end
+			local place = direction.Unit * rng:NextNumber(1.6, 3.6)
+			table.insert(etat.flottantes, {
+				modele = m, indice = i, centre = auCentre, phase = rng:NextNumber(0, math.pi * 2), echelle = m:GetScale(), facteur = 1,
+				place = place, derive = Vector3.new(rng:NextNumber(0.4, 1.1), rng:NextNumber(0.5, 1.3), rng:NextNumber(0.4, 1.1)),
+				vitesse = rng:NextNumber(0.25, 0.7), tour = Vector3.new(rng:NextNumber(-2, 2), rng:NextNumber(-2.5, 2.5), rng:NextNumber(-2, 2)),
+			})
 		end
 		local source = liste[niveau]
 		if source then
@@ -113,9 +124,33 @@ local function suivre(machine)
 		end
 	end)
 
-	-- lattes du tapis roulant
+	-- lattes du tapis roulant : la partie plate (dans l'enclos) puis la montée
 	local debutTapis, finTapis = machine:GetAttribute("DebutTapis"), machine:GetAttribute("FinTapis")
-	if debutTapis and finTapis then
+	local debutCharge = machine:GetAttribute("DebutCharge")
+	local function lattes(de, a)
+		local longueur = (a - de).Magnitude
+		local cf = CFrame.lookAt(de, a)
+		local liste = {}
+		for k = 0, math.floor(longueur / 1.4) do
+			local latte = Instance.new("Part")
+			latte.Name = "LatteTapis"
+			latte.Anchored = true
+			latte.CanCollide = false
+			latte.CanQuery = false
+			latte.CanTouch = false
+			latte.CastShadow = false
+			latte.Size = Vector3.new(3, 0.12, 0.35)
+			latte.Material = Enum.Material.Metal
+			latte.Color = Color3.fromRGB(120, 120, 135)
+			latte.Parent = dossier
+			table.insert(liste, { partie = latte, depart = k * 1.4 })
+		end
+		return { cf = cf, longueur = longueur, lattes = liste }
+	end
+	if debutCharge and debutTapis then
+		etat.charge = lattes(debutCharge, debutTapis)
+	end
+	if debutTapis and finTapis and not debutCharge then
 		local longueur = (finTapis - debutTapis).Magnitude
 		etat.cfTapis = CFrame.lookAt(debutTapis, finTapis)
 		etat.longueur = longueur
@@ -133,6 +168,9 @@ local function suivre(machine)
 			latte.Parent = dossier
 			table.insert(etat.lattes, { partie = latte, depart = k * 1.4 })
 		end
+	elseif debutTapis and finTapis then
+		local montee = lattes(debutTapis, finTapis)
+		etat.cfTapis, etat.longueur, etat.lattes = montee.cf, montee.longueur, montee.lattes
 	end
 end
 
@@ -166,7 +204,19 @@ depotLocal.Event:Connect(function(machine, pierre)
 		return
 	end
 	pierre.Parent = etat.dossier
-	table.insert(etat.pierres, { partie = pierre, t = -0.35, depart = pierre.Position })
+	-- elle tombe sur la partie plate (au plus près du pet), avance jusqu'au coude, puis monte
+	local depart = pierre.Position
+	local surTapis, dureePlat = nil, 0
+	if etat.charge then
+		local cf = etat.charge.cf
+		local local_ = cf:PointToObjectSpace(depart)
+		local d = math.clamp(-local_.Z, 0.5, etat.charge.longueur - 0.3)
+		surTapis = (cf * CFrame.new(0, 0.6, -d)).Position
+		dureePlat = (etat.charge.longueur - d) / VITESSE_TAPIS
+	else
+		surTapis = (etat.cfTapis * CFrame.new(0, 0.6, 0)).Position
+	end
+	table.insert(etat.pierres, { partie = pierre, t = -(0.3 + dureePlat), depart = depart, surTapis = surTapis, dureePlat = dureePlat })
 end)
 
 RunService.RenderStepped:Connect(function(dt)
@@ -192,14 +242,18 @@ RunService.RenderStepped:Connect(function(dt)
 		local niveauActuel, avance = Config.niveauPierre(machine:GetAttribute("Remplissage") or 0)
 		local voulu = niveauActuel == 0 and (0.15 + 0.25 * avance) or (0.3 + 0.7 * avance)
 		-- minerais qui flottent dans le dôme
-		local n = #etat.flottantes
-		for k, f in etat.flottantes do
+		for _, f in etat.flottantes do
 			local position
 			if f.centre then
 				position = etat.centre.Position + Vector3.new(0, math.sin(t * 1.6) * 0.35 - 0.6, 0)
 			else
-				local a = k / n * math.pi * 2 + t * 0.35
-				position = etat.centre.Position + Vector3.new(math.cos(a) * 3.4, math.sin(t * 2 + f.phase) * 0.5 - 1.2 + (k % 3) * 0.9, math.sin(a) * 3.4)
+				-- dérive lente et différente pour chacune, sans jamais sortir du dôme
+				local v, ph = f.vitesse, f.phase
+				local p = f.place + Vector3.new(math.sin(t * v + ph) * f.derive.X, math.sin(t * v * 1.3 + ph * 2) * f.derive.Y, math.cos(t * v * 0.8 + ph) * f.derive.Z)
+				if p.Magnitude > 4 then
+					p = p.Unit * 4
+				end
+				position = etat.centre.Position + p
 			end
 			if f.centre and math.abs(f.facteur - voulu) > 0.005 then
 				f.facteur += (voulu - f.facteur) * math.min(1, dt * 4)
@@ -207,7 +261,11 @@ RunService.RenderStepped:Connect(function(dt)
 					f.modele:ScaleTo(f.echelle * f.facteur)
 				end)
 			end
-			f.modele:PivotTo(CFrame.new(position) * CFrame.Angles(math.sin(t + f.phase) * 0.4, t * (f.centre and 0.8 or 1.5) + f.phase, 0))
+			if f.centre then
+				f.modele:PivotTo(CFrame.new(position) * CFrame.Angles(math.sin(t + f.phase) * 0.4, t * 0.8 + f.phase, 0))
+			else
+				f.modele:PivotTo(CFrame.new(position) * CFrame.Angles(t * f.tour.X + f.phase, t * f.tour.Y, t * f.tour.Z))
+			end
 		end
 		-- pierre prête sur le plateau
 		if etat.prete then
@@ -225,15 +283,26 @@ RunService.RenderStepped:Connect(function(dt)
 				local d = (l.depart + t * VITESSE_TAPIS) % etat.longueur
 				l.partie.CFrame = etat.cfTapis * CFrame.new(0, 0.2, -d)
 			end
+			if etat.charge then
+				for _, l in etat.charge.lattes do
+					local d = (l.depart + t * VITESSE_TAPIS) % etat.charge.longueur
+					l.partie.CFrame = etat.charge.cf * CFrame.new(0, 0.2, -d)
+				end
+			end
 			-- pierres sur le tapis
 			for i = #etat.pierres, 1, -1 do
 				local p = etat.pierres[i]
 				p.t += dt
 				local partie = p.partie
-				if p.t < 0 then
-					-- elle glisse du bout de l'enclos jusqu'au début du tapis
-					local a = 1 + p.t / 0.35
-					partie.CFrame = CFrame.new(p.depart:Lerp((etat.cfTapis * CFrame.new(0, 0.6, 0)).Position, a))
+				if p.t < -p.dureePlat then
+					-- le pet la lâche : elle tombe sur le tapis
+					local a = 1 - (-p.dureePlat - p.t) / 0.3
+					a = a * a
+					partie.CFrame = CFrame.new(p.depart:Lerp(p.surTapis, a))
+				elseif p.t < 0 then
+					-- elle avance sur la partie plate jusqu'au coude
+					local a = p.dureePlat > 0 and 1 + p.t / p.dureePlat or 1
+					partie.CFrame = CFrame.new(p.surTapis:Lerp((etat.cfTapis * CFrame.new(0, 0.6, 0)).Position, a))
 				else
 					local d = p.t * VITESSE_TAPIS
 					if d < etat.longueur then
@@ -243,7 +312,7 @@ RunService.RenderStepped:Connect(function(dt)
 						p.tombe = true
 						local tremie = machine:GetAttribute("Tremie") or partie.Position
 						TweenService:Create(partie, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-							{ CFrame = CFrame.new(tremie - Vector3.new(0, 0.8, 0)), Size = partie.Size * 0.4 }):Play()
+							{ CFrame = CFrame.new(tremie - Vector3.new(0, 2.2, 0)) * CFrame.Angles(1.5, 2, 0) }):Play()
 						task.delay(0.4, function()
 							partie:Destroy()
 							if etat.lueur then

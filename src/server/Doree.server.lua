@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Lanterne = require(Shared:WaitForChild("Lanterne"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local evDorer = remotes:FindFirstChild("Dorer") or Instance.new("RemoteEvent")
@@ -111,25 +110,25 @@ local function construire()
 	-- grand chaudron doré au centre, rempli d'or fondu
 	local centre = CFrame.new(0, 2.2, 4)
 	cylindre("PiedChaudron", 5, 1.2, centre * CFrame.new(0, 0.6, 0), OR_FONCE, Enum.Material.Metal)
-	bloc("Chaudron", Vector3.new(9, 7, 9), centre * CFrame.new(0, 4, 0), OR, Enum.Material.Foil, Enum.PartType.Ball)
+	bloc("Chaudron", Vector3.new(9, 7, 9), centre * CFrame.new(0, 4, 0), Color3.fromRGB(226, 168, 40), Enum.Material.Metal, Enum.PartType.Ball)
 	cylindre("Bord", 7.6, 0.8, centre * CFrame.new(0, 6.6, 0), OR_FONCE, Enum.Material.Metal)
-	local orFondu = cylindre("OrFondu", 7, 0.3, centre * CFrame.new(0, 6.95, 0), Color3.fromRGB(255, 220, 90), Enum.Material.Neon)
+	local orFondu = cylindre("OrFondu", 7, 0.3, centre * CFrame.new(0, 6.95, 0), Color3.fromRGB(214, 160, 40), Enum.Material.Neon)
 	-- bulles d'or fondu
 	local bulles = Instance.new("ParticleEmitter")
 	bulles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	bulles.Color = ColorSequence.new(Color3.fromRGB(255, 230, 120))
-	bulles.LightEmission = 1
+	bulles.LightEmission = 0.4
 	bulles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
 	bulles.Lifetime = NumberRange.new(1, 2)
 	bulles.Speed = NumberRange.new(2, 5)
 	bulles.SpreadAngle = Vector2.new(25, 25)
-	bulles.Rate = 14
+	bulles.Rate = 6
 	bulles.EmissionDirection = Enum.NormalId.Right -- le cylindre est couché : sa face « droite » regarde en haut
 	bulles.Parent = orFondu
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = OR
-	lumiere.Range = 24
-	lumiere.Brightness = 2
+	lumiere.Range = 14
+	lumiere.Brightness = 0.7
 	lumiere.Parent = orFondu
 	-- pattes de lion du chaudron
 	for k = 0, 3 do
@@ -144,7 +143,9 @@ local function construire()
 		cylindre("Autel", 2.2, 1.6, cf * CFrame.new(0, 0.8, 0), MARBRE, Enum.Material.Marble)
 		cylindre("DessusAutel", 2.6, 0.3, cf * CFrame.new(0, 1.75, 0), OR, Enum.Material.Metal)
 		local gemme = bloc("GemmeAutel", Vector3.new(0.9, 0.9, 0.9), cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
-			Color3.fromRGB(255, 235, 150), Enum.Material.Neon)
+			Color3.fromRGB(255, 210, 90), Enum.Material.Glass)
+		gemme.Transparency = 0.15
+		gemme.Reflectance = 0.2
 		gemme.CanCollide = false
 		gemme.Name = "Gemme" .. k
 	end
@@ -157,12 +158,8 @@ local function construire()
 			cylindre("BagueColonne", 2.5, 0.4, CFrame.new(x, y, 7), OR, Enum.Material.Metal)
 		end
 		cylindre("Chapiteau", 3.2, 1, CFrame.new(x, 15.5, 7), OR_FONCE, Enum.Material.Metal)
-		local cristal = bloc("Cristal", Vector3.new(1.4, 3, 1.4), CFrame.new(x, 17.8, 7) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(255, 225, 120), Enum.Material.Neon)
+		local cristal = bloc("Cristal", Vector3.new(1.4, 3, 1.4), CFrame.new(x, 17.8, 7) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(240, 190, 70), Enum.Material.Glass)
 		cristal.CanCollide = false
-		-- la lanterne repose sur une borne en marbre (avant, elle était à moitié dans le sol)
-		bloc("BorneLanterne", Vector3.new(1.3, 2.2, 1.3), CFrame.new(x * 1.2, 1.1, -4), MARBRE, Enum.Material.Marble)
-		bloc("ChapeauBorne", Vector3.new(1.6, 0.25, 1.6), CFrame.new(x * 1.2, 2.32, -4), OR, Enum.Material.Metal)
-		Lanterne.creer(repere * CFrame.new(x * 1.2, 2.45 + 1.07, -4), modele, 1)
 	end
 	bloc("Arche", Vector3.new(22, 2, 2.4), CFrame.new(0, 16.6, 7), MARBRE, Enum.Material.Marble)
 	bloc("ListelArche", Vector3.new(22.4, 0.4, 2.6), CFrame.new(0, 15.5, 7), OR, Enum.Material.Metal)
@@ -202,7 +199,7 @@ local function construire()
 	-- zone au sol devant la machine : on entre, la fenêtre s'ouvre (côté joueur)
 	local zone = bloc("ZoneDoree", Vector3.new(0.12, 8, 8), CFrame.new(0, 0.55, -12.5) * CFrame.Angles(0, 0, math.rad(90)), OR, Enum.Material.Neon,
 		Enum.PartType.Cylinder)
-	zone.Transparency = 0.5
+	zone.Transparency = 0.75
 	zone.CanCollide = false
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -15), OR, Enum.Material.SmoothPlastic)
 	arrivee.Transparency = 1
@@ -218,7 +215,7 @@ local function construire()
 				positions[k] = rotation * d * CFrame.Angles(temps * 2, 0, 0)
 			end
 			workspace:BulkMoveTo(pieces, positions, Enum.BulkMoveMode.FireCFrameChanged)
-			lumiere.Brightness = 1.8 + math.sin(temps * 2.5) * 0.4
+			lumiere.Brightness = 0.6 + math.sin(temps * 2.5) * 0.15
 			task.wait(0.05)
 		end
 	end)

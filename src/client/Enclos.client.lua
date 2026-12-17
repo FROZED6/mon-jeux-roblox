@@ -35,6 +35,76 @@ local function pointDansZone(infos)
 	return (zone.CFrame * CFrame.new(math.random() * 2 * demiX - demiX, zone.Size.Y / 2, math.random() * 2 * demiZ - demiZ)).Position
 end
 
+-- motte de terre : une poignée invisible (c'est elle qu'on déplace) et, collée dessus, une pierre de ton pack
+-- « Géode » repeinte en brun terre, sans ses textures. S'il n'y a pas de pierres, une simple boule de terre.
+local TERRES = { Color3.fromRGB(116, 80, 52), Color3.fromRGB(98, 66, 42), Color3.fromRGB(128, 90, 58) }
+local function motteDeTerre(taille)
+	local poignee = Instance.new("Part")
+	poignee.Name = "Terre"
+	poignee.Anchored = true
+	poignee.CanCollide = false
+	poignee.CanQuery = false
+	poignee.CanTouch = false
+	poignee.CastShadow = false
+	poignee.Size = Vector3.new(1, 0.8, 0.9) * taille
+	poignee.Shape = Enum.PartType.Ball
+	poignee.Material = Enum.Material.Ground
+	poignee.Color = TERRES[math.random(#TERRES)]
+	local dossier = ReplicatedStorage:FindFirstChild("Minerais")
+	local sources = dossier and dossier:GetChildren() or {}
+	if #sources == 0 then
+		return poignee
+	end
+	table.sort(sources, function(a, b)
+		return a.Name < b.Name
+	end)
+	local copie = sources[1]:Clone()
+	if copie:IsA("BasePart") then
+		local m = Instance.new("Model")
+		copie.Parent = m
+		copie = m
+	end
+	for _, d in copie:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.Massless = true
+			d.Material = Enum.Material.Ground
+			d.Color = TERRES[math.random(#TERRES)]
+			d.Reflectance = 0
+			if d:IsA("MeshPart") then
+				pcall(function()
+					d.TextureID = ""
+				end)
+			end
+		elseif d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Light")
+			or d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Sparkles") then
+			d:Destroy()
+		end
+	end
+	local boite, dims = copie:GetBoundingBox()
+	copie.WorldPivot = boite
+	pcall(function()
+		copie:ScaleTo(copie:GetScale() * taille / math.max(dims.X, dims.Y, dims.Z, 0.05))
+	end)
+	copie.WorldPivot = copie:GetBoundingBox()
+	copie:PivotTo(poignee.CFrame * CFrame.Angles(math.random() * 6, math.random() * 6, 0))
+	for _, d in copie:GetDescendants() do
+		if d:IsA("BasePart") then
+			local soudure = Instance.new("WeldConstraint")
+			soudure.Part0 = poignee
+			soudure.Part1 = d
+			soudure.Parent = d
+		end
+	end
+	copie.Parent = poignee
+	poignee.Transparency = 1
+	return poignee
+end
+
 local function retirer(valeur)
 	local infos = animaux[valeur]
 	if infos then
@@ -190,26 +260,15 @@ local function suivre(dossier, fouille)
 							if infos.depot and not infos.porte then
 								-- une petite pierre au-dessus de sa tête, qu'il va déposer dans la machine
 								local _, taille = infos.modele:GetBoundingBox()
-								local caillou = Instance.new("Part")
-								caillou.Name = "Caillou"
-								caillou.Shape = Enum.PartType.Ball
-								-- ce que les pets ramassent, c'est toujours de la terre (une motte) ; parfois quelque chose de rare
-								-- brille dedans (juste pour le plaisir des yeux)
-								caillou.Name = "Terre"
-								caillou.Size = Vector3.new(1.2, 0.9, 1.05) * math.clamp(taille.Y / 3, 0.8, 1.6)
-								caillou.Material = Enum.Material.Ground
-								caillou.Color = Color3.fromRGB(112, 78, 50):Lerp(Color3.fromRGB(92, 62, 40), math.random())
+								-- ce que les pets ramassent, c'est toujours une motte de terre (une de tes pierres « Géode »
+								-- recolorée en brun) ; parfois quelque chose de rare brille dedans
+								local caillou = motteDeTerre(1.25 * math.clamp(taille.Y / 3, 0.8, 1.6))
 								if math.random() < 0.04 then
 									local eclat = Instance.new("Sparkles")
 									eclat.SparkleColor = Color3.fromRGB(255, 220, 120)
 									eclat.TimeScale = 0.6
 									eclat.Parent = caillou
 								end
-								caillou.Anchored = true
-								caillou.CanCollide = false
-								caillou.CanQuery = false
-								caillou.CanTouch = false
-								caillou.CastShadow = false
 								caillou.Parent = infos.modele
 								infos.porte = caillou
 								infos.hauteurPorte = taille.Y + 0.4

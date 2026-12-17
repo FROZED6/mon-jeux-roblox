@@ -2269,7 +2269,8 @@ local function construireBase(i)
 	end
 	local porte = Vector3.new(E_X1, 0, (E_Z1 + E_Z2) / 2)
 	barriere(Vector3.new(E_X1, 0, E_Z1), Vector3.new(E_X1, 0, E_Z2), porte)
-	barriere(Vector3.new(E_X1, 0, E_Z2), Vector3.new(E_X2, 0, E_Z2), nil)
+	-- ouverture dans la clôture pour le tapis roulant qui part vers la machine à pierres
+	barriere(Vector3.new(E_X1, 0, E_Z2), Vector3.new(E_X2, 0, E_Z2), Vector3.new(MACHINE_X, 0, E_Z2))
 	barriere(Vector3.new(E_X2, 0, E_Z2), Vector3.new(E_X2, 0, E_Z1), nil)
 	barriere(Vector3.new(E_X2, 0, E_Z1), Vector3.new(E_X1, 0, E_Z1), nil)
 	-- arche du portail avec l'écriteau ENCLOS
@@ -2337,7 +2338,9 @@ local function construireBase(i)
 	petsFouille.Name = "PetsFouille"
 	petsFouille.Parent = modele
 	-- dépôt : là où les pets apportent ce qu'ils ont trouvé (l'entrée de la machine, au bord de l'enclos)
-	local depot = (repere * CFrame.new(MACHINE_X, 1.15, E_Z2 - 3)).Position
+	-- (le pet se met à côté de la partie plate du tapis roulant et pose sa terre dessus)
+	local depot = (repere * CFrame.new(MACHINE_X - 3.4, 1.15, E_Z2 - 3)).Position
+	local pointTapis = (repere * CFrame.new(MACHINE_X, 1.15, E_Z2 - 3)).Position
 	for s = 1, #SOCLES do
 		socles[s] = { partie = {}, etiquette = {}, centre = centreEnclos, rayon = rayonEnclos, zone = zoneEnclos, taille = tailleEnclos, depot = depot }
 	end
@@ -2428,42 +2431,78 @@ local function construireBase(i)
 	centreDome.Transparency = 1
 	centreDome.CanCollide = false
 	centreDome.CanQuery = false
-	-- trémie (entonnoir) sur le côté de l'enclos : le tapis y lâche les pierres
-	local TREMIE = Vector3.new(8.2, 11.2, 3)
-	bloc("Tremie", Vector3.new(3.4, 2.2, 4.6), CFrame.new(TREMIE.X, TREMIE.Y, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
-	bloc("BordTremie", Vector3.new(4, 0.4, 5.2), CFrame.new(TREMIE.X, TREMIE.Y + 1.2, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
-	bloc("CreuxTremie", Vector3.new(2.6, 0.1, 3.8), CFrame.new(TREMIE.X, TREMIE.Y + 1.12, TREMIE.Z), Color3.fromRGB(25, 20, 35), Enum.Material.SmoothPlastic)
-	-- tapis roulant : du bord de l'enclos (dépôt) jusqu'au-dessus de la trémie
-	local entree = rm:PointToObjectSpace(depot)
-	local debutTapis = Vector3.new(entree.X, 1.9, TREMIE.Z)
-	local finTapis = Vector3.new(TREMIE.X + 1.6, TREMIE.Y + 2.1, TREMIE.Z)
-	local axe = finTapis - debutTapis
-	local longueurTapis = axe.Magnitude
-	local cfTapis = CFrame.lookAt((debutTapis + finTapis) / 2, finTapis) -- -Z du tapis = vers la machine
-	local LARGEUR_TAPIS = 3.2
-	bloc("Tapis", Vector3.new(LARGEUR_TAPIS, 0.3, longueurTapis), cfTapis, Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
+	-- trémie : une vraie bouche ouverte sur le côté de la cuve. Le tapis lâche la terre dans le trou,
+	-- elle tombe dedans et rentre dans la machine par le col.
+	local TREMIE = Vector3.new(9, 11.4, 3) -- centre du haut de la partie basse
+	local SOMBRE = Color3.fromRGB(22, 16, 30)
+	-- partie basse (étroite), le col qui rentre dans la cuve, et deux jambes de force
+	bloc("Tremie", Vector3.new(2.6, 1.8, 3.6), CFrame.new(TREMIE.X - 0.4, TREMIE.Y - 0.9, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
+	bloc("ColTremie", Vector3.new(1.8, 1.3, 2.4), CFrame.new(7, TREMIE.Y - 1, TREMIE.Z), VIOLET_M, Enum.Material.SmoothPlastic)
+	bloc("BagueCol", Vector3.new(0.3, 1.6, 2.7), CFrame.new(7.75, TREMIE.Y - 1, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
 	for _, c in { -1, 1 } do
-		bloc("BordTapis", Vector3.new(0.4, 0.9, longueurTapis + 0.6), cfTapis * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.2), 0.15, 0), CUIVRE_M, Enum.Material.Metal)
+		local haut = Vector3.new(TREMIE.X, TREMIE.Y - 1.8, TREMIE.Z + c * 1.3)
+		local bas = Vector3.new(6.7, 6.2, TREMIE.Z + c * 1.3)
+		bloc("JambeTremie", Vector3.new(0.35, 0.35, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, haut), CUIVRE_M, Enum.Material.Metal)
 	end
-	-- rouleaux aux deux bouts et pieds qui tiennent le tapis
-	for _, t in { -0.5, 0.5 } do
-		bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.2, 0.8, 0.8), cfTapis * CFrame.new(0, -0.15, t * longueurTapis), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- partie haute : un bac ouvert plus large (4 parois), l'intérieur est sombre, un rebord doré en haut
+	local HAUT_BAC, LX_BAC, LZ_BAC, EP = 1.9, 4.2, 5, 0.35
+	local yBac = TREMIE.Y + HAUT_BAC / 2
+	for _, c in { -1, 1 } do
+		bloc("ParoiTremie", Vector3.new(EP, HAUT_BAC, LZ_BAC), CFrame.new(TREMIE.X + c * (LX_BAC / 2 - EP / 2), yBac, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
+		bloc("ParoiTremie", Vector3.new(LX_BAC - 2 * EP, HAUT_BAC, EP), CFrame.new(TREMIE.X, yBac, TREMIE.Z + c * (LZ_BAC / 2 - EP / 2)), VIOLET_C, Enum.Material.SmoothPlastic)
+		-- doublure sombre à l'intérieur : on voit bien que c'est un trou
+		bloc("DedansTremie", Vector3.new(0.05, HAUT_BAC - 0.1, LZ_BAC - 2 * EP), CFrame.new(TREMIE.X + c * (LX_BAC / 2 - EP - 0.03), yBac + 0.05, TREMIE.Z), SOMBRE,
+			Enum.Material.SmoothPlastic)
+		bloc("DedansTremie", Vector3.new(LX_BAC - 2 * EP, HAUT_BAC - 0.1, 0.05), CFrame.new(TREMIE.X, yBac + 0.05, TREMIE.Z + c * (LZ_BAC / 2 - EP - 0.03)), SOMBRE,
+			Enum.Material.SmoothPlastic)
+		bloc("RebordTremie", Vector3.new(0.5, 0.3, LZ_BAC + 0.3), CFrame.new(TREMIE.X + c * (LX_BAC / 2 - 0.1), TREMIE.Y + HAUT_BAC + 0.15, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
+		bloc("RebordTremie", Vector3.new(LX_BAC - 0.7, 0.3, 0.5), CFrame.new(TREMIE.X, TREMIE.Y + HAUT_BAC + 0.15, TREMIE.Z + c * (LZ_BAC / 2 - 0.1)), CUIVRE_M, Enum.Material.Metal)
 	end
-	for k = 1, 3 do
-		local point = debutTapis + axe * (k / 4)
-		local hauteurPied = point.Y - 1
+	bloc("FondTremie", Vector3.new(LX_BAC - 2 * EP, 0.2, LZ_BAC - 2 * EP), CFrame.new(TREMIE.X, TREMIE.Y + 0.1, TREMIE.Z), SOMBRE, Enum.Material.SmoothPlastic)
+	-- tout au fond, une petite lueur violette : la machine qui tourne dedans
+	local lueurTrou = bloc("LueurTrou", Vector3.new(1.6, 0.05, 2.2), CFrame.new(TREMIE.X, TREMIE.Y + 0.22, TREMIE.Z), Color3.fromRGB(120, 80, 200), Enum.Material.Neon)
+	lueurTrou.Transparency = 0.55
+	lueurTrou.CanCollide = false
+	-- tapis roulant : une partie plate dans l'enclos (les pets y posent la terre), puis il monte jusqu'au-dessus du trou
+	local entree = rm:PointToObjectSpace(pointTapis)
+	local Y_TAPIS = 1.6
+	local debutCharge = Vector3.new(entree.X + 2.5, Y_TAPIS, TREMIE.Z)
+	local debutTapis = Vector3.new(entree.X - 4, Y_TAPIS, TREMIE.Z)
+	local finTapis = Vector3.new(TREMIE.X + 1.2, TREMIE.Y + HAUT_BAC + 1.1, TREMIE.Z)
+	local LARGEUR_TAPIS = 3.2
+	local function tronconTapis(de, a, piedsDe)
+		local axe = a - de
+		local longueur = axe.Magnitude
+		local cf = CFrame.lookAt((de + a) / 2, a)
+		bloc("Tapis", Vector3.new(LARGEUR_TAPIS, 0.3, longueur), cf, Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
+		bloc("ChassisTapis", Vector3.new(LARGEUR_TAPIS + 0.2, 0.5, longueur), cf * CFrame.new(0, -0.4, 0), METAL_M, Enum.Material.Metal)
 		for _, c in { -1, 1 } do
-			bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.2, point.Z + c * (LARGEUR_TAPIS / 2 + 0.2)), METAL_M, Enum.Material.Metal)
+			bloc("BordTapis", Vector3.new(0.35, 0.8, longueur + 0.4), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.17), 0.2, 0), CUIVRE_M, Enum.Material.Metal)
+		end
+		for _, t in { -0.5, 0.5 } do
+			bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.6, 0.8, 0.8), cf * CFrame.new(0, -0.15, t * longueur), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		local nombre = math.max(1, math.floor(longueur / 5))
+		for k = piedsDe, nombre do
+			local point = de + axe * (k / (nombre + 1))
+			local hauteurPied = point.Y - 1.2
+			if hauteurPied > 0.3 then
+				for _, c in { -1, 1 } do
+					bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.25, point.Z + c * (LARGEUR_TAPIS / 2 + 0.2)), METAL_M,
+						Enum.Material.Metal)
+				end
+			end
 		end
 	end
-	-- l'endroit où les pets déposent : une petite plateforme avec un anneau rouge
-	bloc("BoucheDepot", Vector3.new(4.6, 1.2, 4.6), CFrame.new(entree.X + 1.4, 0.9, TREMIE.Z), METAL_M, Enum.Material.SmoothPlastic)
-	bloc("AnneauDepot", Vector3.new(0.3, 4.2, 4.2), CFrame.new(entree.X + 1.4, 1.55, TREMIE.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 70, 70),
-		Enum.Material.Neon, Enum.PartType.Cylinder).CanCollide = false
-	-- pour l'animation chez les joueurs : début et fin du tapis, trémie, centre du dôme
+	tronconTapis(debutCharge, debutTapis, 1)
+	tronconTapis(debutTapis, finTapis, 1)
+	-- butée au bout de la partie plate et petit panneau « TERRE ICI » : c'est là que les pets posent
+	bloc("ButeeTapis", Vector3.new(0.5, 1.2, LARGEUR_TAPIS + 0.7), CFrame.new(debutCharge.X + 0.6, Y_TAPIS + 0.3, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
+	-- pour l'animation chez les joueurs : début de la partie plate, coude, haut du tapis, trou de la trémie
+	machine:SetAttribute("DebutCharge", rm * debutCharge)
 	machine:SetAttribute("DebutTapis", rm * debutTapis)
 	machine:SetAttribute("FinTapis", rm * finTapis)
-	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, 1, 0)))
+	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, HAUT_BAC - 0.2, 0)))
 	-- sortie à l'avant : plateau où apparaît la pierre prête
 	bloc("Plateau", Vector3.new(0.8, 7, 7), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
 	bloc("BordPlateau", Vector3.new(0.5, 7.6, 7.6), CFrame.new(0, 2.1, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
