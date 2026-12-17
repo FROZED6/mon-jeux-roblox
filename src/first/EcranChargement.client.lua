@@ -79,8 +79,75 @@ for i = 1, 70 do
 		balance = hasard:NextNumber(0, math.pi * 2) }
 end
 
--- Au centre de l'écran : FROZED en grand, la ligne, ENTERTAINMENT. Plus de flocon dessiné.
-local bloc = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromScale(0.8, 0.3),
+-- le flocon de glace qui tourne (six branches avec leurs pointes, un cœur en cristal, un halo qui respire)
+local logo = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromScale(0.2, 0.2),
+	BackgroundTransparency = 1 }, fond)
+Instance.new("UIAspectRatioConstraint", logo)
+local echelleLogo = Instance.new("UIScale")
+echelleLogo.Scale = 0.4
+echelleLogo.Parent = logo
+local halo = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5),
+	BackgroundColor3 = GLACE, BackgroundTransparency = 0.55 }, logo)
+Instance.new("UICorner", halo).CornerRadius = UDim.new(1, 0)
+local degradeHalo = Instance.new("UIGradient")
+degradeHalo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
+degradeHalo.Rotation = 90
+degradeHalo.Parent = halo
+local anneau = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.12, 1.12),
+	BackgroundTransparency = 1 }, logo)
+Instance.new("UICorner", anneau).CornerRadius = UDim.new(1, 0)
+local traitAnneau = Instance.new("UIStroke")
+traitAnneau.Color = GLACE
+traitAnneau.Thickness = 2
+traitAnneau.Transparency = 0.5
+traitAnneau.Parent = anneau
+local flocon = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1 }, logo)
+local function trait(parent, longueur, epaisseur, angle, centreX, centreY)
+	local t = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(centreX, centreY), Size = UDim2.fromScale(longueur, epaisseur),
+		Rotation = angle, BackgroundColor3 = Color3.new(1, 1, 1) }, parent)
+	Instance.new("UICorner", t).CornerRadius = UDim.new(1, 0)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), GLACE)
+	g.Parent = t
+	local bord = Instance.new("UIStroke")
+	bord.Color = Color3.fromRGB(60, 140, 210)
+	bord.Thickness = 1.5
+	bord.Transparency = 0.3
+	bord.Parent = t
+	return t
+end
+for k = 0, 5 do
+	local a = k * 60
+	local r = math.rad(a)
+	trait(flocon, 0.5, 0.075, a, 0.5 + math.cos(r) * 0.25, 0.5 + math.sin(r) * 0.25)
+	for _, distance in { 0.24, 0.36 } do
+		local cx, cy = 0.5 + math.cos(r) * distance, 0.5 + math.sin(r) * distance
+		local longueur = distance == 0.24 and 0.17 or 0.12
+		for _, sens in { -1, 1 } do
+			local b = r + sens * math.rad(45)
+			trait(flocon, longueur, 0.055, math.deg(b), cx + math.cos(b) * longueur / 2, cy + math.sin(b) * longueur / 2)
+		end
+	end
+	-- petit cristal au bout de chaque branche
+	local bout = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(r) * 0.5, 0.5 + math.sin(r) * 0.5),
+		Size = UDim2.fromScale(0.07, 0.07), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1) }, flocon)
+	Instance.new("UICorner", bout).CornerRadius = UDim.new(0.3, 0)
+end
+local coeur = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.18, 0.18),
+	BackgroundColor3 = Color3.new(1, 1, 1), Rotation = 45 }, flocon)
+Instance.new("UICorner", coeur).CornerRadius = UDim.new(0.25, 0)
+local degradeCoeur = Instance.new("UIGradient")
+degradeCoeur.Color = ColorSequence.new(Color3.new(1, 1, 1), GLACE)
+degradeCoeur.Rotation = 45
+degradeCoeur.Parent = coeur
+local bordCoeur = Instance.new("UIStroke")
+bordCoeur.Color = Color3.fromRGB(60, 140, 210)
+bordCoeur.Thickness = 2
+bordCoeur.Parent = coeur
+
+-- sous le flocon : FROZED en grand, la ligne, ENTERTAINMENT
+local bloc = cadre({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.7, 0.24),
 	BackgroundTransparency = 1 }, fond)
 local echelleBloc = Instance.new("UIScale")
 echelleBloc.Scale = 0.85
@@ -150,33 +217,6 @@ local ASTUCES = {
 	"Astuce : saute pour éviter l'onde de choc du boss !",
 }
 
--- bouton ENTRER (au-dessus de la barre) : il n'apparaît qu'à 90 %, quand l'essentiel est chargé
-local passer = Instance.new("TextButton")
-passer.AnchorPoint = Vector2.new(0.5, 1)
-passer.Position = UDim2.new(0.5, 0, 1, -132)
-passer.Size = UDim2.fromOffset(230, 58)
-passer.BackgroundColor3 = Color3.fromRGB(235, 245, 255)
-passer.BackgroundTransparency = 1
-passer.AutoButtonColor = true
-passer.Font = Enum.Font.FredokaOne
-passer.Text = "ENTRER"
-passer.TextSize = 30
-passer.TextColor3 = Color3.fromRGB(25, 60, 120)
-passer.TextTransparency = 1
-passer.Visible = false
-passer.Parent = fond
-Instance.new("UICorner", passer).CornerRadius = UDim.new(1, 0)
-local bordPasser = Instance.new("UIStroke")
-bordPasser.Color = GLACE
-bordPasser.Thickness = 2
-bordPasser.Transparency = 1
-bordPasser.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-bordPasser.Parent = passer
-local passe = false
-passer.Activated:Connect(function()
-	passe = true
-end)
-
 -- animation d'entrée
 local function tween(objet, duree, props, style)
 	local t = TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
@@ -184,6 +224,7 @@ local function tween(objet, duree, props, style)
 	return t
 end
 tween(echelleBloc, 1.1, { Scale = 1 }, Enum.EasingStyle.Back)
+tween(echelleLogo, 1.2, { Scale = 1 }, Enum.EasingStyle.Back)
 task.delay(0.2, function()
 	tween(titre, 0.8, { TextTransparency = 0, Position = UDim2.fromScale(0.5, 0) })
 	tween(contour, 0.8, { Transparency = 0 })
@@ -202,28 +243,7 @@ task.delay(1, function()
 	tween(etat, 0.5, { TextTransparency = 0.2 })
 	tween(astuce, 0.5, { TextTransparency = 0.3 })
 end)
-local pret = false -- l'essentiel est chargé : la barre s'arrête à 90 % et le bouton ENTRER apparaît
-local function montrerBouton()
-	if passer.Visible then
-		return
-	end
-	passer.Visible = true
-	local echelleBouton = Instance.new("UIScale")
-	echelleBouton.Scale = 0.6
-	echelleBouton.Parent = passer
-	tween(echelleBouton, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-	tween(passer, 0.4, { BackgroundTransparency = 0.05, TextTransparency = 0 })
-	tween(bordPasser, 0.4, { Transparency = 0 })
-	-- le bouton respire doucement pour qu'on le voie
-	task.spawn(function()
-		while passer.Parent and not passe do
-			tween(echelleBouton, 0.7, { Scale = 1.06 }, Enum.EasingStyle.Sine)
-			task.wait(0.7)
-			tween(echelleBouton, 0.7, { Scale = 1 }, Enum.EasingStyle.Sine)
-			task.wait(0.7)
-		end
-	end)
-end
+local passe = false -- (plus de bouton : l'écran s'en va tout seul)
 
 -- boucle : neige, reflet, barre qui suit le VRAI chargement (jeu, fichiers, puis pièces de la carte)
 local debut = os.clock()
@@ -242,30 +262,33 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 		end
 		f.f.Position = UDim2.fromScale(f.x + math.sin(t * 0.8 + f.balance) * 0.01, f.y)
 	end
+	-- le flocon tourne doucement et respire, le halo pulse, l'anneau grandit et s'efface en boucle
+	flocon.Rotation = t * 14
+	local souffle = 1 + math.sin(t * 2) * 0.03
+	flocon.Size = UDim2.fromScale(souffle, souffle)
+	halo.BackgroundTransparency = 0.6 + math.sin(t * 2) * 0.1
+	local onde = (t * 0.5) % 1
+	anneau.Size = UDim2.fromScale(1.05 + onde * 0.5, 1.05 + onde * 0.5)
+	traitAnneau.Transparency = 0.35 + onde * 0.65
 	reflet.Offset = Vector2.new(((t * 0.45) % 1.6) * 2 - 1.6, 0)
 	brillance.Position = UDim2.fromScale(((t * 0.6) % 1.4) - 0.3, 0)
 	-- vraie avance, jusqu'à 90 % : le jeu (15 %), les modèles et sons préchargés (35 %), la carte (40 %).
-	-- Les 10 derniers % arrivent quand on appuie sur ENTRER.
+	-- Quand on juge que c'est assez chargé (90 %), la barre file à 100 % et l'écran s'en va tout seul.
 	local file = ContentProvider.RequestQueueSize
 	fileDepart = math.max(fileDepart, file)
 	local partJeu = game:IsLoaded() and 0.15 or 0.07
 	local partFichiers = 0.35 * (prechargesTotal > 0 and prechargesFaits / prechargesTotal or 0)
 	local partCarte = 0.4 * avanceCarte
 	local voulu = math.min(partJeu + partFichiers + partCarte, 0.9)
-	if pret then
-		voulu = 0.9
-	end
 	if fini then
 		voulu = 1
 	end
-	progression += (math.max(progression, voulu) - progression) * math.min(1, dt * 3)
+	progression += (math.max(progression, voulu) - progression) * math.min(1, dt * (fini and 5 or 3))
 	barre.Size = UDim2.fromScale(math.max(progression, 0.04), 1)
 	pourcent.Text = math.floor(progression * 100 + 0.5) .. " %"
 	local points = string.rep(".", math.floor(t * 2) % 4)
 	if fini then
 		etat.Text = "C'est parti !"
-	elseif pret then
-		etat.Text = "Prêt ! Appuie sur ENTRER"
 	elseif not game:IsLoaded() then
 		etat.Text = "Connexion au jeu" .. points
 	elseif prechargesTotal == 0 or prechargesFaits < prechargesTotal then
@@ -354,16 +377,18 @@ while carte and os.clock() - debut < DUREE_MAX and not passe do
 	task.wait(0.4)
 end
 avanceCarte = 1
--- tout l'essentiel est là : la barre s'arrête à 90 % et on attend que le joueur appuie sur ENTRER
-while os.clock() - debut < DUREE_MIN and not passe do
-	task.wait(0.05)
-end
-pret = true
-montrerBouton()
-while not passe do
+-- tout l'essentiel est là (90 %) : la barre file à 100 %, puis l'écran s'enlève tout seul
+while os.clock() - debut < DUREE_MIN do
 	task.wait(0.05)
 end
 fini = true
+local attenteFin = os.clock()
+while progression < 0.995 and os.clock() - attenteFin < 1.5 do
+	task.wait(0.03)
+end
+progression = 1
+barre.Size = UDim2.fromScale(1, 1)
+pourcent.Text = "100 %"
 lienPerso:Disconnect()
 local persoFin = joueur.Character
 local racineFin = persoFin and persoFin:FindFirstChild("HumanoidRootPart")
@@ -374,6 +399,7 @@ task.wait(0.6)
 
 -- sortie : tout s'efface, le titre grossit un peu
 tween(echelleBloc, 0.7, { Scale = 1.15 })
+tween(echelleLogo, 0.7, { Scale = 1.3 })
 for _, d in fond:GetDescendants() do
 	if d:IsA("TextLabel") then
 		tween(d, 0.6, { TextTransparency = 1 })
