@@ -84,6 +84,34 @@ local function motteDeTerre(taille)
 			d:Destroy()
 		end
 	end
+	-- si la texture rose du minerai ne peut pas être enlevée, on garde une vraie motte brune (3 boules de terre)
+	for _, d in copie:GetDescendants() do
+		if d:IsA("MeshPart") and d.TextureID ~= "" then
+			copie:Destroy()
+			poignee.Transparency = 1
+			for k = 1, 3 do
+				local boule = Instance.new("Part")
+				boule.Name = "Motte"
+				boule.Shape = Enum.PartType.Ball
+				boule.Material = Enum.Material.Ground
+				boule.Color = TERRES[k]
+				boule.CanCollide = false
+				boule.CanQuery = false
+				boule.CanTouch = false
+				boule.CastShadow = false
+				boule.Massless = true
+				local t = taille * (k == 1 and 0.85 or 0.6)
+				boule.Size = Vector3.new(t, t, t)
+				boule.CFrame = poignee.CFrame * CFrame.new((k - 2) * taille * 0.25, (k == 2 and 0.15 or -0.05) * taille, (k == 3 and 0.15 or -0.1) * taille)
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = poignee
+				soudure.Part1 = boule
+				soudure.Parent = boule
+				boule.Parent = poignee
+			end
+			return poignee
+		end
+	end
 	local boite, dims = copie:GetBoundingBox()
 	copie.WorldPivot = boite
 	pcall(function()

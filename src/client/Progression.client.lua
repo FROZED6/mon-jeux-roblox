@@ -534,6 +534,7 @@ function Style.fenetre(nom, titre, policeTitre, sousTitre, accent)
 	end)
 	infos.cadre = cadre
 	infos.corps = corps
+	infos.pastille = pastille
 	function infos.ouvrir()
 		for autre, f in fenetres do
 			if autre ~= nom then
@@ -779,6 +780,8 @@ end
 -- Grandes cartes lisibles : icône dessinée sur un fond de couleur, nom, explication, prix en Robux.
 local MarketplaceService = game:GetService("MarketplaceService")
 local robux = Style.fenetre("Robux", "BOUTIQUE", Style.ROND, "Des super pouvoirs pour aller beaucoup plus vite !", Color3.fromRGB(255, 220, 80))
+-- pas d'argent du jeu affiché dans la boutique Robux
+robux.pastille.Visible = false
 do
 	local RunService = game:GetService("RunService")
 	local corps = robux.corps
@@ -1093,13 +1096,11 @@ do
 		table.clear(animes.boutons)
 		table.clear(animes.rubans)
 		local ordre = 0
-		for _, rayon in { { "Pour toujours", "Tu l'achètes une fois, il reste à toi", Config.PASS, true }, { "Coups de pouce", "Tu peux les reprendre quand tu veux", Config.PRODUITS, false } } do
+		for _, rayon in { { "Pour toujours", "", Config.PASS, true }, { "Coups de pouce", "", Config.PRODUITS, false } } do
 			ordre += 1
 			local titre = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
 			local grandTitre = Style.etiquette(titre, string.upper(rayon[1]), Style.ROND, Color3.fromRGB(255, 240, 120), { Size = UDim2.fromScale(0.4, 0.9), TextXAlignment = Enum.TextXAlignment.Left })
 			ui("UIStroke", grandTitre, { Color = Color3.fromRGB(60, 20, 80), Thickness = 3 })
-			local sous = Style.etiquette(titre, rayon[2], Style.INFOS, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.42, 0.25), Size = UDim2.fromScale(0.58, 0.5), TextXAlignment = Enum.TextXAlignment.Right })
-			ui("UIStroke", sous, { Color = Color3.fromRGB(60, 20, 80), Thickness = 1.5 })
 			ordre += 1
 			local zone = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
 			local grille = ui("UIGridLayout", zone, { CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder })

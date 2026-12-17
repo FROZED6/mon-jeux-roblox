@@ -474,6 +474,7 @@ end
 -- Onde de choc visible : un anneau qui s'élargit au sol
 -- ===== Combat =====
 local combat = nil -- infos du boss en cours
+local touchePossible -- vérifie qu'un coup d'arme vise vraiment le boss (plus bas)
 local typeForce = nil -- boss choisi depuis le panneau admin (numéro dans Config.BOSS.types)
 
 local function partager(joueur)
@@ -1099,12 +1100,33 @@ local evAcheterArme = evenement("AcheterArme")
 -- clic avec une arme en main (en plus de « Activated », qui ne marche pas avec tous les outils)
 local actionsArmes = {}
 local evFrapper = evenement("FrapperArme")
-evFrapper.OnServerEvent:Connect(function(joueur)
+-- le joueur dit ce qu'il a visé ; le serveur vérifie que c'est bien le boss, qu'il existe encore et qu'il est à portée
+local PORTEE_ARME = 18
+touchePossible = function(joueur, cible)
+	local c = combat
+	if not (c and c.modele and c.modele.Parent and c.pv > 0) then
+		return false
+	end
+	if typeof(cible) ~= "Instance" or not cible:IsA("BasePart") or not cible:IsDescendantOf(c.modele) then
+		return false
+	end
+	local perso = joueur.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not racine then
+		return false
+	end
+	-- distance jusqu'à la surface de la pièce touchée (pas jusqu'à son centre : le boss est grand)
+	local relatif = cible.CFrame:PointToObjectSpace(racine.Position)
+	local demi = cible.Size / 2
+	local proche = Vector3.new(math.clamp(relatif.X, -demi.X, demi.X), math.clamp(relatif.Y, -demi.Y, demi.Y), math.clamp(relatif.Z, -demi.Z, demi.Z))
+	return (relatif - proche).Magnitude <= PORTEE_ARME
+end
+evFrapper.OnServerEvent:Connect(function(joueur, cible)
 	local perso = joueur.Character
 	local outil = perso and perso:FindFirstChildOfClass("Tool")
 	local action = outil and outil:GetAttribute("Arme") and actionsArmes[outil]
 	if action then
-		action()
+		action(cible)
 	end
 end)
 local evNotif = remotes:WaitForChild("Notification")
@@ -1224,7 +1246,7 @@ local function creerArmeMaison(joueur, numero)
 	-- donc sans rotation ici la lame pointe vers le haut ; l'ancienne rotation la faisait pointer vers l'arrière)
 	outil.Grip = CFrame.new(0, -0.4, 0)
 	local dernier = 0
-	local function coup()
+	local function coup(cible)
 		local maintenant = os.clock()
 		if maintenant - dernier < 0.34 then
 			return
@@ -1232,7 +1254,8 @@ local function creerArmeMaison(joueur, numero)
 		dernier = maintenant
 		outil:SetAttribute("Coup", (outil:GetAttribute("Coup") or 0) + 1)
 		Sons.jouerSur(manche, "Epee")
-		if combat and combat.frapper then
+		-- dégâts seulement si on a vraiment visé le boss, et qu'on est assez près de lui
+		if combat and combat.frapper and touchePossible(joueur, cible) then
 			combat.frapper(joueur, true)
 		end
 	end
@@ -1240,7 +1263,6 @@ local function creerArmeMaison(joueur, numero)
 	outil.Destroying:Connect(function()
 		actionsArmes[outil] = nil
 	end)
-	outil.Activated:Connect(coup)
 	return outil
 end
 
@@ -1393,7 +1415,7 @@ local function creerArme(joueur, numero)
 	trainee.Enabled = false
 	trainee.Parent = manche
 	local dernier = 0
-	local function coup()
+	local function coup(cible)
 		local maintenant = os.clock()
 		if maintenant - dernier < 0.34 then
 			return
@@ -1401,7 +1423,8 @@ local function creerArme(joueur, numero)
 		dernier = maintenant
 		outil:SetAttribute("Coup", (outil:GetAttribute("Coup") or 0) + 1)
 		Sons.jouerSur(manche, "Epee")
-		if combat and combat.frapper then
+		-- dégâts seulement si on a vraiment visé le boss, et qu'on est assez près de lui
+		if combat and combat.frapper and touchePossible(joueur, cible) then
 			combat.frapper(joueur, true)
 		end
 	end
@@ -1409,7 +1432,6 @@ local function creerArme(joueur, numero)
 	outil.Destroying:Connect(function()
 		actionsArmes[outil] = nil
 	end)
-	outil.Activated:Connect(coup)
 	return outil
 end
 

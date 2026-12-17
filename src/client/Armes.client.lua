@@ -235,7 +235,25 @@ do
 		local perso = joueurLocal.Character
 		local outil = perso and perso:FindFirstChildOfClass("Tool")
 		if outil and outil:GetAttribute("Arme") then
-			evFrapper:FireServer()
+			-- ce qu'on vise sous la souris (ou sous le doigt) : le serveur ne compte les dégâts que si c'est le boss
+			local camera = workspace.CurrentCamera
+			local cible = nil
+			if camera then
+				local ecranPos
+				if entree.UserInputType == Enum.UserInputType.Touch then
+					local decalage = game:GetService("GuiService"):GetGuiInset()
+					ecranPos = Vector2.new(entree.Position.X, entree.Position.Y) + decalage
+				else
+					ecranPos = UserInputService:GetMouseLocation()
+				end
+				local rayon = camera:ViewportPointToRay(ecranPos.X, ecranPos.Y)
+				local filtre = RaycastParams.new()
+				filtre.FilterType = Enum.RaycastFilterType.Exclude
+				filtre.FilterDescendantsInstances = { perso, workspace:FindFirstChild("Compagnons"), workspace:FindFirstChild("EffetsBoss") }
+				local touche = workspace:Raycast(rayon.Origin, rayon.Direction * 400, filtre)
+				cible = touche and touche.Instance
+			end
+			evFrapper:FireServer(cible)
 		end
 	end)
 end

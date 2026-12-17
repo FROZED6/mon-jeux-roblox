@@ -2609,11 +2609,11 @@ end
 
 local REGLAGES = {
 	{ cle = "VolumeMusique", nom = "Musique", type = "volume", defaut = 0.5 },
-	{ cle = "VolumeInterface", nom = "Sons des menus et pop-ups", type = "volume", defaut = 1 },
+	{ cle = "VolumeInterface", nom = "Menus", type = "volume", defaut = 1 },
 	{ cle = "VolumeMonde", nom = "Sons du jeu", type = "volume", defaut = 1 },
-	{ cle = "VolumeAmbiance", nom = "Ambiance (vent)", type = "volume", defaut = 1 },
-	{ cle = "Annonces", nom = "Annonces des autres joueurs", type = "oui", defaut = true },
-	{ cle = "Secousses", nom = "Secousses de l'écran", type = "oui", defaut = true },
+	{ cle = "VolumeAmbiance", nom = "Ambiance", type = "volume", defaut = 1 },
+	{ cle = "Annonces", nom = "Annonces", type = "oui", defaut = true },
+	{ cle = "Secousses", nom = "Secousses", type = "oui", defaut = true },
 }
 local valeursReglages = {}
 local function appliquerReglages()
@@ -2656,17 +2656,19 @@ end
 -- (SONS et JEU), une icône dessinée pour chaque réglage, des curseurs dégradés et de vrais interrupteurs qui glissent.
 local VIOLET = Color3.fromRGB(110, 90, 200)
 local ouvrirReglages, fermerReglages
-local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.4, 0.72),
+local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.86),
 	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 40 })
-ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 0.82 })
+ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 1.02 })
+ui("UISizeConstraint", fenetreReglages, { MinSize = Vector2.new(380, 370), MaxSize = Vector2.new(900, 880) })
 ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 26) })
 contourCartoon(fenetreReglages, 5)
 degrade(fenetreReglages, Color3.fromRGB(255, 250, 240), Color3.fromRGB(232, 224, 255))
 local echelleReglages = ui("UIScale", fenetreReglages)
 -- ombre douce sous la fenêtre
 local ombreReglages = ui("Frame", ecran, { Name = "OmbreReglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 6, 0.5, 10),
-	Size = UDim2.fromScale(0.4, 0.72), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.7, Visible = false, ZIndex = 39 })
-ui("UIAspectRatioConstraint", ombreReglages, { AspectRatio = 0.82 })
+	Size = UDim2.fromScale(0.6, 0.86), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.7, Visible = false, ZIndex = 39 })
+ui("UIAspectRatioConstraint", ombreReglages, { AspectRatio = 1.02 })
+ui("UISizeConstraint", ombreReglages, { MinSize = Vector2.new(380, 370), MaxSize = Vector2.new(900, 880) })
 ui("UICorner", ombreReglages, { CornerRadius = UDim.new(0, 26) })
 
 -- petites icônes dessinées (dans une bulle de couleur)
@@ -2810,7 +2812,7 @@ do
 		local vue = REGLAGES_VUE[r.cle] or { icone = "menus", couleur = VIOLET }
 		ordre += 1
 		local carte = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 42 })
-		ui("UIAspectRatioConstraint", carte, { AspectRatio = 6.2 })
+		ui("UIAspectRatioConstraint", carte, { AspectRatio = 6.6 })
 		ui("UICorner", carte, { CornerRadius = UDim.new(0.28, 0) })
 		contourCartoon(carte, 2.5, Color3.fromRGB(70, 58, 120))
 		-- bulle de couleur avec son icône
@@ -2822,7 +2824,7 @@ do
 		local dessin = ui("Frame", bulle, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78),
 			BackgroundTransparency = 1, ZIndex = 43 })
 		ICONES[vue.icone](dessin)
-		local nom = texte(carte, r.nom, { Position = UDim2.fromScale(0.16, 0.22), Size = UDim2.fromScale(0.4, 0.56), TextXAlignment = Enum.TextXAlignment.Left,
+		local nom = texte(carte, r.nom, { Position = UDim2.fromScale(0.15, 0.24), Size = UDim2.fromScale(0.36, 0.52), TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = CONTOUR, ZIndex = 43 })
 		local trait = nom:FindFirstChildOfClass("UIStroke")
 		if trait then
@@ -2831,7 +2833,7 @@ do
 
 		if r.type == "volume" then
 			-- curseur : on clique ou on glisse sur la barre
-			local rail = ui("TextButton", carte, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.58, 0.5), Size = UDim2.fromScale(0.27, 0.2),
+			local rail = ui("TextButton", carte, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.535, 0.5), Size = UDim2.fromScale(0.31, 0.2),
 				BackgroundColor3 = Color3.fromRGB(222, 216, 240), Text = "", AutoButtonColor = false, ZIndex = 43 })
 			ui("UICorner", rail, { CornerRadius = UDim.new(1, 0) })
 			ui("UIStroke", rail, { Color = Color3.fromRGB(180, 170, 210), Thickness = 1.5 })

@@ -2244,7 +2244,8 @@ local function construireBase(i)
 		local section = math.max(taille.X, taille.Z) * echelle
 		for _, m in morceaux do
 			local d = m[2] - m[1]
-			local n = math.max(1, math.floor(d.Magnitude / section + 0.5))
+			-- assez de sections pour qu'elles se touchent toutes (elles se chevauchent un tout petit peu : jamais de trou)
+			local n = math.max(1, math.ceil(d.Magnitude / (section * 0.96)))
 			for k = 0, n - 1 do
 				local centre = m[1] + d * ((k + 0.5) / n)
 				local cf = repere * CFrame.lookAt(Vector3.new(centre.X, 0.85, centre.Z), Vector3.new(centre.X, 0.85, centre.Z) + d.Unit)
