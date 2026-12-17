@@ -55,11 +55,11 @@ local function trainee(outil, allumee)
 end
 
 -- arc lumineux du coup (un croissant qui balaie devant le personnage et s'efface), visible chez tout le monde.
--- Pour son propre personnage : petit élan vers l'avant et la caméra qui tremble un peu.
+-- Pour son propre personnage : la caméra tremble un peu (plus de poussée vers l'avant).
 local COURBES = {
-	{ debut = Vector3.new(3.4, 3.2, -1.2), fin = Vector3.new(-3.4, 0.2, -1.2) }, -- diagonale droite -> gauche
-	{ debut = Vector3.new(-3.4, 3.0, -1.2), fin = Vector3.new(3.4, 0.4, -1.2) }, -- revers gauche -> droite
-	{ debut = Vector3.new(0.3, 5.2, -0.6), fin = Vector3.new(-0.3, -1.2, -1.6) }, -- de haut en bas
+	{ debut = Vector3.new(2.3, 2.6, -1.6), fin = Vector3.new(-2.3, 0.4, -1.6) }, -- diagonale droite -> gauche
+	{ debut = Vector3.new(-2.3, 2.5, -1.6), fin = Vector3.new(2.3, 0.5, -1.6) }, -- revers gauche -> droite
+	{ debut = Vector3.new(0.4, 3.8, -1.2), fin = Vector3.new(-0.2, -0.6, -2) }, -- de haut en bas
 }
 local function effetCoup(perso, outil, numero)
 	local racine = perso:FindFirstChild("HumanoidRootPart")
@@ -83,20 +83,24 @@ local function effetCoup(perso, outil, numero)
 	local arc = Instance.new("Beam")
 	arc.Attachment0 = a0
 	arc.Attachment1 = a1
-	arc.CurveSize0 = 3.2
-	arc.CurveSize1 = -3.2
+	arc.CurveSize0 = 2
+	arc.CurveSize1 = -2
 	arc.Segments = 24
-	arc.Width0 = 0.25
-	arc.Width1 = 2.4
+	arc.Width0 = 0.05
+	arc.Width1 = 0.9
 	arc.FaceCamera = true
 	arc.LightEmission = 1
 	arc.LightInfluence = 0
 	arc.Color = ColorSequence.new(Color3.new(1, 1, 1), couleur)
 	arc.Parent = racine
-	local debut = os.clock()
+	local debut = os.clock() + DUREE_ELAN
 	local lien
+	arc.Transparency = NumberSequence.new(1)
 	lien = RunService.Heartbeat:Connect(function()
-		local t = (os.clock() - debut) / 0.26
+		local t = (os.clock() - debut) / (DUREE_COUP + 0.1)
+		if t < 0 then
+			return
+		end
 		if t >= 1 or not arc.Parent then
 			lien:Disconnect()
 			arc:Destroy()
@@ -113,10 +117,6 @@ local function effetCoup(perso, outil, numero)
 	end)
 	-- son propre personnage : petit élan et secousse de caméra
 	if perso == Players.LocalPlayer.Character then
-		local humanoide = perso:FindFirstChildOfClass("Humanoid")
-		if humanoide and humanoide.FloorMaterial ~= Enum.Material.Air then
-			racine.AssemblyLinearVelocity += racine.CFrame.LookVector * 16
-		end
 		local camera = workspace.CurrentCamera
 		if camera and Players.LocalPlayer:GetAttribute("ReglageSecousses") ~= false then
 			task.spawn(function()

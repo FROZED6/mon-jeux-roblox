@@ -184,8 +184,12 @@ remotes:WaitForChild("BossTouche").OnClientEvent:Connect(function(degats, critiq
 		Size = UDim2.new(1, 0, 1, 0),
 		TextColor3 = critique and Color3.fromRGB(255, 220, 60) or Color3.fromRGB(255, 255, 255),
 	})
-	-- gerbe d'étincelles là où le coup touche (effet « Sparks » du pack, s'il est là)
-	Effets.jaillir("spark", position, critique and 40 or 18)
+	-- impact là où le coup touche : éclair en étoile, onde, poussière et éclats de pierre
+	local outil = joueur.Character and joueur.Character:FindFirstChildOfClass("Tool")
+	local manche = outil and outil:FindFirstChild("Handle")
+	local traineeArme = manche and manche:FindFirstChild("Trainee")
+	local couleurArme = traineeArme and traineeArme.Color.Keypoints[#traineeArme.Color.Keypoints].Value or nil
+	Effets.impact(position, critique and Color3.fromRGB(255, 210, 70) or couleurArme, critique)
 	local arrivee = position + Vector3.new(math.random(-2, 2), 4 + math.random() * 2, math.random(-2, 2))
 	tween(support, 0.8, { CFrame = CFrame.new(arrivee) })
 	task.delay(0.4, function()

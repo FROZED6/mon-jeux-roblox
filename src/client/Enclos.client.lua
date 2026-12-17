@@ -10,7 +10,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local Sons = require(Shared:WaitForChild("Sons"))
-local Effets = require(Shared:WaitForChild("Effets"))
 
 local carte = workspace:WaitForChild("Carte")
 local VITESSE = 5 -- studs par seconde (un gros pet marche un peu plus vite)
@@ -105,6 +104,59 @@ local function motteDeTerre(taille)
 	return poignee
 end
 
+-- le pet gratte la terre : poussière douce + mottes de terre qui sautent en arc derrière lui et retombent
+local MOTTES = { Color3.fromRGB(112, 80, 52), Color3.fromRGB(94, 66, 44), Color3.fromRGB(130, 96, 64), Color3.fromRGB(80, 74, 70) }
+local function eclabousser(infos, nombre)
+	if infos.poussiere then
+		infos.poussiere:Emit(math.ceil(nombre / 2))
+	end
+	local camera = workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - infos.position).Magnitude > 80 then
+		return
+	end
+	local e = infos.echelle or 1
+	local arriere = -(infos.direction.LookVector * Vector3.new(1, 0, 1))
+	if arriere.Magnitude < 0.1 then
+		arriere = Vector3.new(0, 0, 1)
+	end
+	arriere = arriere.Unit
+	for _ = 1, nombre do
+		local motte = Instance.new("Part")
+		motte.Name = "Motte"
+		motte.Anchored = true
+		motte.CanCollide = false
+		motte.CanQuery = false
+		motte.CanTouch = false
+		motte.CastShadow = false
+		motte.Material = Enum.Material.Ground
+		motte.Color = MOTTES[math.random(#MOTTES)]
+		local t = (0.18 + math.random() * 0.22) * e
+		motte.Size = Vector3.new(t, t * 0.8, t * 0.9)
+		local depart = infos.position + infos.direction.LookVector * 0.6 * e + Vector3.new(0, 0.15, 0)
+		local cote = Vector3.new(-arriere.Z, 0, arriere.X) * (math.random() - 0.5) * 2
+		local vitesse = (arriere * (3 + math.random() * 3) + cote * 2) * e + Vector3.new(0, 6 + math.random() * 4, 0)
+		local tourne = Vector3.new(math.random() * 10, math.random() * 10, math.random() * 10)
+		motte.CFrame = CFrame.new(depart)
+		motte.Parent = workspace
+		local debut = os.clock()
+		local lien
+		lien = RunService.Heartbeat:Connect(function()
+			local dt = os.clock() - debut
+			if dt > 0.7 then
+				lien:Disconnect()
+				motte:Destroy()
+				return
+			end
+			local p = depart + vitesse * dt + Vector3.new(0, -30 * dt * dt / 2, 0)
+			if p.Y < depart.Y - 0.1 then
+				p = Vector3.new(p.X, depart.Y - 0.1, p.Z)
+			end
+			motte.CFrame = CFrame.new(p) * CFrame.Angles(tourne.X * dt, tourne.Y * dt, tourne.Z * dt)
+			motte.Transparency = math.max(0, (dt - 0.45) / 0.25)
+		end)
+	end
+end
+
 local function retirer(valeur)
 	local infos = animaux[valeur]
 	if infos then
@@ -126,9 +178,7 @@ local function montrerTrouvaille(infos, valeur)
 	local tresor = tostring(valeur:GetAttribute("Tresor") or "")
 	if tresor == "" then
 		-- rien trouvé cette fois : juste un peu de terre qui vole
-		if infos.poussiere then
-			infos.poussiere:Emit(6)
-		end
+		eclabousser(infos, 5)
 		return
 	end
 	local rareteRel = Config.RARETES_RELIQUES[valeur:GetAttribute("Rarete") or 1]
@@ -162,9 +212,7 @@ local function montrerTrouvaille(infos, valeur)
 	task.delay(1.5, function()
 		gui:Destroy()
 	end)
-	if infos.poussiere then
-		infos.poussiere:Emit(10)
-	end
+	eclabousser(infos, 8)
 	local camera = workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - corps.Position).Magnitude < 70 then
 		Sons.jouerSur(corps, "Trouvaille")
@@ -200,20 +248,27 @@ local function afficher(valeur, zone, fouille)
 	modele:PivotTo(CFrame.new(infos.position))
 	modele.Parent = workspace
 	if fouille then
-		-- poussière quand le pet creuse : l'effet « Sparks » du pack s'il est là, sinon la nôtre
-		local poussiere = Effets.copie("spark")
-		if not poussiere then
-			poussiere = Instance.new("ParticleEmitter")
-			poussiere.Color = ColorSequence.new(Color3.fromRGB(120, 90, 60))
-			poussiere.Size = NumberSequence.new(0.6 * echelle, 0)
-			poussiere.Lifetime = NumberRange.new(0.4, 0.7)
-			poussiere.Speed = NumberRange.new(6, 10)
-			poussiere.SpreadAngle = Vector2.new(50, 50)
-			poussiere.EmissionDirection = Enum.NormalId.Top
-			poussiere.Rate = 0
-		end
+		-- quand le pet creuse : un petit nuage de poussière de terre (doux, pas lumineux)
+		-- et des mottes de terre qui sautent derrière lui (voir eclabousser)
+		local poussiere = Instance.new("ParticleEmitter")
+		poussiere.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		poussiere.Color = ColorSequence.new(Color3.fromRGB(150, 112, 78), Color3.fromRGB(120, 92, 66))
+		poussiere.LightEmission = 0
+		poussiere.LightInfluence = 1
+		poussiere.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 * echelle), NumberSequenceKeypoint.new(1, 1.8 * echelle) })
+		poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		poussiere.Lifetime = NumberRange.new(0.6, 1)
+		poussiere.Speed = NumberRange.new(1.5, 3.5)
+		poussiere.Drag = 3
+		poussiere.Acceleration = Vector3.new(0, 1, 0)
+		poussiere.Rotation = NumberRange.new(0, 360)
+		poussiere.RotSpeed = NumberRange.new(-40, 40)
+		poussiere.SpreadAngle = Vector2.new(60, 60)
+		poussiere.EmissionDirection = Enum.NormalId.Top
+		poussiere.Rate = 0
 		poussiere.Parent = modele.PrimaryPart
 		infos.poussiere = poussiere
+		infos.echelle = echelle
 	end
 	-- dans sa propre base : on peut reprendre le pet (il revient dans la main, ou dans le sac)
 	local joueur = game:GetService("Players").LocalPlayer
@@ -254,6 +309,14 @@ local function suivre(dossier, fouille)
 				if infos then
 					infos.pause = 1.6
 					infos.fouilleJusqua = os.clock() + 1.3
+					-- il gratte : de la terre saute à chaque coup de patte
+					for _, delai in { 0.2, 0.55, 0.9 } do
+						task.delay(delai, function()
+							if animaux[valeur] == infos then
+								eclabousser(infos, 3)
+							end
+						end)
+					end
 					task.delay(1.1, function()
 						if animaux[valeur] == infos then
 							montrerTrouvaille(infos, valeur)
