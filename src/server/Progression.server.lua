@@ -135,6 +135,10 @@ evFusion.OnServerEvent:Connect(function(joueur, nom)
 	if typeof(nom) ~= "string" or not verrou(joueur) then
 		return
 	end
+	if not joueur:GetAttribute("FusionDebloquee") then
+		evNotif:FireClient(joueur, "Débloque d'abord la machine à fusion dans ta base.")
+		return
+	end
 	local ok, nouveau = fusionner(joueur, nom)
 	if ok then
 		evFusion:FireClient(joueur, nom, nouveau)
@@ -225,12 +229,8 @@ local function hauteurPlace()
 	return workspace:GetAttribute("HauteurPlace")
 end
 
-local function construireMachine()
-	local sol = hauteurPlace()
-	local angle = math.rad(292.5) -- entre deux entrées de la place
-	local position = Vector3.new(math.sin(angle) * 102, sol, math.cos(angle) * 102)
-	local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
-
+-- construit la machine à l'endroit « repere » (l'avant, -Z, regarde l'allée) et la range dans « parent »
+local function construireMachine(repere, parent)
 	local modele = Instance.new("Model")
 	modele.Name = "MachineFusion"
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
@@ -343,7 +343,7 @@ local function construireMachine()
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -9), METAL, Enum.Material.SmoothPlastic)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
-	modele.Parent = workspace
+	modele.Parent = parent
 
 	-- les anneaux tournent, le cœur pulse
 	task.spawn(function()
@@ -362,8 +362,145 @@ local function construireMachine()
 			task.wait(0.05)
 		end
 	end)
+	return modele
 end
-task.spawn(construireMachine)
+local _ = hauteurPlace
+
+-- ===== La machine se débloque et apparaît dans TA base =====
+-- Avant : un panneau « Débloque la fusion » avec le prix. Après l'achat, la machine est construite chez toi
+-- (le déblocage est gardé pour toujours, même après un rebirth).
+local carte = workspace:WaitForChild("Carte")
+local dansBase = {} -- [joueur] = modèle (machine ou panneau) dans sa base
+
+local function formaterPrix(n)
+	local suffixes, i = { "", "K", "M", "B", "T" }, 1
+	while n >= 1000 and i < #suffixes do
+		n /= 1000
+		i += 1
+	end
+	return (i == 1 and tostring(math.floor(n)) or string.format("%.1f%s", n, suffixes[i]):gsub("%.0", "")) .. " $"
+end
+
+local function repereFusion(joueur)
+	local nomBase = joueur:GetAttribute("Base")
+	local base = nomBase and carte:FindFirstChild(nomBase)
+	local sol = base and base:FindFirstChild("Sol")
+	if not sol then
+		return nil, nil
+	end
+	-- à droite de l'allée, entre la galerie de reliques et les coins de fouille ; l'avant regarde l'allée
+	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(70, 0, 12) * CFrame.Angles(0, math.rad(90), 0)
+	return repere, base
+end
+
+local function panneauDeblocage(repere, parent, joueur)
+	local modele = Instance.new("Model")
+	modele.Name = "PanneauFusion"
+	local function bloc(nom, taille, cf, couleur, matiere)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = repere * cf
+		p.Color = couleur
+		p.Material = matiere
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = modele
+		return p
+	end
+	-- emplacement réservé : dalle avec un contour rose, et un grand panneau en bois
+	bloc("Dalle", Vector3.new(22, 0.3, 16), CFrame.new(0, 0.15, 2), Color3.fromRGB(200, 190, 210), Enum.Material.SmoothPlastic)
+	bloc("Contour", Vector3.new(22.6, 0.2, 16.6), CFrame.new(0, 0.1, 2), Color3.fromRGB(255, 110, 210), Enum.Material.Neon)
+	for _, x in { -4.5, 4.5 } do
+		bloc("Poteau", Vector3.new(0.8, 7, 0.8), CFrame.new(x, 3.5, 0), Color3.fromRGB(110, 75, 45), Enum.Material.Wood)
+	end
+	local planche = bloc("Planche", Vector3.new(11, 5, 0.5), CFrame.new(0, 6, -0.3), Color3.fromRGB(150, 100, 60), Enum.Material.WoodPlanks)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = planche
+	local function ligne(texte, y, h, couleur)
+		local t = Instance.new("TextLabel")
+		t.Position = UDim2.fromScale(0.05, y)
+		t.Size = UDim2.fromScale(0.9, h)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = texte
+		t.TextColor3 = couleur
+		t.Parent = gui
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 3
+		trait.Color = Color3.fromRGB(50, 30, 20)
+		trait.Parent = t
+	end
+	ligne("MACHINE À FUSION", 0.08, 0.3, Color3.fromRGB(255, 140, 220))
+	ligne("Fusionne 5 pets pareils en un plus gros", 0.42, 0.2, Color3.new(1, 1, 1))
+	ligne("Débloquer : " .. formaterPrix(Config.PRIX_FUSION), 0.66, 0.26, Color3.fromRGB(255, 220, 90))
+	local invite = Instance.new("ProximityPrompt")
+	invite.ActionText = "Débloquer (" .. formaterPrix(Config.PRIX_FUSION) .. ")"
+	invite.ObjectText = "Machine à fusion"
+	invite.HoldDuration = 0.5
+	invite.MaxActivationDistance = 14
+	invite.RequiresLineOfSight = false
+	invite.Parent = planche
+	invite.Triggered:Connect(function(qui)
+		if qui ~= joueur or joueur:GetAttribute("FusionDebloquee") then
+			return
+		end
+		local stats = joueur:FindFirstChild("leaderstats")
+		if not stats or stats.Argent.Value < Config.PRIX_FUSION then
+			evNotif:FireClient(joueur, "Il te faut " .. formaterPrix(Config.PRIX_FUSION) .. " pour débloquer la machine à fusion.")
+			return
+		end
+		stats.Argent.Value -= Config.PRIX_FUSION
+		joueur:SetAttribute("FusionDebloquee", true)
+		evNotif:FireClient(joueur, "Machine à fusion débloquée ! Elle est dans ta base.")
+	end)
+	modele.Parent = parent
+	return modele
+end
+
+local function placerFusion(joueur)
+	if dansBase[joueur] then
+		dansBase[joueur]:Destroy()
+		dansBase[joueur] = nil
+	end
+	local repere, base = repereFusion(joueur)
+	if not repere then
+		return
+	end
+	if joueur:GetAttribute("FusionDebloquee") then
+		dansBase[joueur] = construireMachine(repere, base)
+	else
+		dansBase[joueur] = panneauDeblocage(repere, base, joueur)
+	end
+end
+
+local function suivreFusion(joueur)
+	joueur:GetAttributeChangedSignal("Base"):Connect(function()
+		placerFusion(joueur)
+	end)
+	joueur:GetAttributeChangedSignal("FusionDebloquee"):Connect(function()
+		placerFusion(joueur)
+	end)
+	if joueur:GetAttribute("Base") then
+		placerFusion(joueur)
+	end
+end
+for _, joueur in Players:GetPlayers() do
+	task.spawn(suivreFusion, joueur)
+end
+Players.PlayerAdded:Connect(suivreFusion)
+Players.PlayerRemoving:Connect(function(joueur)
+	if dansBase[joueur] then
+		dansBase[joueur]:Destroy()
+		dansBase[joueur] = nil
+	end
+end)
 
 -- ===== Compagnon : ton meilleur pet (ou ton favori le plus fort) te suit partout =====
 -- Le serveur choisit le pet et le met dans l'attribut « Compagnon » ; chaque joueur l'affiche et l'anime chez lui.

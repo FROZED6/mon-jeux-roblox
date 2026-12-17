@@ -461,6 +461,9 @@ function Config.bonusRebirth(fait)
 	return 1 + 0.5 * fait
 end
 
+-- prix pour débloquer la machine à fusion dans sa base
+Config.PRIX_FUSION = 50000
+
 -- Vraie progression : les gros œufs se débloquent avec les rebirths
 -- œufs 1 à 8 libres, 9 à 14 : rebirth 1, 15 à 20 : rebirth 2, 21 à 25 : rebirth 4, 26 à 30 : rebirth 6
 local PALIERS_REBIRTH = { { 26, 6 }, { 21, 4 }, { 15, 2 }, { 9, 1 } }

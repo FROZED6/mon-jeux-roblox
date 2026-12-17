@@ -803,16 +803,26 @@ joueur:GetAttributeChangedSignal("OuvrirFenetre"):Connect(function()
 end)
 
 -- ===== Zones au sol devant la machine et l'armurerie : on entre, la fenêtre s'ouvre =====
+-- nomModele : un nom (modèle dans workspace) ou une fonction qui renvoie le modèle (ex. la machine de sa base)
 local function surveillerZone(nomModele, nomZone, nomFenetre)
 	task.spawn(function()
-		local modele = workspace:WaitForChild(nomModele, 120)
-		local zone = modele and modele:WaitForChild(nomZone, 30)
-		if not zone then
-			return
-		end
+		local zone = nil
 		local dedans = false
-		while zone.Parent do
+		while true do
 			task.wait(0.15)
+			if not zone or not zone.Parent then
+				local modele
+				if typeof(nomModele) == "function" then
+					modele = nomModele()
+				else
+					modele = workspace:FindFirstChild(nomModele)
+				end
+				zone = modele and modele:FindFirstChild(nomZone)
+				if not zone then
+					dedans = false
+					continue
+				end
+			end
 			local perso = joueur.Character
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 			local estDedans = false
@@ -829,6 +839,11 @@ local function surveillerZone(nomModele, nomZone, nomFenetre)
 		end
 	end)
 end
-surveillerZone("MachineFusion", "ZoneMachine", "Fusion")
+surveillerZone(function()
+	local nomBase = joueur:GetAttribute("Base")
+	local carte = workspace:FindFirstChild("Carte")
+	local base = nomBase and carte and carte:FindFirstChild(nomBase)
+	return base and base:FindFirstChild("MachineFusion")
+end, "ZoneMachine", "Fusion")
 surveillerZone("Armurerie", "ZoneArmes", "Armurerie")
 surveillerZone("MachineDoree", "ZoneDoree", "Doree")

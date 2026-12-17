@@ -259,6 +259,10 @@ local function chargerJoueur(joueur)
 
 	-- favoris (pets protégés) et raretés supprimées automatiquement à l'ouverture
 	joueur:SetAttribute("Favoris", typeof(donnees.Favoris) == "string" and donnees.Favoris or "[]")
+	-- machine à fusion : les anciens joueurs qui ont déjà fait un rebirth l'ont déjà débloquée
+	if donnees.FusionDebloquee == true or (donnees.FusionDebloquee == nil and (donnees.Rebirths or 0) > 0) then
+		joueur:SetAttribute("FusionDebloquee", true)
+	end
 	joueur:SetAttribute("AutoSuppr", typeof(donnees.AutoSuppr) == "string" and donnees.AutoSuppr or ",")
 
 	-- cadeau quotidien et roulette
@@ -301,6 +305,7 @@ local function sauverJoueur(joueur)
 		donnees.Parcours[cle] = joueur:GetAttribute("Parcours_" .. cle) or 0
 	end
 	donnees.Favoris = joueur:GetAttribute("Favoris")
+	donnees.FusionDebloquee = joueur:GetAttribute("FusionDebloquee") == true
 	donnees.AutoSuppr = joueur:GetAttribute("AutoSuppr")
 	local reliques = joueur:FindFirstChild("Reliques")
 	if reliques then
