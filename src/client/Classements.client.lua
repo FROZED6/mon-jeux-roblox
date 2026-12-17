@@ -142,7 +142,7 @@ local function creerAffichage(source)
 
 	local gui = ui("SurfaceGui", playerGui, { Name = "Classement" .. cle, Adornee = panneau, Face = Enum.NormalId.Front,
 		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 50, LightInfluence = 0, ResetOnSpawn = false,
-		MaxDistance = 150 })
+		MaxDistance = 600 })
 	local fond = ui("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
 	degrade(fond, Color3.fromRGB(38, 34, 58), Color3.fromRGB(16, 14, 24))
 

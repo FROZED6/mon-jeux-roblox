@@ -602,7 +602,7 @@ end)
 
 -- ===== Décor de la place : fontaine, muret, estrade des classements, stands =====
 -- Plan de la place (angle 0 = côté du point d'apparition) :
---   0° entrée principale • 90° boutique • 180° classements • 270° roulette
+--   0° entrée principale • 90° boutique • 180° classements • 247° roulette
 local BRIQUE = Color3.fromRGB(158, 98, 72)
 local PIERRE = Color3.fromRGB(196, 190, 180)
 local hasardDeco = Random.new(42)
@@ -649,7 +649,7 @@ do
 end
 
 -- muret tout autour de la place, avec des entrées
-local ENTREES = { 0, 45, 135, 225, 315 } -- en degrés (l'ouest est fermé : la roulette est là)
+local ENTREES = { 0, 45, 135, 225, 270, 315 } -- en degrés
 local function dansEntree(a)
 	for _, e in ENTREES do
 		local ecart = math.abs((math.deg(a) - e + 180) % 360 - 180)
@@ -831,9 +831,40 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 		titre = ligne(0.04, 0.2, 1, couleur),
 		niveau = ligne(0.26, 0.13, 1, Color3.fromRGB(220, 220, 230)),
 		effet = ligne(0.42, 0.17, 1, Color3.new(1, 1, 1)),
-		prix = ligne(0.64, 0.28, 1, Color3.fromRGB(130, 255, 120)),
+		prix = nil,
 		icone = icone,
 	}
+	-- le prix est écrit sur un bouton vert, comme un bouton à cliquer
+	local boutonPrix = Instance.new("Frame")
+	boutonPrix.AnchorPoint = Vector2.new(0.5, 0)
+	boutonPrix.Position = UDim2.fromScale(0.5, 0.63)
+	boutonPrix.Size = UDim2.fromScale(0.72, 0.3)
+	boutonPrix.BackgroundColor3 = Color3.fromRGB(60, 190, 80)
+	boutonPrix.Parent = fond
+	Instance.new("UICorner", boutonPrix).CornerRadius = UDim.new(0.35, 0)
+	local traitBouton = Instance.new("UIStroke")
+	traitBouton.Color = Color3.fromRGB(25, 100, 40)
+	traitBouton.Thickness = 4
+	traitBouton.Parent = boutonPrix
+	local degradeBouton = Instance.new("UIGradient")
+	degradeBouton.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
+	degradeBouton.Rotation = 90
+	degradeBouton.Parent = boutonPrix
+	local textePrix = Instance.new("TextLabel")
+	textePrix.BackgroundTransparency = 1
+	textePrix.Position = UDim2.fromScale(0.06, 0.1)
+	textePrix.Size = UDim2.fromScale(0.88, 0.8)
+	textePrix.Font = Enum.Font.FredokaOne
+	textePrix.TextScaled = true
+	textePrix.TextColor3 = Color3.new(1, 1, 1)
+	local contourPrix = Instance.new("UIStroke")
+	contourPrix.Thickness = 2.5
+	contourPrix.Color = Color3.fromRGB(20, 80, 30)
+	contourPrix.Parent = textePrix
+	textePrix.Parent = boutonPrix
+	panneau.prix = textePrix
+	panneau.boutonPrix = boutonPrix
+
 	local bouton = Instance.new("ProximityPrompt")
 	bouton.HoldDuration = 0.3
 	bouton.MaxActivationDistance = 12
@@ -847,12 +878,17 @@ local function creerPanneauAmelioration(modele, cf, couleur, icone)
 		panneau.effet.Text = effet
 		if prix then
 			panneau.prix.Text = formaterPrix(prix)
-			panneau.prix.TextColor3 = Color3.fromRGB(130, 255, 120)
+			panneau.boutonPrix.Visible = true
+			panneau.boutonPrix.BackgroundColor3 = Color3.fromRGB(60, 190, 80)
+			traitBouton.Color = Color3.fromRGB(25, 100, 40)
+			contourPrix.Color = Color3.fromRGB(20, 80, 30)
 			bouton.ActionText = "Acheter"
 			bouton.ObjectText = titre .. " (" .. formaterPrix(prix) .. ")"
 		else
 			panneau.prix.Text = "MAX"
-			panneau.prix.TextColor3 = Color3.fromRGB(255, 215, 80)
+			panneau.boutonPrix.BackgroundColor3 = Color3.fromRGB(240, 180, 40)
+			traitBouton.Color = Color3.fromRGB(130, 85, 10)
+			contourPrix.Color = Color3.fromRGB(110, 70, 10)
 		end
 	end
 	return panneau
@@ -1312,7 +1348,7 @@ local function donnerBase(joueur)
 				-- panneaux
 				local nv = niveauVitesse.Value
 				base.panneaux.vitesse.afficher("Vitesse de fouille", "Niveau " .. nv .. " / " .. #Config.PRIX_VITESSE,
-					Config.VITESSES[nv + 1] .. " s" .. (Config.VITESSES[nv + 2] and (" ➜ " .. Config.VITESSES[nv + 2] .. " s") or ""), Config.PRIX_VITESSE[nv + 1])
+					Config.VITESSES[nv + 1] .. " s" .. (Config.VITESSES[nv + 2] and ("  >  " .. Config.VITESSES[nv + 2] .. " s") or ""), Config.PRIX_VITESSE[nv + 1])
 				base.panneaux.vitesse.bouton.Enabled = Config.PRIX_VITESSE[nv + 1] ~= nil
 				local ns = nombreSocles.Value
 				base.panneaux.coin.afficher("Coins de fouille", ns .. " / " .. #SOCLES .. " débloqués",
@@ -1320,7 +1356,7 @@ local function donnerBase(joueur)
 				base.panneaux.coin.bouton.Enabled = SOCLES[ns + 1] ~= nil
 				local ne = niveauEnclos.Value
 				base.panneaux.enclos.afficher("Enclos à pets", "Niveau " .. ne .. " / " .. #Config.PRIX_ENCLOS,
-					Config.ENCLOS[ne + 1] .. " pets" .. (Config.ENCLOS[ne + 2] and (" ➜ " .. Config.ENCLOS[ne + 2] .. " pets") or ""), Config.PRIX_ENCLOS[ne + 1])
+					Config.ENCLOS[ne + 1] .. " pets" .. (Config.ENCLOS[ne + 2] and ("  >  " .. Config.ENCLOS[ne + 2] .. " pets") or ""), Config.PRIX_ENCLOS[ne + 1])
 				base.panneaux.enclos.bouton.Enabled = Config.PRIX_ENCLOS[ne + 1] ~= nil
 				if aFontaine.Value then
 					construireFontaine(base, argent)
@@ -1420,7 +1456,7 @@ local function libererBase(joueur)
 			end
 			for _, panneau in base.panneaux do
 				panneau.afficher("Base libre", "", "", nil)
-				panneau.prix.Text = ""
+				panneau.boutonPrix.Visible = false
 				panneau.bouton.Enabled = false
 			end
 			base.petsEnclos:ClearAllChildren()

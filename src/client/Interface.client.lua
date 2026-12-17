@@ -615,16 +615,7 @@ end
 local barre = ui("Frame", ecran, { Name = "Boutons", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0),
 	Size = UDim2.fromOffset(86, 4 * 86 + 3 * 10), BackgroundTransparency = 1, ZIndex = 20 })
 ui("UIListLayout", barre, { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
--- tout le HUD de gauche grandit ou rapetisse avec la taille de l'écran
-local echelleBarre = ui("UIScale", barre, { Scale = 1 })
-local function ajusterBarre()
-	local camera = workspace.CurrentCamera
-	if camera then
-		echelleBarre.Scale = math.clamp(camera.ViewportSize.Y / 1000, 0.6, 1.3)
-	end
-end
-ajusterBarre()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajusterBarre)
+
 
 local function boutonHUD(ordre, nom, couleur, dessiner, action)
 	local bouton = ui("TextButton", barre, { LayoutOrder = ordre, Size = UDim2.fromOffset(86, 86), BackgroundColor3 = Color3.new(1, 1, 1),
