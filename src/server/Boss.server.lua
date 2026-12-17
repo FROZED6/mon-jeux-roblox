@@ -78,120 +78,264 @@ local function puissance(joueur)
 end
 
 -- ===== Modèle du boss =====
+-- Le boss est fait de membres articulés : chaque membre est relié par une articulation (Motor6D)
+-- à son parent (le torse, la hanche...). Le serveur ne bouge que la « Racine » (déplacement),
+-- et chaque joueur anime les articulations chez lui (script Boss côté joueur) : c'est fluide
+-- et ça ne charge pas le réseau.
 local function creerBoss(couleur, forme)
 	local modele = Instance.new("Model")
 	modele.Name = "Boss"
-	local pierre = Color3.fromRGB(70, 66, 78)
-	local function morceau(nom, taille, cf, coul, matiere, forme)
+	modele:SetAttribute("Forme", forme)
+	local pierre = Color3.fromRGB(78, 72, 86)
+	local boule = Enum.PartType.Ball
+	local cylindre = Enum.PartType.Cylinder
+
+	local racine = Instance.new("Part")
+	racine.Name = "Racine"
+	racine.Size = Vector3.new(1, 1, 1)
+	racine.Transparency = 1
+	racine.Anchored = true
+	racine.CanCollide = false
+	racine.CanQuery = false
+	racine.CFrame = CFrame.new()
+	racine.Parent = modele
+
+	-- une articulation : point de pivot « pivot » (dans le repère du boss), rattaché à « parent »
+	local function groupe(nom, parent, pivot)
+		local g = Instance.new("Part")
+		g.Name = "G_" .. nom
+		g.Size = Vector3.new(0.2, 0.2, 0.2)
+		g.Transparency = 1
+		g.CanCollide = false
+		g.CanQuery = false
+		g.CanTouch = false
+		g.Massless = true
+		g.CFrame = pivot
+		g.Parent = modele
+		local m = Instance.new("Motor6D")
+		m.Name = nom
+		m.Part0 = parent
+		m.Part1 = g
+		m.C0 = parent.CFrame:Inverse() * pivot
+		m.C1 = CFrame.new()
+		m.Parent = g
+		return g
+	end
+	-- une pièce visible, soudée à son membre
+	local function morceau(nom, taille, cf, coul, matiere, formeP, membre)
 		local p = Instance.new("Part")
 		p.Name = nom
 		p.Size = taille
 		p.CFrame = cf
 		p.Color = coul
 		p.Material = matiere or Enum.Material.Slate
-		p.Shape = forme or Enum.PartType.Block
-		p.Anchored = true
+		p.Shape = formeP or Enum.PartType.Block
+		p.Anchored = false
 		p.CanCollide = false
+		p.CanTouch = false
+		p.Massless = true
 		p.CastShadow = true
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = modele
+		local s = Instance.new("WeldConstraint")
+		s.Part0 = membre
+		s.Part1 = p
+		s.Parent = p
 		return p
 	end
-	local boule = Enum.PartType.Ball
+	-- segment entre deux points (pattes, bras)
+	local function segment(nom, a, b, epaisseur, coul, matiere, membre)
+		local longueur = (b - a).Magnitude
+		return morceau(nom, Vector3.new(epaisseur, epaisseur, longueur), CFrame.lookAt((a + b) / 2, b), coul, matiere, nil, membre)
+	end
+	local hasard = Random.new()
 	local corps, tete
+
 	if forme == "araignee" then
-		-- araignée géante : gros abdomen, tête avec plein d'yeux, 8 pattes articulées, pics de cristal
-		local carapace = pierre:Lerp(couleur, 0.15)
-		corps = morceau("Corps", Vector3.new(18, 14, 22), CFrame.new(0, 13, 6), carapace, Enum.Material.Basalt, boule)
-		morceau("Motif", Vector3.new(9, 2, 12), CFrame.new(0, 19.6, 6) * CFrame.Angles(0.15, 0, 0), couleur, Enum.Material.Neon, boule)
-		local thorax = morceau("Thorax", Vector3.new(12, 10, 12), CFrame.new(0, 11, -6), carapace, Enum.Material.Basalt, boule)
-		local _ = thorax
-		tete = morceau("Tete", Vector3.new(8, 7, 8), CFrame.new(0, 11, -12.5), carapace:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Basalt, boule)
-		for k = 0, 7 do
-			local x = (k % 4 - 1.5) * 1.6
-			local y = 12 + (k < 4 and 1.2 or -0.2)
-			morceau("Oeil", Vector3.new(1.2, 1.2, 1), CFrame.new(x, y, -16.2), couleur, Enum.Material.Neon, boule)
+		-- araignée géante : abdomen à motifs, thorax, tête aux 8 yeux, crochets qui claquent,
+		-- 8 pattes en deux morceaux avec poils et griffes, cristaux sur le dos
+		local carapace = pierre:Lerp(couleur, 0.18)
+		local fonce = carapace:Lerp(Color3.new(0, 0, 0), 0.35)
+		local gCorps = groupe("Corps", racine, CFrame.new(0, 12, -4))
+		corps = morceau("Abdomen", Vector3.new(18, 14, 22), CFrame.new(0, 14, 8) * CFrame.Angles(0.25, 0, 0), carapace, Enum.Material.Basalt, boule, gCorps)
+		-- motif lumineux en chevrons sur l'abdomen
+		for k = 0, 3 do
+			morceau("Motif", Vector3.new(7 - k * 1.3, 0.8, 2.2), CFrame.new(0, 20.6 - k * 0.6, 3 + k * 3.6) * CFrame.Angles(0.25 + k * 0.12, 0, 0),
+				couleur, Enum.Material.Neon, nil, gCorps)
 		end
-		for _, x in { -1.4, 1.4 } do
-			morceau("Croc", Vector3.new(1, 3.4, 1), CFrame.new(x, 8.2, -15.5) * CFrame.Angles(0.3, 0, 0), Color3.fromRGB(230, 225, 210), Enum.Material.Marble)
+		for _, x in { -1, 1 } do
+			morceau("Tache", Vector3.new(3, 3, 3), CFrame.new(x * 6.5, 15, 12), couleur, Enum.Material.Neon, boule, gCorps)
+		end
+		morceau("Filiere", Vector3.new(3, 3, 3), CFrame.new(0, 10, 18.6), fonce, Enum.Material.Basalt, boule, gCorps)
+		morceau("Thorax", Vector3.new(12, 9, 12), CFrame.new(0, 11.5, -5), carapace, Enum.Material.Basalt, boule, gCorps)
+		morceau("Plaque", Vector3.new(1.2, 8, 8), CFrame.new(0, 15.8, -5) * CFrame.Angles(0, 0, math.rad(90)), fonce, Enum.Material.Basalt, cylindre, gCorps)
+		local gTete = groupe("Tete", gCorps, CFrame.new(0, 11.5, -10))
+		tete = morceau("Tete", Vector3.new(8, 7, 8), CFrame.new(0, 11.5, -12.5), fonce, Enum.Material.Basalt, boule, gTete)
+		for k = 0, 7 do
+			local x = (k % 4 - 1.5) * 1.7
+			local y = 13 + (k < 4 and 1.1 or -0.4)
+			local gros = (k == 1 or k == 2)
+			morceau("Oeil", Vector3.one * (gros and 1.6 or 1.05), CFrame.new(x, y, -16.1 + (gros and 0.2 or 0.4)), couleur, Enum.Material.Neon, boule, gTete)
+		end
+		for _, x in { -1, 1 } do
+			local gCroc = groupe(x < 0 and "CrocG" or "CrocD", gTete, CFrame.new(x * 1.6, 9.8, -15))
+			morceau("Chelicere", Vector3.new(2, 2.6, 2), CFrame.new(x * 1.6, 9.2, -15.4), carapace, Enum.Material.Basalt, boule, gCroc)
+			morceau("Croc", Vector3.new(0.9, 3.4, 0.9), CFrame.new(x * 1.4, 7.4, -15.9) * CFrame.Angles(0.25, 0, -x * 0.25), Color3.fromRGB(235, 228, 210),
+				Enum.Material.Marble, nil, gCroc)
 		end
 		for cote = -1, 1, 2 do
 			for k = 0, 3 do
-				local z = -8 + k * 4.5
+				local z = -9 + k * 3.2
 				local hanche = Vector3.new(cote * 5, 12, z)
-				local genou = Vector3.new(cote * 15, 20, z + (k - 1.5) * 3)
-				local pied = Vector3.new(cote * 22, 0.5, z + (k - 1.5) * 6)
-				for _, seg in { { hanche, genou, 2.6 }, { genou, pied, 2 } } do
-					local longueur = (seg[2] - seg[1]).Magnitude
-					morceau("Patte", Vector3.new(seg[3], seg[3], longueur), CFrame.lookAt((seg[1] + seg[2]) / 2, seg[2]), carapace, Enum.Material.Basalt)
+				local genou = Vector3.new(cote * 15, 21, z + (k - 1.5) * 3.5)
+				local pied = Vector3.new(cote * 23, 0.6, z + (k - 1.5) * 7)
+				local nom = (cote < 0 and "G" or "D") .. k
+				local gHanche = groupe("Hanche" .. nom, gCorps, CFrame.new(hanche))
+				segment("Cuisse", hanche, genou, 2.6, carapace, Enum.Material.Basalt, gHanche)
+				-- poils sur la cuisse
+				for p = 1, 3 do
+					local point = hanche:Lerp(genou, p / 4)
+					morceau("Poil", Vector3.new(0.35, 1.8, 0.35), CFrame.new(point + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, cote * -0.4), fonce,
+						Enum.Material.Basalt, nil, gHanche)
 				end
-				morceau("Articulation", Vector3.new(3, 3, 3), CFrame.new(genou), couleur, Enum.Material.Neon, boule)
+				local gGenou = groupe("Genou" .. nom, gHanche, CFrame.new(genou))
+				morceau("Articulation", Vector3.one * 3.2, CFrame.new(genou), couleur, Enum.Material.Neon, boule, gGenou)
+				segment("Tibia", genou, pied + Vector3.new(0, 1.6, 0), 2, carapace, Enum.Material.Basalt, gGenou)
+				morceau("Griffe", Vector3.new(1.2, 2.4, 1.2), CFrame.new(pied + Vector3.new(0, 0.6, 0)), fonce, Enum.Material.Basalt, nil, gGenou)
 			end
 		end
-		for i = 1, 6 do
-			local c = morceau("Cristal", Vector3.new(1.6, 5, 1.6), CFrame.new((i - 3.5) * 2.4, 20, 6 + (i % 2) * 3) * CFrame.Angles(0.4, 0, (i - 3.5) * 0.2), couleur, Enum.Material.Glass)
+		for i = 1, 7 do
+			local c = morceau("Cristal", Vector3.new(1.5, 4 + (i % 3), 1.5), CFrame.new((i - 4) * 2.2, 21, 7 + (i % 2) * 3) * CFrame.Angles(0.5, 0, (i - 4) * 0.18),
+				couleur, Enum.Material.Glass, nil, gCorps)
 			c.Transparency = 0.15
 		end
 	elseif forme == "slime" then
-		-- slime géant : gelée transparente, cœur lumineux, gros yeux et couronne dorée
-		corps = morceau("Corps", Vector3.new(26, 20, 26), CFrame.new(0, 10, 0), couleur, Enum.Material.Glass, boule)
+		-- roi slime : gelée transparente en plusieurs couches, cœur qui bat, gros yeux, bouche,
+		-- gouttes qui pendent, petits slimes qui tournent autour, couronne dorée qui penche
+		local gCorps = groupe("Corps", racine, CFrame.new(0, 0, 0))
+		corps = morceau("Corps", Vector3.new(26, 20, 26), CFrame.new(0, 10, 0), couleur, Enum.Material.Glass, boule, gCorps)
 		corps.Transparency = 0.35
-		morceau("Coeur", Vector3.new(9, 9, 9), CFrame.new(0, 9, 0), couleur:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon, boule)
-		morceau("Ombre", Vector3.new(24, 1, 24), CFrame.new(0, 0.5, 0), couleur:Lerp(Color3.new(0, 0, 0), 0.5), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder).CFrame =
-			CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90))
-		for _, x in { -4.5, 4.5 } do
-			morceau("Oeil", Vector3.new(5, 6, 2), CFrame.new(x, 13, -11.6), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, boule)
-			morceau("Pupille", Vector3.new(2.4, 3.2, 1), CFrame.new(x, 12.6, -12.6), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic, boule)
+		local dessous = morceau("Base", Vector3.new(30, 6, 30), CFrame.new(0, 3, 0), couleur:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Glass, boule, gCorps)
+		dessous.Transparency = 0.3
+		local reflet = morceau("Reflet", Vector3.new(6, 3, 2), CFrame.new(-6, 16.5, -8.5) * CFrame.Angles(0.6, 0.4, 0.3), Color3.new(1, 1, 1),
+			Enum.Material.SmoothPlastic, boule, gCorps)
+		reflet.Transparency = 0.4
+		local gCoeur = groupe("Coeur", gCorps, CFrame.new(0, 9, 0))
+		morceau("Coeur", Vector3.new(8, 8, 8), CFrame.new(0, 9, 0), couleur:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.Neon, boule, gCoeur)
+		for k = 1, 10 do
+			local b = morceau("Bulle", Vector3.one * hasard:NextNumber(0.8, 2.2), CFrame.new(hasard:NextNumber(-8, 8), hasard:NextNumber(4, 16), hasard:NextNumber(-8, 8)),
+				Color3.new(1, 1, 1), Enum.Material.Glass, boule, k % 2 == 0 and gCoeur or gCorps)
+			b.Transparency = 0.5
 		end
-		morceau("Bouche", Vector3.new(7, 1.2, 1), CFrame.new(0, 7.5, -12.4), Color3.fromRGB(30, 20, 40), Enum.Material.SmoothPlastic)
-		-- des bulles prises dans la gelée
-		local h = Random.new()
-		for _ = 1, 8 do
-			morceau("Bulle", Vector3.one * h:NextNumber(1, 2.4), CFrame.new(h:NextNumber(-8, 8), h:NextNumber(4, 16), h:NextNumber(-8, 8)), Color3.new(1, 1, 1),
-				Enum.Material.Glass, boule).Transparency = 0.5
+		local gVisage = groupe("Visage", gCorps, CFrame.new(0, 11, -11))
+		for _, x in { -4.6, 4.6 } do
+			morceau("Oeil", Vector3.new(5, 6.2, 2), CFrame.new(x, 13, -11.6), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, boule, gVisage)
+			morceau("Pupille", Vector3.new(2.6, 3.4, 1), CFrame.new(x * 0.95, 12.6, -12.7), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic, boule, gVisage)
+			morceau("Eclat", Vector3.new(0.9, 0.9, 0.4), CFrame.new(x * 0.95 - 0.6, 13.6, -13.2), Color3.new(1, 1, 1), Enum.Material.Neon, boule, gVisage)
+			morceau("Joue", Vector3.new(3, 1.6, 0.6), CFrame.new(x * 1.35, 9.5, -12.2), Color3.fromRGB(255, 140, 170), Enum.Material.SmoothPlastic, boule, gVisage)
 		end
-		tete = morceau("Tete", Vector3.new(10, 1.4, 10), CFrame.new(0, 20, 0), Color3.fromRGB(230, 185, 70), Enum.Material.Metal, Enum.PartType.Cylinder)
-		tete.CFrame = CFrame.new(0, 20, 0) * CFrame.Angles(0, 0, math.rad(90))
+		morceau("Bouche", Vector3.new(6, 2.6, 1), CFrame.new(0, 7.8, -12.4), Color3.fromRGB(40, 20, 45), Enum.Material.SmoothPlastic, boule, gVisage)
+		morceau("Langue", Vector3.new(3, 1.2, 0.6), CFrame.new(0, 7.1, -12.8), Color3.fromRGB(255, 110, 140), Enum.Material.SmoothPlastic, boule, gVisage)
+		-- gouttes qui pendent du bord
+		for k = 0, 7 do
+			local a = k / 8 * math.pi * 2 + 0.3
+			local g = morceau("Goutte", Vector3.new(2.2, 3.4, 2.2), CFrame.new(math.cos(a) * 13.5, 4.5, math.sin(a) * 13.5), couleur, Enum.Material.Glass, boule, gCorps)
+			g.Transparency = 0.3
+		end
+		local gCouronne = groupe("Couronne", gCorps, CFrame.new(0, 20, 0))
+		tete = morceau("Tete", Vector3.new(1.4, 10, 10), CFrame.new(0, 20.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(230, 185, 70),
+			Enum.Material.Metal, cylindre, gCouronne)
 		for k = 0, 6 do
 			local a = k / 7 * math.pi * 2
-			morceau("Couronne", Vector3.new(1.6, 4, 1.6), CFrame.new(math.cos(a) * 4.3, 22.4, math.sin(a) * 4.3), Color3.fromRGB(240, 200, 80), Enum.Material.Metal)
-			morceau("Joyau", Vector3.new(1.2, 1.2, 1.2), CFrame.new(math.cos(a) * 4.3, 24.8, math.sin(a) * 4.3), couleur, Enum.Material.Neon, boule)
+			morceau("Pointe", Vector3.new(1.6, 4, 1.6), CFrame.new(math.cos(a) * 4.3, 22.6, math.sin(a) * 4.3) * CFrame.Angles(0, -a, 0), Color3.fromRGB(240, 200, 80),
+				Enum.Material.Metal, nil, gCouronne)
+			morceau("Joyau", Vector3.one * 1.2, CFrame.new(math.cos(a) * 4.3, 25, math.sin(a) * 4.3), couleur:Lerp(Color3.new(1, 0.2, 0.4), 0.5), Enum.Material.Neon,
+				boule, gCouronne)
+		end
+		-- petits slimes qui tournent autour du roi
+		local gOrbite = groupe("Orbite", racine, CFrame.new(0, 3, 0))
+		for k = 0, 3 do
+			local a = k / 4 * math.pi * 2
+			local petit = morceau("PetitSlime", Vector3.new(4, 3.2, 4), CFrame.new(math.cos(a) * 21, 1.6, math.sin(a) * 21), couleur, Enum.Material.Glass, boule, gOrbite)
+			petit.Transparency = 0.25
+			for _, dx in { -0.8, 0.8 } do
+				local direction = Vector3.new(-math.sin(a), 0, math.cos(a))
+				local cote = Vector3.new(math.cos(a), 0, math.sin(a))
+				morceau("OeilPetit", Vector3.one * 0.7, CFrame.new(petit.Position + direction * 1.9 + cote * dx + Vector3.new(0, 0.5, 0)), Color3.fromRGB(20, 20, 30),
+					Enum.Material.SmoothPlastic, boule, gOrbite)
+			end
 		end
 	else
-		corps = morceau("Corps", Vector3.new(16, 16, 16), CFrame.new(0, 17, 0), pierre, nil, boule)
-		morceau("Ventre", Vector3.new(13, 12, 13), CFrame.new(0, 11, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.2), nil, boule)
-		tete = morceau("Tete", Vector3.new(9, 9, 9), CFrame.new(0, 27.5, -2), pierre, nil, boule)
-		-- yeux qui brillent
-		for _, x in { -2, 2 } do
-			morceau("Oeil", Vector3.new(1.8, 1.4, 1), CFrame.new(x, 28.3, -6.2), couleur, Enum.Material.Neon, boule)
+		-- golem de pierre : plaques de roche, fissures lumineuses, mousse, cristaux sur le dos,
+		-- bras en deux morceaux avec gros poings de pierre et doigts, jambes avec genoux
+		local mousse = Color3.fromRGB(90, 140, 70)
+		local fonce = pierre:Lerp(Color3.new(0, 0, 0), 0.25)
+		local gBassin = groupe("Bassin", racine, CFrame.new(0, 10, 0))
+		morceau("Bassin", Vector3.new(13, 6, 9), CFrame.new(0, 10.5, 0), fonce, nil, nil, gBassin)
+		local gTorse = groupe("Torse", gBassin, CFrame.new(0, 12, 0))
+		corps = morceau("Corps", Vector3.new(17, 15, 15), CFrame.new(0, 18, 0), pierre, nil, boule, gTorse)
+		morceau("Ventre", Vector3.new(13, 11, 12), CFrame.new(0, 13.5, -1.5), fonce, nil, boule, gTorse)
+		-- plaques de pierre sur la poitrine et les épaules
+		for _, d in { { -3.6, 20.5, -6.6, 0.15 }, { 3.6, 20.5, -6.6, -0.15 }, { 0, 16, -7.2, 0 } } do
+			morceau("Plaque", Vector3.new(6.5, 5, 2), CFrame.new(d[1], d[2], d[3]) * CFrame.Angles(0.15, d[4], 0), pierre:Lerp(Color3.new(1, 1, 1), 0.08), nil, nil, gTorse)
 		end
-		-- jambes
-		for _, x in { -4.5, 4.5 } do
-			morceau("Jambe", Vector3.new(5, 8, 5), CFrame.new(x, 4, 0), pierre, nil, Enum.PartType.Block)
-			morceau("Pied", Vector3.new(6.5, 3, 7.5), CFrame.new(x, 1.5, -0.8), pierre:Lerp(Color3.new(0, 0, 0), 0.25), nil, boule)
+		-- fissures lumineuses
+		for _, f in { { 0, 18.5, -8.1, 0.5, 6, 0.2 }, { -2.2, 16.5, -8.3, 0.4, 3, 0.9 }, { 2.4, 21, -7.8, 0.4, 3.2, -0.8 } } do
+			morceau("Fissure", Vector3.new(f[4], f[5], 0.4), CFrame.new(f[1], f[2], f[3]) * CFrame.Angles(0, 0, f[6]), couleur, Enum.Material.Neon, nil, gTorse)
 		end
-		-- bras et poings
-		for _, x in { -1, 1 } do
-			morceau("Epaule", Vector3.new(7, 7, 7), CFrame.new(x * 9.5, 21, 0), pierre, nil, boule)
-			morceau("Bras", Vector3.new(4.5, 10, 4.5), CFrame.new(x * 11, 15, -0.5) * CFrame.Angles(0, 0, x * 0.2), pierre, nil, Enum.PartType.Block)
-			morceau("Poing", Vector3.new(7, 7, 7), CFrame.new(x * 12.5, 9, -1), pierre:Lerp(Color3.new(0, 0, 0), 0.15), nil, boule)
-			-- cristal sur le poing
-			morceau("Cristal", Vector3.new(1.4, 4, 1.4), CFrame.new(x * 13, 12.5, -1) * CFrame.Angles(0, 0, x * -0.5), couleur, Enum.Material.Glass)
+		morceau("Coeur", Vector3.new(3, 3, 1.2), CFrame.new(0, 19, -8.4), couleur, Enum.Material.Neon, boule, gTorse)
+		-- mousse
+		for _ = 1, 6 do
+			local a = hasard:NextNumber(0, math.pi * 2)
+			morceau("Mousse", Vector3.new(hasard:NextNumber(3, 5), 1.2, hasard:NextNumber(3, 5)),
+				CFrame.new(math.cos(a) * 5, 24.5 + hasard:NextNumber(-1, 0.5), math.sin(a) * 5) * CFrame.Angles(math.cos(a) * 0.4, 0, math.sin(a) * 0.4), mousse,
+				Enum.Material.Grass, boule, gTorse)
 		end
-		-- cristaux qui sortent du dos et de la tête
-		local hasard = Random.new()
+		-- cristaux du dos
 		for i = 1, 9 do
 			local angle = (i / 9) * math.pi - math.pi / 2
 			local hauteur = hasard:NextNumber(4, 9)
 			local cf = CFrame.new(0, 19, 3) * CFrame.Angles(0, 0, angle * 0.9) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 7 + hauteur / 2, 0)
-			local c = morceau("Cristal", Vector3.new(2, hauteur, 2), cf, couleur, Enum.Material.Glass)
+			local c = morceau("Cristal", Vector3.new(2, hauteur, 2), cf, couleur, Enum.Material.Glass, nil, gTorse)
 			c.Transparency = 0.15
-			local pointe = morceau("Pointe", Vector3.new(1.2, 1.6, 1.2), cf * CFrame.new(0, hauteur / 2 + 0.6, 0) * CFrame.Angles(0, math.rad(45), 0), couleur, Enum.Material.Neon)
-			pointe.Transparency = 0.2
+			morceau("Pointe", Vector3.new(1.2, 1.6, 1.2), cf * CFrame.new(0, hauteur / 2 + 0.6, 0) * CFrame.Angles(0, math.rad(45), 0), couleur, Enum.Material.Neon, nil, gTorse)
+		end
+		-- tête
+		local gTete = groupe("Tete", gTorse, CFrame.new(0, 25, -1.5))
+		tete = morceau("Tete", Vector3.new(9, 8.5, 9), CFrame.new(0, 28, -2.5), pierre, nil, boule, gTete)
+		morceau("Machoire", Vector3.new(7, 3, 6), CFrame.new(0, 25.6, -4.2), fonce, nil, nil, gTete)
+		morceau("Sourcil", Vector3.new(7.5, 1.4, 2.4), CFrame.new(0, 30, -6.3) * CFrame.Angles(-0.2, 0, 0), fonce, nil, nil, gTete)
+		for _, x in { -2, 2 } do
+			morceau("Oeil", Vector3.new(1.9, 1.3, 1), CFrame.new(x, 28.8, -6.9), couleur, Enum.Material.Neon, boule, gTete)
 		end
 		for _, x in { -2.5, 0, 2.5 } do
-			morceau("Couronne", Vector3.new(1.4, 3.5, 1.4), CFrame.new(x, 32.5, -2) * CFrame.Angles(0, 0, -x * 0.15), couleur, Enum.Material.Neon)
+			morceau("Couronne", Vector3.new(1.4, 3.5, 1.4), CFrame.new(x, 33, -2.5) * CFrame.Angles(0, 0, -x * 0.15), couleur, Enum.Material.Neon, nil, gTete)
+		end
+		-- bras : épaule, bras, avant-bras et poing avec doigts
+		for _, x in { -1, 1 } do
+			local nom = x < 0 and "G" or "D"
+			local gEpaule = groupe("Epaule" .. nom, gTorse, CFrame.new(x * 10, 21, 0))
+			morceau("Epaule", Vector3.new(8, 8, 8), CFrame.new(x * 10, 21.5, 0), pierre, nil, boule, gEpaule)
+			morceau("Mousse", Vector3.new(5, 1.4, 5), CFrame.new(x * 10.5, 25.3, 0), mousse, Enum.Material.Grass, boule, gEpaule)
+			morceau("Bras", Vector3.new(4.6, 8, 4.6), CFrame.new(x * 11.5, 16.5, 0), fonce, nil, nil, gEpaule)
+			local gCoude = groupe("Coude" .. nom, gEpaule, CFrame.new(x * 11.5, 12.5, 0))
+			morceau("Coude", Vector3.one * 4.4, CFrame.new(x * 11.5, 12.5, 0), pierre, nil, boule, gCoude)
+			morceau("AvantBras", Vector3.new(5, 6, 5), CFrame.new(x * 11.8, 9.5, -0.3), pierre, nil, nil, gCoude)
+			morceau("Poing", Vector3.new(7.5, 7, 7.5), CFrame.new(x * 12, 5.5, -0.6), fonce, nil, boule, gCoude)
+			for d = -1, 1 do
+				morceau("Doigt", Vector3.new(1.8, 2.4, 1.8), CFrame.new(x * 12 + d * 2, 2.6, -2.8), pierre, nil, boule, gCoude)
+			end
+			morceau("Cristal", Vector3.new(1.4, 4, 1.4), CFrame.new(x * 13.5, 8.5, -0.6) * CFrame.Angles(0, 0, x * -0.6), couleur, Enum.Material.Glass, nil, gCoude)
+		end
+		-- jambes avec genoux
+		for _, x in { -1, 1 } do
+			local nom = x < 0 and "G" or "D"
+			local gHanche = groupe("Jambe" .. nom, racine, CFrame.new(x * 4.5, 9, 0))
+			morceau("Cuisse", Vector3.new(5.5, 6, 5.5), CFrame.new(x * 4.6, 6.5, 0), pierre, nil, nil, gHanche)
+			morceau("Genou", Vector3.one * 4, CFrame.new(x * 4.6, 4, -1.6), fonce, nil, boule, gHanche)
+			morceau("Mollet", Vector3.new(5, 3.4, 5), CFrame.new(x * 4.6, 2.6, 0), pierre, nil, nil, gHanche)
+			morceau("Pied", Vector3.new(7, 2.6, 8.5), CFrame.new(x * 4.6, 1.3, -1.2), fonce, nil, boule, gHanche)
 		end
 	end
 	local lumiere = Instance.new("PointLight")
@@ -199,11 +343,10 @@ local function creerBoss(couleur, forme)
 	lumiere.Range = 40
 	lumiere.Brightness = 2
 	lumiere.Parent = corps
-	modele.PrimaryPart = corps
-	corps.PivotOffset = corps.CFrame:Inverse() -- pivot aux pieds
+	modele.PrimaryPart = racine
 	-- cliquer n'importe où sur le boss = le frapper
 	local clic = Instance.new("ClickDetector")
-	clic.MaxActivationDistance = 90
+	clic.MaxActivationDistance = 120
 	clic.Parent = modele
 	-- étiquette au-dessus
 	local panneau = Instance.new("BillboardGui")
@@ -339,7 +482,8 @@ local function lancerCombat()
 	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme)
 	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
 	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
-	modele:PivotTo(base * CFrame.new(0, 80, 0))
+	local racine = modele.PrimaryPart
+	racine.CFrame = base * CFrame.new(0, 80, 0)
 	modele.Parent = workspace
 	etiquette.Text = choix.nom
 
@@ -359,6 +503,7 @@ local function lancerCombat()
 		sonne = {},
 		saut = 0,
 		tourne = 0,
+		cf = base, -- position et direction actuelles du boss (il se déplace)
 		fin = workspace:GetServerTimeNow() + BOSS.duree,
 	}
 	local c = combat
@@ -373,15 +518,13 @@ local function lancerCombat()
 	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans la prairie !", "Mythique")
 
 	-- arrivée : il tombe du ciel
-	local arrivee = Instance.new("CFrameValue")
-	arrivee.Value = modele:GetPivot()
-	arrivee.Changed:Connect(function(v)
-		modele:PivotTo(v)
-	end)
-	local chute = TweenService:Create(arrivee, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = base })
+	modele:SetAttribute("Etat", "chute")
+	modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
+	local chute = TweenService:Create(racine, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = base })
 	chute:Play()
 	chute.Completed:Wait()
-	arrivee:Destroy()
+	modele:SetAttribute("Etat", "marche")
+	modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
 	anneau(base.Position, 45, choix.couleur)
 	Sons.jouerSur(modele.PrimaryPart, "Impact", 0.5)
 	evOnde:FireAllClients(base.Position, 30)
@@ -401,7 +544,7 @@ local function lancerCombat()
 		c.dernierCoup[joueur] = maintenant
 		local perso = joueur.Character
 		local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-		if not racine or (racine.Position - base.Position).Magnitude > (depuisArme and 45 or 100) then
+		if not racine or (racine.Position - c.cf.Position).Magnitude > (depuisArme and 45 or 100) then
 			return
 		end
 		local arme = Config.ARMES[joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]
@@ -435,19 +578,57 @@ local function lancerCombat()
 		end
 	end)
 
-	-- animation : il respire, se tourne un peu, se soulève avant ses attaques
-	local debut = os.clock()
+	-- déplacement : entre deux attaques, le boss marche vers le joueur le plus proche (sans quitter la prairie).
+	-- Les membres sont animés par chaque joueur ; ici on ne bouge que la racine.
+	local VITESSES = { golem = 7, araignee = 12, slime = 8 }
+	local vitesse = VITESSES[choix.forme] or 8
+	local ZONE = 42
+	local angle = math.atan2(-base.LookVector.X, -base.LookVector.Z)
+	local position = base.Position
 	local connexion
-	connexion = RunService.Heartbeat:Connect(function()
+	connexion = RunService.Heartbeat:Connect(function(dt)
 		if combat ~= c then
 			connexion:Disconnect()
 			arriveeJoueur:Disconnect()
 			return
 		end
-		local t = os.clock() - debut
-		local respiration = math.sin(t * 2) * 0.4
-		local ecrase = choix.forme == "slime" and math.sin(t * 3) * 0.6 or 0
-		modele:PivotTo(base * CFrame.new(0, c.saut + respiration + ecrase, 0) * CFrame.Angles(0, math.sin(t * 0.5) * 0.35 + c.tourne, 0))
+		local etatActuel = modele:GetAttribute("Etat")
+		-- cible : le joueur le plus proche
+		local cible, meilleure = nil, 160
+		for _, j in Players:GetPlayers() do
+			local perso = j.Character
+			local r = perso and perso:FindFirstChild("HumanoidRootPart")
+			if r then
+				local d = (r.Position - position).Magnitude
+				if d < meilleure then
+					cible, meilleure = r.Position, d
+				end
+			end
+		end
+		if cible and etatActuel ~= "rayon" and etatActuel ~= "chute" then
+			local ecart = Vector3.new(cible.X - position.X, 0, cible.Z - position.Z)
+			if ecart.Magnitude > 0.5 then
+				local voulu = math.atan2(-ecart.X, -ecart.Z)
+				local diff = (voulu - angle + math.pi) % (2 * math.pi) - math.pi
+				angle += math.clamp(diff, -dt * 1.6, dt * 1.6)
+			end
+			if etatActuel == "marche" and ecart.Magnitude > 20 then
+				local pas = Vector3.new(-math.sin(angle), 0, -math.cos(angle)) * vitesse * dt
+				local suivant = position + pas
+				local depuisCentre = Vector3.new(suivant.X - pied.X, 0, suivant.Z - pied.Z)
+				if depuisCentre.Magnitude > ZONE then
+					suivant = Vector3.new(pied.X, suivant.Y, pied.Z) + depuisCentre.Unit * ZONE
+				end
+				position = suivant
+				modele:SetAttribute("Avance", true)
+			else
+				modele:SetAttribute("Avance", false)
+			end
+		else
+			modele:SetAttribute("Avance", false)
+		end
+		c.cf = CFrame.new(position) * CFrame.Angles(0, angle, 0)
+		racine.CFrame = c.cf * CFrame.new(0, c.saut, 0)
 		barre.Size = UDim2.new(math.clamp(c.pv / c.pvMax, 0, 1), 0, 1, 0)
 		if workspace:GetServerTimeNow() >= c.fin then
 			terminerCombat(false)
@@ -455,7 +636,7 @@ local function lancerCombat()
 	end)
 
 	-- ===== Attaques à esquiver : une zone rouge apparaît au sol, puis le coup tombe dedans =====
-	local SOL_Y = base.Position.Y
+	local SOL_Y = c.cf.Position.Y
 	local ROUGE = Color3.fromRGB(255, 40, 40)
 	local function zoneCercle(centre, rayon, duree)
 		local dossier = Instance.new("Model")
@@ -530,7 +711,7 @@ local function lancerCombat()
 		for _, joueur in Players:GetPlayers() do
 			local perso = joueur.Character
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-			if racine and (racine.Position - base.Position).Magnitude < distance then
+			if racine and (racine.Position - c.cf.Position).Magnitude < distance then
 				table.insert(liste, racine.Position)
 			end
 		end
@@ -559,7 +740,7 @@ local function lancerCombat()
 	ATTAQUES.frappe = function()
 		local rayon = choix.forme == "slime" and 36 or 30
 		local duree = 1.5
-		local zone = zoneCercle(base.Position, rayon, duree)
+		local zone = zoneCercle(c.cf.Position, rayon, duree)
 		local debutSaut = os.clock()
 		while os.clock() - debutSaut < duree do
 			c.saut = (os.clock() - debutSaut) / duree * 8
@@ -567,18 +748,18 @@ local function lancerCombat()
 		end
 		c.saut = 0
 		zone:Destroy()
-		anneau(base.Position, rayon, choix.couleur)
+		anneau(c.cf.Position, rayon, choix.couleur)
 		Sons.jouerSur(modele.PrimaryPart, "GrosTirage", 0.8)
 		toucher(function(p)
-			return Vector3.new(p.X - base.Position.X, 0, p.Z - base.Position.Z).Magnitude < rayon
-		end, base.Position)
+			return Vector3.new(p.X - c.cf.Position.X, 0, p.Z - c.cf.Position.Z).Magnitude < rayon
+		end, c.cf.Position)
 	end
 	-- pluie : des cercles sous les joueurs, puis des cristaux (ou de la gelée) tombent du ciel
 	ATTAQUES.pluie = function()
 		local cibles = joueursProches(130)
 		for _ = 1, 4 do
 			local a = math.random() * math.pi * 2
-			table.insert(cibles, base.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(15, 45))
+			table.insert(cibles, c.cf.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(15, 45))
 		end
 		local zones = {}
 		for i, p in cibles do
@@ -602,12 +783,12 @@ local function lancerCombat()
 	-- rayon : une longue bande rouge vers un joueur, puis un laser qui la traverse
 	ATTAQUES.rayon = function()
 		local cibles = joueursProches(110)
-		local cible = cibles[math.random(1, math.max(1, #cibles))] or (base.Position + base.LookVector * 40)
-		local direction = Vector3.new(cible.X - base.Position.X, 0, cible.Z - base.Position.Z)
-		direction = direction.Magnitude > 0.1 and direction.Unit or base.LookVector
+		local cible = cibles[math.random(1, math.max(1, #cibles))] or (c.cf.Position + c.cf.LookVector * 40)
+		local direction = Vector3.new(cible.X - c.cf.Position.X, 0, cible.Z - c.cf.Position.Z)
+		direction = direction.Magnitude > 0.1 and direction.Unit or c.cf.LookVector
 		c.tourne = 0
 		local largeur, longueur = 10, 90
-		local zone, cf = zoneRectangle(base.Position, direction, largeur, longueur, 1.3)
+		local zone, cf = zoneRectangle(c.cf.Position, direction, largeur, longueur, 1.3)
 		task.wait(1.3)
 		zone:Destroy()
 		local laser = Instance.new("Part")
@@ -625,7 +806,7 @@ local function lancerCombat()
 		toucher(function(p)
 			local local_ = cf:PointToObjectSpace(Vector3.new(p.X, cf.Position.Y, p.Z))
 			return math.abs(local_.X) < largeur / 2 and local_.Z < 0 and local_.Z > -longueur
-		end, base.Position)
+		end, c.cf.Position)
 	end
 	-- anneau : tout près du boss on est à l'abri, plus loin ça tape
 	ATTAQUES.anneau = function()
@@ -646,8 +827,8 @@ local function lancerCombat()
 			p.Color = ROUGE
 			p.Transparency = 0.5
 			p.Size = Vector3.new(exterieur - interieur, 0.2, 2 * math.pi * exterieur / SEGMENTS + 0.5)
-			local position = base.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-			p.CFrame = CFrame.lookAt(Vector3.new(position.X, SOL_Y + 0.28, position.Z), Vector3.new(base.Position.X, SOL_Y + 0.28, base.Position.Z))
+			local position = c.cf.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			p.CFrame = CFrame.lookAt(Vector3.new(position.X, SOL_Y + 0.28, position.Z), Vector3.new(c.cf.Position.X, SOL_Y + 0.28, c.cf.Position.Z))
 				* CFrame.Angles(0, math.rad(90), 0)
 			p.Parent = dossier
 		end
@@ -662,12 +843,12 @@ local function lancerCombat()
 			task.wait()
 		end
 		dossier:Destroy()
-		anneau(base.Position, exterieur, choix.couleur)
+		anneau(c.cf.Position, exterieur, choix.couleur)
 		Sons.jouerSur(modele.PrimaryPart, "Impact", 0.6)
 		toucher(function(p)
-			local d = Vector3.new(p.X - base.Position.X, 0, p.Z - base.Position.Z).Magnitude
+			local d = Vector3.new(p.X - c.cf.Position.X, 0, p.Z - c.cf.Position.Z).Magnitude
 			return d > interieur and d < exterieur
-		end, base.Position)
+		end, c.cf.Position)
 	end
 	local LISTE = {
 		golem = { "frappe", "pluie", "anneau", "frappe" },
@@ -678,7 +859,12 @@ local function lancerCombat()
 		task.wait(3)
 		while combat == c do
 			local liste = LISTE[choix.forme] or LISTE.golem
-			local ok, erreur = pcall(ATTAQUES[liste[math.random(1, #liste)]])
+			local nomAttaque = liste[math.random(1, #liste)]
+			modele:SetAttribute("Etat", nomAttaque)
+			modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
+			local ok, erreur = pcall(ATTAQUES[nomAttaque])
+			modele:SetAttribute("Etat", "marche")
+			modele:SetAttribute("EtatDebut", workspace:GetServerTimeNow())
 			if not ok then
 				warn("Attaque du boss :", erreur)
 			end

@@ -268,3 +268,172 @@ remotes:WaitForChild("BossCoup").OnClientEvent:Connect(function(direction)
 		Debris:AddItem(t, 0.4)
 	end)
 end)
+
+-- ===== Animation du boss =====
+-- Le serveur déplace le boss ; ici, chaque joueur anime ses membres (marche, respiration, attaques)
+-- en tournant ses articulations. L'attribut « Etat » dit ce qu'il fait (marche, frappe, pluie, rayon, anneau, chute).
+do
+	local CF, rx, ry, rz = CFrame.new, CFrame.Angles, nil, nil
+	rx = function(a)
+		return CFrame.Angles(a, 0, 0)
+	end
+	ry = function(a)
+		return CFrame.Angles(0, a, 0)
+	end
+	rz = function(a)
+		return CFrame.Angles(0, 0, a)
+	end
+	local _ = CF
+	local function lisse(x)
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	-- montée puis descente d'un geste : « preparation » secondes pour lever, puis coup rapide et retour
+	local function geste(p, preparation)
+		if p < preparation then
+			return lisse(p / preparation), 0
+		end
+		local apres = p - preparation
+		return 1 - lisse(apres / 0.6), math.clamp(1 - apres / 0.5, 0, 1)
+	end
+
+	local actuel, moteurs = nil, {}
+	local marche = 0
+	local pas = 0
+
+	local function trouver()
+		local m = workspace:FindFirstChild("Boss")
+		if m ~= actuel then
+			actuel = m
+			moteurs = {}
+			if m and m:IsA("Model") then
+				for _, d in m:GetDescendants() do
+					if d:IsA("Motor6D") then
+						moteurs[d.Name] = d
+					end
+				end
+				m.DescendantAdded:Connect(function(d)
+					if d:IsA("Motor6D") and actuel == m then
+						moteurs[d.Name] = d
+					end
+				end)
+			end
+		end
+		return actuel
+	end
+
+	local function poser(nom, cf)
+		local m = moteurs[nom]
+		if m then
+			m.Transform = cf
+		end
+	end
+
+	local ANIMS = {}
+	ANIMS.golem = function(t, etat, p, w, phase)
+		local s = math.sin(phase)
+		local respire = math.sin(t * 1.8)
+		local lever, coup = 0, 0
+		local bras, ecart, penche, teteHaut, secoue = 0, 0, 0, 0, 0
+		if etat == "frappe" then
+			lever, coup = geste(p, 1.5)
+			bras = lever * 2.7 + coup * 0
+			penche = -lever * 0.25 + coup * 0.45
+		elseif etat == "pluie" then
+			lever = geste(p, 1.3)
+			ecart = lever * 2.2
+			teteHaut = lever * 0.55
+			penche = -lever * 0.2
+		elseif etat == "anneau" then
+			lever, coup = geste(p, 1.7)
+			ecart = lever * 1.5
+			secoue = lever * math.sin(p * 18) * 0.06
+			penche = coup * 0.3
+		elseif etat == "rayon" then
+			lever = geste(p, 1.3)
+			bras = lever * 1.5
+			penche = lever * 0.15
+		elseif etat == "chute" then
+			ecart = 1
+		end
+		poser("JambeG", rx(s * 0.45 * w))
+		poser("JambeD", rx(-s * 0.45 * w))
+		poser("Bassin", CF(0, math.abs(s) * 0.7 * w + respire * 0.15 - coup * 1.2, 0) * rz(s * 0.05 * w))
+		poser("Torse", rx(penche + respire * 0.02) * ry(s * 0.12 * w + secoue) * rz(secoue))
+		poser("Tete", rx(-teteHaut + math.sin(t * 0.9) * 0.05) * ry(math.sin(t * 0.6) * 0.3 * (1 - lever)))
+		local balance = s * 0.5 * w + respire * 0.04
+		poser("EpauleG", rx(-balance + bras) * rz(-ecart - 0.05))
+		poser("EpauleD", rx(balance + bras) * rz(ecart + 0.05))
+		poser("CoudeG", rx(0.25 + lever * 0.4 + math.max(0, -s) * 0.3 * w))
+		poser("CoudeD", rx(0.25 + lever * 0.4 + math.max(0, s) * 0.3 * w))
+	end
+	ANIMS.araignee = function(t, etat, p, w, phase)
+		local respire = math.sin(t * 2.4)
+		local cabre, crispe, secoue = 0, 0, 0
+		if etat == "rayon" then
+			cabre = geste(p, 1.3) * 0.4
+		elseif etat == "frappe" then
+			local l, c = geste(p, 1.5)
+			crispe = l * 0.25
+			cabre = c * 0.2
+		elseif etat == "pluie" then
+			secoue = geste(p, 1.3) * math.sin(p * 20) * 0.05
+		end
+		poser("Corps", CF(0, respire * 0.25 + math.abs(math.sin(phase)) * 0.4 * w - crispe * 3, 0) * rx(cabre) * rz(secoue))
+		poser("Tete", ry(math.sin(t * 0.8) * 0.2) * rx(-cabre * 0.5))
+		local claque = math.sin(t * (etat == "marche" and 5 or 12)) * 0.25
+		poser("CrocG", ry(claque))
+		poser("CrocD", ry(-claque))
+		for cote, signe in { G = -1, D = 1 } do
+			for k = 0, 3 do
+				local groupeA = ((k % 2 == 0) == (cote == "G"))
+				local f = phase + (groupeA and 0 or math.pi)
+				local leve = math.max(0, math.cos(f)) * 0.3 * w
+				local avant = math.sin(f) * 0.28 * w
+				-- les pattes avant se lèvent quand il se cabre
+				if k == 0 then
+					leve += cabre * 1.6
+				end
+				leve += crispe * 0.5 + math.sin(t * 2 + k) * 0.02
+				poser("Hanche" .. cote .. k, ry(-signe * avant) * rz(signe * leve))
+				poser("Genou" .. cote .. k, rz(-signe * leve * 0.6))
+			end
+		end
+	end
+	ANIMS.slime = function(t, etat, p, w, phase)
+		local saut = math.abs(math.sin(phase)) * 3.2 * w
+		local mou = math.sin(t * 2.2)
+		local tremble, leveCouronne = 0, 0
+		if etat == "anneau" or etat == "pluie" then
+			tremble = geste(p, 1.4) * math.sin(p * 22) * 0.07
+			leveCouronne = geste(p, 1.4) * 2
+		elseif etat == "frappe" then
+			local l = geste(p, 1.5)
+			tremble = l * math.sin(p * 10) * 0.04
+		end
+		poser("Corps", CF(0, saut + mou * 0.35, 0) * rx(math.sin(phase * 2) * 0.06 * w + math.sin(t * 1.7) * 0.03) * rz(mou * 0.035 + tremble))
+		poser("Coeur", CF(0, math.sin(t * 4) * 0.6, 0) * ry(t * 0.7))
+		poser("Visage", CF(0, mou * 0.2, 0) * ry(math.sin(t * 0.5) * 0.08))
+		poser("Couronne", CF(0, leveCouronne + math.max(0, math.sin(phase)) * 0.6 * w, 0) * rz(math.sin(t * 1.3) * 0.12) * rx(math.sin(t * 1.1) * 0.06))
+		poser("Orbite", ry(t * 0.9) * CF(0, math.abs(math.sin(t * 4)) * 1.2, 0))
+	end
+
+	RunService.RenderStepped:Connect(function(dt)
+		local m = trouver()
+		if not m then
+			return
+		end
+		local forme = m:GetAttribute("Forme") or "golem"
+		local anim = ANIMS[forme]
+		if not anim then
+			return
+		end
+		local etatB = m:GetAttribute("Etat") or "marche"
+		local p = workspace:GetServerTimeNow() - (m:GetAttribute("EtatDebut") or 0)
+		local voulu = (m:GetAttribute("Avance") and etatB == "marche") and 1 or 0
+		marche += (voulu - marche) * math.min(1, dt * 6)
+		local vitesse = forme == "araignee" and 7 or (forme == "slime" and 4 or 3.4)
+		pas += dt * vitesse * (0.25 + marche)
+		anim(os.clock(), etatB, p, marche, pas)
+	end)
+end
