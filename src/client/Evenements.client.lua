@@ -381,7 +381,7 @@ local function arcEnCielGeant()
 end
 
 -- pièces d'or qui tombent du ciel autour de toi, rebondissent au sol et disparaissent
-local function pluieDePieces(marqueur)
+local function _pluieDePieces(marqueur)
 	task.spawn(function()
 		while marqueur.Parent do
 			local camera = workspace.CurrentCamera
@@ -762,15 +762,9 @@ local function lancerEffets(e)
 		lumiereAvant = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 2, { OutdoorAmbient = Color3.fromRGB(170, 190, 215) })
 	elseif e.cle == "or" then
-		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 215, 80), 90, 10, 0.6)
-		cielEntier("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 210, 70), 500, 14, 1.2)
+		-- juste une lumière dorée chaude sur tout le monde (plus de pièces ni de paillettes qui tombent du ciel)
 		teinte("TeinteOr", Color3.fromRGB(255, 244, 215), 0.12, 0.02)
 		brume(Color3.fromRGB(255, 225, 160), 0.33, 1.2)
-		local marqueur = Instance.new("Folder")
-		marqueur.Name = "PluieOrActive"
-		marqueur.Parent = workspace
-		table.insert(effets, marqueur)
-		pluieDePieces(marqueur)
 	elseif e.cle == "cosmos" then
 		lumiereAvant = { ClockTime = Lighting.ClockTime, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 3, { ClockTime = 0, Ambient = Color3.fromRGB(80, 60, 135), OutdoorAmbient = Color3.fromRGB(100, 85, 165) })
