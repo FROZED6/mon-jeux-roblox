@@ -167,12 +167,17 @@ end
 -- -> ReplicatedStorage/Sons3D, pour les bruitages (voir Sons.REMPLACEMENTS)
 local dossierSons = Instance.new("Folder")
 dossierSons.Name = "Sons3D"
-for _, enfant in ServerStorage:GetChildren() do
+-- (on cherche partout dans ServerStorage, et aussi les sons posés directement dans Workspace ou SoundService,
+-- pour ne jamais rater tes sons de secret / mythique / légendaire, même rangés dans un modèle)
+do
 	local liste = {}
-	if enfant:IsA("Sound") then
-		liste = { enfant }
-	elseif enfant:IsA("Folder") and (minuscule(enfant.Name):find("son") or minuscule(enfant.Name):find("sound")) then
-		for _, d in enfant:GetDescendants() do
+	for _, d in ServerStorage:GetDescendants() do
+		if d:IsA("Sound") then
+			table.insert(liste, d)
+		end
+	end
+	for _, endroit in { workspace, game:GetService("SoundService") } do
+		for _, d in endroit:GetChildren() do
 			if d:IsA("Sound") then
 				table.insert(liste, d)
 			end
@@ -180,7 +185,7 @@ for _, enfant in ServerStorage:GetChildren() do
 	end
 	for _, son in liste do
 		son:Clone().Parent = dossierSons
-		print("[Sons] " .. son.Name)
+		print("[Sons] " .. son.Name .. " (" .. son:GetFullName() .. ")")
 	end
 end
 dossierSons.Parent = ReplicatedStorage

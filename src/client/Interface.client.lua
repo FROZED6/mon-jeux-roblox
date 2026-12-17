@@ -907,17 +907,16 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	local banniere
 	if ordre >= 5 then
 		-- tes sons : un pour les mythiques, un pour les secrets (et plus rares) ; sinon le son de gros tirage
-		if ordre >= 9 then
-			Sons.jouer("Secret")
-		elseif ordre >= 6 then
-			Sons.jouer("Mythique")
-		else
-			Sons.jouer("GrosTirage")
+		-- tes sons : secret, mythique (et divin / céleste), légendaire
+		local cleSon = ordre >= 9 and "Secret" or (ordre >= 6 and "Mythique" or "Legendaire")
+		Sons.jouer(cleSon)
+		if not Sons.aSonPerso(cleSon) then
+			-- pas de son à toi : on garde le gros tirage avec la fanfare
+			Sons.jouer("Basse")
+			task.delay(0.1, function()
+				Sons.jouer("Fanfare")
+			end)
 		end
-		Sons.jouer("Basse")
-		task.delay(0.1, function()
-			Sons.jouer("Fanfare")
-		end)
 		task.spawn(secouerCamera, 0.5, 1 + ordre * 0.3)
 		confettis(30 + ordre * 10, couleur)
 		tween(effet, 0.6, { TintColor = couleur:Lerp(Color3.new(1, 1, 1), 0.6), Contrast = 0.15, Saturation = 0.25 })

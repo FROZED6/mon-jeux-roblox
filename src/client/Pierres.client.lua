@@ -259,7 +259,17 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.05 })
 	tween(flash, 0.45 + rang * 0.03, { BackgroundTransparency = 1 })
 	-- son selon la rareté (sons « Ding Magic » et « Magic » posés dans ServerStorage s'ils sont là)
-	Sons.jouer(rang >= 5 and "TresRare" or (rang >= 3 and "Rare" or "Revelation"))
+	-- tes sons pour les légendaires, mythiques et secrets ; sinon nos sons selon la rareté
+	local ordreRarete = (Config.RARETES[rarete.rarete] or Config.RARETES.Commun).ordre or 1
+	if ordreRarete >= 9 then
+		Sons.jouer("Secret")
+	elseif ordreRarete >= 6 then
+		Sons.jouer("Mythique")
+	elseif ordreRarete == 5 then
+		Sons.jouer("Legendaire")
+	else
+		Sons.jouer(rang >= 3 and "Rare" or "Revelation")
+	end
 	if rang >= 6 then
 		Sons.jouer("Basse")
 	end
