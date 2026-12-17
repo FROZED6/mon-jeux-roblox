@@ -892,6 +892,9 @@ for _, m in modelesDesPacks({ "lamp", "lampe", "lampadaire", "lantern", "lantern
 		table.insert(LAMPES.petites, m)
 	end
 end
+-- clôtures du pack (une section de barrière), pour l'enclos
+local CLOTURES = modelesDesPacks({ "fence", "cloture", "clôture" }, "Clotures")
+
 -- une lampe du pack sans lumière en reçoit une, sur sa partie la plus haute (ou la partie en néon)
 local function allumer(modele)
 	if modele:FindFirstChildWhichIsA("Light", true) then
@@ -1939,7 +1942,37 @@ local function construireBase(i)
 	part({ Name = "SolEnclos", Size = Vector3.new(E_X2 - E_X1, 0.12, E_Z2 - E_Z1), CFrame = repere * CFrame.new((E_X1 + E_X2) / 2, 1.04, (E_Z1 + E_Z2) / 2),
 		Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(128, 176, 82), CanCollide = false, Parent = modele })
 	-- barrière en bois : poteaux et deux lisses, avec un portail ouvert du côté de l'allée
+	-- avec la clôture du pack : des sections mises bout à bout le long du côté (coupées au portail)
+	local function barriereDuPack(a, b, porte)
+		local source = CLOTURES[1]
+		local direction = (b - a).Unit
+		local morceaux = { { a, b } }
+		if porte then
+			morceaux = { { a, porte - direction * 5 }, { porte + direction * 5, b } }
+		end
+		-- taille d'une section une fois mise à 3.6 studs de haut ; son côté long suit la barrière
+		local taille = source:IsA("BasePart") and source.Size or source:GetExtentsSize()
+		local echelle = 3.6 / math.max(taille.Y, 0.05)
+		local longX = taille.X >= taille.Z
+		local section = math.max(taille.X, taille.Z) * echelle
+		for _, m in morceaux do
+			local d = m[2] - m[1]
+			local n = math.max(1, math.floor(d.Magnitude / section + 0.5))
+			for k = 0, n - 1 do
+				local centre = m[1] + d * ((k + 0.5) / n)
+				local cf = repere * CFrame.lookAt(Vector3.new(centre.X, 0.85, centre.Z), Vector3.new(centre.X, 0.85, centre.Z) + d.Unit)
+				if longX then
+					cf *= CFrame.Angles(0, math.pi / 2, 0)
+				end
+				poserModele(source, cf, 3.6, modele, "ClotureEnclos", true)
+			end
+		end
+	end
 	local function barriere(a, b, porte)
+		if #CLOTURES > 0 then
+			barriereDuPack(a, b, porte)
+			return
+		end
 		local longueur = (b - a).Magnitude
 		local direction = (b - a).Unit
 		local nombre = math.max(1, math.floor(longueur / 6))
