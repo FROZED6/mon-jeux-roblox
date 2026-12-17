@@ -524,12 +524,16 @@ local function terminerCombat(gagne)
 			end
 		end
 		-- un coffre (meilleur si tu as fait beaucoup de dégâts) : il s'ouvre et tire une aura
+		-- son propre coffre apparaît au sol, chez lui seulement (CoffresBoss.server) ; la rareté est tirée ici
 		if gagne and part >= 0.005 then
-			local coffreAura = game:GetService("ServerStorage"):FindFirstChild("CoffreAura")
-			if coffreAura then
+			local coffrePerso = game:GetService("ServerStorage"):FindFirstChild("CoffrePerso")
+			if coffrePerso then
 				local joueurCoffre = ligne.joueur
-				task.delay(5.5, function()
-					coffreAura:Fire(joueurCoffre, Config.coffreBoss(part))
+				local indiceCoffre = Config.coffreBoss(part)
+				local angle = math.random() * math.pi * 2
+				local position = c.cf.Position + Vector3.new(math.cos(angle) * 14, 0, math.sin(angle) * 14)
+				task.delay(2.8, function()
+					coffrePerso:Fire(joueurCoffre, indiceCoffre, position)
 				end)
 			end
 		end
