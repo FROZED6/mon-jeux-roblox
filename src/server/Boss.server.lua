@@ -1038,9 +1038,8 @@ local function creerArmeMaison(joueur, numero)
 end
 
 -- ===== Armes du Creator Store =====
--- Le pack d'armes est chargé une seule fois. Il faut cocher dans Studio :
--- Paramètres du jeu > Sécurité > « Autoriser le chargement d'assets tiers » (Allow Loading Third Party Assets).
--- Sinon, on garde les armes fabriquées par le jeu.
+-- Le pack d'armes est cherché une seule fois : d'abord un modèle « PackArmes » inséré depuis la Boîte à outils
+-- (dans ServerStorage ou Workspace), sinon chargé directement. Sinon, on garde les armes fabriquées par le jeu.
 local AssetService = game:GetService("AssetService")
 local packArmes, packEssaye = nil, false
 local function outilDuPack(nom)
@@ -1049,9 +1048,18 @@ local function outilDuPack(nom)
 	end
 	if not packEssaye then
 		packEssaye = true
-		local ok, resultat = pcall(function()
-			return AssetService:LoadAssetAsync(Config.PACK_ARMES)
-		end)
+		-- 1) le pack inséré à la main depuis la Boîte à outils (renommé « PackArmes », dans ServerStorage ou Workspace)
+		local insere = game:GetService("ServerStorage"):FindFirstChild("PackArmes") or workspace:FindFirstChild("PackArmes")
+		if insere then
+			insere.Parent = game:GetService("ServerStorage")
+		end
+		-- 2) sinon, chargement direct depuis le Creator Store
+		local ok, resultat = true, insere
+		if not insere then
+			ok, resultat = pcall(function()
+				return AssetService:LoadAssetAsync(Config.PACK_ARMES)
+			end)
+		end
 		if ok and resultat then
 			-- par sécurité, aucun script venu de l'extérieur
 			for _, d in resultat:GetDescendants() do
@@ -1061,7 +1069,7 @@ local function outilDuPack(nom)
 			end
 			packArmes = resultat
 		else
-			warn("Pack d'armes non chargé (coche « Allow Loading Third Party Assets » dans les paramètres du jeu) :", resultat)
+			warn("Pack d'armes non trouvé : insère-le depuis la Boîte à outils et renomme-le PackArmes.", resultat)
 		end
 	end
 	if not packArmes then
