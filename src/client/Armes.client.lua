@@ -54,6 +54,82 @@ local function trainee(outil, allumee)
 	end
 end
 
+-- arc lumineux du coup (un croissant qui balaie devant le personnage et s'efface), visible chez tout le monde.
+-- Pour son propre personnage : petit élan vers l'avant et la caméra qui tremble un peu.
+local COURBES = {
+	{ debut = Vector3.new(3.4, 3.2, -1.2), fin = Vector3.new(-3.4, 0.2, -1.2) }, -- diagonale droite -> gauche
+	{ debut = Vector3.new(-3.4, 3.0, -1.2), fin = Vector3.new(3.4, 0.4, -1.2) }, -- revers gauche -> droite
+	{ debut = Vector3.new(0.3, 5.2, -0.6), fin = Vector3.new(-0.3, -1.2, -1.6) }, -- de haut en bas
+}
+local function effetCoup(perso, outil, numero)
+	local racine = perso:FindFirstChild("HumanoidRootPart")
+	if not racine then
+		return
+	end
+	local courbe = COURBES[numero] or COURBES[1]
+	local manche = outil:FindFirstChild("Handle")
+	local trainee = manche and manche:FindFirstChild("Trainee")
+	local couleur = trainee and trainee.Color.Keypoints[#trainee.Color.Keypoints].Value or Color3.fromRGB(200, 230, 255)
+	local a0 = Instance.new("Attachment")
+	a0.Position = courbe.debut
+	a0.Axis = Vector3.new(0, 0, -1)
+	a0.SecondaryAxis = Vector3.new(0, 1, 0)
+	a0.Parent = racine
+	local a1 = Instance.new("Attachment")
+	a1.Position = courbe.fin
+	a1.Axis = Vector3.new(0, 0, -1)
+	a1.SecondaryAxis = Vector3.new(0, 1, 0)
+	a1.Parent = racine
+	local arc = Instance.new("Beam")
+	arc.Attachment0 = a0
+	arc.Attachment1 = a1
+	arc.CurveSize0 = 3.2
+	arc.CurveSize1 = -3.2
+	arc.Segments = 24
+	arc.Width0 = 0.25
+	arc.Width1 = 2.4
+	arc.FaceCamera = true
+	arc.LightEmission = 1
+	arc.LightInfluence = 0
+	arc.Color = ColorSequence.new(Color3.new(1, 1, 1), couleur)
+	arc.Parent = racine
+	local debut = os.clock()
+	local lien
+	lien = RunService.Heartbeat:Connect(function()
+		local t = (os.clock() - debut) / 0.26
+		if t >= 1 or not arc.Parent then
+			lien:Disconnect()
+			arc:Destroy()
+			a0:Destroy()
+			a1:Destroy()
+			return
+		end
+		-- le croissant apparaît du début vers la fin du coup, puis s'efface
+		arc.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, math.clamp(1 - t * 3, 0, 1) * 0.2 + t * 0.8),
+			NumberSequenceKeypoint.new(math.clamp(t * 1.6, 0.05, 0.95), 0.1 + t * 0.85),
+			NumberSequenceKeypoint.new(1, math.clamp(1.4 - t * 2.2, 0, 1)),
+		})
+	end)
+	-- son propre personnage : petit élan et secousse de caméra
+	if perso == Players.LocalPlayer.Character then
+		local humanoide = perso:FindFirstChildOfClass("Humanoid")
+		if humanoide and humanoide.FloorMaterial ~= Enum.Material.Air then
+			racine.AssemblyLinearVelocity += racine.CFrame.LookVector * 16
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			task.spawn(function()
+				for k = 1, 5 do
+					local force = (6 - k) * 0.035
+					camera.CFrame *= CFrame.Angles((math.random() - 0.5) * force * 0.1, (math.random() - 0.5) * force * 0.1, 0)
+					RunService.RenderStepped:Wait()
+				end
+			end)
+		end
+	end
+end
+
 local function suivreOutil(perso, outil)
 	if not outil:IsA("Tool") or not outil:GetAttribute("Arme") then
 		return
@@ -71,6 +147,7 @@ local function suivreOutil(perso, outil)
 				etat.numero = 1
 			end
 			etat.debut = os.clock()
+			effetCoup(perso, outil, etat.numero)
 		end
 	end)
 	outil.AncestryChanged:Connect(function()

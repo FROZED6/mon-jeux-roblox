@@ -654,6 +654,79 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 	if not rel then
 		return
 	end
+	if action == "tenir" then
+		-- prendre l'objet en main (ou le ranger s'il y est déjà) : il apparaît dans la barre du bas
+		for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+			for _, outil in endroit and endroit:GetChildren() or {} do
+				if outil:IsA("Tool") and outil:GetAttribute("Relique") == rel.i then
+					outil:Destroy()
+					return
+				end
+			end
+		end
+		local tenus = 0
+		for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+			for _, outil in endroit and endroit:GetChildren() or {} do
+				if outil:IsA("Tool") and outil:GetAttribute("Relique") then
+					tenus += 1
+				end
+			end
+		end
+		if tenus >= 3 then
+			evNotif:FireClient(joueur, "Tu peux tenir 3 objets à la fois au maximum.")
+			return
+		end
+		local outil = Instance.new("Tool")
+		outil.Name = Config.nomRelique(rel)
+		outil.CanBeDropped = false
+		outil.RequiresHandle = true
+		outil.ToolTip = Config.nomRelique(rel)
+		outil:SetAttribute("Relique", rel.i)
+		local modele = ModelesReliques.creer(rel, 0.9)
+		local _, taille = modele:GetBoundingBox()
+		local plusGrand = math.max(taille.X, taille.Y, taille.Z, 0.05)
+		pcall(function()
+			modele:ScaleTo(modele:GetScale() * math.clamp(plusGrand, 1.2, 2.2) / plusGrand)
+		end)
+		local boite, tailleFinale = modele:GetBoundingBox()
+		local poignee = Instance.new("Part")
+		poignee.Name = "Handle"
+		poignee.Transparency = 1
+		poignee.Size = Vector3.new(0.4, 0.4, 0.4)
+		poignee.CFrame = boite - Vector3.new(0, tailleFinale.Y / 2, 0)
+		poignee.CanCollide = false
+		poignee.Massless = true
+		poignee.Parent = outil
+		for _, e in modele:GetDescendants() do
+			if e:IsA("BasePart") then
+				e.Anchored = false
+				e.CanCollide = false
+				e.CanQuery = false
+				e.Massless = true
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = poignee
+				soudure.Part1 = e
+				soudure.Parent = e
+			elseif e:IsA("LuaSourceContainer") then
+				e:Destroy()
+			end
+		end
+		modele.Parent = outil
+		-- tenu dans la main, posé sur la paume
+		outil.Grip = CFrame.new(0, 0, -0.3)
+		outil.Parent = joueur:FindFirstChildOfClass("Backpack")
+		return
+	end
+	-- un objet vendu disparaît aussi de la main
+	if action == "vendre" then
+		for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+			for _, outil in endroit and endroit:GetChildren() or {} do
+				if outil:IsA("Tool") and outil:GetAttribute("Relique") == rel.i then
+					outil:Destroy()
+				end
+			end
+		end
+	end
 	if action == "vendre" then
 		table.remove(d.l, indice)
 		local prix = math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur))

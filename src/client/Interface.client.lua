@@ -1654,7 +1654,7 @@ local function creerOnglet(nom, titre, couleur, x)
 	return page
 end
 local pagePets = creerOnglet("Pets", "PETS", Color3.fromRGB(255, 130, 180), 0.03)
-local pageReliques = creerOnglet("Reliques", "RELIQUES", Color3.fromRGB(120, 210, 140), 0.245)
+local pageReliques = creerOnglet("Reliques", "OBJETS", Color3.fromRGB(120, 210, 140), 0.245)
 
 -- ===== Page Pets =====
 local barreHaut = ui("Frame", pagePets, { Position = UDim2.fromScale(0.015, 0.02), Size = UDim2.fromScale(0.97, 0.1), BackgroundTransparency = 1, ZIndex = 22 })
@@ -2130,12 +2130,32 @@ local function rafraichirReliques()
 		texte(fond, "+" .. formaterDollars(gain * mult) .. " / s", { Position = UDim2.fromScale(0.05, 0.75), Size = UDim2.fromScale(0.9, 0.09),
 			TextColor3 = Color3.fromRGB(80, 210, 100), ZIndex = 24 })
 		local poser = boutonCartoon(fond, rel.pose and "RETIRER" or "POSER", rel.pose and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
-			{ Position = UDim2.fromScale(0.05, 0.86), Size = UDim2.fromScale(0.5, 0.11), ZIndex = 25 })
+			{ Position = UDim2.fromScale(0.04, 0.86), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 25 })
 		poser.Activated:Connect(function()
 			Sons.jouer("Equiper")
 			remotes.Relique:FireServer(rel.pose and "retirer" or "poser", rel.i)
 		end)
-		local vendre, texteVendre = boutonCartoon(fond, "VENDRE", Color3.fromRGB(240, 90, 90), { Position = UDim2.fromScale(0.58, 0.86), Size = UDim2.fromScale(0.37, 0.11), ZIndex = 25 })
+		-- tenir l'objet en main (il va dans la barre du bas) ou le ranger
+		local enMain = false
+		for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+			for _, outil in endroit and endroit:GetChildren() or {} do
+				if outil:IsA("Tool") and outil:GetAttribute("Relique") == rel.i then
+					enMain = true
+				end
+			end
+		end
+		local tenir = boutonCartoon(fond, enMain and "RANGER" or "TENIR", enMain and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 160, 240),
+			{ Position = UDim2.fromScale(0.36, 0.86), Size = UDim2.fromScale(0.28, 0.11), ZIndex = 25 })
+		tenir.Activated:Connect(function()
+			Sons.jouer("Equiper")
+			remotes.Relique:FireServer("tenir", rel.i)
+			task.delay(0.3, function()
+				if sac.Visible and ongletActuel == "Reliques" then
+					rafraichirReliques()
+				end
+			end)
+		end)
+		local vendre, texteVendre = boutonCartoon(fond, "VENDRE", Color3.fromRGB(240, 90, 90), { Position = UDim2.fromScale(0.66, 0.86), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 25 })
 		deuxClics(vendre, texteVendre, "VENDRE", function()
 			Sons.jouer("Achat")
 			remotes.Relique:FireServer("vendre", rel.i)
