@@ -352,6 +352,55 @@ function Config.nomActuel(nom)
 	return nom
 end
 
+-- ===== Nom affiché d'un pet : le nom du modèle 3D de ton pack qu'il porte =====
+-- (« Cute_Cat3 » devient « Cute Cat »). Le nom interne (sauvegardes) ne change pas.
+local MOTS_INUTILES = { pet = true, pets = true, model = true, mesh = true, meshpart = true, rig = true, free = true, lowpoly = true,
+	low = true, poly = true, new = true, v = true, the = true, final = true, copy = true }
+local ROMAINS = { "", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X" }
+function Config.nomPropre(nomModele)
+	local n = tostring(nomModele):gsub("[_%-%.]", " "):gsub("(%l)(%u)", "%1 %2"):gsub("%d+", " ")
+	local mots = {}
+	for mot in n:gmatch("%S+") do
+		if not MOTS_INUTILES[string.lower(mot)] then
+			table.insert(mots, string.upper(string.sub(mot, 1, 1)) .. string.lower(string.sub(mot, 2)))
+		end
+	end
+	return table.concat(mots, " ")
+end
+local cacheAffiche = {}
+function Config.nomAffiche(nom)
+	if typeof(nom) ~= "string" then
+		return nom
+	end
+	if cacheAffiche[nom] then
+		return cacheAffiche[nom]
+	end
+	local pet = Config.PETS_PAR_NOM[nom]
+	local modules = script.Parent
+	local module = pet and modules and modules:FindFirstChild("ModelesPets")
+	if not module then
+		return nom
+	end
+	local ok, ModelesPets = pcall(require, module)
+	if not ok or not ModelesPets.nomModele then
+		return nom
+	end
+	local nomModele, tour = ModelesPets.nomModele(pet)
+	local propre = nomModele and Config.nomPropre(nomModele) or ""
+	if propre == "" then
+		return nom
+	end
+	local texte = propre .. (ROMAINS[(tour or 0) + 1] or (" " .. ((tour or 0) + 1)))
+	if pet.dore then
+		texte ..= " doré"
+	end
+	if pet.nomTaille and pet.nomTaille ~= "" then
+		texte ..= " (" .. pet.nomTaille .. ")"
+	end
+	cacheAffiche[nom] = texte
+	return texte
+end
+
 -- Pets dorés : couleur et multiplicateur de puissance
 Config.COULEUR_DORE = Color3.fromRGB(255, 196, 45)
 Config.BONUS_DORE = 3

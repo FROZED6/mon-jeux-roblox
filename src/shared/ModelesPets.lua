@@ -963,6 +963,65 @@ local function trouver3D(pet, echelle)
 	return nil
 end
 
+-- direction de l'avant d'un modèle (axe le plus proche) : d'après les yeux / le museau / la tête,
+-- sinon la pièce principale. nil si on ne sait pas (on le laisse comme il est).
+local MOTS_VISAGE = { "eye", "oeil", "yeux", "pupil", "nose", "nez", "mouth", "bouche", "beak", "bec", "snout", "museau", "face", "visage" }
+local function directionAvant(visuel)
+	local cadre, taille = visuel:GetBoundingBox()
+	local centre = cadre.Position
+	local seuil = math.max(taille.X, taille.Z) * 0.08
+	local function horizontal(v)
+		return Vector3.new(v.X, 0, v.Z)
+	end
+	local somme, n = Vector3.zero, 0
+	local tete = nil
+	for _, d in visuel:GetDescendants() do
+		if d:IsA("BasePart") then
+			local nom = string.lower(d.Name)
+			for _, mot in MOTS_VISAGE do
+				if nom:find(mot, 1, true) then
+					somme += d.Position
+					n += 1
+					break
+				end
+			end
+			if not tete and (nom == "head" or nom == "tete" or nom == "tête") then
+				tete = d
+			end
+		end
+	end
+	local dir = nil
+	if n > 0 and horizontal(somme / n - centre).Magnitude > seuil then
+		dir = horizontal(somme / n - centre)
+	elseif tete and horizontal(tete.Position - centre).Magnitude > seuil then
+		dir = horizontal(tete.Position - centre)
+	elseif visuel.PrimaryPart then
+		dir = horizontal(visuel.PrimaryPart.CFrame.LookVector)
+	end
+	if not dir or dir.Magnitude < 0.01 then
+		return nil
+	end
+	if math.abs(dir.X) > math.abs(dir.Z) then
+		return Vector3.new(math.sign(dir.X), 0, 0)
+	end
+	return Vector3.new(0, 0, math.sign(dir.Z))
+end
+
+-- nom du modèle de ton pack utilisé par ce pet (et combien de fois la liste a déjà été utilisée : 0, 1, 2...)
+function ModelesPets.nomModele(pet)
+	local source = trouver3D(pet)
+	if not source then
+		return nil, 0
+	end
+	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesPets3D")
+	local noms = dossier and nomsDuPack(dossier) or {}
+	local tour = 0
+	if #noms > 0 and pet.indice and source.Name == noms[(pet.indice - 1) % #noms + 1] then
+		tour = math.floor((pet.indice - 1) / #noms)
+	end
+	return source.Name, tour
+end
+
 local function creer3D(source, echelle)
 	local modele = Instance.new("Model")
 	modele.Name = "Pet"
@@ -983,9 +1042,21 @@ local function creer3D(source, echelle)
 	local visuel = source:Clone()
 	visuel.Name = "Visuel"
 	if visuel:IsA("Model") then
+		-- pas d'effets du pack sur le pet (certains sont énormes) : il a ses propres effets de rareté
+		for _, d in visuel:GetDescendants() do
+			if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") then
+				d:Destroy()
+			end
+		end
 		local _, taille = visuel:GetBoundingBox()
 		if taille.Y > 0.01 then
 			visuel:ScaleTo(visuel:GetScale() * (HAUTEUR_3D * echelle) / taille.Y)
+		end
+		-- on le tourne pour que son avant regarde -Z : il marche toujours tête devant, jamais de côté
+		local avant = directionAvant(visuel)
+		if avant then
+			local angle = math.atan2(-avant.X, -avant.Z)
+			visuel:PivotTo(CFrame.Angles(0, -angle, 0) * visuel:GetPivot())
 		end
 		local cadre, nouvelle = visuel:GetBoundingBox()
 		local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)

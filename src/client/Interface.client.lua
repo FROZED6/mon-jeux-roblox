@@ -455,7 +455,7 @@ local function montrerDetail(cle)
 		pastille.Parent = ligne
 		arrondir(pastille, 99)
 		contour(pastille, couleurRarete, 2)
-		texte(ligne, pet.nom, { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.5, 0.8), ZIndex = 25,
+		texte(ligne, Config.nomAffiche(pet.nom), { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.5, 0.8), ZIndex = 25,
 			TextXAlignment = Enum.TextXAlignment.Left })
 		texte(ligne, pet.rarete, { Position = UDim2.fromScale(0.6, 0.15), Size = UDim2.fromScale(0.23, 0.7), ZIndex = 25,
 			TextColor3 = couleurRarete, TextXAlignment = Enum.TextXAlignment.Left })
@@ -911,7 +911,14 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	local heureAvant = Lighting.ClockTime
 	local banniere
 	if ordre >= 5 then
-		Sons.jouer("GrosTirage")
+		-- tes sons : un pour les mythiques, un pour les secrets (et plus rares) ; sinon le son de gros tirage
+		if ordre >= 9 then
+			Sons.jouer("Secret")
+		elseif ordre >= 6 then
+			Sons.jouer("Mythique")
+		else
+			Sons.jouer("GrosTirage")
+		end
 		Sons.jouer("Basse")
 		task.delay(0.1, function()
 			Sons.jouer("Fanfare")
@@ -1876,7 +1883,8 @@ local function carte(nomPet, nombre, favoris)
 		end
 		texte(etiquetteTaille, table.concat(mots, " "), { Size = UDim2.fromScale(0.9, 0.85), Position = UDim2.fromScale(0.05, 0.075), ZIndex = 28 })
 	end
-	local nomAffiche = infos and infos.base or nomPet
+	-- le nom du modèle (sans la taille ni « doré » : l'étiquette au-dessus les montre déjà)
+	local nomAffiche = Config.nomAffiche(infos and infos.base or nomPet)
 	local texteNom = texte(fond, nomAffiche, { Position = UDim2.fromScale(0.05, 0.665), Size = UDim2.fromScale(0.9, 0.12), ZIndex = 24, TextColor3 = CONTOUR })
 	local traitNom = texteNom:FindFirstChildOfClass("UIStroke")
 	if traitNom then
@@ -2384,7 +2392,7 @@ local function montrerOeufIndex(cle)
 		ui("UIStroke", fond, { Color = connu and couleurRarete or Color3.fromRGB(70, 75, 90), Thickness = 2.5 })
 		local zone = ui("Frame", fond, { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.62), BackgroundTransparency = 1, ZIndex = 23 })
 		portraitPet(zone, pet.nom, 23, not connu)
-		texte(fond, connu and pet.nom or "???", { Position = UDim2.fromScale(0.05, 0.66), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24 })
+		texte(fond, connu and Config.nomAffiche(pet.nom) or "???", { Position = UDim2.fromScale(0.05, 0.66), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24 })
 		texte(fond, pet.rarete, { Position = UDim2.fromScale(0.05, 0.82), Size = UDim2.fromScale(0.9, 0.12), ZIndex = 24,
 			TextColor3 = connu and couleurRarete or Color3.fromRGB(140, 145, 160) })
 	end

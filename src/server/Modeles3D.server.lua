@@ -86,6 +86,47 @@ local function ranger(copie, dossier, vus)
 	copie.Parent = dossier
 end
 
+-- les effets des packs (particules, rayons, traînées, feu...) ne vont pas sur les pets : certains sont énormes.
+-- Chaque pet reçoit déjà ses propres effets de rareté (Shared/ModelesPets.lua).
+local function enleverEffets(modele)
+	for _, d in modele:GetDescendants() do
+		if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles")
+			or d:IsA("Light") or d:IsA("Explosion") then
+			d:Destroy()
+		end
+	end
+end
+
+-- un « pet » qui n'en est pas un : un coffre, une caisse, un effet sans corps, ou une pièce sans forme (« Part »)
+local MOTS_PAS_PET = { "chest", "coffre", "crate", "caisse", "treasure", "tresor", "trésor", "box", "loot", "effect", "effet", "vfx",
+	"aura", "slash", "particle", "beam", "trail", "egg", "oeuf", "hatch", "podium", "stand", "platform", "base" }
+local function raisonRefusPet(modele)
+	local n = minuscule(modele.Name)
+	for _, mot in MOTS_PAS_PET do
+		if n:find(mot, 1, true) then
+			return mot
+		end
+	end
+	if n == "part" or n == "model" or n == "meshpart" or n == "union" then
+		return "pas de nom"
+	end
+	-- il faut un vrai corps : assez de pièces visibles et pleines
+	local volume, total = 0, 0
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			total += v
+			if d.Transparency < 0.6 and d.Material ~= Enum.Material.ForceField then
+				volume += v
+			end
+		end
+	end
+	if volume <= 0 or volume < total * 0.15 then
+		return "effet sans corps"
+	end
+	return nil
+end
+
 -- on regroupe les packs trouvés
 local EXCLUS = { packarmes = true, packarbres = true }
 local packsPets, packsOeufs, packsObjets, boss, effets = {}, {}, {}, {}, {}
@@ -183,14 +224,25 @@ for _, pack in packsPets do
 	for _, sousPack in sousPacks do
 		local taille = taillePack(sousPack.Name)
 		local noms = {}
+		local refuses = {}
 		for _, objet in modelesDuHaut(sousPack) do
 			if not minuscule(objet.Name):find("yeti") then
 				local copie = copier(objet)
-				ranger(copie, sousDossiers[taille], vusParTaille[taille])
-				table.insert(noms, copie.Name)
+				enleverEffets(copie)
+				local raison = raisonRefusPet(copie)
+				if raison then
+					table.insert(refuses, copie.Name .. " (" .. raison .. ")")
+					copie:Destroy()
+				else
+					ranger(copie, sousDossiers[taille], vusParTaille[taille])
+					table.insert(noms, copie.Name)
+				end
 			end
 		end
 		print(("[Pets] %s (%s) : %d modèles -> %s"):format(sousPack.Name, taille, #noms, table.concat(noms, ", ")))
+		if #refuses > 0 then
+			print(("[Pets] pas des pets, ignorés : %s"):format(table.concat(refuses, ", ")))
+		end
 	end
 end
 dossierPets.Parent = ReplicatedStorage
