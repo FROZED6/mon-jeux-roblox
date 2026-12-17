@@ -210,6 +210,7 @@ local function enneiger(actif)
 	end)
 end
 
+local grandeFouille -- définie plus bas
 local function arreterEffets()
 	enneiger(false)
 	for _, e in effets do
@@ -264,6 +265,112 @@ local function nuage(texture, couleur, taux, vitesse, taille, effetDuPack)
 	end)
 end
 
+-- Grande fouille : la terre se soulève tout autour du joueur. Des geysers de terre et de cailloux jaillissent du sol,
+-- avec des étincelles de pierres précieuses (pack « Sparks » / « Sparkle Effect » s'ils sont là), l'image devient
+-- un peu plus chaude, et le sol tremble doucement quand un geyser part près de soi.
+local parametresSol = RaycastParams.new()
+parametresSol.FilterType = Enum.RaycastFilterType.Exclude
+local function geyser(position)
+	local camera = workspace.CurrentCamera
+	-- cailloux et mottes de terre qui volent puis disparaissent
+	for k = 1, 9 do
+		local motte = Instance.new("Part")
+		motte.Name = "Motte"
+		motte.Shape = k % 3 == 0 and Enum.PartType.Block or Enum.PartType.Ball
+		local t = 0.5 + math.random() * 0.9
+		motte.Size = Vector3.new(t, t * 0.8, t)
+		motte.Material = k % 3 == 0 and Enum.Material.Slate or Enum.Material.Ground
+		motte.Color = k % 4 == 0 and Color3.fromRGB(150, 145, 140) or Color3.fromRGB(110 + math.random(0, 30), 78, 48)
+		motte.CanCollide = false
+		motte.CanQuery = false
+		motte.CanTouch = false
+		motte.CastShadow = false
+		motte.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0))
+		motte.Parent = workspace
+		local angle = math.random() * math.pi * 2
+		motte.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * math.random(6, 14), math.random(28, 46), math.sin(angle) * math.random(6, 14))
+		motte.AssemblyAngularVelocity = Vector3.new(math.random(-12, 12), math.random(-12, 12), math.random(-12, 12))
+		task.delay(1.6, function()
+			tween(motte, 0.4, { Transparency = 1, Size = motte.Size * 0.3 })
+			task.delay(0.45, function()
+				motte:Destroy()
+			end)
+		end)
+	end
+	-- nuage de poussière qui monte en colonne
+	local support = Instance.new("Part")
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.Transparency = 1
+	support.Size = Vector3.new(3, 0.2, 3)
+	support.CFrame = CFrame.new(position)
+	support.Parent = workspace
+	local poussiere = Instance.new("ParticleEmitter")
+	poussiere.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	poussiere.Color = ColorSequence.new(Color3.fromRGB(175, 140, 100), Color3.fromRGB(215, 195, 165))
+	poussiere.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 7) })
+	poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	poussiere.Lifetime = NumberRange.new(1.2, 2)
+	poussiere.Speed = NumberRange.new(14, 24)
+	poussiere.SpreadAngle = Vector2.new(18, 18)
+	poussiere.EmissionDirection = Enum.NormalId.Top
+	poussiere.Rate = 0
+	poussiere.Parent = support
+	poussiere:Emit(22)
+	Effets.jaillir("spark", position + Vector3.new(0, 1, 0), 30)
+	if math.random() < 0.35 then
+		Effets.jaillir("sparkle effect", position + Vector3.new(0, 3, 0), 20, Color3.fromRGB(150, 230, 255))
+	end
+	task.delay(2.5, function()
+		support:Destroy()
+	end)
+	-- tremblement léger si c'est tout près
+	if camera and (camera.CFrame.Position - position).Magnitude < 40 and joueur:GetAttribute("ReglageSecousses") ~= false then
+		task.spawn(function()
+			for k = 1, 8 do
+				local force = (9 - k) * 0.0025
+				camera.CFrame *= CFrame.Angles((math.random() - 0.5) * force, (math.random() - 0.5) * force, 0)
+				RunService.RenderStepped:Wait()
+			end
+		end)
+		Sons.jouerSur(support, "Craquement", 0.7)
+	end
+end
+function grandeFouille()
+	local teinte = Instance.new("ColorCorrectionEffect")
+	teinte.Name = "TeinteGrandeFouille"
+	teinte.TintColor = Color3.fromRGB(255, 240, 220)
+	teinte.Saturation = 0.12
+	teinte.Contrast = 0.05
+	teinte.Parent = Lighting
+	table.insert(effets, teinte)
+	nuage("rbxasset://textures/particles/smoke_main.dds", Color3.fromRGB(200, 175, 140), 4, 1, 3)
+	local marqueur = Instance.new("Folder")
+	marqueur.Name = "GrandeFouilleActive"
+	marqueur.Parent = workspace
+	table.insert(effets, marqueur)
+	task.spawn(function()
+		while marqueur.Parent do
+			local camera = workspace.CurrentCamera
+			local perso = joueur.Character
+			if camera then
+				parametresSol.FilterDescendantsInstances = { perso, workspace:FindFirstChild("Compagnons") }
+				local centre = perso and perso:FindFirstChild("HumanoidRootPart") and perso.HumanoidRootPart.Position or camera.CFrame.Position
+				local angle = math.random() * math.pi * 2
+				local distance = 12 + math.random() * 55
+				local depart = centre + Vector3.new(math.cos(angle) * distance, 40, math.sin(angle) * distance)
+				local resultat = workspace:Raycast(depart, Vector3.new(0, -120, 0), parametresSol)
+				if resultat then
+					geyser(resultat.Position)
+				end
+			end
+			task.wait(0.5 + math.random() * 0.6)
+		end
+	end)
+end
+
 local function lancerEffets(e)
 	arreterEffets()
 	if e.cle == "neige" then
@@ -304,7 +411,7 @@ local function lancerEffets(e)
 		table.insert(effets, modele)
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 180, 240), 60, 4, 0.6)
 	elseif e.cle == "fouille" then
-		nuage("rbxasset://textures/particles/smoke_main.dds", Color3.fromRGB(190, 160, 120), 12, 1, 4)
+		grandeFouille()
 	end
 end
 

@@ -922,6 +922,49 @@ Config.NIVEAUX_PIERRES = {
 	{ nom = "Diamant", seuil = 750000, chance = 8000, couleur = Color3.fromRGB(150, 240, 255) },
 	{ nom = "Météorite", seuil = 1600000, chance = 15000, couleur = Color3.fromRGB(255, 110, 40) },
 }
+-- Pierres spéciales : parfois, en récupérant la pierre de la machine, on tombe sur une pierre spéciale
+-- (modèles de tes packs : Gemstone, magnétite brute, pierre radioactive, Ninja Dead Gemstone).
+-- Elle garde le niveau de la machine mais sa chance est multipliée (bonus) : les objets rares sortent bien plus souvent.
+Config.PIERRES_SPECIALES = {
+	{ cle = "gemstone", nom = "Gemstone", mots = { "gemstone" }, sauf = "ninja", chance = 0.06, bonus = 3, couleur = Color3.fromRGB(120, 230, 255) },
+	{ cle = "magnetite", nom = "Magnétite brute", mots = { "magnetite", "magnétite" }, chance = 0.025, bonus = 6, couleur = Color3.fromRGB(90, 90, 120) },
+	{ cle = "radioactive", nom = "Pierre radioactive", mots = { "radioactive", "radioactif", "uranium" }, chance = 0.01, bonus = 15, couleur = Color3.fromRGB(120, 255, 80) },
+	{ cle = "ninja", nom = "Ninja Dead Gemstone", mots = { "ninja" }, chance = 0.003, bonus = 40, couleur = Color3.fromRGB(200, 60, 255) },
+}
+Config.PIERRES_SPECIALES_PAR_CLE = {}
+for _, sp in Config.PIERRES_SPECIALES do
+	Config.PIERRES_SPECIALES_PAR_CLE[sp.cle] = sp
+end
+-- le modèle d'une pierre spéciale (dans ReplicatedStorage/ModelesObjets3D), ou nil
+function Config.modeleSpecial(cle)
+	local sp = Config.PIERRES_SPECIALES_PAR_CLE[cle]
+	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesObjets3D")
+	if not sp or not dossier then
+		return nil
+	end
+	for _, m in dossier:GetChildren() do
+		local nom = string.lower(m.Name)
+		if not (sp.sauf and nom:find(sp.sauf, 1, true)) then
+			for _, mot in sp.mots do
+				if nom:find(mot, 1, true) then
+					return m
+				end
+			end
+		end
+	end
+	return nil
+end
+-- tirage d'une pierre spéciale (la plus rare d'abord), seulement si son modèle est là ; renvoie la clé ou nil
+function Config.tirerSpeciale()
+	for k = #Config.PIERRES_SPECIALES, 1, -1 do
+		local sp = Config.PIERRES_SPECIALES[k]
+		if math.random() < sp.chance and Config.modeleSpecial(sp.cle) then
+			return sp.cle
+		end
+	end
+	return nil
+end
+
 -- niveau atteint (0 = pas encore de pierre) et avancée vers le niveau suivant (0 à 1)
 function Config.niveauPierre(remplissage)
 	local niveau = 0
@@ -1187,8 +1230,19 @@ function Config.sourceObjet(nom, t)
 		for _, v in Config.CORRESPONDANCES_OBJETS do
 			reserves[normaliserNom(type(v) == "table" and v.modele or v)] = true
 		end
+		local function estSpeciale(nomModele)
+			local n = string.lower(nomModele)
+			for _, sp in Config.PIERRES_SPECIALES do
+				for _, mot in sp.mots do
+					if n:find(mot, 1, true) then
+						return true
+					end
+				end
+			end
+			return false
+		end
 		for _, enfant in enfants do
-			if not reserves[normaliserNom(enfant.Name)] then
+			if not reserves[normaliserNom(enfant.Name)] and not estSpeciale(enfant.Name) then
 				table.insert(cacheObjets, enfant)
 			end
 		end

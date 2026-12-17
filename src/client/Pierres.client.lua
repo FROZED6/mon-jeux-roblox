@@ -57,7 +57,7 @@ local function cadrer(vue, modele, recul)
 end
 
 local enCours = false
-local function ouvrir(rel, niveau, un, gain, vendue)
+local function ouvrir(rel, niveau, un, gain, vendue, special)
 	if enCours then
 		return
 	end
@@ -66,6 +66,11 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 	local rarete = Config.RARETES_RELIQUES[rang] or Config.RARETES_RELIQUES[1]
 	local couleur = (Config.RARETES[rarete.rarete] or Config.RARETES.Commun).couleur
 	local infosPierre = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
+	local speciale = special and Config.PIERRES_SPECIALES_PAR_CLE[special]
+	if speciale then
+		-- une pierre spéciale : son nom, sa couleur et son modèle
+		infosPierre = { nom = speciale.nom, couleur = speciale.couleur, chance = speciale.bonus }
+	end
 	local arcEnCiel = rang >= 8
 
 	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuverturePierre", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 30 })
@@ -99,7 +104,7 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 		Color = infosPierre.couleur:Lerp(Color3.fromRGB(110, 105, 100), 0.35), Anchored = true, CFrame = CFrame.new() })
 	-- le vrai minerai du pack « Géode » pour ce niveau, s'il est là
 	local minerais = game:GetService("ReplicatedStorage"):FindFirstChild("Minerais")
-	local source = minerais and minerais:FindFirstChild(string.format("%02d", niveau))
+	local source = (speciale and Config.modeleSpecial(special)) or (minerais and minerais:FindFirstChild(string.format("%02d", niveau)))
 	if source then
 		corps.Transparency = 1
 		local copie = source:Clone()
@@ -143,7 +148,18 @@ local function ouvrir(rel, niveau, un, gain, vendue)
 		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = infosPierre.nom .. "...", TextColor3 = Color3.fromRGB(230, 230, 240) })
 
 	-- attente : la pierre tremble de plus en plus ; plus c'est rare, plus c'est long
-	local attente = 0.9 + rang * 0.16
+	local attente = 0.9 + rang * 0.16 + (speciale and 0.8 or 0)
+	if speciale then
+		Sons.jouer("TresRare", 0.9)
+		local haloSpecial = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5),
+			BackgroundColor3 = speciale.couleur, BackgroundTransparency = 0.6, ZIndex = 0 })
+		ui("UICorner", haloSpecial, { CornerRadius = UDim.new(1, 0) })
+		ui("UIGradient", haloSpecial, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }) })
+		tween(haloSpecial, attente, { Size = UDim2.fromScale(2.2, 2.2), BackgroundTransparency = 0.3 })
+		task.delay(attente + 0.2, function()
+			haloSpecial:Destroy()
+		end)
+	end
 	local debut = os.clock()
 	local etapes = 0
 	local fini = false
@@ -323,9 +339,9 @@ end
 
 local ev = remotes:WaitForChild("PierreOuverte", 60)
 if ev then
-	ev.OnClientEvent:Connect(function(rel, niveau, un, gain, vendue)
+	ev.OnClientEvent:Connect(function(rel, niveau, un, gain, vendue, special)
 		if typeof(rel) == "table" then
-			task.spawn(ouvrir, rel, niveau, un, gain, vendue)
+			task.spawn(ouvrir, rel, niveau, un, gain, vendue, special)
 		end
 	end)
 end

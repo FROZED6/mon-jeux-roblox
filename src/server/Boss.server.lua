@@ -565,6 +565,93 @@ local function terminerCombat(gagne)
 	Debris:AddItem(modele, 1.5)
 end
 
+-- effets spéciaux des boss (le Roi Slime garde son allure) : aura de particules de tes packs de VFX si le nom
+-- correspond (fire / flame / lava, snow / ice / frost, magic / sparkle, poison / smoke), sinon des effets de Roblox,
+-- une grande lumière de sa couleur et des braises / flocons autour de lui
+local Effets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Effets"))
+local function themeBoss(choix)
+	local nom = string.lower(choix.nom)
+	if choix.forme == "slime" and not nom:find("lave") then
+		return nil
+	end
+	if nom:find("lave") or nom:find("rubis") or nom:find("obsidienne") then
+		return "feu"
+	elseif nom:find("yeti") or nom:find("cristal") then
+		return "glace"
+	elseif nom:find("araign") then
+		return "poison"
+	end
+	return "magie"
+end
+local function ajouterAura(modele, choix)
+	local theme = themeBoss(choix)
+	if not theme then
+		return
+	end
+	-- les plus grosses pièces du boss reçoivent les effets (ils suivent ses mouvements)
+	local pieces = {}
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.9 then
+			table.insert(pieces, p)
+		end
+	end
+	table.sort(pieces, function(a, b)
+		return a.Size.Magnitude > b.Size.Magnitude
+	end)
+	local corps = pieces[1] or modele.PrimaryPart
+	if not corps then
+		return
+	end
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = choix.couleur
+	lumiere.Range = 40
+	lumiere.Brightness = 2.5
+	lumiere.Shadows = false
+	lumiere.Parent = corps
+	local mots = ({ feu = { "fire", "flame", "lava", "feu" }, glace = { "snow", "ice", "frost", "neige" }, poison = { "poison", "smoke", "toxic" },
+		magie = { "magic", "sparkle effect", "glow", "aura" } })[theme]
+	local duPack = nil
+	for _, mot in mots do
+		duPack = Effets.active(mot)
+		if duPack then
+			break
+		end
+	end
+	for k = 1, math.min(3, #pieces) do
+		local partie = pieces[k]
+		if duPack then
+			local copie = duPack:Clone()
+			copie.Rate = math.max(copie.Rate, 25)
+			copie.Parent = partie
+		elseif theme == "feu" then
+			local feu = Instance.new("Fire")
+			feu.Size = math.clamp(partie.Size.Magnitude * 0.6, 5, 20)
+			feu.Heat = 12
+			feu.Color = Color3.fromRGB(255, 120, 40)
+			feu.SecondaryColor = Color3.fromRGB(255, 220, 80)
+			feu.Parent = partie
+		elseif theme == "glace" then
+			local etincelles = Instance.new("Sparkles")
+			etincelles.SparkleColor = Color3.fromRGB(190, 235, 255)
+			etincelles.Parent = partie
+		end
+	end
+	-- braises, flocons, bulles ou étoiles qui tournent autour du boss
+	local particules = Instance.new("ParticleEmitter")
+	particules.Texture = theme == "poison" and "rbxasset://textures/particles/smoke_main.dds" or "rbxasset://textures/particles/sparkles_main.dds"
+	particules.Color = ColorSequence.new(theme == "feu" and Color3.fromRGB(255, 160, 60) or theme == "glace" and Color3.fromRGB(220, 245, 255)
+		or theme == "poison" and Color3.fromRGB(150, 255, 90) or choix.couleur)
+	particules.LightEmission = theme == "poison" and 0.2 or 1
+	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, theme == "poison" and 3 or 0.8), NumberSequenceKeypoint.new(1, 0) })
+	particules.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	particules.Lifetime = NumberRange.new(1.5, 2.5)
+	particules.Rate = 40
+	particules.Speed = NumberRange.new(4, 9)
+	particules.SpreadAngle = Vector2.new(180, 180)
+	particules.Acceleration = Vector3.new(0, theme == "glace" and -4 or 6, 0)
+	particules.Parent = corps
+end
+
 local function lancerCombat()
 	-- les boss en modèle 3D ne sortent que si leur modèle a été inséré
 	local possibles = {}
@@ -580,6 +667,7 @@ local function lancerCombat()
 	local racine = modele.PrimaryPart
 	racine.CFrame = base * CFrame.new(0, 80, 0)
 	modele.Parent = workspace
+	ajouterAura(modele, choix)
 	etiquette.Text = choix.nom
 
 	local pvMax = 0

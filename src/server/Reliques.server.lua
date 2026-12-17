@@ -519,13 +519,63 @@ local function trouverOutilPierre(joueur, niveau)
 	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
 		if endroit then
 			for _, outil in endroit:GetChildren() do
-				if outil:IsA("Tool") and outil:GetAttribute("Pierre") == niveau then
+				if outil:IsA("Tool") and outil:GetAttribute("Pierre") == niveau and not outil:GetAttribute("Speciale") then
 					return outil
 				end
 			end
 		end
 	end
 	return nil
+end
+
+-- poignée d'une pierre spéciale : le modèle de ton pack, soudé à une pièce invisible
+local function modeleSpeciale(cle, niveau)
+	local source = Config.modeleSpecial(cle)
+	if not source then
+		return modelePierre(niveau)
+	end
+	local copie = source:Clone()
+	local modele = copie
+	if copie:IsA("BasePart") then
+		modele = Instance.new("Model")
+		copie.Parent = modele
+	end
+	for _, e in modele:GetDescendants() do
+		if e:IsA("LuaSourceContainer") or e:IsA("Sound") then
+			e:Destroy()
+		end
+	end
+	local _, taille = modele:GetBoundingBox()
+	pcall(function()
+		modele:ScaleTo(modele:GetScale() * 1.9 / math.max(taille.X, taille.Y, taille.Z, 0.05))
+	end)
+	local boite, tailleFinale = modele:GetBoundingBox()
+	local poignee = Instance.new("Part")
+	poignee.Transparency = 1
+	poignee.Size = tailleFinale
+	poignee.CFrame = boite
+	for _, e in modele:GetDescendants() do
+		if e:IsA("BasePart") then
+			e.Anchored = false
+			e.CanCollide = false
+			e.CanQuery = false
+			e.Massless = true
+			local soudure = Instance.new("WeldConstraint")
+			soudure.Part0 = poignee
+			soudure.Part1 = e
+			soudure.Parent = e
+		end
+	end
+	-- elle brille de sa couleur
+	local sp = Config.PIERRES_SPECIALES_PAR_CLE[cle]
+	local lueur = Instance.new("PointLight")
+	lueur.Color = sp and sp.couleur or Color3.new(1, 1, 1)
+	lueur.Range = 7
+	lueur.Brightness = 1.2
+	lueur.Parent = poignee
+	modele.Name = "Minerai"
+	modele.Parent = poignee
+	return poignee
 end
 
 local ouvrirPierre -- défini plus bas
@@ -563,27 +613,89 @@ local function synchroniserPierres(joueur)
 			outil:Destroy()
 		end
 	end
+	-- pierres spéciales : d.ps["niveau|clé"] = nombre
+	d.ps = d.ps or {}
+	local vus = {}
+	for cleStockage, nombre in d.ps do
+		local niveauTexte, cle = string.match(cleStockage, "^(%d+)|(%a+)$")
+		local niveau = tonumber(niveauTexte)
+		local sp = cle and Config.PIERRES_SPECIALES_PAR_CLE[cle]
+		if niveau and sp then
+			vus[cleStockage] = true
+			local outil = nil
+			for _, endroit in { sac, joueur.Character } do
+				for _, o in endroit and endroit:GetChildren() or {} do
+					if o:IsA("Tool") and o:GetAttribute("Speciale") == cleStockage then
+						outil = o
+					end
+				end
+			end
+			if nombre > 0 then
+				if not outil then
+					outil = Instance.new("Tool")
+					outil.CanBeDropped = false
+					outil.RequiresHandle = true
+					outil.ToolTip = "Pierre spéciale : chance x" .. sp.bonus .. ". Clique pour l'ouvrir"
+					outil:SetAttribute("Pierre", niveau)
+					outil:SetAttribute("Speciale", cleStockage)
+					local poignee = modeleSpeciale(cle, niveau)
+					poignee.Name = "Handle"
+					poignee.Anchored = false
+					poignee.CanCollide = false
+					poignee.Massless = true
+					poignee.Parent = outil
+					outil.Grip = CFrame.new(0, -0.2, 0.3)
+					outil.Activated:Connect(function()
+						ouvrirPierre(joueur, niveau, cle)
+					end)
+					outil.Parent = sac
+				end
+				outil.Name = sp.nom .. " (niv. " .. niveau .. ") x" .. nombre
+			elseif outil then
+				outil:Destroy()
+			end
+		end
+	end
+	-- on enlève les compteurs vides
+	for cleStockage, nombre in d.ps do
+		if nombre <= 0 or not vus[cleStockage] then
+			d.ps[cleStockage] = nil
+		end
+	end
 end
 
-function ouvrirPierre(joueur, niveau)
+function ouvrirPierre(joueur, niveau, special)
 	local d = donnees[joueur]
-	if not d or not d.pi or (d.pi[niveau] or 0) <= 0 then
+	local sp = special and Config.PIERRES_SPECIALES_PAR_CLE[special]
+	local cleStockage = sp and (niveau .. "|" .. special)
+	if not d then
+		return
+	end
+	if sp then
+		if not d.ps or (d.ps[cleStockage] or 0) <= 0 then
+			return
+		end
+	elseif not d.pi or (d.pi[niveau] or 0) <= 0 then
 		return
 	end
 	if (ouverture[joueur] or 0) > os.clock() then
 		return
 	end
-	d.pi[niveau] -= 1
-	-- chance : niveau de la pierre, bonus Chance, pass Chance (l'événement est compté dans le tirage)
+	if sp then
+		d.ps[cleStockage] -= 1
+	else
+		d.pi[niveau] -= 1
+	end
+	-- chance : niveau de la pierre, bonus Chance, pass Chance, pierre spéciale (l'événement est compté dans le tirage)
 	local infos = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
-	local chance = infos.chance * (1 + Config.effetBonus(joueur, "Chance")) * (joueur:GetAttribute("PassChance") and 1.3 or 1)
+	local chance = infos.chance * (1 + Config.effetBonus(joueur, "Chance")) * (joueur:GetAttribute("PassChance") and 1.3 or 1) * (sp and sp.bonus or 1)
 	local rel = Config.tirerRelique(chance)
 	local rarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
 	-- l'animation dure plus longtemps pour les objets rares ; on attend la fin avant d'en ouvrir une autre
 	ouverture[joueur] = os.clock() + 2.2 + rel.r * 0.45
 	local gain = math.floor(Config.gainRelique(rel) * multiplicateur(joueur))
 	local vendue = rel.r < d.g and (rel.m or 0) == 0
-	evPierre:FireClient(joueur, rel, niveau, rarete.un, gain, vendue)
+	evPierre:FireClient(joueur, rel, niveau, rarete.un, gain, vendue, special)
 	donnerRelique(joueur, rel, nil, true)
 	synchroniserPierres(joueur)
 end
@@ -610,9 +722,19 @@ local function brancherMachine(base)
 			return
 		end
 		machine:SetAttribute("Remplissage", 0)
-		d.pi = d.pi or {}
-		d.pi[niveau] = (d.pi[niveau] or 0) + 1
-		evNotif:FireClient(joueur, "Tu as récupéré : " .. Config.NIVEAUX_PIERRES[niveau].nom .. " ! Prends-la en main et clique pour l'ouvrir.")
+		-- parfois une pierre spéciale (Gemstone, magnétite, radioactive, Ninja) : sa chance est multipliée
+		local special = Config.tirerSpeciale()
+		if special then
+			local sp = Config.PIERRES_SPECIALES_PAR_CLE[special]
+			d.ps = d.ps or {}
+			local cleStockage = niveau .. "|" .. special
+			d.ps[cleStockage] = (d.ps[cleStockage] or 0) + 1
+			evNotif:FireClient(joueur, "INCROYABLE ! " .. sp.nom .. " (chance x" .. sp.bonus .. ") ! Prends-la en main et clique pour l'ouvrir.")
+		else
+			d.pi = d.pi or {}
+			d.pi[niveau] = (d.pi[niveau] or 0) + 1
+			evNotif:FireClient(joueur, "Tu as récupéré : " .. Config.NIVEAUX_PIERRES[niveau].nom .. " ! Prends-la en main et clique pour l'ouvrir.")
+		end
 		enregistrer(joueur)
 		synchroniserPierres(joueur)
 	end)
