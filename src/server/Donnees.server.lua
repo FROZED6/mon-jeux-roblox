@@ -138,7 +138,12 @@ local function chargerJoueur(joueur)
 	rebirths.Value = donnees.Rebirths or 0
 	rebirths.Parent = stats
 	-- meilleure arme achetée (numéro dans Config.ARMES)
-	joueur:SetAttribute("Arme", donnees.Arme or 1)
+	-- l'arme est gardée par son nom (la liste des armes a grandi) ; les vieilles sauvegardes n'ont que l'ancien numéro
+	local numeroArme = donnees.ArmeNom and Config.numeroArme(donnees.ArmeNom)
+	if not numeroArme and donnees.Arme then
+		numeroArme = Config.numeroArme(Config.ANCIENNES_ARMES[donnees.Arme] or "") or 1
+	end
+	joueur:SetAttribute("Arme", numeroArme or 1)
 
 	tempsDeJeu[joueur] = donnees.Temps or 0
 
@@ -305,6 +310,7 @@ local function sauverJoueur(joueur)
 		Oeufs = stats.Oeufs.Value,
 		Rebirths = stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0,
 		Arme = joueur:GetAttribute("Arme") or 1,
+		ArmeNom = (Config.ARMES[joueur:GetAttribute("Arme") or 1] or Config.ARMES[1]).nom,
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
