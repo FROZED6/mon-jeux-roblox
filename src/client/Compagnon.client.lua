@@ -17,6 +17,7 @@ local compagnons = {} -- [joueur] = { modele, nom, position, direction, marche, 
 
 local parametres = RaycastParams.new()
 parametres.FilterType = Enum.RaycastFilterType.Exclude
+parametres.RespectCanCollide = true -- il marche sur le sol, pas sur les zones invisibles
 
 local function retirer(joueur)
 	local c = compagnons[joueur]

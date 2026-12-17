@@ -292,7 +292,9 @@ local function sauverJoueur(joueur)
 	}
 	-- temps qui reste au boost x2 (roue, parcours, Robux) : il est gardé si on quitte
 	donnees.BoostReste = math.max(0, (joueur:GetAttribute("BoostArgent") or 0) - workspace:GetServerTimeNow())
-	donnees.Revenu = joueur:GetAttribute("ArgentParSeconde") or 0
+	-- revenu de base pour les gains hors ligne : sans le boost x2 ni le bonus d'événement (ils ne comptent pas quand on est absent)
+	local evenement = Config.evenementActuel()
+	donnees.Revenu = (joueur:GetAttribute("ArgentParSeconde") or 0) / (donnees.BoostReste > 0 and 2 or 1) / (evenement and evenement.argent or 1)
 	donnees.Sauve = os.time()
 	donnees.Parcours = {}
 	for _, cle in { "facile", "moyen", "difficile" } do

@@ -110,13 +110,13 @@ end
 local depart = ORIGINE * CFrame.new(0, 0.5, 0)
 
 -- vide sous l'île et les parcours : on revient au dernier drapeau
-local reprise = {} -- [joueur] = CFrame du dernier point de reprise
+local reprise = {} -- [joueur] = { cf = dernier point de reprise, cle = parcours }
 local enCours = {} -- [joueur] = clé du parcours en cours
 local vide = bloc({ Name = "Vide", Size = Vector3.new(1200, 4, 1200), CFrame = ORIGINE * CFrame.new(250, -80, 0), Transparency = 1, CanCollide = false })
 vide.Touched:Connect(function(partie)
 	local joueur, modele = personnageDe(partie)
 	if joueur then
-		teleporter(modele, reprise[joueur] or depart)
+		teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
 	end
 end)
 
@@ -130,7 +130,8 @@ local function donnerRecompense(joueur, p)
 	end
 	joueur:SetAttribute("Parcours_" .. p.cle, maintenant + ATTENTE)
 	local revenu = joueur:GetAttribute("ArgentParSeconde") or 0
-	local gain = math.floor(math.max(p.minimum, revenu * p.secondes) * Config.multiplicateur(joueur))
+	-- l'argent par seconde compte déjà les bonus (rebirth, pass...) : on ne les remet que sur le minimum
+	local gain = math.floor(math.max(p.minimum * Config.multiplicateur(joueur), revenu * p.secondes))
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats and stats:FindFirstChild("Argent") then
 		stats.Argent.Value += gain
@@ -177,6 +178,15 @@ for i, p in PARCOURS do
 		-- bord blanc : look « jouet »
 		bloc({ Name = "Bord", Size = Vector3.new(taille + 0.4, 0.4, taille + 0.4), CFrame = cf * CFrame.new(0, -0.9, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		table.insert(plateformes, plateforme)
+		if k == 1 then
+			-- en commençant un autre parcours, on oublie le drapeau de l'ancien
+			plateforme.Touched:Connect(function(partie)
+				local joueur = personnageDe(partie)
+				if joueur and reprise[joueur] and reprise[joueur].cle ~= p.cle then
+					reprise[joueur] = nil
+				end
+			end)
+		end
 		position = position * CFrame.new(taille / 2, 0, 0)
 		-- pièges des parcours moyen et difficile
 		local piege = k > 2 and k < p.nombre - 1 and hasardP:NextNumber() < p.pieges
@@ -225,8 +235,8 @@ for i, p in PARCOURS do
 			local zone = bloc({ Name = "Reprise", Size = Vector3.new(taille, 5, taille), CFrame = cf * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
 			zone.Touched:Connect(function(partie)
 				local joueur = personnageDe(partie)
-				if joueur and reprise[joueur] ~= cf then
-					reprise[joueur] = cf
+				if joueur and not (reprise[joueur] and reprise[joueur].cf == cf) then
+					reprise[joueur] = { cf = cf, cle = p.cle }
 					evNotif:FireClient(joueur, "Drapeau atteint !")
 				end
 			end)
@@ -273,7 +283,7 @@ for _, objet in dossier:GetDescendants() do
 		objet.Touched:Connect(function(partie)
 			local joueur, modele = personnageDe(partie)
 			if joueur then
-				teleporter(modele, reprise[joueur] or depart)
+				teleporter(modele, (reprise[joueur] and reprise[joueur].cf) or depart)
 			end
 		end)
 	end

@@ -39,6 +39,7 @@ end
 local function pointAuSol()
 	local parametres = RaycastParams.new()
 	parametres.FilterType = Enum.RaycastFilterType.Exclude
+	parametres.RespectCanCollide = true -- on ignore les zones invisibles (machines, portails...)
 	local exclus = {}
 	for _, j in Players:GetPlayers() do
 		if j.Character then
@@ -119,7 +120,7 @@ local function recompense(joueur)
 		return Config.OEUFS[cle].nom
 	end
 	local revenu = joueur:GetAttribute("ArgentParSeconde") or 0
-	local gain = math.floor(math.max(500, revenu * hasard:NextNumber(60, 180)) * Config.multiplicateur(joueur))
+	local gain = math.floor(math.max(500 * Config.multiplicateur(joueur), revenu * hasard:NextNumber(60, 180)))
 	if stats and stats:FindFirstChild("Argent") then
 		stats.Argent.Value += gain
 	end
