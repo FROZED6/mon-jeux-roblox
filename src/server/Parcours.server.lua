@@ -194,9 +194,10 @@ for _ = 1, 60 do
 			Color = Color3.fromHSV(hasard:NextNumber(), 0.55, 1), CanCollide = false })
 	end
 end
--- ===== Décor de l'île : rebord d'herbe, muret de pierre, barrière en cercle, tes fleurs, arbres et poteaux de lumière,
--- un ruisseau qui finit en cascade, et de petites îles qui flottent autour =====
+-- ===== Décor de l'île : rebord d'herbe, muret de pierre, barrière en cercle, tes fleurs et arbres,
+-- et de belles îles qui flottent autour (plus de lampes ni de cascade) =====
 cylindre(124, 1.2, ORIGINE * CFrame.new(0, -0.9, 0), { Name = "RebordHerbe", Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(88, 170, 72) })
+local ilesFlottantes = {}
 do
 	local hasardDeco = Random.new(31)
 	-- petites pierres plates tout le long du bord (le bord n'est plus une coupe nette)
@@ -214,8 +215,7 @@ do
 	for k = 0, NOMBRE - 1 do
 		local a1, a2 = k / NOMBRE * math.pi * 2, (k + 1) / NOMBRE * math.pi * 2
 		local milieu = (a1 + a2) / 2
-		local surRuisseau = math.abs(milieu - math.rad(90)) < 0.09
-		if not surRuisseau and not surUnCheminIle(milieu, RAYON_BARRIERE) and not surUnCheminIle(a1, RAYON_BARRIERE) and not surUnCheminIle(a2, RAYON_BARRIERE) then
+		if not surUnCheminIle(milieu, RAYON_BARRIERE) and not surUnCheminIle(a1, RAYON_BARRIERE) and not surUnCheminIle(a2, RAYON_BARRIERE) then
 			local p1 = ORIGINE * Vector3.new(math.cos(a1) * RAYON_BARRIERE, 0, math.sin(a1) * RAYON_BARRIERE)
 			local p2 = ORIGINE * Vector3.new(math.cos(a2) * RAYON_BARRIERE, 0, math.sin(a2) * RAYON_BARRIERE)
 			for _, pt in { p1, p2 } do
@@ -280,11 +280,80 @@ do
 		m.Parent = dossier
 		return m
 	end
+	-- ===== Îles flottantes autour de l'île des parcours =====
+	-- Un dessus d'herbe bien rond (bord en boules d'herbe), un dessous en roches arrondies qui se resserrent
+	-- jusqu'à une pointe, des racines qui pendent ; chaque île monte et descend doucement.
+	local function ileFlottante(centre, d)
+		local modele = Instance.new("Model")
+		modele.Name = "IleFlottante"
+		local function morceau(props)
+			local p = bloc(props)
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CastShadow = false
+			p.Parent = modele
+			return p
+		end
+		local racine = morceau({ Name = "DessusIle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, d, d),
+			CFrame = centre * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Grass, Color = Color3.fromRGB(104, 196, 86) })
+		morceau({ Name = "TerreIle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, d * 0.97, d * 0.97),
+			CFrame = centre * CFrame.new(0, -1.8, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Ground, Color = Color3.fromRGB(128, 92, 60) })
+		-- bord tout rond en boules d'herbe
+		local tour = math.max(10, math.floor(d * 0.9))
+		for k = 0, tour - 1 do
+			local ang = k / tour * math.pi * 2
+			local t = hasardDeco:NextNumber(2.4, 3.4)
+			morceau({ Name = "BordIle", Shape = Enum.PartType.Ball, Size = Vector3.new(t, t * 0.8, t),
+				CFrame = centre * CFrame.new(math.cos(ang) * (d / 2 - t * 0.25), -0.2, math.sin(ang) * (d / 2 - t * 0.25)),
+				Material = Enum.Material.Grass, Color = Color3.fromRGB(96, 186, 80):Lerp(Color3.fromRGB(120, 205, 95), hasardDeco:NextNumber()) })
+		end
+		-- dessous : couches de roches rondes de plus en plus petites
+		local couches = 5
+		for e = 1, couches do
+			local f = e / couches
+			local rayon = d / 2 * (1 - f * 0.85)
+			local nombre = math.max(3, math.floor(rayon * 0.9))
+			for k = 1, nombre do
+				local ang = (k + hasardDeco:NextNumber(-0.3, 0.3)) / nombre * math.pi * 2
+				local t = (d * 0.32) * (1 - f * 0.55) * hasardDeco:NextNumber(0.85, 1.15)
+				local roche = f > 0.35
+				morceau({ Name = "DessousIle", Shape = Enum.PartType.Ball, Size = Vector3.new(t, t * 0.9, t),
+					CFrame = centre * CFrame.new(math.cos(ang) * rayon * 0.7, -2.5 - e * d * 0.11, math.sin(ang) * rayon * 0.7),
+					Material = roche and Enum.Material.Slate or Enum.Material.Ground,
+					Color = roche and Color3.fromRGB(132, 124, 118):Lerp(Color3.fromRGB(110, 104, 100), hasardDeco:NextNumber()) or Color3.fromRGB(122, 88, 58) })
+			end
+		end
+		morceau({ Name = "PointeIle", Shape = Enum.PartType.Ball, Size = Vector3.new(d * 0.18, d * 0.4, d * 0.18),
+			CFrame = centre * CFrame.new(0, -3 - couches * d * 0.11, 0), Material = Enum.Material.Slate, Color = Color3.fromRGB(116, 110, 104) })
+		-- racines et lianes qui pendent
+		for _ = 1, math.floor(d / 3) do
+			local ang, rr = hasardDeco:NextNumber(0, 6.28), hasardDeco:NextNumber(d * 0.25, d * 0.45)
+			local l = hasardDeco:NextNumber(3, 8)
+			local liane = hasardDeco:NextNumber() < 0.6
+			morceau({ Name = liane and "LianeIle" or "RacineIle", Size = Vector3.new(0.35, l, 0.35),
+				CFrame = centre * CFrame.new(math.cos(ang) * rr, -3 - l / 2, math.sin(ang) * rr) * CFrame.Angles(hasardDeco:NextNumber(-0.2, 0.2), 0, hasardDeco:NextNumber(-0.2, 0.2)),
+				Material = liane and Enum.Material.Grass or Enum.Material.Wood, Color = liane and Color3.fromRGB(80, 160, 64) or Color3.fromRGB(100, 70, 44), CastShadow = false })
+		end
+		racine.Anchored = true
+		modele.PrimaryPart = racine
+		modele.Parent = dossier
+		return { modele = modele, racine = racine, d = d, dessus = centre * CFrame.new(0, 1.1, 0), periode = hasardDeco:NextNumber(3.5, 5.5) }
+	end
+	ilesFlottantes = {}
+	-- 9 îles de tailles différentes, à des hauteurs différentes, loin des parcours (côtés et arrière de l'île)
+	for k, infos in {
+		{ 95, 110, -8, 26 }, { 120, 98, 14, 18 }, { 150, 115, 4, 30 }, { 180, 100, 22, 16 }, { 205, 118, -4, 24 },
+		{ 235, 96, 12, 20 }, { 262, 112, -10, 28 }, { 128, 150, 30, 14 }, { 230, 145, 34, 15 },
+	} do
+		local ang = math.rad(infos[1])
+		local centre = ORIGINE * CFrame.new(math.cos(ang) * infos[2], infos[3], math.sin(ang) * infos[2]) * CFrame.Angles(0, k, 0)
+		table.insert(ilesFlottantes, ileFlottante(centre, infos[4]))
+	end
+
 	task.spawn(function()
 		task.wait(3) -- les packs sont rangés dans ServerStorage au démarrage
 		local fleurs = modelesPack({ "fleur", "flower" })
 		local arbres = modelesPack({ "arbre", "tree" })
-		local poteaux = modelesPack({ "lamp", "lampe", "lampadaire", "lantern", "lanterne" })
 		-- massifs de fleurs le long de la barrière et autour de la place
 		if #fleurs > 0 then
 			for k = 1, 90 do
@@ -305,67 +374,38 @@ do
 				end
 			end
 		end
-		-- tes poteaux de lumière de chaque côté de chaque chemin, à l'entrée de la place
-		if #poteaux > 0 then
-			local k = 0
-			for _, c in ANGLES_CHEMINS do
-				for _, cote in { -1, 1 } do
-					k += 1
-					local a = c + cote * math.rad(26)
-					local m = poser(poteaux[(k - 1) % #poteaux + 1], ORIGINE * Vector3.new(math.cos(a) * 24, 0, math.sin(a) * 24), 12, -a)
-					for _, d in m:GetDescendants() do
-						if d:IsA("Light") then
-							d.Enabled = true
-							d.Color = Color3.fromRGB(255, 246, 232) -- blanc, pas orange
-						elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
-							d.Color = Color3.fromRGB(255, 246, 232)
-						end
-					end
+		-- (plus de poteaux de lumière sur l'île : demandé)
+		-- de beaux arbres et des fleurs de tes packs sur les îles flottantes
+		for _, ile in ilesFlottantes do
+			if #arbres > 0 and ile.d >= 22 then
+				poser(arbres[hasardDeco:NextInteger(1, #arbres)], ile.dessus.Position + Vector3.new(hasardDeco:NextNumber(-2, 2), 0, hasardDeco:NextNumber(-2, 2)),
+					hasardDeco:NextNumber(10, 15), hasardDeco:NextNumber(0, 6.28)).Parent = ile.modele
+			end
+			if #fleurs > 0 then
+				for _ = 1, math.floor(ile.d / 3) do
+					local ang, rr = hasardDeco:NextNumber(0, 6.28), hasardDeco:NextNumber(2, ile.d * 0.42)
+					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ile.dessus.Position + Vector3.new(math.cos(ang) * rr, 0, math.sin(ang) * rr),
+						hasardDeco:NextNumber(1.2, 2), hasardDeco:NextNumber(0, 6.28)).Parent = ile.modele
 				end
 			end
+			-- tout ce qui est posé sur l'île flotte avec elle
+			for _, d in ile.modele:GetDescendants() do
+				if d:IsA("BasePart") and d ~= ile.racine and not d:FindFirstChild("SoudureIle") then
+					d.Anchored = false
+					d.Massless = true
+					local w = Instance.new("WeldConstraint")
+					w.Name = "SoudureIle"
+					w.Part0 = ile.racine
+					w.Part1 = d
+					w.Parent = d
+				end
+			end
+			TweenService:Create(ile.racine, TweenInfo.new(ile.periode, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ CFrame = ile.racine.CFrame + Vector3.new(0, 2.2, 0) }):Play()
 		end
 	end)
 
-	-- petit ruisseau qui traverse l'herbe et tombe de l'île en cascade (côté sans chemin)
-	local aEau = math.rad(90)
-	local versBord = Vector3.new(math.cos(aEau), 0, math.sin(aEau))
-	local EAU = Color3.fromRGB(90, 180, 255)
-	bloc({ Name = "Ruisseau", Size = Vector3.new(4.5, 0.3, 30), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 46 + Vector3.new(0, 0.05, 0), ORIGINE.Position + versBord * 70),
-		Material = Enum.Material.Glass, Color = EAU, Transparency = 0.25, CanCollide = false })
-	for _, cote in { -1, 1 } do
-		bloc({ Name = "BordRuisseau", Size = Vector3.new(1, 0.6, 30), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 46, ORIGINE.Position + versBord * 70) * CFrame.new(cote * 2.7, 0.1, 0),
-			Material = Enum.Material.Slate, Color = Color3.fromRGB(130, 126, 120) })
-	end
-	local cascade = bloc({ Name = "Cascade", Size = Vector3.new(4.5, 70, 0.6), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 61.2 + Vector3.new(0, -35, 0),
-		ORIGINE.Position + versBord * 80 + Vector3.new(0, -35, 0)), Material = Enum.Material.Glass, Color = EAU, Transparency = 0.3, CanCollide = false })
-	local brume = Instance.new("ParticleEmitter")
-	brume.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	brume.Color = ColorSequence.new(Color3.fromRGB(235, 245, 255))
-	brume.Size = NumberSequence.new(3, 8)
-	brume.Transparency = NumberSequence.new(0.6, 1)
-	brume.Lifetime = NumberRange.new(1.5, 2.5)
-	brume.Speed = NumberRange.new(2, 4)
-	brume.Rate = 12
-	brume.EmissionDirection = Enum.NormalId.Bottom
-	brume.Parent = cascade
-
-	-- petites îles qui flottent autour (juste pour le décor)
-	for k, a in { math.rad(100), math.rad(135), math.rad(225), math.rad(260) } do
-		local r = 92 + k * 6
-		local centre = ORIGINE * CFrame.new(math.cos(a) * r, -6 + (k % 2) * 14, math.sin(a) * r)
-		local d = 16 + (k % 2) * 6
-		cylindre(d, 2.4, centre, { Name = "Ilot", Material = Enum.Material.Grass, Color = Color3.fromRGB(110, 200, 90), CanCollide = false })
-		for e = 1, 4 do
-			local l = d * (1 - e * 0.2)
-			bloc({ Name = "DessousIlot", Size = Vector3.new(l, 4, l), CFrame = centre * CFrame.new(0, -1.2 - e * 3.4, 0) * CFrame.Angles(0, e * 0.7, 0),
-				Material = e < 2 and Enum.Material.Ground or Enum.Material.Slate, Color = e < 2 and Color3.fromRGB(120, 86, 56) or Color3.fromRGB(118, 112, 106), CanCollide = false })
-		end
-		for _ = 1, 4 do
-			bloc({ Name = "BuissonIlot", Shape = Enum.PartType.Ball, Size = Vector3.one * hasardDeco:NextNumber(2.5, 4), Material = Enum.Material.Grass,
-				Color = Color3.fromRGB(70, 160, 70), CanCollide = false,
-				CFrame = centre * CFrame.new(hasardDeco:NextNumber(-d / 3, d / 3), 1.6, hasardDeco:NextNumber(-d / 3, d / 3)) })
-		end
-	end
+	-- (plus de ruisseau ni de cascade : demandé)
 end
 local depart = ORIGINE * CFrame.new(0, 0.5, 0)
 
