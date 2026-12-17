@@ -8,6 +8,7 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Effets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Effets"))
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local Messages = require(Shared:WaitForChild("Messages"))
@@ -161,7 +162,7 @@ local function arreterEffets()
 end
 
 -- une part invisible qui suit la caméra : les particules (neige, or) tombent autour du joueur
-local function nuage(texture, couleur, taux, vitesse, taille)
+local function nuage(texture, couleur, taux, vitesse, taille, effetDuPack)
 	local p = Instance.new("Part")
 	p.Name = "NuageEvenement"
 	p.Anchored = true
@@ -170,16 +171,22 @@ local function nuage(texture, couleur, taux, vitesse, taille)
 	p.CanTouch = false
 	p.Transparency = 1
 	p.Size = Vector3.new(120, 1, 120)
-	local emetteur = Instance.new("ParticleEmitter")
-	emetteur.Texture = texture
-	emetteur.Color = ColorSequence.new(couleur)
-	emetteur.Rate = taux
-	emetteur.Lifetime = NumberRange.new(5, 7)
-	emetteur.Speed = NumberRange.new(vitesse, vitesse * 1.5)
-	emetteur.EmissionDirection = Enum.NormalId.Bottom
-	emetteur.SpreadAngle = Vector2.new(15, 15)
-	emetteur.Size = NumberSequence.new(taille)
-	emetteur.LightEmission = 0.4
+	local emetteur = effetDuPack
+	if emetteur then
+		-- effet d'un pack (ex. « Snow ») : il garde son allure, il tombe juste partout autour du joueur
+		emetteur.Rate = math.max(emetteur.Rate, taux)
+	else
+		emetteur = Instance.new("ParticleEmitter")
+		emetteur.Texture = texture
+		emetteur.Color = ColorSequence.new(couleur)
+		emetteur.Rate = taux
+		emetteur.Lifetime = NumberRange.new(5, 7)
+		emetteur.Speed = NumberRange.new(vitesse, vitesse * 1.5)
+		emetteur.EmissionDirection = Enum.NormalId.Bottom
+		emetteur.SpreadAngle = Vector2.new(15, 15)
+		emetteur.Size = NumberSequence.new(taille)
+		emetteur.LightEmission = 0.4
+	end
 	emetteur.Parent = p
 	p.Parent = workspace
 	table.insert(effets, p)
@@ -199,7 +206,7 @@ end
 local function lancerEffets(e)
 	arreterEffets()
 	if e.cle == "neige" then
-		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), 160, 6, 0.5)
+		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), 160, 6, 0.5, Effets.active("snow"))
 		lumiereAvant = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 		tween(Lighting, 2, { OutdoorAmbient = Color3.fromRGB(170, 190, 215) })
 	elseif e.cle == "or" then

@@ -96,7 +96,7 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsPets, enfant)
 		elseif n:find("oeuf") or n:find("egg") then
 			table.insert(packsOeufs, enfant)
-		elseif n:find("spark") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
+		elseif n:find("spark") or n:find("snow") or n:find("neige") or n:find("effect") or n:find("effet") or n:find("glow") or n:find("particle") or enfant:IsA("ParticleEmitter") then
 			table.insert(effets, enfant)
 		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
 			table.insert(boss, enfant)

@@ -38,6 +38,17 @@ function Effets.etincelles()
 	return copie
 end
 
+-- copie d'un effet du pack tel quel, allumé (ex. « snow » pour la tempête de neige), ou nil
+function Effets.active(mot)
+	local effet = trouver(mot)
+	if not effet then
+		return nil
+	end
+	local c = effet:Clone()
+	c.Enabled = true
+	return c
+end
+
 -- copie d'un effet du pack (par un mot de son nom), éteinte : on l'utilise avec :Emit(n)
 function Effets.copie(mot)
 	local effet = trouver(mot)
