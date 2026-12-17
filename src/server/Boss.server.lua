@@ -475,6 +475,7 @@ end
 -- ===== Combat =====
 local combat = nil -- infos du boss en cours
 local touchePossible -- vérifie qu'un coup d'arme vise vraiment le boss (plus bas)
+local anneauDecoupe -- défini plus bas (anneau lisse des attaques)
 local typeForce = nil -- boss choisi depuis le panneau admin (numéro dans Config.BOSS.types)
 
 local function partager(joueur)
@@ -987,24 +988,42 @@ local function lancerCombat()
 		local interieur, exterieur = 20, 50
 		local dossier = Instance.new("Model")
 		dossier.Name = "ZoneDanger"
-		local SEGMENTS = 36
-		for k = 0, SEGMENTS - 1 do
-			local a = (k + 0.5) / SEGMENTS * math.pi * 2
-			local r = (interieur + exterieur) / 2
-			local p = Instance.new("Part")
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-			p.Material = Enum.Material.Neon
-			p.Color = ROUGE
-			p.Transparency = 0.5
-			p.Size = Vector3.new(exterieur - interieur, 0.2, 2 * math.pi * exterieur / SEGMENTS + 0.5)
-			local position = c.cf.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-			p.CFrame = CFrame.lookAt(Vector3.new(position.X, SOL_Y + 0.28, position.Z), Vector3.new(c.cf.Position.X, SOL_Y + 0.28, c.cf.Position.Z))
-				* CFrame.Angles(0, math.rad(90), 0)
-			p.Parent = dossier
+		-- un VRAI anneau lisse : un disque dont on a découpé le centre (plus de triangles collés les uns aux autres)
+		local centreSol = CFrame.new(c.cf.Position.X, SOL_Y + 0.28, c.cf.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+		local anneauLisse = anneauDecoupe(interieur, exterieur)
+		if anneauLisse then
+			anneauLisse.CFrame = centreSol
+			anneauLisse.Parent = dossier
+		else
+			-- secours (découpe impossible) : disque rouge + disque « à l'abri » clair au milieu
+			local function disque(d, couleur, transparence, y)
+				local p = Instance.new("Part")
+				p.Shape = Enum.PartType.Cylinder
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+				p.Material = Enum.Material.Neon
+				p.Color = couleur
+				p.Transparency = transparence
+				p.Size = Vector3.new(0.2, d, d)
+				p.CFrame = centreSol + Vector3.new(0, y, 0)
+				p.Parent = dossier
+			end
+			disque(exterieur * 2, ROUGE, 0.5, 0)
+			disque(interieur * 2, Color3.fromRGB(120, 255, 170), 0.55, 0.05)
+		end
+		-- liserés fins (bord intérieur et extérieur) pour un contour net
+		for _, r in { interieur, exterieur } do
+			local bordLisse = anneauDecoupe(r - 0.6, r + 0.6)
+			if bordLisse then
+				bordLisse.Color = Color3.fromRGB(255, 200, 200)
+				bordLisse.Transparency = 0.15
+				bordLisse.CFrame = centreSol + Vector3.new(0, 0.04, 0)
+				bordLisse.Name = "Bord"
+				bordLisse.Parent = dossier
+			end
 		end
 		dossier.Parent = workspace
 		local debutZone = os.clock()
@@ -1012,7 +1031,9 @@ local function lancerCombat()
 			-- la zone clignote de plus en plus vite
 			local t = os.clock() - debutZone
 			for _, p in dossier:GetChildren() do
-				p.Transparency = 0.35 + math.abs(math.sin(t * (4 + t * 6))) * 0.4
+				if p.Name ~= "Bord" then
+					p.Transparency = 0.4 + math.abs(math.sin(t * (4 + t * 6))) * 0.35
+				end
 			end
 			task.wait()
 		end
@@ -1097,6 +1118,50 @@ adminBoss.Event:Connect(function(action, valeur)
 	end
 end)
 
+
+-- anneau lisse (disque moins son centre, découpé une seule fois par taille puis copié)
+local anneauxDecoupes = {}
+anneauDecoupe = function(interieur, exterieur)
+	local cle = interieur .. ":" .. exterieur
+	local modeleAnneau = anneauxDecoupes[cle]
+	if modeleAnneau == nil then
+		local ok, resultat = pcall(function()
+			local dehors = Instance.new("Part")
+			dehors.Shape = Enum.PartType.Cylinder
+			dehors.Size = Vector3.new(0.2, exterieur * 2, exterieur * 2)
+			dehors.Anchored = true
+			dehors.CFrame = CFrame.new(0, -500, 0)
+			local dedans = Instance.new("Part")
+			dedans.Shape = Enum.PartType.Cylinder
+			dedans.Size = Vector3.new(1, interieur * 2, interieur * 2)
+			dedans.Anchored = true
+			dedans.CFrame = dehors.CFrame
+			dehors.Parent = workspace
+			dedans.Parent = workspace
+			local union = dehors:SubtractAsync({ dedans }, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Precise)
+			dehors:Destroy()
+			dedans:Destroy()
+			return union
+		end)
+		modeleAnneau = ok and resultat or false
+		if modeleAnneau then
+			modeleAnneau.UsePartColor = true
+			modeleAnneau.Material = Enum.Material.Neon
+			modeleAnneau.Color = Color3.fromRGB(255, 40, 40)
+			modeleAnneau.Transparency = 0.5
+			modeleAnneau.Anchored = true
+			modeleAnneau.CanCollide = false
+			modeleAnneau.CanQuery = false
+			modeleAnneau.CanTouch = false
+			modeleAnneau.CastShadow = false
+			modeleAnneau.Name = "Anneau"
+		else
+			warn("[Boss] découpe de l'anneau impossible : " .. tostring(resultat))
+		end
+		anneauxDecoupes[cle] = modeleAnneau
+	end
+	return modeleAnneau and modeleAnneau:Clone() or nil
+end
 
 -- ===== Armes =====
 -- Le joueur tient toujours sa meilleure arme. Clic avec l'arme près du boss = gros coup.
