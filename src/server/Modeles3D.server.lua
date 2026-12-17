@@ -141,6 +141,8 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(effets, enfant)
 		elseif n:find("yeti") or n:find("golem") or n:find("boss") then
 			table.insert(boss, enfant)
+		elseif n:find("sword", 1, true) then
+			-- le pack « Sword » sert aux armes (Boss.server.lua)
 		elseif n:find("fleur") or n:find("flower") then
 			-- les fleurs servent au décor (Monde.server.lua)
 		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("low", 1, true) or n:find("model", 1, true) or n:find("ring") or n:find("gem") or n:find("diamond") or n:find("roche") or n:find("rock") or n:find("food")

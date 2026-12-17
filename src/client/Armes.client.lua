@@ -20,20 +20,35 @@ local COUPS = {
 	{ elan = pose(178, -5, 0), fin = pose(25, 5, 0), busteDebut = 0, busteFin = 0 }, -- grand coup de haut en bas
 }
 local REPOS = pose(62, 8, 0) -- arme tenue en diagonale devant soi
-local DUREE_ELAN, DUREE_COUP, DUREE_RETOUR = 0.07, 0.13, 0.16
+-- élan (on arme le coup, un peu plus lent), coup (très rapide), tenue (le bras dépasse un peu puis s'arrête net),
+-- retour (on revient en douceur à la garde)
+local DUREE_ELAN, DUREE_COUP, DUREE_TENUE, DUREE_RETOUR = 0.11, 0.085, 0.06, 0.2
+local DUREE_TOTALE = DUREE_ELAN + DUREE_COUP + DUREE_TENUE + DUREE_RETOUR
+-- l'autre bras équilibre le mouvement (il part en arrière pendant le coup)
+local BRAS_GAUCHE_COUP = pose(-35, -25, 0)
 
 local etats = {} -- [personnage] = { outil, debut, numero, derniereValeur }
 
 local function articulations(perso)
 	local brasR15 = perso:FindFirstChild("RightUpperArm")
 	local epaule = brasR15 and brasR15:FindFirstChild("RightShoulder")
+	local gaucheR15 = perso:FindFirstChild("LeftUpperArm")
+	local epauleGauche = gaucheR15 and gaucheR15:FindFirstChild("LeftShoulder")
+	local torse = perso:FindFirstChild("Torso")
 	if not epaule then
-		local torse = perso:FindFirstChild("Torso")
 		epaule = torse and torse:FindFirstChild("Right Shoulder")
+	end
+	if not epauleGauche then
+		epauleGauche = torse and torse:FindFirstChild("Left Shoulder")
 	end
 	local hautDuCorps = perso:FindFirstChild("UpperTorso")
 	local taille = hautDuCorps and hautDuCorps:FindFirstChild("Waist")
-	return epaule, taille
+	if not taille then
+		-- R6 : pas de taille, on tourne tout le buste depuis la racine
+		local racine = perso:FindFirstChild("HumanoidRootPart")
+		taille = racine and racine:FindFirstChild("RootJoint")
+	end
+	return epaule, taille, epauleGauche
 end
 
 -- applique une rotation exprimée dans le repère du buste à l'articulation (R6 et R15)
@@ -44,6 +59,42 @@ end
 
 local function ease(t)
 	return 1 - (1 - t) ^ 3
+end
+local function easeVif(t) -- démarre très vite (le claquement du coup)
+	return 1 - (1 - t) ^ 5
+end
+local function easeDouce(t) -- accélère puis ralentit (élan et retour)
+	return t < 0.5 and 2 * t * t or 1 - (-2 * t + 2) ^ 2 / 2
+end
+
+-- des étincelles qui partent du bout de la lame pendant le coup
+local function etincellesLame(outil)
+	local manche = outil:FindFirstChild("Handle")
+	local haut = manche and manche:FindFirstChild("TraineeHaut")
+	if not haut then
+		return nil
+	end
+	local e = haut:FindFirstChild("EtincellesLame")
+	if not e then
+		local trainee = manche:FindFirstChild("Trainee")
+		local couleur = trainee and trainee.Color.Keypoints[#trainee.Color.Keypoints].Value or Color3.fromRGB(200, 230, 255)
+		e = Instance.new("ParticleEmitter")
+		e.Name = "EtincellesLame"
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.new(1, 1, 1), couleur)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.6) })
+		e.Lifetime = NumberRange.new(0.2, 0.4)
+		e.Rate = 70
+		e.Speed = NumberRange.new(1, 3)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Drag = 4
+		e.Enabled = false
+		e.Parent = haut
+	end
+	return e
 end
 
 local function trainee(outil, allumee)
@@ -117,6 +168,16 @@ local function effetCoup(perso, outil, numero)
 	end)
 	-- son propre personnage : petit élan et secousse de caméra
 	if perso == Players.LocalPlayer.Character then
+		-- petit pas en avant au moment du coup (seulement au sol)
+		local humanoide = perso:FindFirstChildOfClass("Humanoid")
+		task.delay(DUREE_ELAN, function()
+			if racine.Parent and humanoide and humanoide.FloorMaterial ~= Enum.Material.Air then
+				local devant = racine.CFrame.LookVector * Vector3.new(1, 0, 1)
+				if devant.Magnitude > 0.01 then
+					racine.AssemblyLinearVelocity += devant.Unit * 14
+				end
+			end
+		end)
 		local camera = workspace.CurrentCamera
 		if camera and Players.LocalPlayer:GetAttribute("ReglageSecousses") ~= false then
 			task.spawn(function()
@@ -134,7 +195,7 @@ local function suivreOutil(perso, outil)
 	if not outil:IsA("Tool") or not outil:GetAttribute("Arme") then
 		return
 	end
-	local etat = { outil = outil, debut = -10, numero = 0, valeur = outil:GetAttribute("Coup") or 0, poids = 0 }
+	local etat = { outil = outil, debut = -10, numero = 0, valeur = outil:GetAttribute("Coup") or 0, poids = 0, etincelles = etincellesLame(outil) }
 	etats[perso] = etat
 	outil:GetAttributeChangedSignal("Coup"):Connect(function()
 		local valeur = outil:GetAttribute("Coup") or 0
@@ -147,6 +208,9 @@ local function suivreOutil(perso, outil)
 				etat.numero = 1
 			end
 			etat.debut = os.clock()
+			-- le nouveau coup part de la pose actuelle (pas de saut si on clique pendant le retour)
+			etat.depart = etat.derniere or REPOS
+			etat.departBuste = etat.dernierBuste or 0
 			effetCoup(perso, outil, etat.numero)
 		end
 	end)
@@ -154,6 +218,9 @@ local function suivreOutil(perso, outil)
 		if outil.Parent ~= perso and etats[perso] == etat then
 			etats[perso] = nil
 			trainee(outil, false)
+			if etat.etincelles then
+				etat.etincelles.Enabled = false
+			end
 		end
 	end)
 end
@@ -186,35 +253,61 @@ RunService:BindToRenderStep("AnimationArmes", Enum.RenderPriority.Character.Valu
 			etats[perso] = nil
 			continue
 		end
-		local epaule, taille = articulations(perso)
+		local epaule, taille, epauleGauche = articulations(perso)
 		if not epaule then
 			continue
 		end
 		etat.poids = math.min(1, etat.poids + dt * 6)
 		local t = maintenant - etat.debut
 		local coup = COUPS[etat.numero]
-		local rotation, buste = REPOS, 0
+		local rotation, buste, gauche = REPOS, 0, 0
 		local enCoup = false
-		if coup and t < DUREE_ELAN + DUREE_COUP + DUREE_RETOUR then
+		if coup and t < DUREE_TOTALE then
+			local depart = etat.depart or REPOS
+			local departBuste = etat.departBuste or 0
+			-- le coup dépasse un peu sa fin (élan du bras), puis revient
+			local depasse = coup.elan:Lerp(coup.fin, 1.12)
 			if t < DUREE_ELAN then
-				local a = ease(t / DUREE_ELAN)
-				rotation = REPOS:Lerp(coup.elan, a)
-				buste = coup.busteDebut * a
+				local a = easeDouce(t / DUREE_ELAN)
+				rotation = depart:Lerp(coup.elan, a)
+				buste = departBuste + (coup.busteDebut * 1.2 - departBuste) * a
+				gauche = -0.3 * a
 			elseif t < DUREE_ELAN + DUREE_COUP then
-				local a = ease((t - DUREE_ELAN) / DUREE_COUP)
-				rotation = coup.elan:Lerp(coup.fin, a)
-				buste = coup.busteDebut + (coup.busteFin - coup.busteDebut) * a
+				local a = easeVif((t - DUREE_ELAN) / DUREE_COUP)
+				rotation = coup.elan:Lerp(depasse, a)
+				buste = coup.busteDebut * 1.2 + (coup.busteFin * 1.3 - coup.busteDebut * 1.2) * a
+				gauche = -0.3 + 1.3 * a
 				enCoup = true
+			elseif t < DUREE_ELAN + DUREE_COUP + DUREE_TENUE then
+				local a = ease((t - DUREE_ELAN - DUREE_COUP) / DUREE_TENUE)
+				rotation = depasse:Lerp(coup.fin, a)
+				buste = coup.busteFin * (1.3 - 0.3 * a)
+				gauche = 1
+				enCoup = a < 0.5
 			else
-				local a = ease((t - DUREE_ELAN - DUREE_COUP) / DUREE_RETOUR)
+				local a = easeDouce((t - DUREE_ELAN - DUREE_COUP - DUREE_TENUE) / DUREE_RETOUR)
 				rotation = coup.fin:Lerp(REPOS, a)
 				buste = coup.busteFin * (1 - a)
+				gauche = 1 - a
 			end
 		end
+		etat.derniere = rotation
+		etat.dernierBuste = buste
 		trainee(etat.outil, enCoup)
+		if etat.etincelles then
+			etat.etincelles.Enabled = enCoup
+		end
 		appliquer(epaule, CFrame.new():Lerp(rotation, etat.poids))
+		if epauleGauche and gauche ~= 0 then
+			-- ajouté par-dessus l'animation de Roblox (marche...), sans la remplacer
+			local c0 = epauleGauche.C0.Rotation
+			local r = CFrame.new():Lerp(BRAS_GAUCHE_COUP, math.clamp(gauche, -0.3, 1))
+			epauleGauche.Transform = epauleGauche.Transform * (c0:Inverse() * r * c0)
+		end
 		if taille and buste ~= 0 then
-			taille.Transform = taille.Transform * CFrame.Angles(0, rad(buste) * 0.6, 0)
+			-- R15 : la taille tourne autour de son axe Y ; R6 : la racine (RootJoint) tourne autour de son axe Z
+			local angle = rad(buste) * 0.6
+			taille.Transform = taille.Transform * (taille.Name == "RootJoint" and CFrame.Angles(0, 0, angle) or CFrame.Angles(0, angle, 0))
 		end
 	end
 end)

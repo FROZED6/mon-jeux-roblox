@@ -1327,13 +1327,126 @@ local function outilDuPack(nom)
 	return trouve and trouve:Clone() or nil
 end
 
+-- ===== Ton pack « Sword » (un dossier ou modèle avec « sword » dans le nom, dans ServerStorage) =====
+-- On MÉLANGE : certaines épées de la liste prennent le modèle d'une épée de ton pack, les autres gardent
+-- celui du pack de 22 armes. D'abord par nom (ice, fire, gold, diamond...), puis par couleur proche ;
+-- au plus la moitié des épées change. Le choix est écrit dans Output : « [Armes] ... ».
+local REMPLACEMENTS_ARMES = {} -- [numéro de l'arme] = outil modèle du pack Sword
+do
+	local outilsSword = {}
+	for _, lieu in { game:GetService("ServerStorage"), workspace } do
+		for _, enfant in lieu:GetChildren() do
+			local n = string.lower(enfant.Name)
+			if n:find("sword", 1, true) and n ~= "packarmes" then
+				if enfant:IsA("Tool") then
+					table.insert(outilsSword, enfant)
+				end
+				for _, d in enfant:GetDescendants() do
+					if d:IsA("Tool") and d:FindFirstChild("Handle") then
+						table.insert(outilsSword, d)
+					end
+				end
+				if lieu == workspace then
+					enfant.Parent = game:GetService("ServerStorage")
+				end
+			end
+		end
+	end
+	local function couleurOutil(outil)
+		local r, g, b, total = 0, 0, 0, 0
+		for _, d in outil:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.9 then
+				local v = d.Size.X * d.Size.Y * d.Size.Z
+				r += d.Color.R * v
+				g += d.Color.G * v
+				b += d.Color.B * v
+				total += v
+			end
+		end
+		return total > 0 and Color3.new(r / total, g / total, b / total) or Color3.new(0.7, 0.7, 0.7)
+	end
+	local MOTS = { { "ice", "glace", "frost" }, { "fire", "feu", "flame", "lava" }, { "gold", "dor" }, { "diamond", "diamant", "crystal" },
+		{ "iron", "fer", "steel" }, { "katana" }, { "dagger", "dague" }, { "great", "grande", "claymore" } }
+	local POUR_MOT = { 13, 15, 6, 18, 1, 4, 2, 8 }
+	local epees = {}
+	for i, arme in Config.ARMES do
+		if arme.forme == "epee" then
+			table.insert(epees, i)
+		end
+	end
+	local maximum = math.floor(#epees / 2)
+	local pris = {}
+	local nombre = 0
+	-- 1) par nom
+	for _, outil in outilsSword do
+		local n = string.lower(outil.Name)
+		for k, mots in MOTS do
+			local cible = POUR_MOT[k]
+			if nombre < maximum and not REMPLACEMENTS_ARMES[cible] and not pris[outil] then
+				for _, mot in mots do
+					if n:find(mot, 1, true) then
+						REMPLACEMENTS_ARMES[cible] = outil
+						pris[outil] = true
+						nombre += 1
+						break
+					end
+				end
+			end
+		end
+	end
+	-- 2) les autres par couleur, en commençant par les meilleures épées (une sur deux)
+	for _, outil in outilsSword do
+		if nombre >= maximum then
+			break
+		end
+		if not pris[outil] then
+			local c = couleurOutil(outil)
+			local meilleure, ecart = nil, 0.12
+			for k = #epees, 1, -2 do
+				local i = epees[k]
+				if not REMPLACEMENTS_ARMES[i] then
+					local a = Config.ARMES[i].couleur
+					local e = (a.R - c.R) ^ 2 + (a.G - c.G) ^ 2 + (a.B - c.B) ^ 2
+					if e < ecart then
+						meilleure, ecart = i, e
+					end
+				end
+			end
+			if meilleure then
+				REMPLACEMENTS_ARMES[meilleure] = outil
+				pris[outil] = true
+				nombre += 1
+			end
+		end
+	end
+	for i, outil in REMPLACEMENTS_ARMES do
+		for _, d in outil:GetDescendants() do
+			if d:IsA("LuaSourceContainer") then
+				d:Destroy()
+			end
+		end
+		print(("[Armes] pack Sword : « %s » -> %s"):format(outil.Name, Config.ARMES[i].nom))
+	end
+	if #outilsSword > 0 then
+		print(("[Armes] pack Sword : %d épées trouvées, %d utilisées"):format(#outilsSword, nombre))
+	end
+end
+local function outilPour(numero)
+	local remplacement = REMPLACEMENTS_ARMES[numero]
+	if remplacement then
+		return remplacement:Clone()
+	end
+	local arme = Config.ARMES[numero]
+	return arme and outilDuPack(arme.modele) or nil
+end
+
 -- Aperçus 3D pour l'armurerie et la barre d'objets : une copie de chaque arme (sans script, ancrée)
 -- dans ReplicatedStorage/ApercuArmes, pour que l'écran du joueur puisse l'afficher en 3D.
 task.spawn(function()
 	local dossier = Instance.new("Folder")
 	dossier.Name = "ApercuArmes"
-	for _, arme in Config.ARMES do
-		local outil = outilDuPack(arme.modele)
+	for numero, arme in Config.ARMES do
+		local outil = outilPour(numero)
 		if outil then
 			local modele = Instance.new("Model")
 			modele.Name = arme.modele
@@ -1359,7 +1472,7 @@ end)
 
 local function creerArme(joueur, numero)
 	local arme = Config.ARMES[numero] or Config.ARMES[1]
-	local outil = outilDuPack(arme.modele)
+	local outil = outilPour(Config.ARMES[numero] and numero or 1)
 	local manche = outil and outil:FindFirstChild("Handle")
 	if not outil or not manche or not manche:IsA("BasePart") then
 		if outil then

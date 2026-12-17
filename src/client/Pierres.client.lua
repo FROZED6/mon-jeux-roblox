@@ -203,14 +203,175 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	end
 	local echellePierre = ui("UIScale", scene, { Scale = 1 })
 
-	-- fissures qui apparaissent sur la pierre
+	-- fissures lumineuses EN 3D sur la vraie pierre : des lignes brisées qui s'ouvrent à sa surface,
+	-- avec une lumière de la couleur de la rareté qui monte de l'intérieur à chaque craquement
 	local fissures = ui("Frame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	local function fissure(x, y, l, angle)
-		local f = ui("Frame", fissures, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, 0.018), Rotation = angle,
-			BackgroundColor3 = arcEnCiel and Color3.new(1, 1, 1) or couleur:Lerp(Color3.new(1, 1, 1), 0.5) })
-		ui("UICorner", f, { CornerRadius = UDim.new(1, 0) })
-		local e = ui("UIScale", f, { Scale = 0 })
-		tween(e, 0.12, { Scale = 1 })
+	local couleurFissure = arcEnCiel and Color3.new(1, 1, 1) or couleur:Lerp(Color3.new(1, 1, 1), 0.35)
+	local coeurPierre, lumiereCoeur = nil, nil
+	local function fissure(_x, _y, _l, _angle)
+		local cf, taille = pierre:GetBoundingBox()
+		local r = math.min(taille.X, taille.Y, taille.Z) * 0.5
+		local centre = cf.Position
+		if not coeurPierre then
+			coeurPierre = Instance.new("Part")
+			coeurPierre.Name = "Coeur"
+			coeurPierre.Anchored = true
+			coeurPierre.CanCollide = false
+			coeurPierre.CanQuery = false
+			coeurPierre.CanTouch = false
+			coeurPierre.Transparency = 1
+			coeurPierre.Size = Vector3.new(0.1, 0.1, 0.1)
+			coeurPierre.CFrame = CFrame.new(centre)
+			coeurPierre.Parent = pierre
+			lumiereCoeur = Instance.new("PointLight")
+			lumiereCoeur.Color = couleur
+			lumiereCoeur.Range = 6
+			lumiereCoeur.Brightness = 0
+			lumiereCoeur.Shadows = false
+			lumiereCoeur.Parent = coeurPierre
+		end
+		tween(lumiereCoeur, 0.15, { Brightness = lumiereCoeur.Brightness + 1.2, Range = lumiereCoeur.Range + 1.5 })
+		-- la fissure part du côté qui regarde la caméra
+		local camera = workspace.CurrentCamera
+		local versCamera = camera and (camera.CFrame.Position - centre).Unit or Vector3.zAxis
+		local hasard = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+		local depart = (versCamera + hasard * 1.2).Unit
+		local point = centre + depart * r * 1.02
+		local direction = hasard:Cross(depart)
+		direction = direction.Magnitude > 0.01 and direction.Unit or Vector3.xAxis
+		local morceaux = 3 + math.random(0, 2)
+		for k = 1, morceaux do
+			-- chaque morceau tourne un peu (ligne brisée) et reste collé à la surface
+			direction = (direction + depart:Cross(direction) * (math.random() - 0.5) * 1.4).Unit
+			local suivant = point + direction * r * (0.22 + math.random() * 0.16)
+			suivant = centre + (suivant - centre).Unit * r * 1.02
+			local longueur = (suivant - point).Magnitude
+			local trait = Instance.new("Part")
+			trait.Name = "Fissure"
+			trait.Anchored = true
+			trait.CanCollide = false
+			trait.CanQuery = false
+			trait.CanTouch = false
+			trait.CastShadow = false
+			trait.Material = Enum.Material.Neon
+			trait.Color = couleurFissure
+			trait.Size = Vector3.new(r * 0.055, r * 0.055, longueur)
+			trait.CFrame = CFrame.lookAt((point + suivant) / 2, suivant)
+			trait.Transparency = 1
+			trait.Parent = pierre
+			task.delay(k * 0.03, function()
+				if trait.Parent then
+					trait.Transparency = 0
+				end
+			end)
+			point = suivant
+		end
+	end
+
+	-- éclatement de la pierre : de vrais morceaux (même matière, même couleur) qui volent, une boule de lumière
+	-- et une gerbe d'étincelles et de poussière
+	local function eclaterPierre()
+		local cf, taille = pierre:GetBoundingBox()
+		local r = math.min(taille.X, taille.Y, taille.Z) * 0.5
+		local centre = cf.Position
+		local couleurPierre, matiere = infosPierre.couleur, Enum.Material.Slate
+		local plusGros = 0
+		for _, d in pierre:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Fissure" and d.Name ~= "Coeur" then
+				local v = d.Size.X * d.Size.Y * d.Size.Z
+				if v > plusGros then
+					plusGros, couleurPierre, matiere = v, d.Color, d.Material
+				end
+			end
+		end
+		local camera = workspace.CurrentCamera
+		local repere = camera and camera.CFrame.Rotation or CFrame.new()
+		local morceaux = {}
+		for _ = 1, math.min(28, 12 + rang * 2) do
+			local m = Instance.new("Part")
+			m.Anchored = true
+			m.CanCollide = false
+			m.CanQuery = false
+			m.CanTouch = false
+			m.CastShadow = false
+			m.Material = matiere
+			m.Color = couleurPierre:Lerp(Color3.new(0, 0, 0), math.random() * 0.25)
+			local t = r * (0.22 + math.random() * 0.28)
+			m.Size = Vector3.new(t, t * (0.6 + math.random() * 0.6), t * (0.6 + math.random() * 0.5))
+			local sens = repere:VectorToWorldSpace(Vector3.new(math.random() - 0.5, math.random() * 0.9 - 0.25, (math.random() - 0.3) * 0.8))
+			sens = sens.Magnitude > 0.01 and sens.Unit or Vector3.yAxis
+			m.CFrame = CFrame.new(centre + sens * r * 0.4) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+			m.Parent = workspace
+			table.insert(morceaux, { piece = m, vitesse = sens * (9 + math.random() * 9), tourne = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 18 })
+		end
+		local debutEclat = os.clock()
+		local lienEclat
+		lienEclat = RunService.RenderStepped:Connect(function(dt)
+			local t = os.clock() - debutEclat
+			for _, m in morceaux do
+				m.vitesse += Vector3.new(0, -32 * dt, 0)
+				m.vitesse *= 1 - math.min(0.5, dt * 1.5)
+				m.piece.CFrame = (m.piece.CFrame + m.vitesse * dt) * CFrame.Angles(m.tourne.X * dt, m.tourne.Y * dt, m.tourne.Z * dt)
+				m.piece.Transparency = math.clamp((t - 0.35) / 0.4, 0, 1)
+			end
+			if t > 0.8 then
+				lienEclat:Disconnect()
+				for _, m in morceaux do
+					m.piece:Destroy()
+				end
+			end
+		end)
+		-- boule de lumière qui grossit et s'efface
+		local boule = Instance.new("Part")
+		boule.Shape = Enum.PartType.Ball
+		boule.Anchored = true
+		boule.CanCollide = false
+		boule.CanQuery = false
+		boule.CanTouch = false
+		boule.CastShadow = false
+		boule.Material = Enum.Material.Neon
+		boule.Color = couleurFissure
+		boule.Size = Vector3.one * r * 1.6
+		boule.CFrame = CFrame.new(centre)
+		boule.Transparency = 0.1
+		boule.Parent = workspace
+		tween(boule, 0.3, { Size = Vector3.one * r * (5 + rang * 0.3), Transparency = 1 })
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = couleur
+		lumiere.Range = 16
+		lumiere.Brightness = 4
+		lumiere.Parent = boule
+		tween(lumiere, 0.5, { Brightness = 0 })
+		-- étincelles et poussière
+		local etincelles = Instance.new("ParticleEmitter")
+		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		etincelles.Color = arcEnCiel and ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 0.6, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromHSV(0.5, 0.6, 1)), ColorSequenceKeypoint.new(1, Color3.fromHSV(0.85, 0.6, 1)) })
+			or ColorSequence.new(Color3.new(1, 1, 1), couleur)
+		etincelles.LightEmission = 1
+		etincelles.LightInfluence = 0
+		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.35), NumberSequenceKeypoint.new(1, 0) })
+		etincelles.Lifetime = NumberRange.new(0.4, 0.8)
+		etincelles.Speed = NumberRange.new(8, 16)
+		etincelles.SpreadAngle = Vector2.new(180, 180)
+		etincelles.Drag = 3
+		etincelles.Rate = 0
+		etincelles.Parent = boule
+		etincelles:Emit(25 + rang * 4)
+		local poussiere = Instance.new("ParticleEmitter")
+		poussiere.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		poussiere.Color = ColorSequence.new(couleurPierre:Lerp(Color3.new(1, 1, 1), 0.5))
+		poussiere.LightInfluence = 0.3
+		poussiere.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.6), NumberSequenceKeypoint.new(1, r * 1.6) })
+		poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		poussiere.Lifetime = NumberRange.new(0.5, 0.9)
+		poussiere.Speed = NumberRange.new(3, 6)
+		poussiere.SpreadAngle = Vector2.new(180, 180)
+		poussiere.Drag = 4
+		poussiere.RotSpeed = NumberRange.new(-60, 60)
+		poussiere.Rate = 0
+		poussiere.Parent = boule
+		poussiere:Emit(12)
+		game:GetService("Debris"):AddItem(boule, 1.2)
 	end
 
 	local texteAttente = ui("TextLabel", racine, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.5, 0.06),
@@ -302,6 +463,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			end)
 		end
 	end
+	pcall(eclaterPierre)
 	fermerScene3D()
 	fond.BackgroundTransparency = foncer
 	fissures:Destroy()
