@@ -49,26 +49,24 @@ local function rayonLumineux(coffre, position)
 	local a1 = Instance.new("Attachment")
 	a1.Parent = haut
 	local faisceaux = {}
-	-- largeur, couleur, transparence en bas et en haut, vitesse de la texture
-	for _, f in { { 16, OR, 0.72, 1, 0.4 }, { 8, Color3.fromRGB(255, 236, 160), 0.45, 0.98, 0.8 }, { 3, Color3.new(1, 1, 1), 0.1, 0.9, 1.6 } } do
+	-- un vrai rayon de lumière continu (sans texture à pointillés) : une grande lueur douce, un rayon doré,
+	-- puis un cœur blanc très brillant ; il s'efface doucement vers le ciel
+	-- largeur en bas, largeur en haut, couleur, transparence en bas, au milieu
+	for _, f in { { 22, 30, OR, 0.8, 0.9 }, { 10, 13, Color3.fromRGB(255, 232, 150), 0.42, 0.65 }, { 3.2, 4, Color3.new(1, 1, 1), 0.02, 0.3 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0 = a0
 		b.Attachment1 = a1
 		b.Width0 = f[1]
-		b.Width1 = f[1] * 1.15
+		b.Width1 = f[2]
 		b.FaceCamera = true
 		b.LightEmission = 1
 		b.LightInfluence = 0
-		b.Brightness = 3
-		b.Color = ColorSequence.new(f[2])
-		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[3]), NumberSequenceKeypoint.new(0.6, (f[3] + f[4]) / 2), NumberSequenceKeypoint.new(1, 1) })
-		b.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		b.TextureMode = Enum.TextureMode.Wrap
-		b.TextureLength = 40
-		b.TextureSpeed = f[5]
-		b.Segments = 1
+		b.Brightness = 4
+		b.Color = ColorSequence.new(f[3])
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[4]), NumberSequenceKeypoint.new(0.55, f[5]), NumberSequenceKeypoint.new(1, 1) })
+		b.Segments = 10
 		b.Parent = bas
-		table.insert(faisceaux, { b, f[3], f[4] })
+		table.insert(faisceaux, { b, f[4], f[5] })
 	end
 	-- étincelles qui montent le long du rayon
 	local monte = Instance.new("ParticleEmitter")

@@ -69,21 +69,20 @@ local function faisceau(parent, position, couleur, force)
 	local a1 = Instance.new("Attachment")
 	a1.Parent = haut
 	local rayons = {}
-	for _, f in { { 6 * force, couleur, 0.65, 2 }, { 2.6 * force, couleur:Lerp(BLANC, 0.5), 0.35, 4 }, { 0.9 * force, BLANC, 0.05, 8 } } do
+	-- rayon continu (sans pointillés) : lueur large, rayon de la couleur de la rareté, cœur blanc
+	for _, f in { { 12 * force, couleur, 0.78, 0.9 }, { 5 * force, couleur:Lerp(BLANC, 0.45), 0.4, 0.65 }, { 1.6 * force, BLANC, 0.02, 0.3 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0 = a0
 		b.Attachment1 = a1
 		b.Width0 = f[1]
-		b.Width1 = f[1] * 1.4
+		b.Width1 = f[1] * 1.35
 		b.FaceCamera = true
 		b.LightEmission = 1
 		b.LightInfluence = 0
+		b.Brightness = 4
 		b.Color = ColorSequence.new(f[2])
-		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[3]), NumberSequenceKeypoint.new(0.7, math.min(1, f[3] + 0.3)), NumberSequenceKeypoint.new(1, 1) })
-		b.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		b.TextureMode = Enum.TextureMode.Wrap
-		b.TextureLength = 12
-		b.TextureSpeed = f[4] * 0.1
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[3]), NumberSequenceKeypoint.new(0.55, f[4]), NumberSequenceKeypoint.new(1, 1) })
+		b.Segments = 10
 		b.Parent = bas
 		table.insert(rayons, b)
 	end
