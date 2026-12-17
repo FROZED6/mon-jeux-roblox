@@ -790,10 +790,40 @@ local function cleNaturelle(nom)
 		return string.format("%08d", tonumber(n))
 	end))
 end
-local MINERAIS = modelesDesPacks({ "géode", "geode" }, "Geode")
+local MINERAIS = {}
+-- le pack peut être un seul modèle qui contient toutes les pierres : on prend alors chaque pierre à part
+local function eclater(objet)
+	local enfants = {}
+	if objet:IsA("Model") or objet:IsA("Folder") then
+		for _, e in objet:GetChildren() do
+			if e:IsA("BasePart") or (e:IsA("Model") and e:FindFirstChildWhichIsA("BasePart", true)) then
+				table.insert(enfants, e)
+			end
+		end
+	end
+	if #enfants >= 3 then
+		for _, e in enfants do
+			eclater(e)
+		end
+	else
+		table.insert(MINERAIS, objet)
+	end
+end
+for _, m in modelesDesPacks({ "géode", "geode" }, "Geode") do
+	eclater(m)
+end
+local function estTerre(nom)
+	nom = string.lower(nom)
+	for _, mot in { "dirt", "terre", "soil", "mud", "clay", "argile", "boue" } do
+		if nom:find(mot, 1, true) then
+			return true
+		end
+	end
+	return false
+end
 table.sort(MINERAIS, function(a, b)
-	local argileA = cleNaturelle(a.Name):find("clay") or cleNaturelle(a.Name):find("argile")
-	local argileB = cleNaturelle(b.Name):find("clay") or cleNaturelle(b.Name):find("argile")
+	local argileA = estTerre(a.Name) or nil
+	local argileB = estTerre(b.Name) or nil
 	if (argileA ~= nil) ~= (argileB ~= nil) then
 		return argileA ~= nil
 	end
@@ -813,7 +843,11 @@ do
 		copie.Parent = dossier
 	end
 	dossier.Parent = ReplicatedStorage
-	print(("[Geode] %d niveaux de pierre avec un modèle du pack"):format(math.min(#MINERAIS, #Config.NIVEAUX_PIERRES)))
+	local noms = {}
+	for i, m in MINERAIS do
+		table.insert(noms, i .. "=" .. m.Name)
+	end
+	print(("[Geode] %d pierres, dans l'ordre des niveaux : %s"):format(#MINERAIS, table.concat(noms, ", ")))
 end
 
 -- une lampe du pack sans lumière en reçoit une, sur sa partie la plus haute (ou la partie en néon)
@@ -1432,29 +1466,27 @@ do
 	local deco = Instance.new("Model")
 	deco.Name = "ReliefPlace"
 	deco.Parent = place
-	-- rosace : 40 dalles en couronne, couleurs alternées, hauteurs un peu différentes
-	for k = 0, 39 do
-		local a = (k + 0.5) / 40 * math.pi * 2
-		local rayon = 36.5
-		local longueur = 2 * math.pi * rayon / 40 - 0.25
-		local cf = CFrame.lookAt(surPlace(a, rayon, hautPave + 0.09), Vector3.new(0, hautPave + 0.09, 0))
-		part({ Name = "DalleRosace", CFrame = cf, Size = Vector3.new(longueur, 0.18 + (k % 2) * 0.06, 7), Material = Enum.Material.Brick,
-			Color = k % 2 == 0 and TERRE_CUITE or SABLE, Parent = deco })
+	-- rosace : un disque d'ardoise dessous (les bords forment deux anneaux continus), puis 48 dalles en couronne
+	-- assez larges pour se toucher (couleurs alternées, l'une un tout petit peu plus haute que l'autre)
+	do
+		local cfd, tailled = debout(0.3, 81.6, Vector3.new(0, hautPave + 0.06, 0))
+		part({ Name = "DisqueRosace", CFrame = cfd, Size = tailled, Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
 	end
-	for _, r in { 32.6, 40.4 } do
-		for k = 0, 47 do
-			local a = (k + 0.5) / 48 * math.pi * 2
-			local longueur = 2 * math.pi * r / 48 + 0.2
-			part({ Name = "BordRosace", CFrame = CFrame.lookAt(surPlace(a, r, hautPave + 0.12), Vector3.new(0, hautPave + 0.12, 0)), Size = Vector3.new(longueur, 0.26, 0.8),
-				Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
-		end
+	for k = 0, 47 do
+		local a = (k + 0.5) / 48 * math.pi * 2
+		local rayon = 36.7
+		local longueur = 2 * math.pi * 40 / 48 + 0.15 -- largeur du bord extérieur : pas de trou entre deux dalles
+		local hauteur = 0.3 + (k % 2) * 0.04
+		local cf = CFrame.lookAt(surPlace(a, rayon, hautPave + hauteur / 2), Vector3.new(0, hautPave + hauteur / 2, 0))
+		part({ Name = "DalleRosace", CFrame = cf, Size = Vector3.new(longueur, hauteur, 6.6), Material = Enum.Material.Brick,
+			Color = k % 2 == 0 and TERRE_CUITE or SABLE, Parent = deco })
 	end
 	-- allées en brique vers chaque entrée, en chevrons de deux couleurs
 	for _, e in ENTREES do
 		local a = math.rad(e)
 		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
 		local cote = Vector3.new(dir.Z, 0, -dir.X)
-		local debutAllee, finAllee = 41.5, RAYON_PLACE - 3
+		local debutAllee, finAllee = 40.6, RAYON_PLACE - 3
 		local pas = 2.5
 		local n = 0
 		for d = debutAllee, finAllee, pas do
@@ -1467,7 +1499,7 @@ do
 		end
 		for _, c in { -1, 1 } do
 			local milieu = dir * ((debutAllee + finAllee) / 2) + cote * c * 5.4 + Vector3.new(0, hautPave + 0.12, 0)
-			part({ Name = "BordureAllee", CFrame = CFrame.lookAt(milieu, milieu + dir), Size = Vector3.new(0.7, 0.26, finAllee - debutAllee), Material = Enum.Material.Slate,
+			part({ Name = "BordureAllee", CFrame = CFrame.lookAt(milieu, milieu + dir), Size = Vector3.new(0.8, 0.26, finAllee - debutAllee + 1.2), Material = Enum.Material.Slate,
 				Color = ARDOISE, Parent = deco })
 		end
 	end
@@ -1480,14 +1512,19 @@ do
 		local L, P = 13, 5
 		part({ Name = "FondBac", CFrame = repereBac * CFrame.new(0, 0.9, 0), Size = Vector3.new(L, 1.8, P), Material = Enum.Material.Brick,
 			Color = i % 2 == 0 and TERRE_CUITE or Color3.fromRGB(170, 92, 64), Parent = deco })
-		part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(0, 1.9, 0), Size = Vector3.new(L + 0.6, 0.3, P + 0.6), Material = Enum.Material.Slate,
-			Color = ARDOISE, Parent = deco })
-		part({ Name = "TerreBac", CFrame = repereBac * CFrame.new(0, 1.85, 0), Size = Vector3.new(L - 0.6, 0.2, P - 0.6), Material = Enum.Material.Ground,
-			Color = Color3.fromRGB(92, 64, 44), Parent = deco })
+		-- rebord en quatre bandes (un cadre) : la terre se voit au milieu, juste un peu plus bas que le rebord
+		for _, z in { -(P / 2), P / 2 } do
+			part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(0, 1.95, z), Size = Vector3.new(L + 0.6, 0.3, 0.7), Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
+		end
+		for _, x in { -(L / 2), L / 2 } do
+			part({ Name = "RebordBac", CFrame = repereBac * CFrame.new(x, 1.95, 0), Size = Vector3.new(0.7, 0.3, P - 0.1), Material = Enum.Material.Slate, Color = ARDOISE, Parent = deco })
+		end
+		part({ Name = "TerreBac", CFrame = repereBac * CFrame.new(0, 1.9, 0), Size = Vector3.new(L - 0.5, 0.25, P - 0.5), Material = Enum.Material.Ground,
+			Color = Color3.fromRGB(88, 60, 40), Parent = deco })
 		if #fleursPlace > 0 then
 			for k = 1, 7 do
 				local source = fleursPlace[(i * 7 + k) % #fleursPlace + 1]
-				poserModele(source, repereBac * CFrame.new(-L / 2 + 1.1 + (k - 1) * (L - 2.2) / 6, 1.95, (k % 2 == 0) and -0.9 or 0.9) * CFrame.Angles(0, k * 1.7, 0),
+				poserModele(source, repereBac * CFrame.new(-L / 2 + 1.1 + (k - 1) * (L - 2.2) / 6, 2.02, (k % 2 == 0) and -0.9 or 0.9) * CFrame.Angles(0, k * 1.7, 0),
 					1.4 + (k % 3) * 0.3, deco, "FleurBac", false, true)
 			end
 		end
@@ -1973,7 +2010,8 @@ local function construireBase(i)
 		local t = (k + 0.5) / 13 * math.pi
 		local position = Vector3.new(math.cos(t) * RAYON_ARC, HAUT_ARC + math.sin(t) * RAYON_ARC, -demi)
 		local clef = k == 6
-		local pierre = part({ Name = clef and "CleDeVoute" or "Voussoir", Size = Vector3.new(clef and 4.4 or 3.8, clef and 5 or 4.4, clef and 6 or 5),
+		-- assez larges pour se toucher sur le bord extérieur de l'arc (plus de trous entre les pierres)
+		local pierre = part({ Name = clef and "CleDeVoute" or "Voussoir", Size = Vector3.new(clef and 4.8 or 4.6, clef and 5 or 4.4, clef and 6 or 5),
 			CFrame = repere * CFrame.new(position) * CFrame.Angles(0, 0, t - math.pi / 2), Material = clef and Enum.Material.Neon or Enum.Material.Limestone,
 			Color = clef and couleur or (k % 2 == 0 and PIERRE_ARCHE or PIERRE_ARCHE:Lerp(Color3.new(0, 0, 0), 0.08)), Parent = modele })
 		if clef then
@@ -2171,10 +2209,27 @@ local function construireBase(i)
 		table.insert(texteEnclos, t)
 	end
 	-- un abreuvoir et deux bottes de foin
-	part({ Name = "Abreuvoir", Size = Vector3.new(7, 1.6, 2.6), CFrame = repere * CFrame.new(E_X2 - 8, 1.8, E_Z2 - 4), Material = Enum.Material.Wood,
-		Color = BOIS_ENCLOS, Parent = modele })
-	part({ Name = "EauAbreuvoir", Size = Vector3.new(6.2, 0.2, 1.8), CFrame = repere * CFrame.new(E_X2 - 8, 2.5, E_Z2 - 4), Material = Enum.Material.Glass,
-		Color = Color3.fromRGB(90, 170, 225), Transparency = 0.25, CanCollide = false, Parent = modele })
+	-- abreuvoir : un vrai bac creux (fond, quatre planches, pieds) avec de l'eau à l'intérieur
+	do
+		local cfBac = repere * CFrame.new(E_X2 - 8, 1, E_Z2 - 4.5)
+		local L, P, H = 7, 3, 1.6
+		local function planche(nom, taille, cf)
+			part({ Name = nom, Size = taille, CFrame = cfBac * cf, Material = Enum.Material.WoodPlanks, Color = BOIS_ENCLOS, Parent = modele })
+		end
+		planche("FondAbreuvoir", Vector3.new(L, 0.3, P), CFrame.new(0, 0.55, 0))
+		planche("CoteAbreuvoir", Vector3.new(L, H, 0.35), CFrame.new(0, 0.4 + H / 2, -P / 2 + 0.175))
+		planche("CoteAbreuvoir", Vector3.new(L, H, 0.35), CFrame.new(0, 0.4 + H / 2, P / 2 - 0.175))
+		planche("BoutAbreuvoir", Vector3.new(0.35, H, P - 0.7), CFrame.new(-L / 2 + 0.175, 0.4 + H / 2, 0))
+		planche("BoutAbreuvoir", Vector3.new(0.35, H, P - 0.7), CFrame.new(L / 2 - 0.175, 0.4 + H / 2, 0))
+		for _, x in { -L / 2 + 0.6, L / 2 - 0.6 } do
+			for _, z in { -P / 2 + 0.4, P / 2 - 0.4 } do
+				part({ Name = "PiedAbreuvoir", Size = Vector3.new(0.5, 0.5, 0.5), CFrame = cfBac * CFrame.new(x, 0.2, z), Material = Enum.Material.Wood,
+					Color = BOIS_ENCLOS:Lerp(Color3.new(0, 0, 0), 0.25), Parent = modele })
+			end
+		end
+		part({ Name = "EauAbreuvoir", Size = Vector3.new(L - 0.7, 0.9, P - 0.7), CFrame = cfBac * CFrame.new(0, 1.15, 0), Material = Enum.Material.Glass,
+			Color = Color3.fromRGB(70, 160, 215), Transparency = 0.3, Reflectance = 0.2, CanCollide = false, CastShadow = false, Parent = modele })
+	end
 	for k, p in { Vector3.new(E_X1 + 7, 0, E_Z1 + 7), Vector3.new(E_X2 - 7, 0, E_Z1 + 9) } do
 		part({ Name = "Foin", Size = Vector3.new(4, 2.6, 2.6), CFrame = repere * CFrame.new(p.X, 2.3, p.Z) * CFrame.Angles(0, k * 0.6, 0), Material = Enum.Material.Fabric,
 			Color = Color3.fromRGB(225, 190, 95), Parent = modele })
@@ -2215,46 +2270,110 @@ local function construireBase(i)
 	local CUIVRE_M = Color3.fromRGB(226, 164, 86)
 	local CLAIR_M = Color3.fromRGB(236, 232, 240)
 	local PIERRE_M = Color3.fromRGB(140, 134, 128)
-	-- socle en pierre et pieds
-	bloc("Socle", Vector3.new(26, 1, 20), CFrame.new(0, 1.5, 1), PIERRE_M, Enum.Material.Slate)
-	bloc("BordSocle", Vector3.new(26.8, 0.4, 20.8), CFrame.new(0, 1.05, 1), PIERRE_M:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
-	-- corps arrondi : un bloc avec deux gros cylindres sur les côtés
-	bloc("Corps", Vector3.new(14, 9, 11), CFrame.new(0, 6.5, 3), METAL_M, Enum.Material.SmoothPlastic)
-	for _, x in { -7, 7 } do
-		bloc("CoteRond", Vector3.new(9, 11, 11), CFrame.new(x, 6.5, 3) * CFrame.Angles(0, 0, math.rad(90)), METAL_M, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		bloc("Cerclage", Vector3.new(9.2, 11.3, 11.3), CFrame.new(x, 6.5, 3) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder).Size =
-			Vector3.new(0.6, 11.4, 11.4)
+	-- Nouvelle machine : socle rond en pierre, grande cuve ronde à bandes dorées et rivets, cheminée,
+	-- dôme de verre où les minerais de ton pack flottent et tournent (animés chez chaque joueur),
+	-- trémie sur le côté, et un vrai tapis roulant qui monte depuis le bord de l'enclos jusqu'à la trémie.
+	local VIOLET_M = Color3.fromRGB(74, 58, 120)
+	local VIOLET_C = Color3.fromRGB(110, 88, 170)
+	local function rond(nom, hauteur, diametre, y, couleur, matiere, x, z)
+		return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(x or 0, y, z or 3) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 	end
-	bloc("BandeauHaut", Vector3.new(14.2, 0.8, 11.2), CFrame.new(0, 11.2, 3), CUIVRE_M, Enum.Material.Metal)
-	-- dôme de verre : on y voit la pierre se former
-	local CENTRE_DOME = CFrame.new(0, 17, 3)
-	local dome = bloc("Dome", Vector3.new(11, 11, 11), CENTRE_DOME, Color3.fromRGB(220, 240, 255), Enum.Material.Glass, Enum.PartType.Ball)
-	dome.Transparency = 0.7
+	-- socle : deux disques de pierre, un liseré doré
+	rond("Socle", 1, 21, 1.5, PIERRE_M, Enum.Material.Slate)
+	rond("BordSocle", 0.5, 22, 1.1, PIERRE_M:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
+	rond("LisereSocle", 0.25, 21.3, 2.05, CUIVRE_M, Enum.Material.Metal)
+	-- cuve : corps rond, bandes dorées, rivets, pieds
+	rond("Cuve", 9, 13, 6.6, VIOLET_M, Enum.Material.SmoothPlastic)
+	rond("CuveHaut", 1.2, 13.6, 11.4, VIOLET_C, Enum.Material.SmoothPlastic)
+	for _, y in { 3.2, 7, 10.4 } do
+		rond("BandeOr", 0.55, 13.35, y, CUIVRE_M, Enum.Material.Metal)
+	end
+	for k = 0, 15 do
+		local a = k / 16 * math.pi * 2
+		for _, y in { 3.2, 10.4 } do
+			bloc("Rivet", Vector3.new(0.45, 0.45, 0.45), CFrame.new(math.cos(a) * 6.75, y, 3 + math.sin(a) * 6.75), CLAIR_M, Enum.Material.Metal, Enum.PartType.Ball)
+		end
+	end
+	for k = 0, 3 do
+		local a = k / 4 * math.pi * 2 + math.pi / 4
+		bloc("PiedCuve", Vector3.new(2, 2.4, 2), CFrame.new(math.cos(a) * 6, 2.6, 3 + math.sin(a) * 6) * CFrame.Angles(0, -a, 0), CUIVRE_M, Enum.Material.Metal)
+	end
+	-- cheminée à l'arrière, avec de petites bouffées de vapeur
+	rond("Cheminee", 6, 2, 14, VIOLET_C, Enum.Material.SmoothPlastic, -4, 7)
+	rond("BordCheminee", 0.6, 2.6, 17.2, CUIVRE_M, Enum.Material.Metal, -4, 7)
+	do
+		local vapeur = Instance.new("ParticleEmitter")
+		vapeur.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		vapeur.Color = ColorSequence.new(Color3.fromRGB(240, 240, 250))
+		vapeur.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		vapeur.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3) })
+		vapeur.Lifetime = NumberRange.new(1.5, 2.5)
+		vapeur.Speed = NumberRange.new(3, 5)
+		vapeur.SpreadAngle = Vector2.new(12, 12)
+		vapeur.Rate = 3
+		vapeur.EmissionDirection = Enum.NormalId.Right -- le haut d'un cylindre couché redressé
+		vapeur.Parent = machine:FindFirstChild("BordCheminee")
+	end
+	-- dôme de verre : les minerais y flottent et tournent (ajoutés chez chaque joueur)
+	local CENTRE_DOME = CFrame.new(0, 17.4, 3)
+	local dome = bloc("Dome", Vector3.new(11.5, 11.5, 11.5), CENTRE_DOME, Color3.fromRGB(220, 240, 255), Enum.Material.Glass, Enum.PartType.Ball)
+	dome.Transparency = 0.78
 	dome.CanCollide = false
-	bloc("BaseDome", Vector3.new(1, 11.6, 11.6), CFrame.new(0, 12, 3) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
-	local lueur = bloc("LueurDome", Vector3.new(0.3, 9.5, 9.5), CFrame.new(0, 12.6, 3) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
-		Enum.Material.Neon, Enum.PartType.Cylinder)
+	dome.CastShadow = false
+	rond("BaseDome", 1, 12.4, 12.4, CUIVRE_M, Enum.Material.Metal)
+	local lueur = rond("LueurDome", 0.3, 10, 12.95, Color3.fromRGB(150, 145, 140), Enum.Material.Neon)
 	lueur.CanCollide = false
 	local lumiereDome = Instance.new("PointLight")
-	lumiereDome.Range = 14
-	lumiereDome.Brightness = 1.2
+	lumiereDome.Range = 16
+	lumiereDome.Brightness = 1.4
 	lumiereDome.Parent = lueur
-	-- goulotte d'entrée : elle descend jusqu'au bord de l'enclos (là où les pets déposent)
-	local entree = (rm:PointToObjectSpace(depot))
-	bloc("Goulotte", Vector3.new(entree.X - 7, 1, 6), CFrame.new((entree.X + 7) / 2, 4.6, 3) * CFrame.Angles(0, 0, math.rad(-14)), CUIVRE_M, Enum.Material.Metal)
-	for _, z in { 0, 6 } do
-		bloc("BordGoulotte", Vector3.new(entree.X - 7, 1.6, 0.5), CFrame.new((entree.X + 7) / 2, 5.2, z) * CFrame.Angles(0, 0, math.rad(-14)), METAL_M, Enum.Material.SmoothPlastic)
+	bloc("PointeDome", Vector3.new(1.2, 1.2, 1.2), CENTRE_DOME * CFrame.new(0, 5.9, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Ball)
+	local centreDome = bloc("CentreDome", Vector3.new(0.2, 0.2, 0.2), CENTRE_DOME, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	centreDome.Transparency = 1
+	centreDome.CanCollide = false
+	centreDome.CanQuery = false
+	-- trémie (entonnoir) sur le côté de l'enclos : le tapis y lâche les pierres
+	local TREMIE = Vector3.new(8.2, 11.2, 3)
+	bloc("Tremie", Vector3.new(3.4, 2.2, 4.6), CFrame.new(TREMIE.X, TREMIE.Y, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
+	bloc("BordTremie", Vector3.new(4, 0.4, 5.2), CFrame.new(TREMIE.X, TREMIE.Y + 1.2, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
+	bloc("CreuxTremie", Vector3.new(2.6, 0.1, 3.8), CFrame.new(TREMIE.X, TREMIE.Y + 1.12, TREMIE.Z), Color3.fromRGB(25, 20, 35), Enum.Material.SmoothPlastic)
+	-- tapis roulant : du bord de l'enclos (dépôt) jusqu'au-dessus de la trémie
+	local entree = rm:PointToObjectSpace(depot)
+	local debutTapis = Vector3.new(entree.X, 1.9, TREMIE.Z)
+	local finTapis = Vector3.new(TREMIE.X + 1.6, TREMIE.Y + 2.1, TREMIE.Z)
+	local axe = finTapis - debutTapis
+	local longueurTapis = axe.Magnitude
+	local cfTapis = CFrame.lookAt((debutTapis + finTapis) / 2, finTapis) -- -Z du tapis = vers la machine
+	local LARGEUR_TAPIS = 3.2
+	bloc("Tapis", Vector3.new(LARGEUR_TAPIS, 0.3, longueurTapis), cfTapis, Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
+	for _, c in { -1, 1 } do
+		bloc("BordTapis", Vector3.new(0.4, 0.9, longueurTapis + 0.6), cfTapis * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.2), 0.15, 0), CUIVRE_M, Enum.Material.Metal)
 	end
-	local bouche = bloc("BoucheDepot", Vector3.new(4, 4, 7), CFrame.new(entree.X, 2.8, 3), METAL_M, Enum.Material.SmoothPlastic)
-	bloc("AnneauDepot", Vector3.new(0.4, 5, 5), CFrame.new(entree.X, 3.2, 3) * CFrame.Angles(0, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 70, 70),
+	-- rouleaux aux deux bouts et pieds qui tiennent le tapis
+	for _, t in { -0.5, 0.5 } do
+		bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.2, 0.8, 0.8), cfTapis * CFrame.new(0, -0.15, t * longueurTapis), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	for k = 1, 3 do
+		local point = debutTapis + axe * (k / 4)
+		local hauteurPied = point.Y - 1
+		for _, c in { -1, 1 } do
+			bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.2, point.Z + c * (LARGEUR_TAPIS / 2 + 0.2)), METAL_M, Enum.Material.Metal)
+		end
+	end
+	-- l'endroit où les pets déposent : une petite plateforme avec un anneau rouge
+	bloc("BoucheDepot", Vector3.new(4.6, 1.2, 4.6), CFrame.new(entree.X + 1.4, 0.9, TREMIE.Z), METAL_M, Enum.Material.SmoothPlastic)
+	bloc("AnneauDepot", Vector3.new(0.3, 4.2, 4.2), CFrame.new(entree.X + 1.4, 1.55, TREMIE.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 70, 70),
 		Enum.Material.Neon, Enum.PartType.Cylinder).CanCollide = false
-	local _ = bouche
+	-- pour l'animation chez les joueurs : début et fin du tapis, trémie, centre du dôme
+	machine:SetAttribute("DebutTapis", rm * debutTapis)
+	machine:SetAttribute("FinTapis", rm * finTapis)
+	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, 1, 0)))
 	-- sortie à l'avant : plateau où apparaît la pierre prête
 	bloc("Plateau", Vector3.new(0.8, 7, 7), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
 	bloc("BordPlateau", Vector3.new(0.5, 7.6, 7.6), CFrame.new(0, 2.1, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 	-- écran à l'avant : niveau, nom de la pierre, barre et pourcentage (tout est affiché sur la machine)
-	local ecran = bloc("Ecran", Vector3.new(11, 5.6, 0.3), CFrame.new(0, 7, -2.6), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic)
-	bloc("CadreEcran", Vector3.new(11.8, 6.4, 0.25), CFrame.new(0, 7, -2.5), CUIVRE_M, Enum.Material.Metal)
+	local ecran = bloc("Ecran", Vector3.new(9, 5, 0.3), CFrame.new(0, 7, -3.95), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic)
+	bloc("CadreEcran", Vector3.new(9.8, 5.8, 0.6), CFrame.new(0, 7, -3.6), CUIVRE_M, Enum.Material.Metal)
 	local guiEcran = Instance.new("SurfaceGui")
 	guiEcran.Face = Enum.NormalId.Front
 	guiEcran.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -2290,7 +2409,7 @@ local function construireBase(i)
 	Instance.new("UICorner", barre).CornerRadius = UDim.new(1, 0)
 	local suivantEcran = texteEcran(0.8, 0.15, "", Color3.fromRGB(200, 200, 215))
 	-- grande enseigne en haut
-	local enseigneM = bloc("EnseigneMachine", Vector3.new(15, 2.8, 0.5), CFrame.new(0, 24.3, 3), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
+	local enseigneM = bloc("EnseigneMachine", Vector3.new(15, 2.8, 0.5), CFrame.new(0, 25.9, 3), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -2311,9 +2430,7 @@ local function construireBase(i)
 		trait.Color = Color3.fromRGB(70, 40, 10)
 		trait.Parent = t
 	end
-	for _, x in { -6.5, 6.5 } do
-		bloc("TigeEnseigne", Vector3.new(0.4, 1.6, 0.4), CFrame.new(x, 22.6, 3), CUIVRE_M, Enum.Material.Metal)
-	end
+	bloc("TigeEnseigne", Vector3.new(0.5, 1.4, 0.5), CFrame.new(0, 24, 3), CUIVRE_M, Enum.Material.Metal)
 	-- la pierre prête, posée sur le plateau, et le bouton pour la récupérer
 	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 4.1, -6.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
 	apercu.CanCollide = false
@@ -2327,31 +2444,6 @@ local function construireBase(i)
 	invite.RequiresLineOfSight = false
 	invite.Enabled = false
 	invite.Parent = apercu
-	-- la pierre en train de se former dans le dôme (modèle du pack « Géode » s'il est là)
-	local formee = nil
-	local niveauAffiche = -1
-	local function pierreDansDome(niveau)
-		if niveau == niveauAffiche then
-			return
-		end
-		niveauAffiche = niveau
-		if formee then
-			formee:Destroy()
-			formee = nil
-		end
-		local source = MINERAIS[math.max(niveau, 1)]
-		if source then
-			formee = poserModele(source, rm * CENTRE_DOME * CFrame.new(0, -3.2, 0), 4.2, machine, "PierreDome", false, true)
-		end
-	end
-	task.spawn(function()
-		while machine.Parent do
-			if formee and formee.Parent then
-				formee:PivotTo(formee:GetPivot() * CFrame.Angles(0, math.rad(2), 0))
-			end
-			task.wait(0.05)
-		end
-	end)
 	local function afficherMachine()
 		local remplissage = machine:GetAttribute("Remplissage") or 0
 		local niveau, avance = Config.niveauPierre(remplissage)
@@ -2368,13 +2460,12 @@ local function construireBase(i)
 		suivantEcran.Text = suivant and ("Vers " .. suivant.nom .. " : " .. math.floor(avance * 100) .. " %") or "NIVEAU MAXIMUM !"
 		lueur.Color = cible.couleur
 		lumiereDome.Color = cible.couleur
-		apercu.Transparency = infos and 0 or 1
-		apercu.Color = couleur
-		apercu.Size = Vector3.new(2.2, 1.9, 2) * (1 + niveau * 0.06)
+		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
+		machine:SetAttribute("Niveau", niveau)
+		apercu.Transparency = 1
 		invite.Enabled = infos ~= nil
 		invite.ActionText = infos and ("Récupérer : " .. infos.nom) or "Récupérer"
 		invite.ObjectText = "Machine à pierres"
-		pierreDansDome(infos and niveau or 0)
 	end
 	machine:GetAttributeChangedSignal("Remplissage"):Connect(afficherMachine)
 	machine:GetAttributeChangedSignal("Multiplicateur"):Connect(afficherMachine)

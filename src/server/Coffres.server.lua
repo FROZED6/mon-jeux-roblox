@@ -129,10 +129,65 @@ local function creerCoffreDuPack(source, position)
 	invite.RequiresLineOfSight = false
 	invite.Parent = centre
 	modele.Parent = workspace
+	-- le couvercle : les morceaux du haut du coffre (au-dessus de 55 % de sa hauteur).
+	-- Il pivote sur sa charnière, au bord arrière du haut de la caisse.
+	local boiteC, tailleC = modele:GetBoundingBox()
+	local couvercle = {}
+	local seuil = boiteC.Position.Y - tailleC.Y / 2 + tailleC.Y * 0.55
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") and d ~= centre and d.Name ~= "Rayon" and d.Position.Y > seuil then
+			table.insert(couvercle, d)
+		end
+	end
+	-- côté de la charnière : à l'opposé de l'avant du coffre (on prend le côté le plus long comme largeur)
+	local axeLargeur = tailleC.X >= tailleC.Z and boiteC.RightVector or boiteC.LookVector
+	local versArriere = tailleC.X >= tailleC.Z and boiteC.LookVector or -boiteC.RightVector
+	local profondeur = tailleC.X >= tailleC.Z and tailleC.Z or tailleC.X
+	local charniere = CFrame.fromMatrix(boiteC.Position + versArriere * (profondeur / 2) + Vector3.new(0, seuil - boiteC.Position.Y, 0), axeLargeur, Vector3.yAxis)
+	local positions = {}
+	for _, d in couvercle do
+		positions[d] = charniere:ToObjectSpace(d.CFrame)
+	end
 	local coffre = { modele = modele, invite = invite }
 	function coffre.ouvrir()
 		Sons.jouerSur(centre, "Fanfare")
 		TweenService:Create(lueur, TweenInfo.new(0.5), { Brightness = 3 }):Play()
+		-- petit saut du coffre, puis le couvercle s'ouvre en arrière avec un rebond
+		task.spawn(function()
+			local debutOuverture = os.clock()
+			while true do
+				local t = math.min(1, (os.clock() - debutOuverture) / 0.8)
+				local e = 1 - (1 - t) ^ 3
+				local rebond = math.sin(t * math.pi * 3) * (1 - t) * 0.15
+				local angle = math.rad(105) * e + rebond
+				local pivot = charniere * CFrame.fromAxisAngle(Vector3.xAxis, -angle) -- vers l'arrière
+				for d, local_ in positions do
+					d.CFrame = pivot * local_
+				end
+				if t >= 1 then
+					break
+				end
+				task.wait()
+			end
+		end)
+		-- des pièces d'or qui sautent hors du coffre
+		for _ = 1, 12 do
+			local p = Instance.new("Part")
+			p.Name = "PieceVolante"
+			p.Shape = Enum.PartType.Cylinder
+			p.Size = Vector3.new(0.15, 0.7, 0.7)
+			p.Material = Enum.Material.Metal
+			p.Color = Color3.fromRGB(255, 215, 80)
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CFrame = CFrame.new(boiteC.Position + Vector3.new(0, tailleC.Y * 0.4, 0))
+			p.Parent = workspace
+			p.AssemblyLinearVelocity = Vector3.new(hasard:NextNumber(-8, 8), hasard:NextNumber(22, 32), hasard:NextNumber(-8, 8))
+			p.AssemblyAngularVelocity = Vector3.new(hasard:NextNumber(-10, 10), hasard:NextNumber(-10, 10), hasard:NextNumber(-10, 10))
+			task.delay(2.5, function()
+				p:Destroy()
+			end)
+		end
 		local eclat = Instance.new("ParticleEmitter")
 		eclat.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		eclat.Color = ColorSequence.new(Color3.fromRGB(255, 230, 130))

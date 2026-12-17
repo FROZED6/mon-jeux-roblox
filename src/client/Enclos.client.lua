@@ -254,11 +254,23 @@ RunService.RenderStepped:Connect(function(dt)
 						-- arrivé à l'entrée de la machine : il lâche la pierre dedans
 						local caillou = infos.porte
 						infos.porte = nil
-						TweenService:Create(caillou, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-							{ CFrame = CFrame.new(infos.depot - Vector3.new(0, 0.6, 0)), Size = caillou.Size * 0.3 }):Play()
-						task.delay(0.4, function()
-							caillou:Destroy()
-						end)
+						-- la pierre part sur le tapis roulant de la machine (MachinePierres.client)
+						local machine = nil
+						local parent = infos.zone
+						while parent and parent ~= workspace and not machine do
+							machine = parent:FindFirstChild("MachinePierres")
+							parent = parent.Parent
+						end
+						local versTapis = ReplicatedStorage:FindFirstChild("DepotMachineLocal")
+						if machine and versTapis then
+							versTapis:Fire(machine, caillou)
+						else
+							TweenService:Create(caillou, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+								{ CFrame = CFrame.new(infos.depot - Vector3.new(0, 0.6, 0)), Size = caillou.Size * 0.3 }):Play()
+							task.delay(0.4, function()
+								caillou:Destroy()
+							end)
+						end
 						if (camera.CFrame.Position - infos.depot).Magnitude < 60 then
 							Sons.jouerSur(infos.modele.PrimaryPart or caillou, "Clic")
 						end

@@ -1,0 +1,240 @@
+-- Animation des machines à pierres, chez chaque joueur (plus fluide, rien ne passe par le réseau) :
+--   • dans le dôme, tous les minerais de ton pack « Géode » flottent et tournent en cercle ;
+--     celui du niveau atteint est au centre, plus gros, et brille
+--   • sur le plateau de sortie, la pierre prête est le vrai minerai du niveau
+--   • le tapis roulant avance, et les pierres que les pets déposent montent dessus jusqu'à la trémie
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local carte = workspace:WaitForChild("Carte")
+local DISTANCE = 220
+local VITESSE_TAPIS = 3.2 -- studs par seconde
+
+-- événement local : Enclos.client y envoie (machine, pierre portée) quand un pet dépose une pierre
+local depotLocal = Instance.new("BindableEvent")
+depotLocal.Name = "DepotMachineLocal"
+depotLocal.Parent = ReplicatedStorage
+
+local function preparer(source, taille)
+	local copie = source:Clone()
+	local modele = copie
+	if copie:IsA("BasePart") then
+		modele = Instance.new("Model")
+		copie.Parent = modele
+	end
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		elseif d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	local boite, dims = modele:GetBoundingBox()
+	pcall(function()
+		modele:ScaleTo(modele:GetScale() * taille / math.max(dims.X, dims.Y, dims.Z, 0.05))
+	end)
+	boite = modele:GetBoundingBox()
+	-- le pivot au centre de la pierre : elle tourne sur elle-même
+	modele.WorldPivot = boite
+	return modele
+end
+
+local function minerais()
+	local dossier = ReplicatedStorage:FindFirstChild("Minerais")
+	if not dossier then
+		return {}
+	end
+	local liste = dossier:GetChildren()
+	table.sort(liste, function(a, b)
+		return a.Name < b.Name
+	end)
+	return liste
+end
+
+local machines = {} -- [modèle] = état
+
+local function suivre(machine)
+	if machines[machine] then
+		return
+	end
+	local centre = machine:WaitForChild("CentreDome", 10)
+	local apercu = machine:WaitForChild("PierrePrete", 10)
+	local lueur = machine:FindFirstChild("LueurDome")
+	if not centre or not apercu then
+		return
+	end
+	local dossier = Instance.new("Model")
+	dossier.Name = "AnimationMachine"
+	dossier.Parent = workspace
+	local etat = { dossier = dossier, centre = centre, apercu = apercu, lueur = lueur, flottantes = {}, niveau = -1, lattes = {}, pierres = {} }
+	machines[machine] = etat
+
+	local function construireDome()
+		for _, f in etat.flottantes do
+			f.modele:Destroy()
+		end
+		table.clear(etat.flottantes)
+		if etat.prete then
+			etat.prete:Destroy()
+			etat.prete = nil
+		end
+		local liste = minerais()
+		local niveau = machine:GetAttribute("Niveau") or 0
+		for i, source in liste do
+			local auCentre = i == niveau
+			local m = preparer(source, auCentre and 3 or 1.5)
+			m.Parent = dossier
+			table.insert(etat.flottantes, { modele = m, indice = i, centre = auCentre, phase = i * 0.9 })
+		end
+		local source = liste[niveau]
+		if source then
+			etat.prete = preparer(source, 2.4 + niveau * 0.05)
+			etat.prete.Parent = dossier
+		end
+	end
+	construireDome()
+	machine:GetAttributeChangedSignal("Niveau"):Connect(function()
+		construireDome()
+		-- petit éclat quand le niveau monte
+		if lueur then
+			local avant = lueur.Transparency
+			lueur.Transparency = 0
+			TweenService:Create(lueur, TweenInfo.new(0.6), { Transparency = avant }):Play()
+		end
+	end)
+
+	-- lattes du tapis roulant
+	local debutTapis, finTapis = machine:GetAttribute("DebutTapis"), machine:GetAttribute("FinTapis")
+	if debutTapis and finTapis then
+		local longueur = (finTapis - debutTapis).Magnitude
+		etat.cfTapis = CFrame.lookAt(debutTapis, finTapis)
+		etat.longueur = longueur
+		for k = 0, math.floor(longueur / 1.4) do
+			local latte = Instance.new("Part")
+			latte.Name = "LatteTapis"
+			latte.Anchored = true
+			latte.CanCollide = false
+			latte.CanQuery = false
+			latte.CanTouch = false
+			latte.CastShadow = false
+			latte.Size = Vector3.new(3, 0.12, 0.35)
+			latte.Material = Enum.Material.Metal
+			latte.Color = Color3.fromRGB(120, 120, 135)
+			latte.Parent = dossier
+			table.insert(etat.lattes, { partie = latte, depart = k * 1.4 })
+		end
+	end
+end
+
+for _, d in carte:GetDescendants() do
+	if d.Name == "MachinePierres" and d:IsA("Model") then
+		task.spawn(suivre, d)
+	end
+end
+carte.DescendantAdded:Connect(function(d)
+	if d.Name == "MachinePierres" and d:IsA("Model") then
+		task.spawn(suivre, d)
+	end
+end)
+ReplicatedStorage.ChildAdded:Connect(function(enfant)
+	-- les minerais arrivent un peu après : on refait les dômes
+	if enfant.Name == "Minerais" then
+		task.wait(1)
+		for machine in machines do
+			machine:SetAttribute("Niveau", machine:GetAttribute("Niveau"))
+		end
+	end
+end)
+
+-- une pierre déposée par un pet : elle glisse sur le début du tapis, monte, puis tombe dans la trémie
+depotLocal.Event:Connect(function(machine, pierre)
+	local etat = machines[machine]
+	if not etat or not etat.cfTapis or not pierre then
+		if pierre then
+			pierre:Destroy()
+		end
+		return
+	end
+	pierre.Parent = etat.dossier
+	table.insert(etat.pierres, { partie = pierre, t = -0.35, depart = pierre.Position })
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local t = os.clock()
+	for machine, etat in machines do
+		if not machine.Parent then
+			etat.dossier:Destroy()
+			machines[machine] = nil
+			continue
+		end
+		local loin = (etat.centre.Position - camera.CFrame.Position).Magnitude > DISTANCE
+		if loin then
+			etat.dossier.Parent = nil
+			continue
+		end
+		etat.dossier.Parent = workspace
+		-- minerais qui flottent dans le dôme
+		local n = #etat.flottantes
+		for k, f in etat.flottantes do
+			local position
+			if f.centre then
+				position = etat.centre.Position + Vector3.new(0, math.sin(t * 1.6) * 0.35 - 0.6, 0)
+			else
+				local a = k / n * math.pi * 2 + t * 0.35
+				position = etat.centre.Position + Vector3.new(math.cos(a) * 3.4, math.sin(t * 2 + f.phase) * 0.5 - 1.2 + (k % 3) * 0.9, math.sin(a) * 3.4)
+			end
+			f.modele:PivotTo(CFrame.new(position) * CFrame.Angles(math.sin(t + f.phase) * 0.4, t * (f.centre and 0.8 or 1.5) + f.phase, 0))
+		end
+		-- pierre prête sur le plateau
+		if etat.prete then
+			etat.prete:PivotTo(CFrame.new(etat.apercu.Position + Vector3.new(0, 0.5 + math.sin(t * 2) * 0.2, 0)) * CFrame.Angles(0, t * 0.9, 0))
+		end
+		-- lattes du tapis
+		if etat.cfTapis then
+			for _, l in etat.lattes do
+				local d = (l.depart + t * VITESSE_TAPIS) % etat.longueur
+				l.partie.CFrame = etat.cfTapis * CFrame.new(0, 0.2, -d)
+			end
+			-- pierres sur le tapis
+			for i = #etat.pierres, 1, -1 do
+				local p = etat.pierres[i]
+				p.t += dt
+				local partie = p.partie
+				if p.t < 0 then
+					-- elle glisse du bout de l'enclos jusqu'au début du tapis
+					local a = 1 + p.t / 0.35
+					partie.CFrame = CFrame.new(p.depart:Lerp((etat.cfTapis * CFrame.new(0, 0.6, 0)).Position, a))
+				else
+					local d = p.t * VITESSE_TAPIS
+					if d < etat.longueur then
+						partie.CFrame = etat.cfTapis * CFrame.new(0, 0.6, -d) * CFrame.Angles(0, d, 0)
+					elseif not p.tombe then
+						-- en haut : elle tombe dans la trémie et disparaît, la lueur du dôme s'allume
+						p.tombe = true
+						local tremie = machine:GetAttribute("Tremie") or partie.Position
+						TweenService:Create(partie, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+							{ CFrame = CFrame.new(tremie - Vector3.new(0, 0.8, 0)), Size = partie.Size * 0.4 }):Play()
+						task.delay(0.4, function()
+							partie:Destroy()
+							if etat.lueur then
+								local avant = etat.lueur.Transparency
+								etat.lueur.Transparency = 0
+								TweenService:Create(etat.lueur, TweenInfo.new(0.4), { Transparency = avant }):Play()
+							end
+						end)
+						table.remove(etat.pierres, i)
+					end
+				end
+			end
+		end
+	end
+end)

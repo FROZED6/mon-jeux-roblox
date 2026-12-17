@@ -917,7 +917,7 @@ Config.RARETES_RELIQUES = {
 -- seuil = remplissage à atteindre, chance = multiplicateur de chance quand on l'ouvre.
 -- 15 niveaux : de la boule d'argile au minerai le plus rare (les modèles viennent du pack « Géode », dans l'ordre).
 Config.NIVEAUX_PIERRES = {
-	{ nom = "Boule d'argile", seuil = 10, chance = 1, couleur = Color3.fromRGB(196, 140, 100) },
+	{ nom = "Terre", seuil = 10, chance = 1, couleur = Color3.fromRGB(196, 140, 100) },
 	{ nom = "Caillou", seuil = 30, chance = 2, couleur = Color3.fromRGB(150, 145, 140) },
 	{ nom = "Silex", seuil = 80, chance = 4, couleur = Color3.fromRGB(110, 110, 120) },
 	{ nom = "Charbon", seuil = 200, chance = 8, couleur = Color3.fromRGB(60, 58, 64) },
