@@ -92,8 +92,8 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	if not aura then
 		return
 	end
-	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuvertureCoffre", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40 })
-	local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 8, 18), BackgroundTransparency = 1 })
+	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuvertureCoffre", IgnoreGuiInset = true, ScreenInsets = Enum.ScreenInsets.None, ResetOnSpawn = false, DisplayOrder = 40 })
+	local fond = ui("Frame", ecran, { Position = UDim2.fromOffset(0, -60), Size = UDim2.new(1, 0, 1, 160), BackgroundColor3 = Color3.fromRGB(8, 8, 18), BackgroundTransparency = 1 })
 	local teinte = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = coffre.couleur, BackgroundTransparency = 1 })
 	tween(fond, 0.35, { BackgroundTransparency = 0.35 })
 

@@ -21,6 +21,7 @@ local joueur = Players.LocalPlayer
 local ecran = Instance.new("ScreenGui")
 ecran.Name = "EcranChargement"
 ecran.IgnoreGuiInset = true
+ecran.ScreenInsets = Enum.ScreenInsets.None
 ecran.ResetOnSpawn = false
 ecran.DisplayOrder = 1000
 ecran.Parent = joueur:WaitForChild("PlayerGui")

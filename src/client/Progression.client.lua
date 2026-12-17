@@ -17,6 +17,7 @@ local ecran = Instance.new("ScreenGui")
 ecran.Name = "EcranProgression"
 ecran.ResetOnSpawn = false
 ecran.IgnoreGuiInset = true
+ecran.ScreenInsets = Enum.ScreenInsets.None
 ecran.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ecran.DisplayOrder = 2
 ecran.Parent = joueur:WaitForChild("PlayerGui")
@@ -1292,7 +1293,7 @@ do
 	-- animation : les exemplaires tombent dans le chaudron, ça chauffe, puis réussite (pluie d'or) ou raté (fumée)
 	remotes:WaitForChild("Dorer").OnClientEvent:Connect(function(reussi, ancien, nouveau, nombre)
 		enAnimation = true
-		local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 14, 4), BackgroundTransparency = 1, ZIndex = 50 })
+		local fond = ui("Frame", ecran, { Position = UDim2.fromOffset(0, -60), Size = UDim2.new(1, 0, 1, 160), BackgroundColor3 = Color3.fromRGB(20, 14, 4), BackgroundTransparency = 1, ZIndex = 50 })
 		tween(fond, 0.25, { BackgroundTransparency = 0.35 })
 		local halo = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.34, 0.34),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(255, 210, 80), BackgroundTransparency = 0.5, ZIndex = 51 })

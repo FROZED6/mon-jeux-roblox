@@ -14,10 +14,12 @@ local ecran = Instance.new("ScreenGui")
 ecran.Name = "Ecran"
 ecran.ResetOnSpawn = false
 ecran.IgnoreGuiInset = true
+ecran.ScreenInsets = Enum.ScreenInsets.None
 ecran.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
 local POLICE = Enum.Font.LuckiestGuy
+local vuePierre3D -- défini plus bas (aperçu 3D des pierres du pack Géode)
 
 -- ===== Petits outils =====
 local function tween(objet, duree, props, style, direction)
@@ -829,7 +831,9 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	-- fond sombre : un clic n'importe où passe l'animation
 	local fond = Instance.new("TextButton")
 	fond.Name = "RevelationPet" -- les annonces passent tout en haut pendant ce temps (le pet ne cache plus le pseudo)
-	fond.Size = UDim2.fromScale(1, 1)
+	-- un peu plus grand que l'écran : le voile sombre va jusque tout en bas
+	fond.Position = UDim2.fromOffset(0, -60)
+	fond.Size = UDim2.new(1, 0, 1, 160)
 	fond.Text = ""
 	fond.AutoButtonColor = false
 	fond.BackgroundColor3 = Color3.fromRGB(8, 6, 16)
@@ -2150,6 +2154,54 @@ ui("UIPadding", grilleReliques, { PaddingTop = UDim.new(0, 6), PaddingLeft = UDi
 local videReliques = texte(pageReliques, "Pas encore de relique… Mets des pets à fouiller dans ta base !", { Position = UDim2.fromScale(0.1, 0.55),
 	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(110, 170, 120) })
 
+-- la vraie pierre du pack « Géode » (ReplicatedStorage.Minerais, ou la pierre tenue par l'outil), en 3D dans la case
+vuePierre3D = function(parent, niveau, outil)
+	local minerais = ReplicatedStorage:FindFirstChild("Minerais")
+	local source = minerais and typeof(niveau) == "number" and minerais:FindFirstChild(string.format("%02d", niveau))
+	local modele = Instance.new("Model")
+	if source then
+		local copie = source:Clone()
+		copie.Parent = modele
+	elseif outil then
+		for _, d in outil:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 then
+				local copie = d:Clone()
+				for _, e in copie:GetChildren() do
+					if not (e:IsA("DataModelMesh") or e:IsA("SurfaceAppearance") or e:IsA("Decal") or e:IsA("Texture")) then
+						e:Destroy()
+					end
+				end
+				copie.Parent = modele
+			end
+		end
+	end
+	local nb = 0
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			nb += 1
+			d.Anchored = true
+		elseif d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
+			d:Destroy()
+		end
+	end
+	if nb == 0 then
+		modele:Destroy()
+		return false
+	end
+	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Ambient = Color3.fromRGB(175, 172, 185),
+		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.4, -0.8) })
+	modele.Parent = vue
+	modele:PivotTo(CFrame.Angles(0.25, 0.6, 0) * (modele:GetPivot() - modele:GetPivot().Position))
+	local cadreObjet, tailleObjet = modele:GetBoundingBox()
+	local rayon = math.max(0.2, tailleObjet.Magnitude / 2)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 36
+	camera.CFrame = CFrame.lookAt(cadreObjet.Position + Vector3.new(0, rayon * 0.3, -rayon / math.tan(math.rad(18)) * 1.05), cadreObjet.Position)
+	camera.Parent = vue
+	vue.CurrentCamera = camera
+	return true
+end
+
 local function portraitRelique(parent, rel, z)
 	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z, Ambient = Color3.fromRGB(170, 170, 180),
 		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.4, -0.8) })
@@ -3259,8 +3311,10 @@ local function rafraichirBarre()
 			end
 		elseif nomPet then
 			portraitPet(zone, nomPet, 2)
+		elseif pierre and vuePierre3D(zone, outil:GetAttribute("Pierre"), outil) then
+			-- la vraie pierre du pack « Géode » de ce niveau, en 3D (voir vuePierre3D)
 		elseif pierre then
-			-- petite pierre dessinée : caillou arrondi avec un reflet et des éclats de la couleur du niveau
+			-- (sans pack) petite pierre dessinée : caillou arrondi avec un reflet et des éclats de la couleur du niveau
 			local caillou = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.7),
 				BackgroundColor3 = pierre.couleur:Lerp(Color3.fromRGB(120, 115, 110), 0.45), ZIndex = 3 })
 			ui("UICorner", caillou, { CornerRadius = UDim.new(0.45, 0) })

@@ -68,8 +68,8 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	end
 	local arcEnCiel = rang >= 8
 
-	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuverturePierre", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 30 })
-	local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 8, 16), BackgroundTransparency = 1 })
+	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuverturePierre", IgnoreGuiInset = true, ScreenInsets = Enum.ScreenInsets.None, ResetOnSpawn = false, DisplayOrder = 30 })
+	local fond = ui("Frame", ecran, { Position = UDim2.fromOffset(0, -60), Size = UDim2.new(1, 0, 1, 160), BackgroundColor3 = Color3.fromRGB(8, 8, 16), BackgroundTransparency = 1 })
 	local teinte = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = 1 })
 	local racine = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 

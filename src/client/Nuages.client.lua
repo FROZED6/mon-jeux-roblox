@@ -142,6 +142,7 @@ do
 				local ecran = Instance.new("ScreenGui")
 				ecran.Name = "VoileParcours"
 				ecran.IgnoreGuiInset = true
+				ecran.ScreenInsets = Enum.ScreenInsets.None
 				ecran.ResetOnSpawn = false
 				ecran.DisplayOrder = 900
 				local fond = Instance.new("Frame")

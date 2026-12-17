@@ -16,6 +16,7 @@ local ecran = Instance.new("ScreenGui")
 ecran.Name = "EcranCadeaux"
 ecran.ResetOnSpawn = false
 ecran.IgnoreGuiInset = true
+ecran.ScreenInsets = Enum.ScreenInsets.None
 ecran.DisplayOrder = 3
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
