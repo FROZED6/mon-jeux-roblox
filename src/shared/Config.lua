@@ -586,20 +586,170 @@ end
 -- En fouillant, un pet déterre parfois une relique : son type, sa rareté, son poids et sa taille sont tirés au hasard.
 -- Posée sur un présentoir de ta base, elle rapporte de l'argent chaque seconde.
 -- Les pets rares ont plus de chance (luck) de trouver de belles reliques, et tes meilleurs pets augmentent ce qu'elles rapportent.
+-- 155 objets, chacun avec sa rareté (r : 1 = Commun ... 9 = Secret), sa forme 3D, sa couleur et son poids de base en kilos.
+-- Le poids réel est tiré au hasard autour du poids de base : plus il est lourd, plus c'est rare et plus ça rapporte.
 Config.RELIQUES = {
-	{ nom = "Vase ancien", forme = "vase", couleur = Color3.fromRGB(205, 120, 70) },
-	{ nom = "Crâne fossile", forme = "crane", couleur = Color3.fromRGB(236, 226, 200) },
-	{ nom = "Coffre au trésor", forme = "coffre", couleur = Color3.fromRGB(150, 95, 50) },
-	{ nom = "Couronne perdue", forme = "couronne", couleur = Color3.fromRGB(255, 205, 60) },
-	{ nom = "Météorite", forme = "meteorite", couleur = Color3.fromRGB(90, 80, 100) },
-	{ nom = "Statuette", forme = "statuette", couleur = Color3.fromRGB(110, 200, 170) },
-	{ nom = "Trophée", forme = "trophee", couleur = Color3.fromRGB(255, 215, 90) },
-	{ nom = "Lanterne", forme = "lanterne", couleur = Color3.fromRGB(255, 170, 60) },
-	{ nom = "Cristal géant", forme = "cristal", couleur = Color3.fromRGB(150, 110, 255) },
-	{ nom = "Bouteille à la mer", forme = "bouteille", couleur = Color3.fromRGB(110, 200, 140) },
-	{ nom = "Masque ancien", forme = "masque", couleur = Color3.fromRGB(230, 160, 60) },
-	{ nom = "Œuf de dinosaure", forme = "oeufdino", couleur = Color3.fromRGB(170, 210, 120) },
+	{ nom = "Caillou rond", forme = "pierre", couleur = Color3.fromRGB(150, 150, 150), r = 1, kilos = 0.4 },
+	{ nom = "Galet lisse", forme = "pierre", couleur = Color3.fromRGB(180, 175, 165), r = 1, kilos = 0.5 },
+	{ nom = "Silex taillé", forme = "pierre", couleur = Color3.fromRGB(90, 90, 100), r = 1, kilos = 0.6 },
+	{ nom = "Morceau de charbon", forme = "pierre", couleur = Color3.fromRGB(50, 50, 55), r = 1, kilos = 0.5 },
+	{ nom = "Brique cassée", forme = "pierre", couleur = Color3.fromRGB(180, 90, 60), r = 1, kilos = 1.2 },
+	{ nom = "Vieux bouton", forme = "piece", couleur = Color3.fromRGB(120, 80, 50), r = 1, kilos = 0.1 },
+	{ nom = "Pièce de cuivre", forme = "piece", couleur = Color3.fromRGB(200, 120, 70), r = 1, kilos = 0.1 },
+	{ nom = "Jeton de bois", forme = "piece", couleur = Color3.fromRGB(170, 120, 70), r = 1, kilos = 0.1 },
+	{ nom = "Clou rouillé", forme = "epee", couleur = Color3.fromRGB(140, 90, 60), r = 1, kilos = 0.2 },
+	{ nom = "Vieille clé", forme = "cle", couleur = Color3.fromRGB(130, 120, 110), r = 1, kilos = 0.2 },
+	{ nom = "Clé de cave", forme = "cle", couleur = Color3.fromRGB(100, 90, 80), r = 1, kilos = 0.3 },
+	{ nom = "Fer à cheval", forme = "anneau", couleur = Color3.fromRGB(120, 120, 130), r = 1, kilos = 0.8 },
+	{ nom = "Bague en fer", forme = "anneau", couleur = Color3.fromRGB(150, 150, 160), r = 1, kilos = 0.1 },
+	{ nom = "Anneau de bois", forme = "anneau", couleur = Color3.fromRGB(160, 110, 60), r = 1, kilos = 0.2 },
+	{ nom = "Os de poulet", forme = "os", couleur = Color3.fromRGB(235, 225, 200), r = 1, kilos = 0.2 },
+	{ nom = "Arête de poisson", forme = "os", couleur = Color3.fromRGB(220, 220, 210), r = 1, kilos = 0.1 },
+	{ nom = "Os de chien", forme = "os", couleur = Color3.fromRGB(240, 230, 205), r = 1, kilos = 0.6 },
+	{ nom = "Crâne de souris", forme = "crane", couleur = Color3.fromRGB(235, 225, 200), r = 1, kilos = 0.2 },
+	{ nom = "Crâne de lapin", forme = "crane", couleur = Color3.fromRGB(230, 220, 195), r = 1, kilos = 0.4 },
+	{ nom = "Coquillage", forme = "bouteille", couleur = Color3.fromRGB(240, 200, 180), r = 1, kilos = 0.2 },
+	{ nom = "Bouteille vide", forme = "bouteille", couleur = Color3.fromRGB(120, 190, 130), r = 1, kilos = 0.6 },
+	{ nom = "Bouteille brune", forme = "bouteille", couleur = Color3.fromRGB(130, 80, 40), r = 1, kilos = 0.6 },
+	{ nom = "Fiole de boue", forme = "fiole", couleur = Color3.fromRGB(120, 90, 60), r = 1, kilos = 0.3 },
+	{ nom = "Fiole d'eau sale", forme = "fiole", couleur = Color3.fromRGB(140, 160, 120), r = 1, kilos = 0.3 },
+	{ nom = "Tasse ébréchée", forme = "vase", couleur = Color3.fromRGB(230, 230, 240), r = 1, kilos = 0.4 },
+	{ nom = "Petit pot fêlé", forme = "vase", couleur = Color3.fromRGB(190, 120, 80), r = 1, kilos = 0.8 },
+	{ nom = "Pot de fleurs", forme = "vase", couleur = Color3.fromRGB(200, 100, 60), r = 1, kilos = 1.5 },
+	{ nom = "Vieux livre mouillé", forme = "livre", couleur = Color3.fromRGB(110, 80, 60), r = 1, kilos = 0.8 },
+	{ nom = "Carnet déchiré", forme = "livre", couleur = Color3.fromRGB(180, 160, 120), r = 1, kilos = 0.4 },
+	{ nom = "Lanterne cassée", forme = "lanterne", couleur = Color3.fromRGB(90, 90, 90), r = 1, kilos = 1 },
+	{ nom = "Bougie fondue", forme = "lanterne", couleur = Color3.fromRGB(240, 230, 200), r = 1, kilos = 0.3 },
+	{ nom = "Petit coffret", forme = "coffre", couleur = Color3.fromRGB(130, 90, 50), r = 1, kilos = 1.5 },
+	{ nom = "Caisse pourrie", forme = "coffre", couleur = Color3.fromRGB(110, 80, 50), r = 1, kilos = 3 },
+	{ nom = "Figurine en bois", forme = "statuette", couleur = Color3.fromRGB(170, 120, 70), r = 1, kilos = 0.5 },
+	{ nom = "Petit nain de jardin", forme = "statuette", couleur = Color3.fromRGB(220, 70, 70), r = 1, kilos = 1.2 },
+	{ nom = "Masque en carton", forme = "masque", couleur = Color3.fromRGB(200, 180, 140), r = 1, kilos = 0.3 },
+	{ nom = "Œuf de caille fossile", forme = "oeufdino", couleur = Color3.fromRGB(220, 210, 180), r = 1, kilos = 0.2 },
+	{ nom = "Cristal de sel", forme = "cristal", couleur = Color3.fromRGB(240, 240, 245), r = 1, kilos = 0.3 },
+	{ nom = "Petite géode", forme = "cristal", couleur = Color3.fromRGB(160, 140, 200), r = 1, kilos = 0.8 },
+	{ nom = "Couvercle de casserole", forme = "piece", couleur = Color3.fromRGB(170, 170, 180), r = 1, kilos = 0.7 },
+	{ nom = "Pierre de lune", forme = "pierre", couleur = Color3.fromRGB(200, 210, 240), r = 2, kilos = 0.8 },
+	{ nom = "Quartz rose", forme = "cristal", couleur = Color3.fromRGB(255, 170, 200), r = 2, kilos = 0.6 },
+	{ nom = "Améthyste brute", forme = "cristal", couleur = Color3.fromRGB(170, 110, 230), r = 2, kilos = 0.9 },
+	{ nom = "Jade poli", forme = "pierre", couleur = Color3.fromRGB(90, 190, 120), r = 2, kilos = 0.7 },
+	{ nom = "Ambre ancien", forme = "pierre", couleur = Color3.fromRGB(240, 160, 40), r = 2, kilos = 0.4 },
+	{ nom = "Pièce d'argent", forme = "piece", couleur = Color3.fromRGB(220, 225, 235), r = 2, kilos = 0.1 },
+	{ nom = "Médaille de bronze", forme = "piece", couleur = Color3.fromRGB(200, 130, 60), r = 2, kilos = 0.2 },
+	{ nom = "Pièce romaine", forme = "piece", couleur = Color3.fromRGB(210, 170, 90), r = 2, kilos = 0.1 },
+	{ nom = "Bague d'argent", forme = "anneau", couleur = Color3.fromRGB(220, 220, 235), r = 2, kilos = 0.1 },
+	{ nom = "Bracelet tressé", forme = "anneau", couleur = Color3.fromRGB(180, 120, 60), r = 2, kilos = 0.2 },
+	{ nom = "Clé en laiton", forme = "cle", couleur = Color3.fromRGB(220, 180, 80), r = 2, kilos = 0.3 },
+	{ nom = "Clé de château", forme = "cle", couleur = Color3.fromRGB(90, 90, 100), r = 2, kilos = 0.6 },
+	{ nom = "Dague rouillée", forme = "epee", couleur = Color3.fromRGB(150, 110, 80), r = 2, kilos = 1 },
+	{ nom = "Pointe de flèche", forme = "epee", couleur = Color3.fromRGB(120, 110, 100), r = 2, kilos = 0.2 },
+	{ nom = "Dent de requin", forme = "os", couleur = Color3.fromRGB(245, 240, 225), r = 2, kilos = 0.1 },
+	{ nom = "Griffe d'ours", forme = "os", couleur = Color3.fromRGB(230, 215, 190), r = 2, kilos = 0.3 },
+	{ nom = "Crâne de renard", forme = "crane", couleur = Color3.fromRGB(235, 225, 200), r = 2, kilos = 0.6 },
+	{ nom = "Crâne de loup", forme = "crane", couleur = Color3.fromRGB(230, 220, 200), r = 2, kilos = 1 },
+	{ nom = "Vase bleu", forme = "vase", couleur = Color3.fromRGB(70, 120, 220), r = 2, kilos = 1.2 },
+	{ nom = "Amphore", forme = "vase", couleur = Color3.fromRGB(200, 110, 60), r = 2, kilos = 4 },
+	{ nom = "Jarre à miel", forme = "vase", couleur = Color3.fromRGB(240, 180, 60), r = 2, kilos = 2 },
+	{ nom = "Fiole verte", forme = "fiole", couleur = Color3.fromRGB(90, 220, 110), r = 2, kilos = 0.3 },
+	{ nom = "Potion bleue", forme = "fiole", couleur = Color3.fromRGB(80, 150, 255), r = 2, kilos = 0.3 },
+	{ nom = "Grimoire usé", forme = "livre", couleur = Color3.fromRGB(90, 50, 110), r = 2, kilos = 1.2 },
+	{ nom = "Carte au trésor", forme = "livre", couleur = Color3.fromRGB(230, 210, 160), r = 2, kilos = 0.2 },
+	{ nom = "Lanterne de mineur", forme = "lanterne", couleur = Color3.fromRGB(200, 150, 60), r = 2, kilos = 1.5 },
+	{ nom = "Lampe à huile", forme = "lanterne", couleur = Color3.fromRGB(200, 170, 90), r = 2, kilos = 1 },
+	{ nom = "Coffre de marin", forme = "coffre", couleur = Color3.fromRGB(120, 80, 50), r = 2, kilos = 6 },
+	{ nom = "Boîte à musique", forme = "coffre", couleur = Color3.fromRGB(200, 140, 180), r = 2, kilos = 1 },
+	{ nom = "Statuette de chat", forme = "statuette", couleur = Color3.fromRGB(60, 60, 70), r = 2, kilos = 0.8 },
+	{ nom = "Idole de pierre", forme = "statuette", couleur = Color3.fromRGB(140, 140, 130), r = 2, kilos = 3 },
+	{ nom = "Masque de fête", forme = "masque", couleur = Color3.fromRGB(240, 90, 150), r = 2, kilos = 0.3 },
+	{ nom = "Masque de bois", forme = "masque", couleur = Color3.fromRGB(160, 110, 60), r = 2, kilos = 0.7 },
+	{ nom = "Bouteille de pirate", forme = "bouteille", couleur = Color3.fromRGB(90, 140, 90), r = 2, kilos = 0.8 },
+	{ nom = "Message ancien", forme = "bouteille", couleur = Color3.fromRGB(110, 200, 160), r = 2, kilos = 0.6 },
+	{ nom = "Œuf de lézard fossile", forme = "oeufdino", couleur = Color3.fromRGB(190, 200, 150), r = 2, kilos = 0.5 },
+	{ nom = "Petit trophée", forme = "trophee", couleur = Color3.fromRGB(210, 170, 90), r = 2, kilos = 1 },
+	{ nom = "Météorite naine", forme = "meteorite", couleur = Color3.fromRGB(90, 80, 100), r = 2, kilos = 2 },
+	{ nom = "Couronne de fleurs", forme = "couronne", couleur = Color3.fromRGB(255, 150, 190), r = 2, kilos = 0.2 },
+	{ nom = "Corne de bélier", forme = "os", couleur = Color3.fromRGB(200, 180, 150), r = 2, kilos = 1.5 },
+	{ nom = "Saphir brut", forme = "cristal", couleur = Color3.fromRGB(60, 110, 255), r = 3, kilos = 0.4 },
+	{ nom = "Rubis brut", forme = "cristal", couleur = Color3.fromRGB(240, 40, 70), r = 3, kilos = 0.4 },
+	{ nom = "Émeraude brute", forme = "cristal", couleur = Color3.fromRGB(40, 210, 110), r = 3, kilos = 0.4 },
+	{ nom = "Topaze dorée", forme = "cristal", couleur = Color3.fromRGB(255, 190, 60), r = 3, kilos = 0.4 },
+	{ nom = "Pièce d'or", forme = "piece", couleur = Color3.fromRGB(255, 205, 60), r = 3, kilos = 0.1 },
+	{ nom = "Doublon espagnol", forme = "piece", couleur = Color3.fromRGB(245, 190, 50), r = 3, kilos = 0.1 },
+	{ nom = "Bague d'or", forme = "anneau", couleur = Color3.fromRGB(255, 200, 60), r = 3, kilos = 0.1 },
+	{ nom = "Collier de perles", forme = "anneau", couleur = Color3.fromRGB(245, 240, 250), r = 3, kilos = 0.2 },
+	{ nom = "Clé dorée", forme = "cle", couleur = Color3.fromRGB(255, 200, 60), r = 3, kilos = 0.3 },
+	{ nom = "Épée de chevalier", forme = "epee", couleur = Color3.fromRGB(200, 205, 215), r = 3, kilos = 3 },
+	{ nom = "Sabre de pirate", forme = "epee", couleur = Color3.fromRGB(210, 210, 220), r = 3, kilos = 2 },
+	{ nom = "Crâne de tigre", forme = "crane", couleur = Color3.fromRGB(240, 230, 205), r = 3, kilos = 2 },
+	{ nom = "Crâne de crocodile", forme = "crane", couleur = Color3.fromRGB(200, 200, 170), r = 3, kilos = 4 },
+	{ nom = "Défense de mammouth", forme = "os", couleur = Color3.fromRGB(245, 235, 210), r = 3, kilos = 25 },
+	{ nom = "Vase de porcelaine", forme = "vase", couleur = Color3.fromRGB(240, 245, 255), r = 3, kilos = 2 },
+	{ nom = "Urne royale", forme = "vase", couleur = Color3.fromRGB(150, 60, 160), r = 3, kilos = 5 },
+	{ nom = "Élixir rouge", forme = "fiole", couleur = Color3.fromRGB(240, 50, 60), r = 3, kilos = 0.3 },
+	{ nom = "Potion violette", forme = "fiole", couleur = Color3.fromRGB(170, 80, 255), r = 3, kilos = 0.3 },
+	{ nom = "Grimoire de feu", forme = "livre", couleur = Color3.fromRGB(220, 70, 40), r = 3, kilos = 2 },
+	{ nom = "Livre des étoiles", forme = "livre", couleur = Color3.fromRGB(60, 60, 140), r = 3, kilos = 2 },
+	{ nom = "Lanterne chinoise", forme = "lanterne", couleur = Color3.fromRGB(240, 60, 50), r = 3, kilos = 0.8 },
+	{ nom = "Coffre de pirate", forme = "coffre", couleur = Color3.fromRGB(140, 90, 40), r = 3, kilos = 12 },
+	{ nom = "Statuette de jade", forme = "statuette", couleur = Color3.fromRGB(80, 200, 130), r = 3, kilos = 2 },
+	{ nom = "Totem ancien", forme = "statuette", couleur = Color3.fromRGB(170, 120, 70), r = 3, kilos = 8 },
+	{ nom = "Masque de samouraï", forme = "masque", couleur = Color3.fromRGB(190, 40, 40), r = 3, kilos = 2 },
+	{ nom = "Masque vénitien", forme = "masque", couleur = Color3.fromRGB(255, 215, 90), r = 3, kilos = 0.5 },
+	{ nom = "Trophée d'argent", forme = "trophee", couleur = Color3.fromRGB(220, 225, 235), r = 3, kilos = 3 },
+	{ nom = "Météorite de fer", forme = "meteorite", couleur = Color3.fromRGB(110, 100, 110), r = 3, kilos = 8 },
+	{ nom = "Œuf de raptor", forme = "oeufdino", couleur = Color3.fromRGB(170, 210, 120), r = 3, kilos = 3 },
+	{ nom = "Couronne de baron", forme = "couronne", couleur = Color3.fromRGB(210, 170, 80), r = 3, kilos = 1 },
+	{ nom = "Diamant brut", forme = "cristal", couleur = Color3.fromRGB(170, 240, 255), r = 4, kilos = 0.3 },
+	{ nom = "Opale de feu", forme = "cristal", couleur = Color3.fromRGB(255, 120, 60), r = 4, kilos = 0.3 },
+	{ nom = "Cristal de glace", forme = "cristal", couleur = Color3.fromRGB(170, 230, 255), r = 4, kilos = 3 },
+	{ nom = "Pièce de platine", forme = "piece", couleur = Color3.fromRGB(230, 235, 245), r = 4, kilos = 0.1 },
+	{ nom = "Anneau de sorcier", forme = "anneau", couleur = Color3.fromRGB(140, 80, 230), r = 4, kilos = 0.1 },
+	{ nom = "Clé des abysses", forme = "cle", couleur = Color3.fromRGB(40, 80, 160), r = 4, kilos = 0.5 },
+	{ nom = "Épée runique", forme = "epee", couleur = Color3.fromRGB(110, 170, 255), r = 4, kilos = 4 },
+	{ nom = "Hache de viking", forme = "epee", couleur = Color3.fromRGB(170, 170, 180), r = 4, kilos = 5 },
+	{ nom = "Crâne de troll", forme = "crane", couleur = Color3.fromRGB(130, 160, 110), r = 4, kilos = 12 },
+	{ nom = "Côte de baleine", forme = "os", couleur = Color3.fromRGB(240, 235, 220), r = 4, kilos = 60 },
+	{ nom = "Vase des pharaons", forme = "vase", couleur = Color3.fromRGB(255, 200, 70), r = 4, kilos = 6 },
+	{ nom = "Élixir de vie", forme = "fiole", couleur = Color3.fromRGB(120, 255, 160), r = 4, kilos = 0.3 },
+	{ nom = "Grimoire interdit", forme = "livre", couleur = Color3.fromRGB(60, 20, 80), r = 4, kilos = 3 },
+	{ nom = "Lanterne fantôme", forme = "lanterne", couleur = Color3.fromRGB(150, 255, 220), r = 4, kilos = 1 },
+	{ nom = "Coffre royal", forme = "coffre", couleur = Color3.fromRGB(170, 40, 60), r = 4, kilos = 20 },
+	{ nom = "Statue de pharaon", forme = "statuette", couleur = Color3.fromRGB(240, 190, 60), r = 4, kilos = 15 },
+	{ nom = "Masque de jaguar", forme = "masque", couleur = Color3.fromRGB(240, 170, 40), r = 4, kilos = 2 },
+	{ nom = "Trophée d'or", forme = "trophee", couleur = Color3.fromRGB(255, 205, 60), r = 4, kilos = 4 },
+	{ nom = "Météorite brillante", forme = "meteorite", couleur = Color3.fromRGB(80, 70, 120), r = 4, kilos = 15 },
+	{ nom = "Œuf de tricératops", forme = "oeufdino", couleur = Color3.fromRGB(200, 170, 110), r = 4, kilos = 10 },
+	{ nom = "Cœur de volcan", forme = "meteorite", couleur = Color3.fromRGB(255, 90, 30), r = 5, kilos = 40 },
+	{ nom = "Larme de sirène", forme = "cristal", couleur = Color3.fromRGB(110, 220, 255), r = 5, kilos = 0.2 },
+	{ nom = "Épée du roi", forme = "epee", couleur = Color3.fromRGB(255, 215, 80), r = 5, kilos = 6 },
+	{ nom = "Couronne du roi perdu", forme = "couronne", couleur = Color3.fromRGB(255, 205, 60), r = 5, kilos = 3 },
+	{ nom = "Crâne de dragon", forme = "crane", couleur = Color3.fromRGB(210, 190, 160), r = 5, kilos = 80 },
+	{ nom = "Œuf de T-Rex", forme = "oeufdino", couleur = Color3.fromRGB(180, 140, 90), r = 5, kilos = 25 },
+	{ nom = "Grimoire de Merlin", forme = "livre", couleur = Color3.fromRGB(90, 60, 200), r = 5, kilos = 4 },
+	{ nom = "Coffre d'Atlantide", forme = "coffre", couleur = Color3.fromRGB(60, 180, 200), r = 5, kilos = 30 },
+	{ nom = "Masque doré du pharaon", forme = "masque", couleur = Color3.fromRGB(255, 200, 60), r = 5, kilos = 10 },
+	{ nom = "Lampe du génie", forme = "lanterne", couleur = Color3.fromRGB(255, 190, 60), r = 5, kilos = 2 },
+	{ nom = "Trident des mers", forme = "epee", couleur = Color3.fromRGB(90, 200, 230), r = 6, kilos = 20 },
+	{ nom = "Couronne des océans", forme = "couronne", couleur = Color3.fromRGB(70, 190, 230), r = 6, kilos = 5 },
+	{ nom = "Œuf de phénix", forme = "oeufdino", couleur = Color3.fromRGB(255, 120, 50), r = 6, kilos = 8 },
+	{ nom = "Plume de griffon dorée", forme = "os", couleur = Color3.fromRGB(255, 210, 90), r = 6, kilos = 0.5 },
+	{ nom = "Cristal du temps", forme = "cristal", couleur = Color3.fromRGB(200, 150, 255), r = 6, kilos = 5 },
+	{ nom = "Statue du kraken", forme = "statuette", couleur = Color3.fromRGB(90, 60, 140), r = 6, kilos = 200 },
+	{ nom = "Sceptre des dieux", forme = "epee", couleur = Color3.fromRGB(255, 240, 180), r = 7, kilos = 10 },
+	{ nom = "Calice divin", forme = "trophee", couleur = Color3.fromRGB(255, 230, 140), r = 7, kilos = 5 },
+	{ nom = "Étoile tombée", forme = "meteorite", couleur = Color3.fromRGB(255, 245, 170), r = 7, kilos = 50 },
+	{ nom = "Ailes d'ange", forme = "os", couleur = Color3.fromRGB(250, 250, 255), r = 7, kilos = 3 },
+	{ nom = "Fragment de galaxie", forme = "cristal", couleur = Color3.fromRGB(150, 110, 255), r = 8, kilos = 20 },
+	{ nom = "Couronne céleste", forme = "couronne", couleur = Color3.fromRGB(170, 230, 255), r = 8, kilos = 8 },
+	{ nom = "Lune miniature", forme = "meteorite", couleur = Color3.fromRGB(210, 215, 230), r = 8, kilos = 500 },
+	{ nom = "Œuf de l'univers", forme = "oeufdino", couleur = Color3.fromRGB(30, 20, 60), r = 9, kilos = 1000 },
+	{ nom = "Cœur du jeu", forme = "cristal", couleur = Color3.fromRGB(255, 80, 200), r = 9, kilos = 1 },
 }
+Config.RELIQUES_PAR_RARETE = {}
+for i, objet in Config.RELIQUES do
+	Config.RELIQUES_PAR_RARETE[objet.r] = Config.RELIQUES_PAR_RARETE[objet.r] or {}
+	table.insert(Config.RELIQUES_PAR_RARETE[objet.r], i)
+end
 -- rareté des reliques (même noms que les pets) : poids de tirage et argent par seconde de base
 Config.RARETES_RELIQUES = {
 	{ rarete = "Commun", poids = 55, gain = 3 },
@@ -612,13 +762,15 @@ Config.RARETES_RELIQUES = {
 	{ rarete = "Céleste", poids = 0.05, gain = 100000 },
 	{ rarete = "Secret", poids = 0.01, gain = 1000000 },
 }
+-- taille d'après le poids (rapport entre le poids tiré et le poids de base de l'objet)
 Config.TAILLES_RELIQUES = {
-	{ nom = "Petite", echelle = 0.8, bonus = 0.8, poids = 30 },
-	{ nom = "Normale", echelle = 1, bonus = 1, poids = 45 },
-	{ nom = "Grande", echelle = 1.25, bonus = 1.6, poids = 18 },
-	{ nom = "Énorme", echelle = 1.55, bonus = 3, poids = 6 },
-	{ nom = "Colossale", echelle = 2, bonus = 8, poids = 1 },
+	{ nom = "Petite", jusqua = 0.9 },
+	{ nom = "Normale", jusqua = 1.8 },
+	{ nom = "Grande", jusqua = 4 },
+	{ nom = "Énorme", jusqua = 10 },
+	{ nom = "Colossale", jusqua = math.huge },
 }
+Config.POIDS_MAX_RELIQUE = 40 -- au maximum 40 fois le poids de base
 -- mutations : un effet rare qui multiplie ce que rapporte la relique
 Config.MUTATIONS_RELIQUES = {
 	{ nom = "Dorée", chance = 0.05, bonus = 3, couleur = Color3.fromRGB(255, 200, 50) },
@@ -699,9 +851,21 @@ end
 function Config.tirerRelique(chance)
 	local evenement = Config.evenementActuel()
 	chance *= (evenement and evenement.chance) or 1
+	-- rareté, puis un objet au hasard parmi ceux de cette rareté
 	local r = tirerDans(Config.RARETES_RELIQUES, chance)
-	local t = tirerDans(Config.TAILLES_RELIQUES, math.sqrt(chance))
-	local kilos = math.floor(Config.TAILLES_RELIQUES[t].echelle ^ 3 * hasardRelique:NextNumber(0.6, 1.6) * (2 + r * 1.5) * 10) / 10
+	local liste = Config.RELIQUES_PAR_RARETE[r] or Config.RELIQUES_PAR_RARETE[1]
+	local t = liste[hasardRelique:NextInteger(1, #liste)]
+	-- poids : la plupart du temps proche du poids de base ; les gros poids sont de plus en plus rares (jusqu'à 40 fois).
+	-- Environ 2 % des objets pèsent plus de 5 fois leur poids de base, 1 sur 2000 plus de 40 fois.
+	local rapport = math.min(Config.POIDS_MAX_RELIQUE, 0.6 * math.exp(-math.log(1 - hasardRelique:NextNumber() * 0.99999) * 0.55 * chance ^ 0.3))
+	local kilos = math.floor(Config.RELIQUES[t].kilos * rapport * 100 + 0.5) / 100
+	local s = #Config.TAILLES_RELIQUES
+	for i, taille in Config.TAILLES_RELIQUES do
+		if rapport < taille.jusqua then
+			s = i
+			break
+		end
+	end
 	local m = 0
 	local tirage = hasardRelique:NextNumber()
 	for i = #Config.MUTATIONS_RELIQUES, 1, -1 do
@@ -711,15 +875,27 @@ function Config.tirerRelique(chance)
 			break
 		end
 	end
-	return { t = hasardRelique:NextInteger(1, #Config.RELIQUES), r = r, s = t, p = kilos, m = m }
+	return { t = t, r = Config.RELIQUES[t].r, s = s, p = kilos, m = m }
+end
+
+-- taille du modèle 3D d'après le poids (un objet 8 fois plus lourd est 2 fois plus grand)
+function Config.echelleRelique(rel)
+	return math.clamp(Config.rapportPoids(rel) ^ (1 / 3), 0.7, 3.4)
+end
+
+-- rapport entre le poids de la relique et le poids de base de son objet (1 = normal)
+function Config.rapportPoids(rel)
+	local objet = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
+	return math.max(0.3, (rel.p or objet.kilos) / objet.kilos)
 end
 
 -- argent par seconde d'une relique (sans les bonus du joueur) : la rareté, la taille et le poids comptent
 function Config.gainRelique(rel)
-	local rarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
-	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
+	local objet = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
+	local rarete = Config.RARETES_RELIQUES[objet.r] or Config.RARETES_RELIQUES[1]
 	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
-	return rarete.gain * taille.bonus * (1 + (rel.p or 0) / 40) * (mutation and mutation.bonus or 1)
+	-- plus lourd = plus d'argent : un objet 38 fois plus lourd rapporte environ 23 fois plus
+	return rarete.gain * Config.rapportPoids(rel) ^ 0.86 * (mutation and mutation.bonus or 1)
 end
 
 function Config.prixVenteRelique(rel)

@@ -1995,7 +1995,7 @@ local videReliques = texte(pageReliques, "Pas encore de relique… Mets des pets
 local function portraitRelique(parent, rel, z)
 	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z, Ambient = Color3.fromRGB(170, 170, 180),
 		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.4, -0.8) })
-	local modele = ModelesReliques.creer({ t = rel.t, r = rel.r, s = 2, p = rel.p, m = rel.m })
+	local modele = ModelesReliques.creer({ t = rel.t, r = rel.r, m = rel.m })
 	modele:PivotTo(CFrame.Angles(0, 0.5, 0))
 	modele.Parent = vue
 	local camera = Instance.new("Camera")
@@ -2059,7 +2059,7 @@ local function rafraichirReliques()
 			tr1.Enabled = false
 		end
 		texte(fond, infosRarete.rarete, { Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.08), TextColor3 = couleur, ZIndex = 24 })
-		local t3 = texte(fond, taille.nom .. "  -  " .. string.format("%.1f", rel.p or 0) .. " kg", { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.07),
+		local t3 = texte(fond, taille.nom .. "  -  " .. string.format("%.2f", rel.p or 0) .. " kg", { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.07),
 			ZIndex = 24, TextColor3 = Color3.fromRGB(120, 110, 150) })
 		local tr3 = t3:FindFirstChildOfClass("UIStroke")
 		if tr3 then
@@ -2206,7 +2206,7 @@ local function montrerRelique(rel, vendue, prix)
 	if tr then
 		tr.Enabled = false
 	end
-	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. string.format("%.1f", rel.p or 0) .. " kg")
+	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. string.format("%.2f", rel.p or 0) .. " kg")
 	texte(carteR, detail, { Position = UDim2.new(0, x, 0.66, 0), Size = UDim2.new(1, -x - 10, 0.24, 0), TextColor3 = vendue and Color3.fromRGB(80, 210, 100) or couleur,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
 	if rare then

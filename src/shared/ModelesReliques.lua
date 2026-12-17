@@ -176,10 +176,80 @@ FORMES.oeufdino = function(m, c, mat)
 	piece(m, "Fissure", Vector3.new(0.08, 0.6, 0.08), CFrame.new(0.3, 2.2, -0.75) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(255, 240, 150), Enum.Material.Neon)
 end
 
+FORMES.pierre = function(m, c, mat)
+	piece(m, "Pierre", Vector3.new(2.2, 1.6, 1.9), CFrame.new(0, 0.8, 0) * CFrame.Angles(0.2, 0.6, 0.1), c, mat == Enum.Material.SmoothPlastic and Enum.Material.Slate or mat, "boule")
+	piece(m, "Bosse", Vector3.new(1.2, 1, 1.1), CFrame.new(0.5, 1.2, 0.3), clair(c, 0.15), mat == Enum.Material.SmoothPlastic and Enum.Material.Slate or mat, "boule")
+	piece(m, "Reflet", Vector3.new(0.4, 0.25, 0.2), CFrame.new(-0.4, 1.4, -0.75), clair(c, 0.6), Enum.Material.SmoothPlastic, "boule")
+end
+
+FORMES.piece = function(m, c, mat)
+	piece(m, "Support", Vector3.new(0.3, 0.8, 0.3), CFrame.new(0, 0.4, 0.3), Color3.fromRGB(80, 60, 40), Enum.Material.Wood)
+	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
+	piece(m, "Disque", Vector3.new(2.2, 0.3, 2.2), CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(90), 0, 0), c, metal, "cylindre")
+	piece(m, "Bord", Vector3.new(1.7, 0.34, 1.7), CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(90), 0, 0), clair(c, 0.25), metal, "cylindre")
+	piece(m, "Motif", Vector3.new(0.7, 0.7, 0.1), CFrame.new(0, 1.5, -0.2) * CFrame.Angles(0, 0, math.rad(45)), fonce(c, 0.2), metal)
+end
+
+FORMES.anneau = function(m, c, mat)
+	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
+	piece(m, "Coussin", Vector3.new(2, 0.6, 2), CFrame.new(0, 0.3, 0), Color3.fromRGB(160, 40, 70), Enum.Material.Fabric)
+	for k = 0, 11 do
+		local a = k / 12 * math.pi * 2
+		piece(m, "Anneau", Vector3.new(0.3, 0.55, 0.3), CFrame.new(math.cos(a) * 0.7, 1.4 + math.sin(a) * 0.7, 0) * CFrame.Angles(0, 0, a), c, metal)
+	end
+	piece(m, "Pierre", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 2.15, 0), Color3.fromRGB(120, 220, 255), Enum.Material.Neon, "boule")
+end
+
+FORMES.epee = function(m, c, mat)
+	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
+	piece(m, "Socle", Vector3.new(1.8, 0.6, 1.4), CFrame.new(0, 0.3, 0), Color3.fromRGB(120, 115, 110), Enum.Material.Slate)
+	piece(m, "Lame", Vector3.new(0.4, 2.6, 0.15), CFrame.new(0, 1.6, 0), c, metal)
+	piece(m, "Garde", Vector3.new(1.3, 0.22, 0.3), CFrame.new(0, 3, 0), Color3.fromRGB(220, 180, 80), Enum.Material.Metal)
+	piece(m, "Poignee", Vector3.new(0.22, 0.7, 0.22), CFrame.new(0, 3.45, 0), Color3.fromRGB(90, 55, 35), Enum.Material.Wood)
+	piece(m, "Pommeau", Vector3.new(0.35, 0.35, 0.35), CFrame.new(0, 3.85, 0), clair(c, 0.2), Enum.Material.Neon, "boule")
+end
+
+FORMES.os = function(m, c, mat)
+	piece(m, "Tige", Vector3.new(0.5, 2.4, 0.5), CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(80)), c, mat, "cylindre")
+	for _, x in { -1.25, 1.25 } do
+		for _, z in { -0.25, 0.25 } do
+			piece(m, "Bout", Vector3.new(0.6, 0.6, 0.6), CFrame.new(x, 0.6 + x * 0.08, z), c, mat, "boule")
+		end
+	end
+end
+
+FORMES.fiole = function(m, c, mat)
+	local verre = piece(m, "Fiole", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 0.8, 0), Color3.fromRGB(220, 240, 255), Enum.Material.Glass, "boule")
+	verre.Transparency = 0.4
+	piece(m, "Liquide", Vector3.new(1.1, 0.9, 1.1), CFrame.new(0, 0.65, 0), c, Enum.Material.Neon, "boule")
+	piece(m, "Col", Vector3.new(0.45, 0.8, 0.45), CFrame.new(0, 1.75, 0), Color3.fromRGB(220, 240, 255), Enum.Material.Glass, "cylindre").Transparency = 0.4
+	piece(m, "Bouchon", Vector3.new(0.5, 0.3, 0.5), CFrame.new(0, 2.25, 0), Color3.fromRGB(150, 100, 60), Enum.Material.Wood, "cylindre")
+end
+
+FORMES.livre = function(m, c, mat)
+	piece(m, "Couverture", Vector3.new(1.8, 0.5, 2.3), CFrame.new(0, 0.25, 0), c, Enum.Material.Fabric)
+	piece(m, "Pages", Vector3.new(1.65, 0.38, 2.15), CFrame.new(0.06, 0.26, 0), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic)
+	piece(m, "Dos", Vector3.new(0.2, 0.55, 2.3), CFrame.new(-0.85, 0.27, 0), fonce(c), Enum.Material.Fabric)
+	piece(m, "Fermoir", Vector3.new(0.3, 0.3, 0.5), CFrame.new(0.85, 0.3, 0), Color3.fromRGB(230, 190, 80), Enum.Material.Metal)
+	piece(m, "Symbole", Vector3.new(0.6, 0.05, 0.6), CFrame.new(0, 0.52, 0) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(255, 220, 120), Enum.Material.Neon)
+end
+
+FORMES.cle = function(m, c, mat)
+	local metal = mat == Enum.Material.SmoothPlastic and Enum.Material.Metal or mat
+	piece(m, "Coussin", Vector3.new(2.4, 0.4, 1.4), CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 50, 110), Enum.Material.Fabric)
+	for k = 0, 9 do
+		local a = k / 10 * math.pi * 2
+		piece(m, "Anneau", Vector3.new(0.22, 0.3, 0.22), CFrame.new(-0.7 + math.cos(a) * 0.4, 0.55, math.sin(a) * 0.4) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, 0, a), c, metal)
+	end
+	piece(m, "Tige", Vector3.new(1.4, 0.18, 0.18), CFrame.new(0.2, 0.55, 0), c, metal)
+	piece(m, "Dent", Vector3.new(0.15, 0.18, 0.35), CFrame.new(0.75, 0.55, 0.18), c, metal)
+	piece(m, "Dent", Vector3.new(0.15, 0.18, 0.25), CFrame.new(0.5, 0.55, 0.14), c, metal)
+end
+
 -- Crée le modèle d'une relique { t, r, s, p, m }. Le bas de l'objet est au point d'origine.
+-- Sans poids (p = nil), l'objet a sa taille normale (pour les portraits).
 function ModelesReliques.creer(rel, echelleEnPlus)
 	local type_ = Config.RELIQUES[rel.t] or Config.RELIQUES[1]
-	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
 	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
 	local couleur = type_.couleur
 	local matiere = Enum.Material.SmoothPlastic
@@ -203,7 +273,8 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 			end
 		end
 	end
-	local echelle = taille.echelle * (echelleEnPlus or 1)
+	-- plus l'objet est lourd, plus il est gros
+	local echelle = Config.echelleRelique(rel) * (echelleEnPlus or 1)
 	local racine = Instance.new("Part")
 	racine.Name = "Racine"
 	racine.Size = Vector3.new(0.2, 0.2, 0.2)
@@ -218,7 +289,7 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 		modele:ScaleTo(echelle)
 	end
 	-- les reliques rares brillent et scintillent
-	local ordre = rel.r or 1
+	local ordre = type_.r or rel.r or 1
 	if ordre >= 4 or mutation then
 		local etincelles = Instance.new("ParticleEmitter")
 		etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
