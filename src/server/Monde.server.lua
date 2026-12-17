@@ -1418,8 +1418,7 @@ for i = 0, SEGMENTS - 1 do
 	local longueur = 2 * math.pi * RAYON_ROUTE / SEGMENTS + 0.6
 	local centre = Vector3.new(math.sin(a), 0, math.cos(a)) * RAYON_ROUTE
 	local repereRoute = CFrame.lookAt(centre, centre + Vector3.new(math.cos(a), 0, -math.sin(a)))
-	-- chemin de pierre comme les autres allées : pavés au milieu, bandes de terre battue,
-	-- bordures en pierre plate, et de temps en temps un caillou ou une touffe d'herbe sur le bord
+	-- chemin de pierre comme les autres allées : pavés au milieu, bandes de terre battue, bordures en pierre plate
 	part({ Name = "Route", Size = Vector3.new(LARGEUR_ROUTE - 7, 1, longueur), CFrame = repereRoute + Vector3.new(0, -0.35, 0),
 		Material = Enum.Material.Cobblestone, Color = (i % 3 == 0) and Color3.fromRGB(184, 178, 168) or Color3.fromRGB(178, 172, 162), Parent = route })
 	for _, cote in { -1, 1 } do
@@ -1427,18 +1426,6 @@ for i = 0, SEGMENTS - 1 do
 			Material = Enum.Material.Ground, Color = Color3.fromRGB(150, 118, 82), Parent = route })
 		part({ Name = "BordureRoute", Size = Vector3.new(1.2, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 0.6), -0.3, 0),
 			Material = Enum.Material.Slate, Color = Color3.fromRGB(140, 134, 128), Parent = route })
-		if (i + (cote > 0 and 1 or 0)) % 3 == 0 then
-			local h = Random.new(i * 7 + (cote > 0 and 3 or 0))
-			local decalage = h:NextNumber(-longueur / 3, longueur / 3)
-			if h:NextNumber() < 0.5 then
-				part({ Name = "Caillou", Shape = Enum.PartType.Ball, Size = Vector3.new(h:NextNumber(1, 1.8), h:NextNumber(0.7, 1.1), h:NextNumber(1, 1.8)),
-					CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 1.8), 0.1, decalage), Material = Enum.Material.Slate,
-					Color = Color3.fromRGB(150, 146, 140), CanCollide = false, Parent = route })
-			else
-				part({ Name = "Touffe", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 1.2, 2), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 1.9), 0.2, decalage),
-					Material = Enum.Material.Grass, Color = Color3.fromRGB(95, 170, 70), CanCollide = false, Parent = route })
-			end
-		end
 	end
 end
 
@@ -1590,10 +1577,27 @@ local function construireBase(i)
 	-- sol en planches avec une bordure de pierre
 	-- rebord en pierre grise toute simple (style blocs), un peu plus haut que l'herbe
 	local GRIS = Color3.fromRGB(163, 162, 165)
-	for _, cote in { { 0, demi + 1, TAILLE_BASE + 4, 2 }, { 0, -demi - 1, TAILLE_BASE + 4, 2 }, { demi + 1, 0, 2, TAILLE_BASE }, { -demi - 1, 0, 2, TAILLE_BASE } } do
+	-- devant, le rebord s'ouvre entre les deux piliers de l'arche : c'est la vraie entrée de la base
+	local OUVERTURE = 11.5
+	local longueurAvant = (TAILLE_BASE + 4) / 2 - OUVERTURE
+	for _, cote in { { 0, demi + 1, TAILLE_BASE + 4, 2 }, { -(OUVERTURE + longueurAvant / 2), -demi - 1, longueurAvant, 2 }, { OUVERTURE + longueurAvant / 2, -demi - 1, longueurAvant, 2 },
+		{ demi + 1, 0, 2, TAILLE_BASE }, { -demi - 1, 0, 2, TAILLE_BASE } } do
 		part({ Name = "Bordure", Size = Vector3.new(cote[3], 1.6, cote[4]), CFrame = repere * CFrame.new(cote[1], 0.5, cote[2]),
 			Material = Enum.Material.Concrete, Color = GRIS, Parent = modele })
 	end
+	-- rampe pavée en pente douce qui part de la route et monte jusqu'au sol de la base (plus de marche à sauter)
+	local rampe = Instance.new("WedgePart")
+	rampe.Name = "RampeEntree"
+	rampe.Anchored = true
+	rampe.Size = Vector3.new(OUVERTURE * 2, 0.9, 4.2)
+	rampe.CFrame = repere * CFrame.new(0, 0.6, -demi - 2.1)
+	rampe.Material = Enum.Material.Cobblestone
+	rampe.Color = Color3.fromRGB(175, 170, 160)
+	rampe.TopSurface = Enum.SurfaceType.Smooth
+	rampe.BottomSurface = Enum.SurfaceType.Smooth
+	rampe.Parent = modele
+	part({ Name = "SeuilEntree", Size = Vector3.new(OUVERTURE * 2, 0.22, 2.2), CFrame = repere * CFrame.new(0, 1.04, -demi + 1.1),
+		Material = Enum.Material.Slate, Color = Color3.fromRGB(150, 144, 136), Parent = modele })
 	part({ Name = "Sol", Size = Vector3.new(TAILLE_BASE, 1, TAILLE_BASE), CFrame = repere * CFrame.new(0, 0.5, 0),
 		Material = Enum.Material.Grass, Color = Color3.fromRGB(120, 185, 80), Parent = modele })
 	-- allée en pierre de l'entrée jusqu'aux socles, et allée des socles
