@@ -53,6 +53,10 @@ local function part(props)
 			p[cle] = valeur
 		end
 	end
+	-- une pièce faite avec debout() est un cylindre couché sur le côté : on lui donne la forme ronde
+	if props.Shape == nil and props.CFrame and math.abs(p.CFrame.RightVector.Y) > 0.95 and math.abs(p.Size.Y - p.Size.Z) < 0.01 then
+		p.Shape = Enum.PartType.Cylinder
+	end
 	p.Parent = props.Parent or carte
 	return p
 end
@@ -129,7 +133,7 @@ Lighting.ClockTime = 14.5
 -- On utilise l'herbe « LeafyGrass » : elle n'a pas de brins 3D,
 -- donc elle est belle et pareille partout sur la carte, sans zone autour du joueur.
 terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(104, 160, 70))
-terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(128, 122, 114))
+terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(165, 155, 140))
 terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(240, 245, 250))
 terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
 
@@ -141,7 +145,26 @@ local function hauteurSol(x, z)
 	local touche = workspace:Raycast(Vector3.new(x, 800, z), Vector3.new(0, -1000, 0), rayonTerrain)
 	return touche and touche.Position.Y or 0
 end
-local SOL = hauteurSol(0, 40)
+-- le terrain met parfois un instant à être « solide » : on réessaie jusqu'à ce que le rayon le touche
+local function mesurerSol()
+	for _ = 1, 100 do
+		local touche = workspace:Raycast(Vector3.new(0, 800, 40), Vector3.new(0, -1000, 0), rayonTerrain)
+		if touche then
+			return touche.Position.Y
+		end
+		task.wait(0.05)
+	end
+	return 0
+end
+local SOL = mesurerSol()
+-- le dessus de l'herbe doit être à la hauteur 0 (tout le reste du jeu est posé dessus).
+-- S'il est plus haut, on refait le sol un peu plus bas.
+if math.abs(SOL) > 0.1 then
+	terrain:Clear()
+	terrain:FillBlock(CFrame.new(0, -6 - SOL, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
+	task.wait(0.1)
+	SOL = mesurerSol()
+end
 
 -- ===== Montagnes réalistes =====
 -- Un relief calculé point par point (bruit de Perlin) tout autour de la carte,
@@ -182,12 +205,12 @@ local function hauteurMontagne(x, z)
 	end
 	-- collines douces au pied des montagnes
 	local collines = (math.noise(x / 160, z / 160, 5.5) + 0.6) * 22
-	local h = anneau * (math.max(collines, 0) + crete * crete * 150)
+	local h = anneau * (math.max(collines, 0) + crete * crete * 120)
 	for _, sommet in GRANDS_SOMMETS do
 		local dx, dz = x - sommet.position.X, z - sommet.position.Z
 		local d2 = (dx * dx + dz * dz) / (sommet.rayon * sommet.rayon)
-		if d2 < 4 then
-			h += math.exp(-d2 * 2.2) * sommet.hauteur * (0.7 + 0.3 * crete)
+		if d2 < 6 then
+			h += math.exp(-d2 * 1.5) * sommet.hauteur * (0.8 + 0.2 * crete)
 		end
 	end
 	return h
@@ -239,14 +262,14 @@ task.spawn(function()
 							local gz = (hauteurs[ix][iz + 1] - hauteurs[ix][iz - 1]) / (2 * RESOLUTION)
 							local pente = math.sqrt(gx * gx + gz * gz)
 							local bruit = math.noise(px / 60, pz / 60, 2.2)
-							local limiteNeige = 290 + bruit * 45
+							local limiteNeige = 250 + bruit * 40
 							for iy = 1, ny do
 								local basVoxel = (iy - 1) * RESOLUTION
 								local plein = math.clamp((h - basVoxel) / RESOLUTION, 0, 1)
 								local matiere = AIR
 								if plein > 0 then
 									local y = basVoxel
-									if y > limiteNeige and pente < 1.5 then
+									if y > limiteNeige and pente < 2.4 then
 										matiere = Enum.Material.Snow
 									elseif pente > 1.25 then
 										-- falaises : bandes de roche claire et foncée
@@ -273,8 +296,8 @@ task.spawn(function()
 	end
 	montagnesFinies = true
 end)
-terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(92, 88, 90))
-terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(120, 105, 85))
+terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(135, 126, 116))
+terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(140, 120, 92))
 
 -- un lac avec une plage
 terrain:FillCylinder(CFrame.new(LAC + Vector3.new(0, -2, 0)), 4, RAYON_LAC + 10, Enum.Material.Sand)
@@ -420,9 +443,7 @@ end
 -- les arbres sont construits petit à petit en arrière-plan, une fois les montagnes finies
 -- (comme ça chaque arbre est posé sur le vrai sol, jamais à moitié dedans)
 task.spawn(function()
-	while not montagnesFinies do
-		task.wait(0.5)
-	end
+	task.wait(1)
 	local function pause(numero)
 		if numero % 20 == 0 then
 			task.wait()
@@ -439,7 +460,7 @@ task.spawn(function()
 	-- forêt dense
 	for numero = 1, 520 do
 		pause(numero)
-		local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
+		local position = pointAuHasard(RAYON_FORET[1], DEBUT_MONTAGNES - 90)
 		if endroitLibre(position, 10) then
 			planter(position, hasard:NextNumber(0.9, 1.7))
 		end
@@ -452,10 +473,13 @@ task.spawn(function()
 			planter(position, hasard:NextNumber(0.8, 1.4))
 		end
 	end
-	-- arbres sur le bas des montagnes
+	-- arbres sur le bas des montagnes (une fois les montagnes construites)
+	while not montagnesFinies do
+		task.wait(0.5)
+	end
 	for numero = 1, 300 do
 		pause(numero)
-		local position = pointAuHasard(RAYON_FORET[2], TAILLE_CARTE / 2)
+		local position = pointAuHasard(DEBUT_MONTAGNES - 90, TAILLE_CARTE / 2)
 		if loinDuLac(position) and hauteurMontagne(position.X, position.Z) < 90 then
 			planter(position, hasard:NextNumber(1, 1.6), 0.88)
 		end
@@ -720,36 +744,6 @@ for _, degres in { 150, 180, 210 } do
 		part({ Name = "Colonne", Shape = Enum.PartType.Cylinder, CFrame = repere * CFrame.new(x, 16.5, 3) * CFrame.Angles(0, 0, math.rad(90)),
 			Size = Vector3.new(32, 2.6, 2.6), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
 	end
-end
-
--- deux petits stands vides à côté de la boutique, pour de futurs magasins
-local function standVide(degres)
-	local position = surPlace(math.rad(degres), 80, 0)
-	local repere = CFrame.lookAt(position, Vector3.new(0, 0, 0))
-	local bois = Color3.fromRGB(150, 105, 65)
-	part({ Name = "Plancher", CFrame = repere * CFrame.new(0, 0.5, 0), Size = Vector3.new(12, 0.6, 9), Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
-	part({ Name = "Comptoir", CFrame = repere * CFrame.new(0, 2, -3), Size = Vector3.new(10, 2.6, 1.6), Material = Enum.Material.WoodPlanks, Color = bois, Parent = place })
-	for _, x in { -5.5, 5.5 } do
-		for _, z in { -4, 4 } do
-			part({ Name = "Poteau", CFrame = repere * CFrame.new(x, 4.5, z), Size = Vector3.new(0.7, 8, 0.7), Material = Enum.Material.Wood, Color = bois, Parent = place })
-		end
-	end
-	part({ Name = "Toit", CFrame = repere * CFrame.new(0, 8.8, 0) * CFrame.Angles(math.rad(-10), 0, 0), Size = Vector3.new(13, 0.5, 10.5),
-		Material = Enum.Material.Fabric, Color = Color3.fromRGB(80, 140, 200), Parent = place })
-	local enseigne = part({ Name = "Enseigne", CFrame = repere * CFrame.new(0, 6.6, -4.2), Size = Vector3.new(8, 1.6, 0.3), Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(240, 225, 190), Parent = place })
-	texteSurPart(enseigne, Enum.NormalId.Front, "BIENTÔT", Color3.fromRGB(90, 60, 40))
-end
-standVide(62)
-standVide(118)
-
--- caisses et tonneaux autour de la boutique
-for _, infos in { { 76, 88 }, { 104, 88 }, { 72, 70 }, { 108, 70 } } do
-	local position = surPlace(math.rad(infos[1]), infos[2], 0)
-	part({ Name = "Caisse", CFrame = CFrame.new(position + Vector3.new(0, 1.25, 0)) * CFrame.Angles(0, hasardDeco:NextNumber(0, 1), 0),
-		Size = Vector3.new(2.5, 2.5, 2.5), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(165, 120, 75), Parent = place })
-	local cft, taillet = debout(3, 2.2, position + Vector3.new(2.6, 1.5, 0.5))
-	part({ Name = "Tonneau", CFrame = cft, Size = taillet, Material = Enum.Material.Wood, Color = Color3.fromRGB(120, 80, 50), Parent = place })
 end
 
 -- ===== Place surélevée : toute la place monte au-dessus de l'herbe =====

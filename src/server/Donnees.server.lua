@@ -344,24 +344,37 @@ local function rafraichir(c)
 	local ok, pages = pcall(function()
 		return c.store:GetSortedAsync(false, TAILLE_TOP)
 	end)
-	local entrees
+	local entrees = {}
 	if ok then
-		entrees = pages:GetCurrentPage()
-	else
-		-- Sauvegarde Roblox pas disponible (jeu pas publié ou accès aux API désactivé) :
-		-- on affiche au moins les joueurs du serveur.
-		entrees = {}
-		for _, joueur in Players:GetPlayers() do
-			local stats = joueur:FindFirstChild("leaderstats")
-			local valeur = c.cle == "Temps" and tempsDeJeu[joueur] or (stats and stats:FindFirstChild(c.cle) and stats[c.cle].Value)
-			if valeur then
-				table.insert(entrees, { key = tostring(joueur.UserId), value = math.floor(valeur) })
-				nomsEnCache[joueur.UserId] = joueur.DisplayName
+		for _, entree in pages:GetCurrentPage() do
+			table.insert(entrees, entree)
+		end
+	end
+	-- on ajoute toujours les joueurs du serveur avec leurs valeurs actuelles
+	-- (utile si la sauvegarde Roblox n'est pas disponible ou pas encore à jour)
+	for _, joueur in Players:GetPlayers() do
+		local stats = joueur:FindFirstChild("leaderstats")
+		local valeur = c.cle == "Temps" and tempsDeJeu[joueur] or (stats and stats:FindFirstChild(c.cle) and stats[c.cle].Value)
+		if valeur then
+			local cle = tostring(joueur.UserId)
+			nomsEnCache[joueur.UserId] = joueur.DisplayName
+			local trouve = false
+			for _, entree in entrees do
+				if entree.key == cle then
+					entree.value = math.max(entree.value, math.floor(valeur))
+					trouve = true
+				end
+			end
+			if not trouve then
+				table.insert(entrees, { key = cle, value = math.floor(valeur) })
 			end
 		end
-		table.sort(entrees, function(a, b)
-			return a.value > b.value
-		end)
+	end
+	table.sort(entrees, function(a, b)
+		return a.value > b.value
+	end)
+	while #entrees > TAILLE_TOP do
+		table.remove(entrees)
 	end
 	local ids = {}
 	for _, entree in entrees do
@@ -390,12 +403,25 @@ for _, c in CLASSEMENTS do
 	creerPanneau(c)
 end
 
+-- premier affichage rapide, puis à chaque arrivée de joueur
+task.delay(4, function()
+	for _, c in CLASSEMENTS do
+		rafraichir(c)
+	end
+end)
+Players.PlayerAdded:Connect(function()
+	task.wait(5)
+	for _, c in CLASSEMENTS do
+		rafraichir(c)
+	end
+end)
+
 while true do
+	task.wait(MISE_A_JOUR)
 	for _, joueur in Players:GetPlayers() do
 		sauverJoueur(joueur)
 	end
 	for _, c in CLASSEMENTS do
 		rafraichir(c)
 	end
-	task.wait(MISE_A_JOUR)
 end
