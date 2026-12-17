@@ -250,7 +250,8 @@ RunService.RenderStepped:Connect(function(dt)
 		etat.dossier.Parent = workspace
 		-- taille de la pierre : toute petite au début d'un niveau, elle grossit à mesure que la barre se remplit,
 		-- puis au niveau suivant la nouvelle pierre recommence petite
-		local niveauActuel, avance = Config.niveauPierre(machine:GetAttribute("Remplissage") or 0)
+		local niveauActuel = machine:GetAttribute("Palier") or 0
+		local avance = math.clamp((machine:GetAttribute("Luck") or 0) / math.max(machine:GetAttribute("CoutPalier") or 1, 1), 0, 1)
 		local voulu = niveauActuel == 0 and (0.15 + 0.25 * avance) or (0.3 + 0.7 * avance)
 		-- minerais qui flottent dans le dôme
 		for _, f in etat.flottantes do
@@ -347,3 +348,126 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+
+-- ===== Luck : « +20 LUCK » au-dessus de la machine à chaque motte, et grande animation quand un palier est atteint =====
+do
+	local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
+	local Debris = game:GetService("Debris")
+	local joueur = game:GetService("Players").LocalPlayer
+	local evLuck = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("LuckGagnee", 30)
+
+	local function support(position, duree)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		p.CFrame = CFrame.new(position)
+		p.Parent = workspace
+		Debris:AddItem(p, duree)
+		return p
+	end
+
+	local function texteFlottant(position, contenu, couleur, taille, duree)
+		local s = support(position, duree + 0.2)
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromScale(taille * 2.6, taille)
+		gui.LightInfluence = 0
+		gui.AlwaysOnTop = true
+		gui.MaxDistance = 90
+		gui.Parent = s
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = contenu
+		t.TextColor3 = couleur
+		t.Parent = gui
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 3
+		trait.Color = couleur:Lerp(Color3.new(0, 0, 0), 0.75)
+		trait.Parent = t
+		local echelle = Instance.new("UIScale")
+		echelle.Scale = 0.4
+		echelle.Parent = t
+		TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(s, TweenInfo.new(duree, Enum.EasingStyle.Quad), { CFrame = CFrame.new(position + Vector3.new(0, 3.5, 0)) }):Play()
+		task.delay(duree * 0.6, function()
+			TweenService:Create(t, TweenInfo.new(duree * 0.4), { TextTransparency = 1 }):Play()
+			TweenService:Create(trait, TweenInfo.new(duree * 0.4), { Transparency = 1 }):Play()
+		end)
+	end
+
+	local function etincelles(position, couleur, nombre, vitesse, taille)
+		local s = support(position, 2)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.new(1, 1, 1), couleur)
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, taille), NumberSequenceKeypoint.new(1, 0) })
+		e.Lifetime = NumberRange.new(0.5, 0.9)
+		e.Speed = NumberRange.new(vitesse * 0.5, vitesse)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Drag = 3
+		e.Rate = 0
+		e.Parent = s
+		e:Emit(nombre)
+	end
+
+	if evLuck then
+		evLuck.OnClientEvent:Connect(function(machine, gain, rarete, nouveauPalier)
+			if typeof(machine) ~= "Instance" or not machine.Parent then
+				return
+			end
+			local tremie = machine:GetAttribute("Tremie")
+			local camera = workspace.CurrentCamera
+			if typeof(tremie) ~= "Vector3" or not camera or (camera.CFrame.Position - tremie).Magnitude > 120 then
+				return
+			end
+			local infos = Config.RARETES[rarete]
+			local couleur = infos and infos.couleur or Color3.fromRGB(140, 235, 150)
+			local ordre = infos and infos.ordre or 1
+			-- le gain : plus le pet est rare, plus le texte est grand et l'éclat fort (sans envahir l'écran)
+			texteFlottant(tremie + Vector3.new((math.random() - 0.5) * 2, 2.5, (math.random() - 0.5) * 2), "+" .. Config.abreger(gain) .. " LUCK",
+				couleur:Lerp(Color3.new(1, 1, 1), 0.2), 1.6 + math.min(ordre, 9) * 0.12, 1.3)
+			etincelles(tremie + Vector3.new(0, 1, 0), couleur, 4 + ordre * 2, 6 + ordre, 0.5 + ordre * 0.06)
+			if nouveauPalier then
+				-- palier atteint : éclat de lumière, anneau, gros texte et son
+				local niveau = Config.NIVEAUX_PIERRES[nouveauPalier]
+				local couleurPalier = niveau and niveau.couleur or Color3.fromRGB(255, 220, 140)
+				local centre = (machine:GetPivot()).Position + Vector3.new(0, 12, 0)
+				texteFlottant(centre + Vector3.new(0, 4, 0), "PALIER " .. nouveauPalier .. " !", couleurPalier:Lerp(Color3.new(1, 1, 1), 0.3), 4.5, 2.4)
+				if niveau then
+					texteFlottant(centre + Vector3.new(0, 1.5, 0), string.upper(niveau.nom), Color3.new(1, 1, 1), 2.4, 2.4)
+				end
+				etincelles(centre, couleurPalier, 60, 26, 1.4)
+				local boule = Instance.new("Part")
+				boule.Shape = Enum.PartType.Ball
+				boule.Anchored = true
+				boule.CanCollide = false
+				boule.CanQuery = false
+				boule.CanTouch = false
+				boule.CastShadow = false
+				boule.Material = Enum.Material.ForceField
+				boule.Color = couleurPalier
+				boule.Size = Vector3.new(2, 2, 2)
+				boule.CFrame = CFrame.new(centre)
+				boule.Parent = workspace
+				TweenService:Create(boule, TweenInfo.new(0.7, Enum.EasingStyle.Quart), { Size = Vector3.new(30, 30, 30), Transparency = 1 }):Play()
+				Debris:AddItem(boule, 0.8)
+				local lumiere = Instance.new("PointLight")
+				lumiere.Color = couleurPalier
+				lumiere.Range = 40
+				lumiere.Brightness = 4
+				lumiere.Parent = support(centre, 1.5)
+				TweenService:Create(lumiere, TweenInfo.new(1.3), { Brightness = 0 }):Play()
+				if machine.Parent and machine.Parent.Name == joueur:GetAttribute("Base") then
+					Sons.jouer("TresRare")
+				end
+			end
+		end)
+	end
+end

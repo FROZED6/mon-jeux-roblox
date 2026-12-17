@@ -1067,6 +1067,34 @@ function Config.niveauPierre(remplissage)
 	local depart = niveau > 0 and Config.NIVEAUX_PIERRES[niveau].seuil or 0
 	return niveau, math.clamp((remplissage - depart) / (suivant.seuil - depart), 0, 1)
 end
+-- ===== Luck de la machine à pierres (tout se règle ici) =====
+-- Chaque motte de terre qui tombe dans la machine donne des points de Luck selon la rareté du pet qui l'a apportée.
+Config.LUCK_PAR_RARETE = {
+	["Commun"] = 1,
+	["Peu commun"] = 3,
+	["Rare"] = 5,
+	["Épique"] = 10,
+	["Légendaire"] = 20,
+	["Mythique"] = 30,
+	["Divin"] = 40,
+	["Céleste"] = 50,
+	["Secret"] = 75,
+}
+Config.LUCK_PET_DORE = 1.5 -- un pet doré donne 1,5 fois plus de Luck
+-- Luck à gagner pour passer chaque palier (on repart de 0 après chaque palier ; le palier atteint est gardé).
+-- Il y a un palier par pierre (Config.NIVEAUX_PIERRES) : chaque palier coûte environ 2 fois le précédent.
+Config.COUTS_PALIERS = { 100, 300, 700, 1500, 3100, 6300, 12700, 25500, 51100, 102300, 204700, 409500, 819100, 1638300, 3276700 }
+-- réglage possible selon le Rebirth : +X % de coût par rebirth (0 = les rebirths ne changent rien)
+Config.LUCK_COUT_PAR_REBIRTH = 0
+function Config.coutPalier(palier, rebirths)
+	local cout = Config.COUTS_PALIERS[palier] or (Config.COUTS_PALIERS[#Config.COUTS_PALIERS] * 2 ^ (palier - #Config.COUTS_PALIERS))
+	return math.floor(cout * (1 + Config.LUCK_COUT_PAR_REBIRTH * (rebirths or 0)))
+end
+-- Luck de base d'un pet (avant les bonus d'amélioration de la machine et d'événement)
+function Config.luckPet(pet)
+	return (Config.LUCK_PAR_RARETE[pet.rarete] or 1) * (pet.dore and Config.LUCK_PET_DORE or 1)
+end
+
 -- ce qu'un pet ajoute à la machine à chaque tour (les pets rares remplissent beaucoup plus vite)
 Config.MACHINE_NIVEAUX = 100
 Config.MACHINE_BONUS = 0.05 -- +5 % de remplissage par niveau

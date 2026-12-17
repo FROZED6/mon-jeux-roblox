@@ -2418,7 +2418,8 @@ local function construireBase(i)
 	-- la pierre en train de se former ; l'écran affiche le niveau, la barre et le pourcentage.
 	local machine = Instance.new("Model")
 	machine.Name = "MachinePierres"
-	machine:SetAttribute("Remplissage", 0)
+	machine:SetAttribute("Luck", 0)
+	machine:SetAttribute("Palier", 0)
 	machine.Parent = modele
 	local rm = repere * CFrame.new(MACHINE_X, 0, -66) * CFrame.Angles(0, math.rad(90), 0) -- -Z de rm = vers l'allée ; +X de rm = vers l'enclos
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
@@ -2586,11 +2587,31 @@ local function construireBase(i)
 		t.Parent = guiEcran
 		return t
 	end
-	local niveauEcran = texteEcran(0.05, 0.2, "NIVEAU 0", Color3.fromRGB(255, 220, 140))
-	local nomEcran = texteEcran(0.27, 0.26, "Les pets la remplissent", Color3.new(1, 1, 1))
+	-- écran simple : le palier, la Luck (gagnée / à atteindre), une grande barre et le prochain palier
+	guiEcran.ClipsDescendants = true
+	local fondEcran = Instance.new("Frame")
+	fondEcran.Size = UDim2.fromScale(1, 1)
+	fondEcran.BorderSizePixel = 0
+	fondEcran.BackgroundColor3 = Color3.new(1, 1, 1)
+	fondEcran.Parent = guiEcran
+	local degradeFond = Instance.new("UIGradient")
+	degradeFond.Rotation = 90
+	degradeFond.Color = ColorSequence.new(Color3.fromRGB(38, 34, 62), Color3.fromRGB(18, 16, 30))
+	degradeFond.Parent = fondEcran
+	local niveauEcran = texteEcran(0.05, 0.17, "PALIER 0", Color3.fromRGB(255, 220, 140))
+	local luckTitre = texteEcran(0.25, 0.08, "LUCK", Color3.fromRGB(140, 235, 150))
+	local nomEcran = texteEcran(0.34, 0.21, "0 / 100", Color3.new(1, 1, 1))
+	for _, t in { niveauEcran, luckTitre, nomEcran } do
+		t.ZIndex = 2
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 2
+		trait.Color = Color3.fromRGB(10, 8, 20)
+		trait.Parent = t
+	end
 	local fondBarre = Instance.new("Frame")
 	fondBarre.Position = UDim2.fromScale(0.07, 0.6)
-	fondBarre.Size = UDim2.fromScale(0.86, 0.17)
+	fondBarre.Size = UDim2.fromScale(0.86, 0.16)
+	fondBarre.ZIndex = 2
 	fondBarre.BackgroundColor3 = Color3.fromRGB(50, 48, 66)
 	fondBarre.BorderSizePixel = 0
 	fondBarre.Parent = guiEcran
@@ -2601,7 +2622,17 @@ local function construireBase(i)
 	barre.BorderSizePixel = 0
 	barre.Parent = fondBarre
 	Instance.new("UICorner", barre).CornerRadius = UDim.new(1, 0)
-	local suivantEcran = texteEcran(0.8, 0.15, "", Color3.fromRGB(200, 200, 215))
+	barre.ZIndex = 3
+	local refletBarre = Instance.new("UIGradient")
+	refletBarre.Rotation = 90
+	refletBarre.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 175))
+	refletBarre.Parent = barre
+	local contourBarre = Instance.new("UIStroke")
+	contourBarre.Thickness = 2
+	contourBarre.Color = Color3.fromRGB(90, 84, 120)
+	contourBarre.Parent = fondBarre
+	local suivantEcran = texteEcran(0.8, 0.13, "", Color3.fromRGB(200, 200, 215))
+	suivantEcran.ZIndex = 2
 	-- grande enseigne en haut
 	local enseigneM = bloc("EnseigneMachine", Vector3.new(15, 2.8, 0.5), CFrame.new(0, 25.9, 3), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
@@ -2638,23 +2669,25 @@ local function construireBase(i)
 	invite.RequiresLineOfSight = false
 	invite.Enabled = false
 	invite.Parent = apercu
+	local TweenServiceM = game:GetService("TweenService")
 	local function afficherMachine()
-		local remplissage = machine:GetAttribute("Remplissage") or 0
-		local niveau, avance = Config.niveauPierre(remplissage)
+		local niveau = machine:GetAttribute("Palier") or 0
+		local luck = machine:GetAttribute("Luck") or 0
+		local cout = machine:GetAttribute("CoutPalier") or Config.coutPalier(niveau + 1, 0)
 		local infos = Config.NIVEAUX_PIERRES[niveau]
 		local suivant = Config.NIVEAUX_PIERRES[niveau + 1]
-		local couleur = (infos or Config.NIVEAUX_PIERRES[1]).couleur
-		local cible = suivant or infos
-		local multi = machine:GetAttribute("Multiplicateur") or 1
-		niveauEcran.Text = "NIVEAU " .. niveau .. " / " .. #Config.NIVEAUX_PIERRES .. (multi > 1 and ("   x" .. string.format("%.2f", multi)) or "")
-		nomEcran.Text = infos and infos.nom or "Les pets la remplissent..."
-		nomEcran.TextColor3 = infos and couleur:Lerp(Color3.new(1, 1, 1), 0.35) or Color3.new(1, 1, 1)
-		barre.Size = UDim2.fromScale(math.max(suivant and avance or 1, 0.03), 1)
-		barre.BackgroundColor3 = cible.couleur
-		suivantEcran.Text = suivant and ("Vers " .. suivant.nom .. " : " .. math.floor(avance * 100) .. " %") or "NIVEAU MAXIMUM !"
+		local cible = suivant or infos or Config.NIVEAUX_PIERRES[1]
+		local avance = suivant and math.clamp(luck / math.max(cout, 1), 0, 1) or 1
+		niveauEcran.Text = "PALIER " .. niveau .. (infos and ("  ·  " .. string.upper(infos.nom)) or "")
+		niveauEcran.TextColor3 = infos and infos.couleur:Lerp(Color3.new(1, 1, 1), 0.45) or Color3.fromRGB(255, 220, 140)
+		nomEcran.Text = suivant and (Config.abreger(luck) .. " / " .. Config.abreger(cout)) or "MAX"
+		TweenServiceM:Create(barre, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(avance, 0.03), 1) }):Play()
+		barre.BackgroundColor3 = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.15)
+		suivantEcran.Text = suivant and ("PROCHAIN PALIER : " .. (niveau + 1)) or "PALIER MAXIMUM !"
 		lueur.Color = cible.couleur
-		-- lumière presque blanche : sinon elle teinte les pierres et elles n'ont plus leur vraie couleur
+		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
+		lumiereDome.Brightness = 0.5 + avance * 1.3
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1
@@ -2662,8 +2695,8 @@ local function construireBase(i)
 		invite.ActionText = infos and ("Récupérer : " .. infos.nom) or "Récupérer"
 		invite.ObjectText = "Machine à pierres"
 	end
-	machine:GetAttributeChangedSignal("Remplissage"):Connect(afficherMachine)
-	machine:GetAttributeChangedSignal("Multiplicateur"):Connect(afficherMachine)
+	machine:GetAttributeChangedSignal("Luck"):Connect(afficherMachine)
+	machine:GetAttributeChangedSignal("Palier"):Connect(afficherMachine)
 	afficherMachine()
 
 	-- ===== Panneaux d'amélioration (là où ils servent) =====
@@ -3107,16 +3140,59 @@ local function majEnclos(base, joueur)
 end
 
 -- ===== Terre qui tombe dans la machine : c'est là que la pierre gagne son XP =====
+local evLuck = Instance.new("RemoteEvent")
+evLuck.Name = "LuckGagnee" -- serveur -> tous : (machine, gain, rareté du pet, nouveau palier ou nil)
+evLuck.Parent = ReplicatedStorage:WaitForChild("Remotes")
+
+-- recopie la Luck et le palier du joueur sur sa machine (pour l'écran et l'animation)
+local function synchroniserMachine(base)
+	local joueur, machine = base.proprietaire, base.machine
+	if not machine then
+		return
+	end
+	local palier = joueur and joueur:GetAttribute("PalierMachine") or 0
+	machine:SetAttribute("CoutPalier", Config.coutPalier(palier + 1, joueur and Config.rebirthsDe(joueur) or 0))
+	machine:SetAttribute("Palier", palier)
+	machine:SetAttribute("Luck", joueur and joueur:GetAttribute("LuckMachine") or 0)
+end
+
+-- ajoute de la Luck (calculée ici, sur le serveur) et passe les paliers atteints
+local function ajouterLuck(base, gain, rarete)
+	local joueur = base.proprietaire
+	if not joueur or gain <= 0 then
+		return
+	end
+	local luck = (joueur:GetAttribute("LuckMachine") or 0) + gain
+	local palier = joueur:GetAttribute("PalierMachine") or 0
+	local rebirths = Config.rebirthsDe(joueur)
+	local nouveau = nil
+	while palier < #Config.NIVEAUX_PIERRES do
+		local cout = Config.coutPalier(palier + 1, rebirths)
+		if luck < cout then
+			break
+		end
+		luck -= cout
+		palier += 1
+		nouveau = palier
+	end
+	joueur:SetAttribute("LuckMachine", luck)
+	joueur:SetAttribute("PalierMachine", palier)
+	synchroniserMachine(base)
+	if base.machine then
+		evLuck:FireAllClients(base.machine, gain, rarete, nouveau)
+	end
+end
+
+-- ===== Terre qui tombe dans la machine : c'est là que la machine gagne sa Luck =====
 local function verserTerre(base, combien)
 	local attente = base.attente
 	if not attente or #attente == 0 or not base.machine then
 		return
 	end
-	local total = 0
 	for _ = 1, math.min(combien, #attente) do
-		total += table.remove(attente, 1).apport
+		local e = table.remove(attente, 1)
+		ajouterLuck(base, e.apport, e.rarete)
 	end
-	base.machine:SetAttribute("Remplissage", (base.machine:GetAttribute("Remplissage") or 0) + total)
 end
 do
 	local remotesTerre = ReplicatedStorage:WaitForChild("Remotes")
@@ -3182,13 +3258,14 @@ local function lancerFouille(base, joueur, argent)
 						local evenement = Config.evenementActuel()
 						local ameliorationsJ = joueur:FindFirstChild("Ameliorations")
 						local niveauMachine = ameliorationsJ and ameliorationsJ:FindFirstChild("Machine") and ameliorationsJ.Machine.Value or 0
-						local apport = Config.apportPet(pet) * (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1)
-							* (1 + Config.MACHINE_BONUS * niveauMachine)
+						-- Luck : selon la rareté du pet, avec les bonus de la machine, des bonus permanents et de l'événement
+						local apport = math.max(1, math.floor(Config.luckPet(pet) * (1 + Config.effetBonus(joueur, "Trouvailles"))
+							* (evenement and evenement.reliques or 1) * (1 + Config.MACHINE_BONUS * niveauMachine) + 0.5))
 						-- l'XP n'arrive dans la machine que quand la motte de terre tombe dans le trou
 						-- (le joueur le signale ; sinon elle est comptée toute seule après un moment)
 						if base.machine then
 							base.attente = base.attente or {}
-							table.insert(base.attente, { apport = apport, t = os.clock() })
+							table.insert(base.attente, { apport = apport, rarete = pet.rarete, t = os.clock() })
 						end
 						valeur:SetAttribute("Tresor", "")
 						valeur:SetAttribute("Valeur", 0)
@@ -3226,9 +3303,7 @@ local function donnerBase(joueur)
 			base.pseudo.Text = joueur.DisplayName
 			base.affiche.Enabled = true
 			joueur:SetAttribute("Base", base.modele.Name)
-			if base.machine then
-				base.machine:SetAttribute("Remplissage", 0)
-			end
+			synchroniserMachine(base)
 
 			local function rafraichir()
 				for s = 1, #SOCLES do
@@ -3348,6 +3423,12 @@ local function donnerBase(joueur)
 			end
 			table.insert(base.connexions, niveauVitesse.Changed:Connect(rafraichir))
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
+			-- Luck et palier sauvegardés : arrivent peut-être après l'attribution de la base
+			for _, attribut in { "LuckMachine", "PalierMachine" } do
+				table.insert(base.connexions, joueur:GetAttributeChangedSignal(attribut):Connect(function()
+					synchroniserMachine(base)
+				end))
+			end
 			rafraichir()
 			lancerFouille(base, joueur, argent)
 			return
@@ -3469,9 +3550,7 @@ local function libererBase(joueur)
 		if base.proprietaire == joueur then
 			base.proprietaire = nil
 			base.texteNom.Text = "Base libre"
-			if base.machine then
-				base.machine:SetAttribute("Remplissage", 0)
-			end
+			synchroniserMachine(base)
 			base.affiche.Enabled = false
 			for _, connexion in base.connexions do
 				connexion:Disconnect()

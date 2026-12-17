@@ -286,6 +286,9 @@ local function chargerJoueur(joueur)
 	joueur:SetAttribute("RevenuCumul", 0)
 	joueur:SetAttribute("ArgentStocke", tonumber(donnees.Stocke) or 0) -- argent qui attend dans la machine à cash
 	joueur:SetAttribute("VersementsCash", math.max(0, math.floor(tonumber(donnees.Versements) or 0))) -- hauteur de la pile de billets
+	-- machine à pierres : Luck vers le prochain palier et palier atteint (gardés à la déconnexion)
+	joueur:SetAttribute("LuckMachine", math.max(0, math.floor(tonumber(donnees.LuckMachine) or 0)))
+	joueur:SetAttribute("PalierMachine", math.clamp(math.floor(tonumber(donnees.PalierMachine) or 0), 0, #Config.NIVEAUX_PIERRES))
 	if typeof(donnees.Reglages) == "string" and #donnees.Reglages < 500 then
 		joueur:SetAttribute("Reglages", donnees.Reglages)
 	end
@@ -378,6 +381,8 @@ local function sauverJoueur(joueur)
 	donnees.Sauve = os.time()
 	donnees.Stocke = math.floor(joueur:GetAttribute("ArgentStocke") or 0)
 	donnees.Versements = math.min(100000, math.floor(joueur:GetAttribute("VersementsCash") or 0))
+	donnees.LuckMachine = math.floor(joueur:GetAttribute("LuckMachine") or 0)
+	donnees.PalierMachine = math.floor(joueur:GetAttribute("PalierMachine") or 0)
 	donnees.Reglages = joueur:GetAttribute("Reglages")
 	donnees.Parcours = {}
 	for _, cle in { "facile", "moyen", "difficile" } do

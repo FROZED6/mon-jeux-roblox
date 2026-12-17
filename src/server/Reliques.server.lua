@@ -707,11 +707,13 @@ local function brancherMachine(base)
 		if not d then
 			return
 		end
-		local niveau = Config.niveauPierre(machine:GetAttribute("Remplissage") or 0)
+		local niveau = math.clamp(joueur:GetAttribute("PalierMachine") or 0, 0, #Config.NIVEAUX_PIERRES)
 		if niveau <= 0 then
 			return
 		end
-		machine:SetAttribute("Remplissage", 0)
+		-- on récupère la pierre du palier atteint : la machine repart de zéro
+		joueur:SetAttribute("PalierMachine", 0)
+		joueur:SetAttribute("LuckMachine", 0)
 		-- parfois une pierre spéciale (Gemstone, magnétite, radioactive, Ninja) : sa chance est multipliée
 		local special = Config.tirerSpeciale()
 		if special then
