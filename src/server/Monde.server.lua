@@ -370,30 +370,75 @@ do
 		-- le massif : de la roche pleine, du pied jusqu'au plateau, sur 190 studs de profondeur
 		terrain:FillBlock(repere(R + 100, haut / 2 - 10) * CFrame.Angles(0, hasardFalaise:NextNumber(-0.04, 0.04), 0),
 			Vector3.new(largeurSegment * 1.5, haut + 20, 200), Enum.Material.Rock)
-		-- la face : des blocs penchés qui avancent plus ou moins (corniches, couches de roche plus sombre)
-		for etage = 0, 2 do
-			local y = haut * (0.15 + etage * 0.3)
-			local hauteurBloc = haut * hasardFalaise:NextNumber(0.25, 0.4)
-			local avance = hasardFalaise:NextNumber(0, 7)
-			terrain:FillBlock(repere(R + 4 - avance, y) * CFrame.Angles(hasardFalaise:NextNumber(-0.12, 0.05), hasardFalaise:NextNumber(-0.2, 0.2), hasardFalaise:NextNumber(-0.1, 0.1)),
-				Vector3.new(largeurSegment * hasardFalaise:NextNumber(0.8, 1.4), hauteurBloc, 14), etage == 1 and Enum.Material.Slate or Enum.Material.Rock)
+		-- la face, LISSE : des colonnes de roche rondes (cylindres debout) qui se chevauchent, plus ou moins avancées,
+		-- avec des renflements arrondis (corniches) et un rebord arrondi en haut. Plus aucun bloc penché
+		-- (c'est eux qui faisaient les grands triangles).
+		local avance = hasardFalaise:NextNumber(0, 6)
+		local rayonColonne = largeurSegment * hasardFalaise:NextNumber(0.75, 0.95)
+		terrain:FillCylinder(CFrame.new(dehors * (R + rayonColonne - avance) + Vector3.new(0, haut / 2 - 6, 0)), haut + 12, rayonColonne, Enum.Material.Rock)
+		for _ = 1, 2 do
+			local y = haut * hasardFalaise:NextNumber(0.2, 0.8)
+			local r = hasardFalaise:NextNumber(6, 10)
+			local cote = Vector3.new(dehors.Z, 0, -dehors.X) * hasardFalaise:NextNumber(-largeurSegment * 0.4, largeurSegment * 0.4)
+			terrain:FillBall(dehors * (R + r * 0.55 - avance) + cote + Vector3.new(0, y, 0), r, hasardFalaise:NextNumber() < 0.5 and Enum.Material.Slate or Enum.Material.Rock)
 		end
+		terrain:FillBall(dehors * (R + 9 - avance) + Vector3.new(0, haut - 2, 0), hasardFalaise:NextNumber(7, 10), Enum.Material.Rock)
 		-- éboulis au pied
 		if hasardFalaise:NextNumber() < 0.45 then
-			terrain:FillBall(dehors * (R - hasardFalaise:NextNumber(0, 6)) + Vector3.new(0, 0, 0), hasardFalaise:NextNumber(4, 9), Enum.Material.Basalt)
+			terrain:FillBall(dehors * (R - hasardFalaise:NextNumber(0, 6)), hasardFalaise:NextNumber(4, 9), Enum.Material.Basalt)
 		end
 		-- plateau d'herbe en haut (avec un rebord de roche au bord)
 		terrain:FillBlock(repere(R + 115, haut + 1.5), Vector3.new(largeurSegment * 1.5, 5, 165), Enum.Material.LeafyGrass)
-		-- grands sommets enneigés plus loin derrière
-		if i % 6 == 0 then
-			local r = hasardFalaise:NextNumber(55, 95)
-			local centre = dehors * (R + hasardFalaise:NextNumber(170, 250)) + Vector3.new(0, haut + r * 0.35, 0)
-			terrain:FillBall(centre, r, Enum.Material.Rock)
-			terrain:FillBall(centre + Vector3.new(0, r * 0.55, 0), r * 0.48, Enum.Material.Snow)
-		end
 		if i % 25 == 0 then
 			task.wait() -- on laisse respirer le serveur
 		end
+	end
+end
+
+-- ===== Vraies chaînes de montagnes derrière la falaise =====
+-- Deux rangées de sommets qui se touchent (des crêtes, avec des cols entre les sommets), chaque sommet fait
+-- de plusieurs couches arrondies de plus en plus petites et décalées : une silhouette de montagne, plus des boules.
+-- La neige est posée ensuite au-dessus d'une altitude (vraie limite des neiges), seulement sur la roche.
+do
+	local hasardChaine = Random.new(9090)
+	local R = DEBUT_MONTAGNES
+	local function sommet(centre, r)
+		local derive = Vector3.new(hasardChaine:NextNumber(-1, 1), 0, hasardChaine:NextNumber(-1, 1)) * r * 0.12
+		for etage, infos in { { 0, 1 }, { 0.62, 0.74 }, { 1.12, 0.5 }, { 1.48, 0.3 }, { 1.72, 0.14 } } do
+			local c = centre + Vector3.new(0, infos[1] * r, 0) + derive * etage
+			terrain:FillBall(c, math.max(6, r * infos[2]), Enum.Material.Rock)
+		end
+	end
+	for rangee, infos in { { R + 190, 62, 95, 115 }, { R + 300, 90, 135, 150 } } do
+		local rayonChaine, rMin, rMax, pas = infos[1], infos[2], infos[3], infos[4]
+		local nombre = math.floor(2 * math.pi * rayonChaine / pas)
+		for k = 0, nombre - 1 do
+			local a = (k + hasardChaine:NextNumber(-0.25, 0.25)) / nombre * math.pi * 2 + rangee * 0.37
+			local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
+			local r = hasardChaine:NextNumber(rMin, rMax)
+			local base = dehors * (rayonChaine + hasardChaine:NextNumber(-25, 25)) + Vector3.new(0, HAUT_FALAISE - 10, 0)
+			sommet(base, r)
+			-- col entre ce sommet et le suivant : une crête plus basse qui les relie
+			local a2 = (k + 0.5) / nombre * math.pi * 2 + rangee * 0.37
+			local entre = Vector3.new(math.sin(a2), 0, math.cos(a2)) * rayonChaine + Vector3.new(0, HAUT_FALAISE - 10, 0)
+			terrain:FillBall(entre, r * 0.72, Enum.Material.Rock)
+			terrain:FillBall(entre + Vector3.new(0, r * 0.5, 0), r * 0.42, Enum.Material.Rock)
+			if k % 8 == 0 then
+				task.wait()
+			end
+		end
+	end
+	-- limite des neiges : toute la roche au-dessus de cette altitude devient de la neige (par carrés de 256)
+	local LIMITE_NEIGE = HAUT_FALAISE + 120
+	local MAX = R + 600
+	for x = -MAX, MAX - 1, 256 do
+		for z = -MAX, MAX - 1, 256 do
+			local region = Region3.new(Vector3.new(x, LIMITE_NEIGE, z), Vector3.new(x + 256, LIMITE_NEIGE + 320, z + 256)):ExpandToGrid(4)
+			pcall(function()
+				terrain:ReplaceMaterial(region, 4, Enum.Material.Rock, Enum.Material.Snow)
+			end)
+		end
+		task.wait()
 	end
 end
 
@@ -1225,7 +1270,6 @@ local hautSocle = hautPave + 27.2
 -- des pierres roses taillées qui flottent doucement autour du fût (le style de l'ancien pilier, en plus moderne) :
 -- un cristal en verre rose avec un cœur lumineux, qui monte et descend lentement
 do
-	local TweenService = game:GetService("TweenService")
 	for k = 0, 5 do
 		local a = (k + 0.25) / 6 * math.pi * 2
 		local hauteur = hautPave + 13 + (k % 2) * 5
