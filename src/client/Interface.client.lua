@@ -1314,6 +1314,30 @@ texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.from
 local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.16, 0), Size = UDim2.new(1, -58, 0.68, 0),
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 
+-- petit badge « x2 » à côté de l'argent quand un boost est actif (roulette) ou avec le pass
+local badgeBoost = ui("Frame", gauche, { Name = "Boost", Position = UDim2.new(1, 8, 0, 4), Size = UDim2.fromOffset(120, 36),
+	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 20 })
+ui("UICorner", badgeBoost, { CornerRadius = UDim.new(1, 0) })
+degrade(badgeBoost, Color3.fromRGB(110, 240, 160), Color3.fromRGB(30, 160, 90))
+ui("UIStroke", badgeBoost, { Color = Color3.fromRGB(15, 80, 45), Thickness = 2.5 })
+local texteBoost = texte(badgeBoost, "", { Position = UDim2.fromScale(0.06, 0.14), Size = UDim2.fromScale(0.88, 0.72), ZIndex = 21 })
+task.spawn(function()
+	while true do
+		local fin = joueur:GetAttribute("BoostArgent") or 0
+		local reste = fin - workspace:GetServerTimeNow()
+		if reste > 0 then
+			badgeBoost.Visible = true
+			texteBoost.Text = string.format("x2 $  %d:%02d", math.floor(reste / 60), math.floor(reste % 60))
+		elseif joueur:GetAttribute("PassArgent") then
+			badgeBoost.Visible = true
+			texteBoost.Text = "x2 $  PASS"
+		else
+			badgeBoost.Visible = false
+		end
+		task.wait(1)
+	end
+end)
+
 local function formaterArgent(n)
 	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
 	local i = 1
@@ -1759,6 +1783,29 @@ placerCadeau()
 pcall(function()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placerCadeau)
 end)
+-- bouton Robux juste à gauche du cadeau
+local boutonRobux = ui("TextButton", ecran, { Name = "Robux", AnchorPoint = Vector2.new(1, 0), Size = boutonCadeau.Size,
+	BackgroundColor3 = Color3.fromRGB(18, 18, 22), BackgroundTransparency = 0.3, Text = "", AutoButtonColor = true, ZIndex = 30 })
+rond(boutonRobux)
+local pastilleRobux = ui("Frame", boutonRobux, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7),
+	BackgroundColor3 = Color3.fromRGB(70, 210, 110), ZIndex = 31 })
+rond(pastilleRobux)
+ui("UIStroke", pastilleRobux, { Color = Color3.fromRGB(20, 90, 40), Thickness = 2 })
+texte(pastilleRobux, "R$", { Position = UDim2.fromScale(0.1, 0.18), Size = UDim2.fromScale(0.8, 0.64), ZIndex = 32 })
+local function placerRobux()
+	boutonRobux.Size = boutonCadeau.Size
+	boutonRobux.Position = boutonCadeau.Position - UDim2.fromOffset(boutonCadeau.Size.X.Offset + 8, 0)
+end
+placerRobux()
+boutonCadeau:GetPropertyChangedSignal("Position"):Connect(placerRobux)
+boutonCadeau:GetPropertyChangedSignal("Size"):Connect(placerRobux)
+boutonRobux.Activated:Connect(function()
+	Sons.jouer("Clic")
+	sac.Visible = false
+	index.Visible = false
+	joueur:SetAttribute("OuvrirFenetre", "Robux" .. os.clock())
+end)
+
 boutonCadeau.Activated:Connect(function()
 	Sons.jouer("Clic")
 	joueur:SetAttribute("OuvrirCadeau", os.clock())
@@ -1791,6 +1838,7 @@ local function majHUD()
 	local cacher = boutique.Visible
 	gauche.Visible = not cacher
 	boutonCadeau.Visible = not cacher
+	boutonRobux.Visible = not cacher
 	local barreBas = ecran:FindFirstChild("BarreObjets")
 	if barreBas then
 		barreBas.Visible = not cacher

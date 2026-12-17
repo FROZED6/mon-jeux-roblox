@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Oeuf2D = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Oeuf2D"))
 local evAnnonce = remotes:WaitForChild("Annonce")
 local evChat = remotes:WaitForChild("MessageChat")
 
@@ -36,10 +37,16 @@ local function donner(joueur, recompense)
 	local morceaux = {}
 	if recompense.argent then
 		local stats = joueur:FindFirstChild("leaderstats")
+		local montant = math.floor(recompense.argent * Config.multiplicateur(joueur))
 		if stats then
-			stats.Argent.Value += recompense.argent
+			stats.Argent.Value += montant
 		end
-		table.insert(morceaux, "+" .. recompense.argent .. " $")
+		table.insert(morceaux, "+" .. montant .. " $")
+	end
+	if recompense.boost then
+		local maintenant = workspace:GetServerTimeNow()
+		joueur:SetAttribute("BoostArgent", math.max(joueur:GetAttribute("BoostArgent") or 0, maintenant) + recompense.boost)
+		table.insert(morceaux, "argent x2 pendant " .. math.floor(recompense.boost / 60) .. " min")
 	end
 	if recompense.geode then
 		ajouterGeode(joueur, recompense.geode)
@@ -157,22 +164,56 @@ for k = 0, SEGMENTS - 1 do
 	-- séparation dorée
 	local separation = bloc("Part", { Name = "Separation", Size = Vector3.new(0.2, RAYON, 0.7), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
 	morceau(separation, CFrame.Angles(0, 0, -(angle + demi)) * CFrame.new(0, RAYON / 2, 0))
-	-- étiquette du gain
-	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.2, 3.8, 0.1), Transparency = 1, CanCollide = false })
+	-- étiquette du gain : une vraie icône (pièce, œuf ou boost) et un petit texte
+	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2, 3.6, 0.1), Transparency = 1, CanCollide = false })
 	morceau(etiquette, CFrame.Angles(0, 0, -angle) * CFrame.new(0, RAYON * 0.6, -0.36))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
+	gui.PixelsPerStud = 50
 	gui.LightInfluence = 0
 	gui.Parent = etiquette
+	local icone = Instance.new("Frame")
+	icone.AnchorPoint = Vector2.new(0.5, 0)
+	icone.Position = UDim2.fromScale(0.5, 0.06)
+	icone.Size = UDim2.fromScale(0.9, 0.5)
+	icone.BackgroundTransparency = 1
+	icone.Parent = gui
+	local carre = Instance.new("UIAspectRatioConstraint")
+	carre.Parent = icone
+	if prix.geode then
+		Oeuf2D.dessiner(icone, prix.geode, 2)
+	else
+		local rondIcone = Instance.new("Frame")
+		rondIcone.AnchorPoint = Vector2.new(0.5, 0.5)
+		rondIcone.Position = UDim2.fromScale(0.5, 0.5)
+		rondIcone.Size = UDim2.fromScale(0.9, 0.9)
+		rondIcone.BackgroundColor3 = prix.boost and Color3.fromRGB(80, 230, 140) or Color3.fromRGB(255, 205, 60)
+		rondIcone.Parent = icone
+		Instance.new("UICorner", rondIcone).CornerRadius = UDim.new(1, 0)
+		local bord = Instance.new("UIStroke")
+		bord.Thickness = 3
+		bord.Color = prix.boost and Color3.fromRGB(20, 110, 60) or Color3.fromRGB(150, 90, 10)
+		bord.Parent = rondIcone
+		local symbole = Instance.new("TextLabel")
+		symbole.Size = UDim2.fromScale(1, 1)
+		symbole.BackgroundTransparency = 1
+		symbole.Font = Enum.Font.LuckiestGuy
+		symbole.TextScaled = true
+		symbole.Text = prix.boost and "x2" or "$"
+		symbole.TextColor3 = Color3.new(1, 1, 1)
+		symbole.Parent = rondIcone
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 2
+		trait.Parent = symbole
+	end
 	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.Rotation = 0
+	t.Position = UDim2.fromScale(0, 0.6)
+	t.Size = UDim2.fromScale(1, 0.36)
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
-	t.Text = string.gsub(prix.nom, " ", "\n", 1)
+	t.Text = prix.argent and (string.gsub(prix.nom, " %$", "")) or (prix.boost and (math.floor(prix.boost / 60) .. " min") or string.gsub(prix.nom, "Œuf ", ""))
 	t.TextColor3 = Color3.new(1, 1, 1)
 	local trait = Instance.new("UIStroke")
 	trait.Thickness = 3

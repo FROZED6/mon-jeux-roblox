@@ -481,6 +481,74 @@ do
 	end)
 end
 
+-- ===== Boutique Robux =====
+local MarketplaceService = game:GetService("MarketplaceService")
+local robux = fenetre("Robux", "BOUTIQUE ROBUX", Color3.fromRGB(60, 200, 110))
+do
+	local c = robux.contenu
+	local liste = ui("ScrollingFrame", c, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = Color3.fromRGB(60, 200, 110), ZIndex = 22 })
+	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.31, 0, 0, 175), CellPadding = UDim2.new(0.02, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+	local COULEURS = { PassArgent = Color3.fromRGB(255, 205, 60), PassChance = Color3.fromRGB(90, 220, 120), PassSac = Color3.fromRGB(205, 135, 75),
+		PassTriple = Color3.fromRGB(190, 110, 255), Boost30 = Color3.fromRGB(80, 230, 160), Roue = Color3.fromRGB(255, 110, 120), Argent = Color3.fromRGB(255, 200, 60) }
+	local SYMBOLES = { PassArgent = "x2", PassChance = "♣", PassSac = "+", PassTriple = "x3", Boost30 = "x2", Roue = "@", Argent = "$" }
+	function robux.rafraichir()
+		for _, e in liste:GetChildren() do
+			if e:IsA("GuiObject") then
+				e:Destroy()
+			end
+		end
+		local ordre = 0
+		for _, groupe in { { Config.PASS, true }, { Config.PRODUITS, false } } do
+			for _, p in groupe[1] do
+				ordre += 1
+				local couleur = COULEURS[p.cle] or Color3.fromRGB(120, 200, 255)
+				local actif = groupe[2] and joueur:GetAttribute(p.cle)
+				local carte = ui("Frame", liste, { LayoutOrder = ordre, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
+				coin(carte, UDim.new(0, 14))
+				degrade(carte, couleur:Lerp(Color3.fromRGB(20, 26, 30), 0.55), Color3.fromRGB(20, 26, 30))
+				ui("UIStroke", carte, { Color = couleur, Thickness = 2.5 })
+				local rond = ui("Frame", carte, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.36, 0.36),
+					SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 24 })
+				coin(rond, UDim.new(1, 0))
+				degrade(rond, couleur:Lerp(Color3.new(1, 1, 1), 0.3), couleur:Lerp(Color3.new(0, 0, 0), 0.25))
+				ui("UIStroke", rond, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 2.5 })
+				texte(rond, SYMBOLES[p.cle] or "R$", { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 25 })
+				texte(carte, p.nom .. (groupe[2] and "" or "  (achat unique)"), { Position = UDim2.fromScale(0.04, 0.43), Size = UDim2.fromScale(0.92, 0.13), ZIndex = 24 })
+				texte(carte, p.texte, { Position = UDim2.fromScale(0.04, 0.57), Size = UDim2.fromScale(0.92, 0.18), ZIndex = 24, TextWrapped = true,
+					TextColor3 = Color3.fromRGB(210, 230, 215) })
+				local libelle = actif and "ACTIF" or (p.id == 0 and "Bientôt" or (p.robux .. " R$"))
+				local b = bouton(carte, libelle, actif and Color3.fromRGB(90, 120, 200) or Color3.fromRGB(60, 200, 110), { AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.8, 0.17), ZIndex = 24 })
+				for _, d in b:GetDescendants() do
+					if d:IsA("GuiObject") then
+						d.ZIndex = 25
+					end
+				end
+				b.Activated:Connect(function()
+					if actif or p.id == 0 then
+						Sons.jouer("Refus")
+						return
+					end
+					Sons.jouer("Clic")
+					if groupe[2] then
+						MarketplaceService:PromptGamePassPurchase(joueur, p.id)
+					else
+						MarketplaceService:PromptProductPurchase(joueur, p.id)
+					end
+				end)
+			end
+		end
+	end
+	for _, p in Config.PASS do
+		joueur:GetAttributeChangedSignal(p.cle):Connect(function()
+			if robux.cadre.Visible then
+				robux.rafraichir()
+			end
+		end)
+	end
+end
+
 -- ===== Boutons du HUD (dans Interface) : ils demandent une fenêtre par un attribut =====
 joueur:GetAttributeChangedSignal("OuvrirFenetre"):Connect(function()
 	local demande = joueur:GetAttribute("OuvrirFenetre")

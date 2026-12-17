@@ -424,15 +424,20 @@ Config.CADEAUX = {
 
 -- ===== Roulette de la place =====
 Config.ROULETTE_DELAI = 4 * 3600 -- un tour gratuit toutes les 4 heures
+-- argent : multiplié par tes rebirths et bonus ; boost : x2 argent pendant tant de secondes
 Config.ROULETTE = {
-	{ nom = "1 000 $", argent = 1000, poids = 25, couleur = Color3.fromRGB(255, 55, 70) },
-	{ nom = "Œuf basique", geode = "Prairie", poids = 18, couleur = Color3.fromRGB(165, 70, 255) },
-	{ nom = "5 000 $", argent = 5000, poids = 18, couleur = Color3.fromRGB(255, 145, 20) },
-	{ nom = "Œuf bronze", geode = "Topaze", poids = 14, couleur = Color3.fromRGB(255, 220, 30) },
-	{ nom = "25 000 $", argent = 25000, poids = 10, couleur = Color3.fromRGB(50, 215, 80) },
-	{ nom = "Œuf argent", geode = "Emeraude", poids = 9, couleur = Color3.fromRGB(30, 200, 235) },
-	{ nom = "Œuf d'or", geode = "Foret", poids = 5, couleur = Color3.fromRGB(255, 75, 175) },
-	{ nom = "JACKPOT", geode = "Cosmique", poids = 1, couleur = Color3.fromRGB(40, 100, 255) },
+	{ nom = "2 500 $", argent = 2500, poids = 20, couleur = Color3.fromRGB(255, 70, 80) },
+	{ nom = "Œuf basique", geode = "Prairie", poids = 15, couleur = Color3.fromRGB(165, 80, 255) },
+	{ nom = "10 000 $", argent = 10000, poids = 15, couleur = Color3.fromRGB(255, 150, 30) },
+	{ nom = "Œuf bronze", geode = "Topaze", poids = 12, couleur = Color3.fromRGB(255, 215, 40) },
+	{ nom = "x2 argent 10 min", boost = 600, poids = 8, couleur = Color3.fromRGB(40, 200, 170) },
+	{ nom = "50 000 $", argent = 50000, poids = 9, couleur = Color3.fromRGB(60, 210, 80) },
+	{ nom = "Œuf argent", geode = "Emeraude", poids = 8, couleur = Color3.fromRGB(40, 190, 235) },
+	{ nom = "x2 argent 30 min", boost = 1800, poids = 3, couleur = Color3.fromRGB(255, 100, 190) },
+	{ nom = "250 000 $", argent = 250000, poids = 4, couleur = Color3.fromRGB(70, 110, 255) },
+	{ nom = "Œuf d'or", geode = "Foret", poids = 4, couleur = Color3.fromRGB(230, 80, 230) },
+	{ nom = "Œuf diamant", geode = "Volcan", poids = 2, couleur = Color3.fromRGB(120, 220, 255) },
+	{ nom = "JACKPOT", geode = "Cosmique", poids = 0.6, couleur = Color3.fromRGB(255, 200, 40) },
 }
 
 -- ===== Rebirth =====
@@ -478,8 +483,40 @@ end
 function Config.multiplicateur(joueur)
 	local stats = joueur and joueur:FindFirstChild("leaderstats")
 	local rebirths = stats and stats:FindFirstChild("Rebirths")
-	return Config.bonusRebirth(rebirths and rebirths.Value or 0) * (1 + Config.effetBonus(joueur, "Gain"))
+	local boost = (joueur and (joueur:GetAttribute("BoostArgent") or 0) > workspace:GetServerTimeNow()) and 2 or 1
+	local pass = (joueur and joueur:GetAttribute("PassArgent")) and 2 or 1
+	return Config.bonusRebirth(rebirths and rebirths.Value or 0) * (1 + Config.effetBonus(joueur, "Gain")) * boost * pass
 end
+
+-- ===== Place dans le sac =====
+Config.CAPACITE_SAC = 300 -- nombre de pets max (le pass « Grand sac » la monte à 2000)
+Config.CAPACITE_SAC_PASS = 2000
+function Config.capaciteSac(joueur)
+	return (joueur and joueur:GetAttribute("PassSac")) and Config.CAPACITE_SAC_PASS or Config.CAPACITE_SAC
+end
+function Config.nombrePets(joueur)
+	local total = 0
+	local inventaire = joueur and joueur:FindFirstChild("Inventaire")
+	for _, c in inventaire and inventaire:GetChildren() or {} do
+		total += c.Value
+	end
+	return total
+end
+
+-- ===== Robux =====
+-- IMPORTANT : remplace les 0 par les numéros (ID) de tes pass et produits créés sur le Creator Hub.
+-- Tant qu'un ID vaut 0, le bouton affiche « Bientôt » et rien ne se passe.
+Config.PASS = {
+	{ cle = "PassArgent", id = 0, nom = "Argent x2", texte = "Tout l'argent gagné est doublé, pour toujours", robux = 299 },
+	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
+	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 99 },
+	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 199 },
+}
+Config.PRODUITS = {
+	{ cle = "Boost30", id = 0, nom = "Argent x2 (30 min)", texte = "Double ton argent pendant 30 minutes", robux = 49 },
+	{ cle = "Roue", id = 0, nom = "Tour de roue", texte = "Un tour de roue tout de suite", robux = 25 },
+	{ cle = "Argent", id = 0, nom = "Sac d'argent", texte = "10 minutes de gains de tes pets d'un coup", robux = 79 },
+}
 
 -- ===== Machine à fusion =====
 -- 5 pets pareils (même pet, même taille) donnent ce pet une taille au-dessus.

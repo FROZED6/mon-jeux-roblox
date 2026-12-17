@@ -89,7 +89,7 @@ local function ouvrirGeode(joueur, cle)
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	stats.Oeufs.Value += 1
 
-	local pet = Config.tirer(geode, Config.effetBonus(joueur, "Chance"))
+	local pet = Config.tirer(geode, Config.effetBonus(joueur, "Chance") + (joueur:GetAttribute("PassChance") and 0.3 or 0))
 	-- taille au hasard : de Mini à Titan (4 fois un personnage, extrêmement rare)
 	local taille = Config.tirerTaille(Config.effetBonus(joueur, "Taille"))
 	local nomComplet = Config.nomAvecTaille(pet.nom, taille)
@@ -180,6 +180,10 @@ evOuvrirGeode.OnServerEvent:Connect(function(joueur, cle)
 	if not compteur or compteur.Value <= 0 or not joueur:FindFirstChild("Inventaire") then
 		return
 	end
+	if Config.nombrePets(joueur) >= Config.capaciteSac(joueur) then
+		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne tes pets à la machine.")
+		return
+	end
 	occupe[joueur] = true
 	compteur.Value -= 1
 	ouvrirGeode(joueur, cle)
@@ -200,10 +204,19 @@ local function ouvrirDepuisLaMain(joueur, cle)
 	if not compteur or compteur.Value <= 0 then
 		return
 	end
+	local place = Config.capaciteSac(joueur) - Config.nombrePets(joueur)
+	if place <= 0 then
+		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne tes pets à la machine.")
+		return
+	end
 	occupe[joueur] = true
-	compteur.Value -= 1
-	ouvrirGeode(joueur, cle)
-	task.delay(1.5, function()
+	-- avec le pass « Triple œuf », on en ouvre jusqu'à 3 d'un coup
+	local nombre = math.min(joueur:GetAttribute("PassTriple") and 3 or 1, compteur.Value, place)
+	for _ = 1, nombre do
+		compteur.Value -= 1
+		ouvrirGeode(joueur, cle)
+	end
+	task.delay(0.8, function()
 		occupe[joueur] = nil
 	end)
 end
