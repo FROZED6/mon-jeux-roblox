@@ -4,6 +4,8 @@
 --     ou un dossier « PacksPets »  -> ReplicatedStorage/ModelesPets3D/<Petit|Moyen|Grand>/<nom du pet>
 --   * les packs dont le nom contient « oeuf », « œuf » ou « egg » -> ReplicatedStorage/ModelesOeufs3D
 --   * le modèle dont le nom contient « yeti » -> ServerStorage/BossYeti (pour le grand boss)
+--   * les packs d'objets (nom qui commence par « Pack », sauf PackArmes et PackArbres, ou qui contient
+--     roche, rock, food, nourriture) -> ReplicatedStorage/ModelesObjets3D (pour les reliques)
 -- Les packs posés dans Workspace sont rangés dans ServerStorage pour ne pas traîner sur la carte.
 -- Les scripts venus de l'extérieur sont enlevés, et tout est ancré et sans collision.
 -- La liste complète des noms est écrite dans la fenêtre Output (pour faire les associations).
@@ -85,7 +87,8 @@ local function ranger(copie, dossier, vus)
 end
 
 -- on regroupe les packs trouvés
-local packsPets, packsOeufs, yeti = {}, {}, nil
+local EXCLUS = { packarmes = true, packarbres = true }
+local packsPets, packsOeufs, packsObjets, yeti = {}, {}, {}, nil
 for _, lieu in { ServerStorage, workspace } do
 	for _, enfant in lieu:GetChildren() do
 		local n = minuscule(enfant.Name)
@@ -95,6 +98,9 @@ for _, lieu in { ServerStorage, workspace } do
 			table.insert(packsOeufs, enfant)
 		elseif n:find("yeti") and not yeti then
 			yeti = enfant
+		elseif not EXCLUS[n] and (n:sub(1, 4) == "pack" or n:find("roche") or n:find("rock") or n:find("food")
+			or n:find("nourriture") or n:find("bouffe")) then
+			table.insert(packsObjets, enfant)
 		end
 	end
 end
@@ -114,7 +120,7 @@ if not yeti then
 end
 
 -- les packs posés sur la carte vont dans ServerStorage
-for _, liste in { packsPets, packsOeufs } do
+for _, liste in { packsPets, packsOeufs, packsObjets } do
 	for _, pack in liste do
 		if pack.Parent == workspace then
 			pack.Parent = ServerStorage
@@ -177,6 +183,21 @@ for _, pack in packsOeufs do
 	print(("[Oeufs] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
 end
 dossierOeufs.Parent = ReplicatedStorage
+
+-- OBJETS (reliques)
+local dossierObjets = Instance.new("Folder")
+dossierObjets.Name = "ModelesObjets3D"
+local vusObjets = {}
+for _, pack in packsObjets do
+	local noms = {}
+	for _, objet in modelesDuHaut(pack) do
+		local copie = copier(objet)
+		ranger(copie, dossierObjets, vusObjets)
+		table.insert(noms, copie.Name)
+	end
+	print(("[Objets] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
+end
+dossierObjets.Parent = ReplicatedStorage
 
 -- YETI (le serveur l'utilise pour le grand boss)
 if yeti then

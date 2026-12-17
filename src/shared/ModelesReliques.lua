@@ -246,6 +246,74 @@ FORMES.cle = function(m, c, mat)
 	piece(m, "Dent", Vector3.new(0.15, 0.18, 0.25), CFrame.new(0.5, 0.55, 0.14), c, metal)
 end
 
+-- ===== Objets en vrais modèles 3D (packs d'objets copiés dans ReplicatedStorage/ModelesObjets3D) =====
+-- Un objet prend un modèle du pack quand son nom est dans CORRESPONDANCES : [nom de l'objet] = "nom du modèle",
+-- ou quand un modèle du pack porte le même nom (majuscules et accents ignorés). Sinon il garde sa forme faite à la main.
+ModelesReliques.CORRESPONDANCES = {}
+
+local TAILLE_3D = 2.2 -- plus grande dimension d'un objet de poids normal
+
+local function normaliser(texte)
+	texte = string.lower(texte)
+	for avant, apres in pairs({ ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["à"] = "a", ["â"] = "a", ["î"] = "i", ["ô"] = "o",
+		["û"] = "u", ["ù"] = "u", ["ç"] = "c", ["œ"] = "oe", ["É"] = "e" }) do
+		texte = texte:gsub(avant, apres)
+	end
+	return (texte:gsub("[%s%p_]", ""))
+end
+
+local function trouver3D(nom)
+	local dossier = game:GetService("ReplicatedStorage"):FindFirstChild("ModelesObjets3D")
+	if not dossier then
+		return nil
+	end
+	local cible = ModelesReliques.CORRESPONDANCES[nom] or nom
+	local direct = dossier:FindFirstChild(cible)
+	if direct then
+		return direct
+	end
+	local n = normaliser(cible)
+	for _, enfant in dossier:GetChildren() do
+		if normaliser(enfant.Name) == n then
+			return enfant
+		end
+	end
+	return nil
+end
+
+-- copie le modèle du pack dans « modele », posé sur le sol à l'origine, à la taille normale
+local function construire3D(modele, source, mutation, couleur, matiere)
+	local visuel = source:Clone()
+	visuel.Name = "Visuel"
+	local _, taille = visuel:GetBoundingBox()
+	local plusGrand = math.max(taille.X, taille.Y, taille.Z)
+	if plusGrand > 0.01 then
+		visuel:ScaleTo(visuel:GetScale() * TAILLE_3D / plusGrand)
+	end
+	local cadre, nouvelle = visuel:GetBoundingBox()
+	local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)
+	visuel:PivotTo(CFrame.new(-bas) * visuel:GetPivot())
+	for _, d in visuel:GetDescendants() do
+		if mutation and (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			-- une mutation (doré, diamant...) recouvre l'objet de sa matière
+			if mutation then
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				d.Color = couleur
+				d.Material = matiere
+			end
+		end
+	end
+	visuel.Parent = modele
+end
+
 -- Crée le modèle d'une relique { t, r, s, p, m }. Le bas de l'objet est au point d'origine.
 -- Sans poids (p = nil), l'objet a sa taille normale (pour les portraits).
 function ModelesReliques.creer(rel, echelleEnPlus)
@@ -259,12 +327,17 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "Relique"
-	local construire = FORMES[type_.forme] or FORMES.vase
-	construire(modele, couleur, matiere)
+	local source = trouver3D(type_.nom)
+	if source then
+		construire3D(modele, source, mutation, couleur, matiere)
+	else
+		local construire = FORMES[type_.forme] or FORMES.vase
+		construire(modele, couleur, matiere)
+	end
 	-- arc-en-ciel : chaque morceau prend une couleur de l'arc-en-ciel
 	if mutation and mutation.nom == "Arc-en-ciel" then
 		local k = 0
-		for _, p in modele:GetChildren() do
+		for _, p in modele:GetDescendants() do
 			if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
 				k += 1
 				p.Color = Color3.fromHSV((k * 0.13) % 1, 0.6, 1)
