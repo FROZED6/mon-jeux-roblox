@@ -1468,6 +1468,9 @@ end)
 -- mode suppression, et suppression automatique de certaines raretés à l'ouverture des œufs.
 -- Reliques : poser sur un présentoir, retirer, vendre, rareté minimum gardée, tout vendre.
 local HttpService = game:GetService("HttpService")
+local function formaterDollars(n)
+	return formaterArgent(n) .. " $"
+end
 local ModelesReliques = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesReliques"))
 local CONTOUR = Color3.fromRGB(38, 30, 66) -- contour foncé épais : le look « dessin animé »
 local CREME = Color3.fromRGB(255, 248, 236)
@@ -2018,7 +2021,7 @@ local function rafraichirReliques()
 			poses += 1
 		end
 	end
-	texteGain.Text = "+" .. formaterPrix(joueur:GetAttribute("GainReliques") or 0) .. " / s"
+	texteGain.Text = "+" .. formaterDollars(joueur:GetAttribute("GainReliques") or 0) .. " / s"
 	textePresentoirs.Text = "Présentoirs : " .. poses .. " / " .. debloques
 	texteGarder.Text = "GARDER : " .. string.upper(Config.RARETES_RELIQUES[d.g].rarete) .. "+"
 	videReliques.Visible = #d.l == 0
@@ -2062,7 +2065,7 @@ local function rafraichirReliques()
 		if tr3 then
 			tr3.Enabled = false
 		end
-		texte(fond, "+" .. formaterPrix(gain * mult) .. " / s", { Position = UDim2.fromScale(0.05, 0.75), Size = UDim2.fromScale(0.9, 0.09),
+		texte(fond, "+" .. formaterDollars(gain * mult) .. " / s", { Position = UDim2.fromScale(0.05, 0.75), Size = UDim2.fromScale(0.9, 0.09),
 			TextColor3 = Color3.fromRGB(80, 210, 100), ZIndex = 24 })
 		local poser = boutonCartoon(fond, rel.pose and "RETIRER" or "POSER", rel.pose and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
 			{ Position = UDim2.fromScale(0.05, 0.86), Size = UDim2.fromScale(0.5, 0.11), ZIndex = 25 })
@@ -2146,7 +2149,7 @@ task.spawn(function()
 end)
 joueur:GetAttributeChangedSignal("GainReliques"):Connect(function()
 	if sac.Visible and ongletActuel == "Reliques" then
-		texteGain.Text = "+" .. formaterPrix(joueur:GetAttribute("GainReliques") or 0) .. " / s"
+		texteGain.Text = "+" .. formaterDollars(joueur:GetAttribute("GainReliques") or 0) .. " / s"
 	end
 end)
 
@@ -2203,7 +2206,7 @@ local function montrerRelique(rel, vendue, prix)
 	if tr then
 		tr.Enabled = false
 	end
-	local detail = vendue and ("+" .. formaterPrix(prix or 0)) or (infosRarete.rarete .. "  -  " .. string.format("%.1f", rel.p or 0) .. " kg")
+	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. string.format("%.1f", rel.p or 0) .. " kg")
 	texte(carteR, detail, { Position = UDim2.new(0, x, 0.66, 0), Size = UDim2.new(1, -x - 10, 0.24, 0), TextColor3 = vendue and Color3.fromRGB(80, 210, 100) or couleur,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
 	if rare then
