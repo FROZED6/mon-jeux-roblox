@@ -71,6 +71,13 @@ local function formaterPrix(n)
 	return n .. " $"
 end
 
+local RunService = game:GetService("RunService")
+local ModelesPets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesPets"))
+local function ui_carre(objet)
+	local carre = Instance.new("UIAspectRatioConstraint")
+	carre.Parent = objet
+end
+
 -- ===== Image 3D d'un œuf (le vrai modèle, affiché dans un cadre) =====
 local ModelesOeufs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesOeufs"))
 -- style : la matière de l'œuf (« basique », « bronze », « or »...) ou sa clé dans Config.OEUFS
@@ -511,21 +518,49 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 		TweenService:Create(rayons, TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
 	end
 
+	-- le vrai pet en 3D qui apparaît et tourne sur lui-même
+	local vuePet = Instance.new("ViewportFrame")
+	vuePet.AnchorPoint = Vector2.new(0.5, 0.5)
+	vuePet.Position = UDim2.fromScale(0.5, 0.4)
+	vuePet.Size = UDim2.fromScale(0, 0)
+	vuePet.BackgroundTransparency = 1
+	vuePet.ZIndex = 33
+	vuePet.Ambient = Color3.fromRGB(175, 175, 185)
+	vuePet.LightColor = Color3.fromRGB(255, 250, 240)
+	vuePet.LightDirection = Vector3.new(-1, -1.5, -1)
+	vuePet.Parent = ecran
+	ui_carre(vuePet)
+	local infosPet = Config.PETS_PAR_NOM[nomPet]
+	local modelePet = ModelesPets.creer(couleur, 1, infosPet and infosPet.forme or "chat")
+	modelePet.Parent = vuePet
+	local cameraPet = Instance.new("Camera")
+	cameraPet.FieldOfView = 40
+	cameraPet.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -10), Vector3.new(0, 2.6, 0))
+	cameraPet.Parent = vuePet
+	vuePet.CurrentCamera = cameraPet
+	tween(vuePet, 0.5, { Size = UDim2.fromScale(0.4, 0.4) }, Enum.EasingStyle.Back)
+	local angle = -0.6
+	local rotation = RunService.RenderStepped:Connect(function(dt)
+		-- il se balance doucement de gauche à droite, toujours de face
+		angle += dt * 1.6
+		modelePet:PivotTo(CFrame.Angles(0, math.sin(angle) * 0.7, 0))
+	end)
+
 	local nom = texte(ecran, nomPet, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
+		Position = UDim2.fromScale(0.5, 0.64),
 		Size = UDim2.fromScale(0, 0),
 		ZIndex = 33,
 	})
 	local etiquette = texte(ecran, string.upper(rarete), {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.56),
+		Position = UDim2.fromScale(0.5, 0.72),
 		Size = UDim2.fromScale(0, 0),
 		TextColor3 = couleur,
 		ZIndex = 33,
 	})
-	tween(nom, 0.45, { Size = UDim2.fromScale(0.5, 0.1) }, Enum.EasingStyle.Back)
-	tween(etiquette, 0.45, { Size = UDim2.fromScale(0.3, 0.06) }, Enum.EasingStyle.Back)
+	tween(nom, 0.45, { Size = UDim2.fromScale(0.5, 0.09) }, Enum.EasingStyle.Back)
+	tween(etiquette, 0.45, { Size = UDim2.fromScale(0.3, 0.055) }, Enum.EasingStyle.Back)
 
 	task.wait(1.8 + ordre * 0.35)
 
@@ -535,6 +570,11 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 			Debris:AddItem(objet, 0.4)
 		end
 	end
+	tween(vuePet, 0.3, { Size = UDim2.fromScale(0, 0) })
+	task.delay(0.35, function()
+		rotation:Disconnect()
+		vuePet:Destroy()
+	end)
 	tween(fond, 0.4, { BackgroundTransparency = 1 })
 	Debris:AddItem(fond, 0.5)
 	tween(effet, 0.8, { TintColor = Color3.new(1, 1, 1), Contrast = 0 })
