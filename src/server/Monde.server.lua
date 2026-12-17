@@ -779,7 +779,9 @@ for _, m in modelesDesPacks({ "lamp", "lampe", "lampadaire", "lantern", "lantern
 		end
 		return (m :: Model):GetExtentsSize()
 	end)
-	if ok and taille.Y >= 2.2 * math.max(taille.X, taille.Z) then
+	-- tes « lanternes » sont en fait des poteaux de lumière : tout ce qui est plus haut que large devient un lampadaire
+	-- posé au sol ; seules les vraies petites lampes (plus larges que hautes) restent des lanternes accrochées
+	if ok and taille.Y >= 0.9 * math.max(taille.X, taille.Z) then
 		table.insert(LAMPES.grandes, m)
 	else
 		table.insert(LAMPES.petites, m)

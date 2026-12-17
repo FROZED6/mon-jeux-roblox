@@ -35,6 +35,91 @@ local function bloc(modele, props)
 	return p
 end
 
+-- Grand rayon de lumière qui monte très haut dans le ciel (visible de partout sur la carte) :
+-- un coeur blanc, un halo doré large qui s'efface vers le haut, des étincelles qui montent,
+-- un anneau lumineux qui pulse au sol et une lumière autour du coffre.
+local HAUTEUR_RAYON = 650
+local function rayonLumineux(coffre, position)
+	local OR = Color3.fromRGB(255, 214, 90)
+	-- dans son propre modèle : il ne compte pas dans la taille du coffre (couvercle)
+	local modele = Instance.new("Model")
+	modele.Name = "RayonLumiere"
+	modele.Parent = coffre
+	local bas = bloc(modele, { Name = "Rayon", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)), Transparency = 1,
+		CanCollide = false, CanQuery = false, CanTouch = false })
+	local haut = bloc(modele, { Name = "RayonHaut", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(position + Vector3.new(0, HAUTEUR_RAYON, 0)), Transparency = 1,
+		CanCollide = false, CanQuery = false, CanTouch = false })
+	local a0 = Instance.new("Attachment")
+	a0.Parent = bas
+	local a1 = Instance.new("Attachment")
+	a1.Parent = haut
+	local faisceaux = {}
+	-- largeur, couleur, transparence en bas et en haut, vitesse de la texture
+	for _, f in { { 16, OR, 0.72, 1, 0.4 }, { 8, Color3.fromRGB(255, 236, 160), 0.45, 0.98, 0.8 }, { 3, Color3.new(1, 1, 1), 0.1, 0.9, 1.6 } } do
+		local b = Instance.new("Beam")
+		b.Attachment0 = a0
+		b.Attachment1 = a1
+		b.Width0 = f[1]
+		b.Width1 = f[1] * 1.15
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Brightness = 3
+		b.Color = ColorSequence.new(f[2])
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[3]), NumberSequenceKeypoint.new(0.6, (f[3] + f[4]) / 2), NumberSequenceKeypoint.new(1, 1) })
+		b.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		b.TextureMode = Enum.TextureMode.Wrap
+		b.TextureLength = 40
+		b.TextureSpeed = f[5]
+		b.Segments = 1
+		b.Parent = bas
+		table.insert(faisceaux, { b, f[3], f[4] })
+	end
+	-- étincelles qui montent le long du rayon
+	local monte = Instance.new("ParticleEmitter")
+	monte.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	monte.Color = ColorSequence.new(OR, Color3.new(1, 1, 1))
+	monte.LightEmission = 1
+	monte.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0) })
+	monte.Transparency = NumberSequence.new(0.1, 1)
+	monte.Lifetime = NumberRange.new(4, 6)
+	monte.Speed = NumberRange.new(30, 55)
+	monte.SpreadAngle = Vector2.new(4, 4)
+	monte.EmissionDirection = Enum.NormalId.Top
+	monte.Rate = 18
+	monte.LockedToPart = false
+	monte.Parent = bas
+	-- anneau lumineux au sol qui pulse
+	local anneau = bloc(modele, { Name = "AnneauRayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 9, 9),
+		CFrame = CFrame.new(position + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Neon, Color = OR,
+		Transparency = 0.45, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+	TweenService:Create(anneau, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Size = Vector3.new(0.2, 12, 12), Transparency = 0.8 }):Play()
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = OR
+	lumiere.Range = 26
+	lumiere.Brightness = 2.5
+	lumiere.Parent = bas
+	local rayon = {}
+	-- le rayon s'éteint doucement (quand le coffre est ouvert)
+	function rayon.eteindre()
+		monte.Rate = 0
+		TweenService:Create(anneau, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		TweenService:Create(lumiere, TweenInfo.new(0.6), { Brightness = 0 }):Play()
+		task.spawn(function()
+			for k = 1, 12 do
+				for _, f in faisceaux do
+					local t = k / 12
+					f[1].Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, f[2] + (1 - f[2]) * t), NumberSequenceKeypoint.new(0.6, (f[2] + f[3]) / 2 + (1 - (f[2] + f[3]) / 2) * t),
+						NumberSequenceKeypoint.new(1, 1) })
+				end
+				task.wait(0.05)
+			end
+		end)
+	end
+	return rayon
+end
+
 -- trouve un point au sol, entre la place et les bases, loin des chemins
 local function pointAuSol()
 	local parametres = RaycastParams.new()
@@ -113,9 +198,7 @@ local function creerCoffreDuPack(source, position)
 	modele:PivotTo(modele:GetPivot() + (position - (boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0))))
 	boite = modele:GetBoundingBox()
 	local centre = bloc(modele, { Name = "Centre", Size = Vector3.new(1, 1, 1), CFrame = boite, Transparency = 1, CanCollide = false, CanQuery = false })
-	local rayon = bloc(modele, { Name = "Rayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(120, 3, 3), CFrame = CFrame.new(position) * CFrame.new(0, 62, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 110), Transparency = 0.6, CanCollide = false, CanQuery = false, CastShadow = false })
-	TweenService:Create(rayon, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.85 }):Play()
+	local rayon = rayonLumineux(modele, position)
 	local lueur = Instance.new("PointLight")
 	lueur.Color = Color3.fromRGB(255, 210, 120)
 	lueur.Range = 12
@@ -131,13 +214,21 @@ local function creerCoffreDuPack(source, position)
 	modele.Parent = workspace
 	-- le couvercle : les morceaux du haut du coffre (au-dessus de 55 % de sa hauteur).
 	-- Il pivote sur sa charnière, au bord arrière du haut de la caisse.
+	-- (le rayon de lumière est mis de côté le temps de mesurer : il monte à des centaines de studs)
+	local rayonModele = modele:FindFirstChild("RayonLumiere")
+	if rayonModele then
+		rayonModele.Parent = nil
+	end
 	local boiteC, tailleC = modele:GetBoundingBox()
 	local couvercle = {}
 	local seuil = boiteC.Position.Y - tailleC.Y / 2 + tailleC.Y * 0.55
 	for _, d in modele:GetDescendants() do
-		if d:IsA("BasePart") and d ~= centre and d.Name ~= "Rayon" and d.Position.Y > seuil then
+		if d:IsA("BasePart") and d ~= centre and d.Position.Y > seuil then
 			table.insert(couvercle, d)
 		end
+	end
+	if rayonModele then
+		rayonModele.Parent = modele
 	end
 	-- côté de la charnière : à l'opposé de l'avant du coffre (on prend le côté le plus long comme largeur)
 	local axeLargeur = tailleC.X >= tailleC.Z and boiteC.RightVector or boiteC.LookVector
@@ -201,7 +292,7 @@ local function creerCoffreDuPack(source, position)
 		eclat.EmissionDirection = Enum.NormalId.Top
 		eclat.Parent = centre
 		eclat:Emit(45)
-		TweenService:Create(rayon, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		rayon.eteindre()
 	end
 	return coffre
 end
@@ -294,9 +385,7 @@ local function creerCoffre(position)
 		CFrame.new(0, HAUTEUR - 0.1, -RAYON - 0.23))
 
 	-- rayon de lumière visible de loin
-	local rayon = bloc(modele, { Name = "Rayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(120, 3, 3), CFrame = cf * CFrame.new(0, 62, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 220, 110), Transparency = 0.6, CanCollide = false, CanQuery = false, CastShadow = false })
-	TweenService:Create(rayon, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.85 }):Play()
+	local rayon = rayonLumineux(modele, cf.Position)
 	local etincelles = Instance.new("ParticleEmitter")
 	etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	etincelles.Color = ColorSequence.new(Color3.fromRGB(255, 225, 120))
@@ -369,7 +458,7 @@ local function creerCoffre(position)
 				p:Destroy()
 			end)
 		end
-		TweenService:Create(rayon, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		rayon.eteindre()
 	end
 	return coffre
 end

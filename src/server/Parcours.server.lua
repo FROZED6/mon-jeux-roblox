@@ -191,6 +191,176 @@ for _ = 1, 60 do
 			Color = Color3.fromHSV(hasard:NextNumber(), 0.55, 1), CanCollide = false })
 	end
 end
+-- ===== Décor de l'île : rebord d'herbe, muret de pierre, barrière en cercle, tes fleurs, arbres et poteaux de lumière,
+-- un ruisseau qui finit en cascade, et de petites îles qui flottent autour =====
+cylindre(124, 1.2, ORIGINE * CFrame.new(0, -0.9, 0), { Name = "RebordHerbe", Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(88, 170, 72) })
+do
+	local hasardDeco = Random.new(31)
+	-- petites pierres plates tout le long du bord (le bord n'est plus une coupe nette)
+	for k = 0, 71 do
+		local a = k / 72 * math.pi * 2
+		local r = 60.3 + hasardDeco:NextNumber(-0.4, 0.4)
+		bloc({ Name = "PierreBord", Size = Vector3.new(hasardDeco:NextNumber(4.2, 5.6), hasardDeco:NextNumber(1, 1.6), hasardDeco:NextNumber(2.2, 3)),
+			CFrame = ORIGINE * CFrame.new(math.cos(a) * r, -0.2, math.sin(a) * r) * CFrame.Angles(0, -a + math.pi / 2, 0) * CFrame.Angles(hasardDeco:NextNumber(-0.08, 0.08), 0, 0),
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(150, 146, 140):Lerp(Color3.fromRGB(120, 116, 112), hasardDeco:NextNumber()) })
+	end
+	-- barrière en bois en cercle (ouverte aux chemins des parcours et au portail)
+	local BOIS = Color3.fromRGB(140, 98, 60)
+	local RAYON_BARRIERE = 56.5
+	local NOMBRE = 64
+	for k = 0, NOMBRE - 1 do
+		local a1, a2 = k / NOMBRE * math.pi * 2, (k + 1) / NOMBRE * math.pi * 2
+		local milieu = (a1 + a2) / 2
+		local surRuisseau = math.abs(milieu - math.rad(90)) < 0.09
+		if not surRuisseau and not surUnCheminIle(milieu, RAYON_BARRIERE) and not surUnCheminIle(a1, RAYON_BARRIERE) and not surUnCheminIle(a2, RAYON_BARRIERE) then
+			local p1 = ORIGINE * Vector3.new(math.cos(a1) * RAYON_BARRIERE, 0, math.sin(a1) * RAYON_BARRIERE)
+			local p2 = ORIGINE * Vector3.new(math.cos(a2) * RAYON_BARRIERE, 0, math.sin(a2) * RAYON_BARRIERE)
+			for _, pt in { p1, p2 } do
+				bloc({ Name = "PoteauBarriere", Size = Vector3.new(0.7, 3.6, 0.7), CFrame = CFrame.new(pt + Vector3.new(0, 1.8, 0)), Material = Enum.Material.Wood, Color = BOIS })
+				bloc({ Name = "ChapeauBarriere", Size = Vector3.new(0.9, 0.3, 0.9), CFrame = CFrame.new(pt + Vector3.new(0, 3.7, 0)), Material = Enum.Material.Wood,
+					Color = BOIS:Lerp(Color3.new(0, 0, 0), 0.2) })
+			end
+			for _, y in { 1.4, 2.9 } do
+				local cf = CFrame.lookAt((p1 + p2) / 2 + Vector3.new(0, y, 0), p2 + Vector3.new(0, y, 0))
+				bloc({ Name = "LisseBarriere", Size = Vector3.new(0.3, 0.45, (p2 - p1).Magnitude + 0.2), CFrame = cf, Material = Enum.Material.Wood, Color = BOIS })
+			end
+		end
+	end
+
+	-- tes packs (fleurs, arbres, poteaux de lumière), pris tels quels dans ServerStorage
+	local function modelesPack(mots)
+		local liste = {}
+		for _, lieu in { game:GetService("ServerStorage"), workspace } do
+			for _, pack in lieu:GetChildren() do
+				local nom = string.lower(pack.Name)
+				local garde = false
+				for _, mot in mots do
+					if nom:find(mot, 1, true) then
+						garde = true
+					end
+				end
+				if garde then
+					for _, d in pack:GetDescendants() do
+						if d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) and not d:FindFirstAncestorWhichIsA("Model") then
+							table.insert(liste, d)
+						elseif d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) and d.Parent == pack then
+							table.insert(liste, d)
+						end
+					end
+					if #liste == 0 and pack:IsA("Model") then
+						table.insert(liste, pack)
+					end
+				end
+			end
+		end
+		return liste
+	end
+	local function poser(source, position, hauteur, rotation)
+		local m = source:Clone()
+		for _, d in m:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanTouch = false
+				d.CastShadow = false
+			end
+		end
+		local _, taille = m:GetBoundingBox()
+		pcall(function()
+			m:ScaleTo(m:GetScale() * hauteur / math.max(taille.Y, 0.05))
+		end)
+		m:PivotTo(CFrame.new(m:GetPivot().Position) * CFrame.Angles(0, rotation or 0, 0) * (m:GetPivot() - m:GetPivot().Position))
+		local boite, t2 = m:GetBoundingBox()
+		m:PivotTo(m:GetPivot() + (position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
+		m.Parent = dossier
+		return m
+	end
+	task.spawn(function()
+		task.wait(3) -- les packs sont rangés dans ServerStorage au démarrage
+		local fleurs = modelesPack({ "fleur", "flower" })
+		local arbres = modelesPack({ "arbre", "tree" })
+		local poteaux = modelesPack({ "lamp", "lampe", "lampadaire", "lantern", "lanterne" })
+		-- massifs de fleurs le long de la barrière et autour de la place
+		if #fleurs > 0 then
+			for k = 1, 90 do
+				local a, r = hasardDeco:NextNumber(0, math.pi * 2), (k % 3 == 0) and hasardDeco:NextNumber(17, 22) or hasardDeco:NextNumber(46, 54)
+				if not surUnCheminIle(a, r) then
+					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ORIGINE * Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), hasardDeco:NextNumber(1.3, 2.2),
+						hasardDeco:NextNumber(0, 6.28))
+				end
+			end
+		end
+		-- quelques arbres entre les chemins
+		if #arbres > 0 then
+			for _, a in { math.rad(20), math.rad(-20), math.rad(70), math.rad(-70), math.rad(110), math.rad(-110), math.rad(145), math.rad(-145) } do
+				local r = hasardDeco:NextNumber(38, 47)
+				if not surUnCheminIle(a, r) then
+					poser(arbres[hasardDeco:NextInteger(1, #arbres)], ORIGINE * Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), hasardDeco:NextNumber(16, 22),
+						hasardDeco:NextNumber(0, 6.28))
+				end
+			end
+		end
+		-- tes poteaux de lumière de chaque côté de chaque chemin, à l'entrée de la place
+		if #poteaux > 0 then
+			local k = 0
+			for _, c in ANGLES_CHEMINS do
+				for _, cote in { -1, 1 } do
+					k += 1
+					local a = c + cote * math.rad(26)
+					local m = poser(poteaux[(k - 1) % #poteaux + 1], ORIGINE * Vector3.new(math.cos(a) * 24, 0, math.sin(a) * 24), 12, -a)
+					for _, d in m:GetDescendants() do
+						if d:IsA("Light") then
+							d.Enabled = true
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- petit ruisseau qui traverse l'herbe et tombe de l'île en cascade (côté sans chemin)
+	local aEau = math.rad(90)
+	local versBord = Vector3.new(math.cos(aEau), 0, math.sin(aEau))
+	local EAU = Color3.fromRGB(90, 180, 255)
+	bloc({ Name = "Ruisseau", Size = Vector3.new(4.5, 0.3, 30), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 46 + Vector3.new(0, 0.05, 0), ORIGINE.Position + versBord * 70),
+		Material = Enum.Material.Glass, Color = EAU, Transparency = 0.25, CanCollide = false })
+	for _, cote in { -1, 1 } do
+		bloc({ Name = "BordRuisseau", Size = Vector3.new(1, 0.6, 30), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 46, ORIGINE.Position + versBord * 70) * CFrame.new(cote * 2.7, 0.1, 0),
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(130, 126, 120) })
+	end
+	local cascade = bloc({ Name = "Cascade", Size = Vector3.new(4.5, 70, 0.6), CFrame = CFrame.lookAt(ORIGINE.Position + versBord * 61.2 + Vector3.new(0, -35, 0),
+		ORIGINE.Position + versBord * 80 + Vector3.new(0, -35, 0)), Material = Enum.Material.Glass, Color = EAU, Transparency = 0.3, CanCollide = false })
+	local brume = Instance.new("ParticleEmitter")
+	brume.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	brume.Color = ColorSequence.new(Color3.fromRGB(235, 245, 255))
+	brume.Size = NumberSequence.new(3, 8)
+	brume.Transparency = NumberSequence.new(0.6, 1)
+	brume.Lifetime = NumberRange.new(1.5, 2.5)
+	brume.Speed = NumberRange.new(2, 4)
+	brume.Rate = 12
+	brume.EmissionDirection = Enum.NormalId.Bottom
+	brume.Parent = cascade
+
+	-- petites îles qui flottent autour (juste pour le décor)
+	for k, a in { math.rad(100), math.rad(135), math.rad(225), math.rad(260) } do
+		local r = 92 + k * 6
+		local centre = ORIGINE * CFrame.new(math.cos(a) * r, -6 + (k % 2) * 14, math.sin(a) * r)
+		local d = 16 + (k % 2) * 6
+		cylindre(d, 2.4, centre, { Name = "Ilot", Material = Enum.Material.Grass, Color = Color3.fromRGB(110, 200, 90), CanCollide = false })
+		for e = 1, 4 do
+			local l = d * (1 - e * 0.2)
+			bloc({ Name = "DessousIlot", Size = Vector3.new(l, 4, l), CFrame = centre * CFrame.new(0, -1.2 - e * 3.4, 0) * CFrame.Angles(0, e * 0.7, 0),
+				Material = e < 2 and Enum.Material.Ground or Enum.Material.Slate, Color = e < 2 and Color3.fromRGB(120, 86, 56) or Color3.fromRGB(118, 112, 106), CanCollide = false })
+		end
+		for _ = 1, 4 do
+			bloc({ Name = "BuissonIlot", Shape = Enum.PartType.Ball, Size = Vector3.one * hasardDeco:NextNumber(2.5, 4), Material = Enum.Material.Grass,
+				Color = Color3.fromRGB(70, 160, 70), CanCollide = false,
+				CFrame = centre * CFrame.new(hasardDeco:NextNumber(-d / 3, d / 3), 1.6, hasardDeco:NextNumber(-d / 3, d / 3)) })
+		end
+	end
+end
 local depart = ORIGINE * CFrame.new(0, 0.5, 0)
 
 -- vide sous l'île et les parcours : on revient au dernier drapeau

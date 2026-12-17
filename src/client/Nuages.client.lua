@@ -1,4 +1,4 @@
--- Mer de nuages sous l'île des parcours : vue seulement par le joueur qui est là-haut,
+-- Mer de nuages sous l'île des parcours (plus basse de 30 % et 50 % plus grande) : vue seulement par le joueur qui est là-haut,
 -- pour ne pas voir directement la carte tout en bas (ça déconcentrait pendant les sauts).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -34,15 +34,15 @@ local function creerNuages()
 		p.CFrame = CFrame.new(origine().X, y, origine().Z)
 		p.Parent = dossier
 	end
-	couche(HAUTEUR_ILE - 70, 0.35, Color3.fromRGB(255, 255, 255))
-	couche(HAUTEUR_ILE - 82, 0.15, Color3.fromRGB(240, 246, 255))
-	couche(HAUTEUR_ILE - 96, 0, Color3.fromRGB(225, 235, 250))
+	couche(HAUTEUR_ILE - 91, 0.35, Color3.fromRGB(255, 255, 255))
+	couche(HAUTEUR_ILE - 107, 0.15, Color3.fromRGB(240, 246, 255))
+	couche(HAUTEUR_ILE - 125, 0, Color3.fromRGB(225, 235, 250))
 	-- gros nuages ronds posés sur la couche, pour donner du relief
 	local hasard = Random.new(4)
-	for _ = 1, 70 do
+	for _ = 1, 100 do
 		local a = hasard:NextNumber(0, math.pi * 2)
-		local r = hasard:NextNumber(90, 700)
-		local taille = hasard:NextNumber(30, 70)
+		local r = hasard:NextNumber(135, 980)
+		local taille = hasard:NextNumber(45, 105)
 		for k = 0, 2 do
 			local p = Instance.new("Part")
 			p.Shape = Enum.PartType.Ball
@@ -54,7 +54,7 @@ local function creerNuages()
 			p.Material = Enum.Material.SmoothPlastic
 			p.Color = Color3.fromRGB(250, 252, 255)
 			p.Size = Vector3.one * taille * (1 - k * 0.2)
-			p.CFrame = CFrame.new(origine().X + math.cos(a) * r + (k - 1) * taille * 0.55, HAUTEUR_ILE - 80 + hasard:NextNumber(-4, 6),
+			p.CFrame = CFrame.new(origine().X + math.cos(a) * r + (k - 1) * taille * 0.55, HAUTEUR_ILE - 104 + hasard:NextNumber(-6, 9),
 				origine().Z + math.sin(a) * r + hasard:NextNumber(-8, 8))
 			p.Parent = dossier
 		end
