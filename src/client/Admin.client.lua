@@ -131,6 +131,7 @@ local function demarrer()
 	g = section("TOUT DÉBLOQUER")
 	action(g, "Index complet", Color3.fromRGB(80, 175, 245), "indexComplet")
 	action(g, "Toutes les auras", Color3.fromRGB(200, 110, 255), "toutesAuras")
+	action(g, "Aimant (test)", Color3.fromRGB(255, 200, 50), "aimant")
 
 	-- Divers
 	g = section("CIEL ET PERSO")

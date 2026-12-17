@@ -178,6 +178,13 @@ COMMANDES.toutesAuras = function(joueur)
 	journal(joueur, "Toutes les auras débloquées (" .. #noms .. ")")
 end
 
+-- essayer le pass Aimant sans l'acheter (seulement pour l'admin, le temps de la partie)
+COMMANDES.aimant = function(joueur)
+	local actif = not joueur:GetAttribute("PassAutoCash")
+	joueur:SetAttribute("PassAutoCash", actif)
+	journal(joueur, actif and "Aimant activé (test)" or "Aimant coupé")
+end
+
 evAdmin.OnServerEvent:Connect(function(joueur, action, valeur)
 	if not estAdmin(joueur) then
 		return
