@@ -42,9 +42,9 @@ local TAILLE_TOP = 100
 local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 local CLASSEMENTS = {
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-49.5, 17, -85.7) },
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 17, -99) },
-	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(49.5, 17, -85.7) },
+	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-49.5, 16, -85.7) },
+	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(0, 16, -99) },
+	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(49.5, 16, -85.7) },
 }
 
 for _, c in CLASSEMENTS do
@@ -301,10 +301,22 @@ local function creerPanneau(c)
 	} do
 		bloc(bord[1], bord[2], doux, Enum.Material.Neon, 0.25)
 	end
-	-- deux pieds en métal
+	-- cadre en pierre collé au panneau : deux colonnes de marbre, un mur de brique et une estrade
+	local sol = c.position.Y - HAUTEUR / 2 - 3 -- dessus de la place (le panneau commence 3 plus haut)
+	local hauteurCadre = c.position.Y + HAUTEUR / 2 + 2 - sol
+	local marbre = Color3.fromRGB(240, 236, 228)
+	bloc(Vector3.new(LARGEUR + 6, hauteurCadre, 1.4), CFrame.new(0, sol + hauteurCadre / 2 - c.position.Y, 2.3), Color3.fromRGB(158, 98, 72), Enum.Material.Brick)
+	for _, x in { -LARGEUR / 2 - 2, LARGEUR / 2 + 2 } do
+		local colonne = bloc(Vector3.new(hauteurCadre, 2.6, 2.6), CFrame.new(x, sol + hauteurCadre / 2 - c.position.Y, 1.2) * CFrame.Angles(0, 0, math.rad(90)),
+			marbre, Enum.Material.Marble)
+		colonne.Shape = Enum.PartType.Cylinder
+		bloc(Vector3.new(3.4, 1, 3.4), CFrame.new(x, sol + hauteurCadre + 0.5 - c.position.Y, 1.2), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
+	end
+	bloc(Vector3.new(LARGEUR + 9, 1, 3.4), CFrame.new(0, sol + hauteurCadre + 0.5 - c.position.Y, 2), Color3.fromRGB(222, 182, 80), Enum.Material.Metal)
+	bloc(Vector3.new(LARGEUR + 8, 1, 8), CFrame.new(0, sol + 0.5 - c.position.Y, 0), marbre, Enum.Material.Marble)
+	-- deux pieds en métal sous l'écran
 	for _, x in { -LARGEUR / 2 + 2, LARGEUR / 2 - 2 } do
-		bloc(Vector3.new(1.2, c.position.Y - HAUTEUR / 2 + 0.5, 1.2), CFrame.new(x, -HAUTEUR / 2 - (c.position.Y - HAUTEUR / 2) / 2, 0.9),
-			Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
+		bloc(Vector3.new(1.2, 3, 1.2), CFrame.new(x, -HAUTEUR / 2 - 1.5, 0.9), Color3.fromRGB(55, 52, 64), Enum.Material.Metal)
 	end
 	local lumiere = Instance.new("SurfaceLight")
 	lumiere.Face = Enum.NormalId.Front

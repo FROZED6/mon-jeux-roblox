@@ -700,22 +700,6 @@ do
 	end
 end
 
--- estrade des classements : marches en marbre et murs en brique derrière les panneaux
-for _, degres in { 150, 180, 210 } do
-	local a = math.rad(degres)
-	local position = surPlace(a, 99, 0)
-	local repere = CFrame.lookAt(position, Vector3.new(0, 0, 0))
-	part({ Name = "Estrade", CFrame = repere * CFrame.new(0, 0.55, 0.5), Size = Vector3.new(28, 1.1, 10), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
-	part({ Name = "Marche", CFrame = repere * CFrame.new(0, 0.3, -5.5), Size = Vector3.new(28, 0.6, 2.5), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
-	part({ Name = "MurClassement", CFrame = repere * CFrame.new(0, 16, 4), Size = Vector3.new(26, 32, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
-	part({ Name = "Corniche", CFrame = repere * CFrame.new(0, 32.3, 4), Size = Vector3.new(27, 0.8, 2.4), Material = Enum.Material.Slate,
-		Color = Color3.fromRGB(110, 105, 104), Parent = place })
-	for _, x in { -13.5, 13.5 } do
-		part({ Name = "Colonne", Shape = Enum.PartType.Cylinder, CFrame = repere * CFrame.new(x, 16.5, 3) * CFrame.Angles(0, 0, math.rad(90)),
-			Size = Vector3.new(32, 2.6, 2.6), Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
-	end
-end
-
 -- ===== Place surélevée : toute la place monte au-dessus de l'herbe =====
 local DECALAGE = SOL + 1.2
 place:PivotTo(place:GetPivot() + Vector3.new(0, DECALAGE, 0))
