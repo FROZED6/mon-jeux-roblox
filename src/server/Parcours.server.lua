@@ -156,21 +156,6 @@ do
 			Material = liane and Enum.Material.Grass or Enum.Material.Wood,
 			Color = liane and Color3.fromRGB(70, 150, 60) or Color3.fromRGB(95, 65, 40), CanCollide = false })
 	end
-	-- petite cascade qui tombe du bord de l'île
-	local cascade = bloc({ Name = "Cascade", Size = Vector3.new(5, 60, 0.6), CFrame = ORIGINE * CFrame.new(0, -36, 59.5),
-		Material = Enum.Material.Glass, Color = Color3.fromRGB(150, 215, 255), Transparency = 0.35, CanCollide = false })
-	local ecume = Instance.new("ParticleEmitter")
-	ecume.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
-	ecume.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) })
-	ecume.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	ecume.Lifetime = NumberRange.new(1.5, 2.5)
-	ecume.Speed = NumberRange.new(3, 6)
-	ecume.Acceleration = Vector3.new(0, -20, 0)
-	ecume.Rate = 20
-	ecume.EmissionDirection = Enum.NormalId.Bottom
-	ecume.Parent = cascade
-	bloc({ Name = "Ruisseau", Size = Vector3.new(5, 0.2, 14), CFrame = ORIGINE * CFrame.new(0, 0.05, 53), Material = Enum.Material.Glass,
-		Color = Color3.fromRGB(120, 200, 255), Transparency = 0.25, CanCollide = false })
 end
 cylindre(30, 0.4, ORIGINE * CFrame.new(0, 0.2, 0), { Name = "Place", Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(200, 195, 185) })
 -- fleurs et buissons tout autour
