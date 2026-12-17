@@ -18,6 +18,9 @@ local ATTENTE = 600 -- 10 minutes entre deux récompenses du même parcours
 local ORIGINE = CFrame.new(6000, 600, 0)
 workspace:SetAttribute("OrigineParcours", ORIGINE.Position)
 local ROUGE_PIEGE = Color3.fromRGB(255, 35, 45) -- tous les pièges ont exactement ce rouge, lumineux
+local evTransition = remotes:FindFirstChild("TransitionParcours") or Instance.new("RemoteEvent")
+evTransition.Name = "TransitionParcours" -- serveur -> joueur : "debut" (l'écran se voile) puis "fin" (il revient)
+evTransition.Parent = remotes
 local evMort = remotes:FindFirstChild("ParcoursMort") or Instance.new("RemoteEvent")
 evMort.Name = "ParcoursMort" -- serveur -> joueur : tu es tombé ou tu as touché un piège (bruitage)
 evMort.Parent = remotes
@@ -694,7 +697,18 @@ task.spawn(function()
 			end
 			pause[joueur] = true
 			reprise[joueur] = nil
-			teleporter(modele, cible)
+			-- sans recharger la carte : l'écran se voile, on demande au jeu d'envoyer d'abord tout ce qui est autour
+			-- de l'arrivée (StreamingEnabled), puis on téléporte, et l'écran revient quand tout est là
+			evTransition:FireClient(joueur, "debut")
+			task.wait(0.3)
+			pcall(function()
+				joueur:RequestStreamAroundAsync(cible.Position, 6)
+			end)
+			if modele.Parent then
+				teleporter(modele, cible)
+			end
+			task.wait(0.15)
+			evTransition:FireClient(joueur, "fin")
 			if message then
 				evNotif:FireClient(joueur, message)
 			end

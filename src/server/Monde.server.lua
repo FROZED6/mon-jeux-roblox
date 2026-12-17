@@ -3593,4 +3593,11 @@ do
 	end
 	carte:SetAttribute("PartiesCarte", total)
 	carte:SetAttribute("CartePrete", true)
+	-- la carte reste toujours chargée chez le joueur (même quand il part sur l'île des parcours, très loin) :
+	-- en revenant, rien ne se recharge. Seuls les modèles peuvent être « persistants ».
+	for _, enfant in carte:GetChildren() do
+		if enfant:IsA("Model") then
+			enfant.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
+	end
 end

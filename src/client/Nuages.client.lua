@@ -117,3 +117,56 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
+
+-- ===== Passage du portail des parcours (aller ou retour) =====
+-- L'écran se voile doucement pendant que le jeu charge l'endroit d'arrivée, puis revient : on ne voit rien se recharger.
+do
+	local TweenService = game:GetService("TweenService")
+	local voile = nil
+	local function cacher()
+		if voile then
+			local v = voile
+			voile = nil
+			local t = TweenService:Create(v.fond, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+			t:Play()
+			t.Completed:Connect(function()
+				v.ecran:Destroy()
+			end)
+		end
+	end
+	local evTransition = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TransitionParcours", 30)
+	if evTransition then
+		evTransition.OnClientEvent:Connect(function(etape)
+			if etape == "debut" then
+				cacher()
+				local ecran = Instance.new("ScreenGui")
+				ecran.Name = "VoileParcours"
+				ecran.IgnoreGuiInset = true
+				ecran.ResetOnSpawn = false
+				ecran.DisplayOrder = 900
+				local fond = Instance.new("Frame")
+				fond.Size = UDim2.fromScale(1, 1)
+				fond.BorderSizePixel = 0
+				fond.BackgroundColor3 = Color3.new(1, 1, 1)
+				fond.BackgroundTransparency = 1
+				local degrade = Instance.new("UIGradient")
+				degrade.Rotation = 90
+				degrade.Color = ColorSequence.new(Color3.fromRGB(200, 230, 255), Color3.fromRGB(240, 225, 255))
+				degrade.Parent = fond
+				fond.Parent = ecran
+				ecran.Parent = joueur:WaitForChild("PlayerGui")
+				TweenService:Create(fond, TweenInfo.new(0.28, Enum.EasingStyle.Quad), { BackgroundTransparency = 0 }):Play()
+				local ce = { ecran = ecran, fond = fond }
+				voile = ce
+				-- sécurité : le voile s'en va tout seul
+				task.delay(6, function()
+					if voile == ce then
+						cacher()
+					end
+				end)
+			elseif etape == "fin" then
+				cacher()
+			end
+		end)
+	end
+end

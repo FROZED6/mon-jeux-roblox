@@ -8,7 +8,7 @@ local ContentProvider = game:GetService("ContentProvider")
 
 local STUDIO = "FROZED"
 local SOUS_TITRE = "ENTERTAINMENT"
-local DUREE_MIN = 7 -- secondes, même si tout est déjà chargé (on peut PASSER)
+local DUREE_MIN = 3 -- secondes au minimum (le temps de l'animation du logo)
 local DUREE_MAX = 45 -- on n'attend jamais plus longtemps
 local SEUIL_CARTE = 0.9 -- part de la carte qui doit être chargée avant de pouvoir bouger
 
@@ -150,17 +150,17 @@ local ASTUCES = {
 	"Astuce : saute pour éviter l'onde de choc du boss !",
 }
 
--- bouton PASSER (en bas à droite), après quelques secondes
+-- bouton ENTRER (au-dessus de la barre) : il n'apparaît qu'à 90 %, quand l'essentiel est chargé
 local passer = Instance.new("TextButton")
-passer.AnchorPoint = Vector2.new(1, 1)
-passer.Position = UDim2.new(1, -30, 1, -30)
-passer.Size = UDim2.fromOffset(150, 46)
+passer.AnchorPoint = Vector2.new(0.5, 1)
+passer.Position = UDim2.new(0.5, 0, 1, -132)
+passer.Size = UDim2.fromOffset(230, 58)
 passer.BackgroundColor3 = Color3.fromRGB(235, 245, 255)
 passer.BackgroundTransparency = 1
 passer.AutoButtonColor = true
 passer.Font = Enum.Font.FredokaOne
-passer.Text = "PASSER  >>"
-passer.TextSize = 22
+passer.Text = "ENTRER"
+passer.TextSize = 30
 passer.TextColor3 = Color3.fromRGB(25, 60, 120)
 passer.TextTransparency = 1
 passer.Visible = false
@@ -202,17 +202,35 @@ task.delay(1, function()
 	tween(etat, 0.5, { TextTransparency = 0.2 })
 	tween(astuce, 0.5, { TextTransparency = 0.3 })
 end)
-task.delay(3, function()
+local pret = false -- l'essentiel est chargé : la barre s'arrête à 90 % et le bouton ENTRER apparaît
+local function montrerBouton()
+	if passer.Visible then
+		return
+	end
 	passer.Visible = true
-	tween(passer, 0.4, { BackgroundTransparency = 0.1, TextTransparency = 0 })
+	local echelleBouton = Instance.new("UIScale")
+	echelleBouton.Scale = 0.6
+	echelleBouton.Parent = passer
+	tween(echelleBouton, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(passer, 0.4, { BackgroundTransparency = 0.05, TextTransparency = 0 })
 	tween(bordPasser, 0.4, { Transparency = 0 })
-end)
+	-- le bouton respire doucement pour qu'on le voie
+	task.spawn(function()
+		while passer.Parent and not passe do
+			tween(echelleBouton, 0.7, { Scale = 1.06 }, Enum.EasingStyle.Sine)
+			task.wait(0.7)
+			tween(echelleBouton, 0.7, { Scale = 1 }, Enum.EasingStyle.Sine)
+			task.wait(0.7)
+		end
+	end)
+end
 
 -- boucle : neige, reflet, barre qui suit le VRAI chargement (jeu, fichiers, puis pièces de la carte)
 local debut = os.clock()
 local progression = 0
 local fini = false
 local avanceCarte = 0 -- part de la carte déjà arrivée (0 à 1)
+local prechargesFaits, prechargesTotal = 0, 0
 local fileDepart = math.max(1, ContentProvider.RequestQueueSize)
 local connexion = RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock() - debut
@@ -226,13 +244,17 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	end
 	reflet.Offset = Vector2.new(((t * 0.45) % 1.6) * 2 - 1.6, 0)
 	brillance.Position = UDim2.fromScale(((t * 0.6) % 1.4) - 0.3, 0)
-	-- vraie avance : 20 % quand le jeu est chargé, 20 % pour les fichiers (sons, images), 60 % pour la carte
+	-- vraie avance, jusqu'à 90 % : le jeu (15 %), les modèles et sons préchargés (35 %), la carte (40 %).
+	-- Les 10 derniers % arrivent quand on appuie sur ENTRER.
 	local file = ContentProvider.RequestQueueSize
 	fileDepart = math.max(fileDepart, file)
-	local partJeu = game:IsLoaded() and 0.2 or 0.1
-	local partFichiers = 0.2 * (1 - file / fileDepart)
-	local partCarte = 0.6 * avanceCarte
-	local voulu = math.min(partJeu + partFichiers + partCarte, t / DUREE_MIN)
+	local partJeu = game:IsLoaded() and 0.15 or 0.07
+	local partFichiers = 0.35 * (prechargesTotal > 0 and prechargesFaits / prechargesTotal or 0)
+	local partCarte = 0.4 * avanceCarte
+	local voulu = math.min(partJeu + partFichiers + partCarte, 0.9)
+	if pret then
+		voulu = 0.9
+	end
 	if fini then
 		voulu = 1
 	end
@@ -240,12 +262,14 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	barre.Size = UDim2.fromScale(math.max(progression, 0.04), 1)
 	pourcent.Text = math.floor(progression * 100 + 0.5) .. " %"
 	local points = string.rep(".", math.floor(t * 2) % 4)
-	if progression >= 0.99 then
-		etat.Text = "Prêt !"
+	if fini then
+		etat.Text = "C'est parti !"
+	elseif pret then
+		etat.Text = "Prêt ! Appuie sur ENTRER"
 	elseif not game:IsLoaded() then
 		etat.Text = "Connexion au jeu" .. points
-	elseif avanceCarte < 0.05 and file > 0 then
-		etat.Text = "Chargement des sons et des images" .. points
+	elseif prechargesTotal == 0 or prechargesFaits < prechargesTotal then
+		etat.Text = "Chargement des modèles et des sons" .. points
 	else
 		etat.Text = "Chargement de la carte" .. points
 	end
@@ -270,9 +294,35 @@ if not game:IsLoaded() then
 		task.wait(0.1)
 	until game:IsLoaded() or os.clock() - attente > DUREE_MAX or passe
 end
-local attente = os.clock()
-while ContentProvider.RequestQueueSize > 0 and os.clock() - attente < 8 and not passe do
-	task.wait(0.1)
+-- l'essentiel : les modèles et les sons du jeu (pets, œufs, objets, effets, sons, pierres, billets, armes, auras)
+-- préchargés avec ContentProvider:PreloadAsync, dossier par dossier (la barre avance à chaque dossier)
+do
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local NOMS = { "Sons3D", "ModelesPets3D", "ModelesOeufs3D", "ModelesObjets3D", "Effets3D", "Minerais", "LiasseCash", "ApercuArmes", "AurasPack",
+		"ModelesCoffres", "ModelesBoss3D" }
+	local liste = {}
+	for _, nom in NOMS do
+		local dossier = ReplicatedStorage:FindFirstChild(nom) or (nom == "Sons3D" and ReplicatedStorage:WaitForChild(nom, 3))
+		if dossier then
+			table.insert(liste, dossier)
+		end
+	end
+	prechargesTotal = #liste + 1
+	for _, dossier in liste do
+		if passe or os.clock() - debut > DUREE_MAX then
+			break
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync({ dossier })
+		end)
+		prechargesFaits += 1
+	end
+	-- le reste de la file (images de l'interface...), sans attendre trop longtemps
+	local attente = os.clock()
+	while ContentProvider.RequestQueueSize > 0 and os.clock() - attente < 6 and not passe do
+		task.wait(0.1)
+	end
+	prechargesFaits = prechargesTotal
 end
 -- la carte : le serveur dit combien elle a de pièces ; on attend d'en avoir 90 % (ou, avec le streaming, la zone autour de soi)
 local carte = workspace:WaitForChild("Carte", DUREE_MAX)
@@ -304,8 +354,13 @@ while carte and os.clock() - debut < DUREE_MAX and not passe do
 	task.wait(0.4)
 end
 avanceCarte = 1
--- (on ne compte pas les pièces si on a passé : la barre file à 100 %)
+-- tout l'essentiel est là : la barre s'arrête à 90 % et on attend que le joueur appuie sur ENTRER
 while os.clock() - debut < DUREE_MIN and not passe do
+	task.wait(0.05)
+end
+pret = true
+montrerBouton()
+while not passe do
 	task.wait(0.05)
 end
 fini = true
