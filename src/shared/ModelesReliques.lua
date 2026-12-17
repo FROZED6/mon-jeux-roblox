@@ -286,6 +286,14 @@ ModelesReliques.CORRESPONDANCES = {
 	["Anneau de bois"] = { modele = "Ring", teinte = true, matiere = Enum.Material.Wood },
 	["Anneau de sorcier"] = { modele = "Ring", teinte = true },
 	["Bague de diamant"] = "Diamond Ring",
+	-- « Prop Gem » : le diamant tel quel, et les autres pierres précieuses recolorées
+	["Diamant brut"] = "Prop Gem",
+	["Saphir brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Rubis brut"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Émeraude brute"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Topaze dorée"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Opale de feu"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
+	["Larme de sirène"] = { modele = "Prop Gem", teinte = true, matiere = Enum.Material.Glass },
 }
 
 local TAILLE_3D = 2.2 -- plus grande dimension d'un objet de poids normal
