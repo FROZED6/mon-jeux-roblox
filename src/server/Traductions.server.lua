@@ -184,7 +184,7 @@ local LIGNES = {
 	{ "Argent x2", "Money x2", "Dinero x2" },
 	{ "Grand sac", "Big bag", "Mochila grande" },
 	{ "Aimant à argent", "Money magnet", "Imán de dinero" },
-	{ "Les pièces autour de toi volent vers toi et l'argent de ta machine arrive tout seul", "Coins around you fly to you and your cash machine money comes in by itself", "Las monedas a tu alrededor vuelan hacia ti y el dinero de tu máquina llega solo" },
+	{ "Ton argent va directement dans ta poche, sans passer par la machine", "Your money goes straight into your pocket, skipping the machine", "Tu dinero va directo a tu bolsillo, sin pasar por la máquina" },
 	{ "Triple œuf", "Triple egg", "Huevo triple" },
 	{ "Hors ligne illimité", "Unlimited offline", "Sin conexión ilimitado" },
 	{ "Tes gains continuent sans limite quand tu n'es pas là", "Your earnings keep going with no limit while you're away", "Tus ganancias siguen sin límite cuando no estás" },

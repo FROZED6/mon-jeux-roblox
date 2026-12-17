@@ -17,7 +17,7 @@ local function formater(n)
 	return Config.abreger(n)
 end
 
-local function recuperer(joueur)
+local function recuperer(joueur, silencieux)
 	local stock = math.floor(joueur:GetAttribute("ArgentStocke") or 0)
 	if stock <= 0 then
 		return
@@ -30,7 +30,9 @@ local function recuperer(joueur)
 	joueur:SetAttribute("ArgentStocke", 0)
 	joueur:SetAttribute("VersementsCash", 0)
 	argent.Value += stock
-	evCash:FireClient(joueur, stock)
+	if not silencieux then
+		evCash:FireClient(joueur, stock)
+	end
 end
 
 local function proprietaire(base)
@@ -98,7 +100,7 @@ task.spawn(function()
 			local texte = gui and gui:FindFirstChild("TexteCash")
 			local stock = joueur and math.floor(joueur:GetAttribute("ArgentStocke") or 0) or 0
 			if joueur and joueur:GetAttribute("PassAutoCash") and stock > 0 then
-				recuperer(joueur)
+				recuperer(joueur, true) -- pass Aimant : directement dans la poche, sans effet
 				stock = 0
 			end
 			if texte then
