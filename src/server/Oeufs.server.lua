@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MessagingService = game:GetService("MessagingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-local ModelesGeodes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesGeodes"))
+local ModelesOeufs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesOeufs"))
 local Lanterne = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lanterne"))
 
 local ANNONCE_SERVEUR = 5 -- Légendaire et plus : annonce à tout le serveur
@@ -197,7 +197,7 @@ local function creerOutil(joueur, cle)
 	outil.RequiresHandle = true
 	outil.ToolTip = "Clique pour ouvrir"
 	outil:SetAttribute("Geode", cle)
-	local modele = ModelesGeodes.creer(geode.couleur, 1.6, nil, false)
+	local modele = ModelesOeufs.creer(geode.matiere, 1.8, nil, false)
 	local poignee = modele.PrimaryPart
 	poignee.Name = "Handle"
 	for _, morceau in modele:GetChildren() do
@@ -388,7 +388,7 @@ local function creerMarchand(repere, parent)
 	local titre = nom:Clone()
 	titre.Position = UDim2.fromScale(0, 0.6)
 	titre.Size = UDim2.fromScale(1, 0.4)
-	titre.Text = "Gnome des géodes"
+	titre.Text = "Gnome des œufs"
 	titre.TextColor3 = Color3.fromRGB(255, 230, 160)
 	titre.Parent = etiquette
 
@@ -584,7 +584,7 @@ local function creerStand(position)
 	local titre = Instance.new("TextLabel")
 	titre.Size = UDim2.fromScale(1, 1)
 	titre.BackgroundTransparency = 1
-	titre.Text = "GÉODES"
+	titre.Text = "ŒUFS"
 	titre.TextColor3 = Color3.fromRGB(255, 230, 140)
 	titre.Font = Enum.Font.LuckiestGuy
 	titre.TextScaled = true
@@ -595,21 +595,21 @@ local function creerStand(position)
 	titre.Parent = gui
 
 	-- étagères au fond avec des géodes exposées
-	local function geodeDeco(cframeLocal, couleur, taille)
-		local modele = ModelesGeodes.creer(couleur, taille, repere * cframeLocal * CFrame.Angles(math.rad(-15), 0, 0), true)
+	local function geodeDeco(cframeLocal, matiere, taille)
+		local modele = ModelesOeufs.creer(matiere, taille, repere * cframeLocal, true)
 		modele.Parent = stand
 	end
 	for _, hauteur in { 6.5, 10 } do
 		bloc("Etagere", Vector3.new(21, 0.5, 2.4), CFrame.new(0, hauteur, 5.8), boisFonce, Enum.Material.Wood)
 		for i, cle in Config.LISTE_OEUFS do
-			geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1, 5.8), Config.OEUFS[cle].couleur, 1.6)
+			geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1.05, 5.8), Config.OEUFS[cle].matiere, 1.6)
 		end
 	end
 	-- deux belles géodes aux bouts du comptoir (le milieu reste libre pour voir le marchand)
 	for i, cle in { "Prairie", "Cosmique" } do
 		local x = i == 1 and -8 or 8
 		bloc("Coussin", Vector3.new(3, 0.5, 2.4), CFrame.new(x, 5.75, -6.6), Color3.fromRGB(120, 40, 70), Enum.Material.Fabric)
-		geodeDeco(CFrame.new(x, 7.3, -6.6), Config.OEUFS[cle].couleur, 2.4)
+		geodeDeco(CFrame.new(x, 7.4, -6.6), Config.OEUFS[cle].matiere, 2.6)
 	end
 
 	-- le marchand derrière le comptoir : un vrai personnage Roblox (le gnome si ça ne marche pas)
@@ -653,7 +653,7 @@ local function creerStand(position)
 		nom.BackgroundTransparency = 1
 		nom.Font = Enum.Font.LuckiestGuy
 		nom.TextScaled = true
-		nom.Text = "Le marchand de géodes"
+		nom.Text = "Le marchand d'œufs"
 		nom.TextColor3 = Color3.fromRGB(255, 230, 160)
 		nom.TextStrokeTransparency = 0
 		nom.Parent = etiquette

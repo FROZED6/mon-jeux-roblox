@@ -72,7 +72,7 @@ entete.Size = UDim2.new(1, -24, 0, HAUTEUR_LIGNE - 6)
 entete.Parent = cadre
 cellule(entete, 0, 0.5, "Joueurs", Color3.fromRGB(255, 225, 130))
 cellule(entete, 0.5, 0.27, "Argent", Color3.fromRGB(255, 225, 130), Enum.TextXAlignment.Right)
-cellule(entete, 0.77, 0.23, "Géodes", Color3.fromRGB(255, 225, 130), Enum.TextXAlignment.Right)
+cellule(entete, 0.77, 0.23, "Œufs", Color3.fromRGB(255, 225, 130), Enum.TextXAlignment.Right)
 
 local lignes = Instance.new("Frame")
 lignes.BackgroundTransparency = 1

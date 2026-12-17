@@ -45,7 +45,7 @@ local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 local CLASSEMENTS = {
 	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), position = Vector3.new(-37.9, 16, -91.5) },
 	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), position = Vector3.new(37.9, 16, -91.5) },
-	{ cle = "Oeufs", titre = "TOP GÉODES OUVERTES", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(91.5, 16, -37.9) },
+	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), position = Vector3.new(91.5, 16, -37.9) },
 }
 
 for _, c in CLASSEMENTS do
@@ -188,6 +188,14 @@ local function chargerJoueur(joueur)
 	joueur:SetAttribute("CadeauDernier", donnees.CadeauDernier or 0)
 	joueur:SetAttribute("CadeauSerie", donnees.CadeauSerie or 0)
 	joueur:SetAttribute("RouletteProchaine", donnees.RouletteProchaine or 0)
+	-- achats faits à la boutique pendant le stock en cours : on les garde si on quitte et revient
+	-- (le stock est le même dans tous les serveurs et change au même moment)
+	if donnees.CycleBoutique and donnees.Achats then
+		joueur:SetAttribute("CycleBoutique", donnees.CycleBoutique)
+		for cle, nombre in donnees.Achats do
+			joueur:SetAttribute("Achats_" .. cle, nombre)
+		end
+	end
 
 	stats.Parent = joueur
 end
@@ -220,6 +228,14 @@ local function sauverJoueur(joueur)
 	donnees.CadeauDernier = joueur:GetAttribute("CadeauDernier")
 	donnees.CadeauSerie = joueur:GetAttribute("CadeauSerie")
 	donnees.RouletteProchaine = joueur:GetAttribute("RouletteProchaine")
+	donnees.CycleBoutique = joueur:GetAttribute("CycleBoutique")
+	donnees.Achats = {}
+	for nom, valeur in joueur:GetAttributes() do
+		local cle = string.match(nom, "^Achats_(.+)$")
+		if cle then
+			donnees.Achats[cle] = valeur
+		end
+	end
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	if inventaire then
 		for _, compteur in inventaire:GetChildren() do

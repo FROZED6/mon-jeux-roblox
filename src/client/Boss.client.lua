@@ -257,7 +257,7 @@ remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part,
 		table.insert(lignes, { "" .. table.concat(noms, " + "), 0.64, 0.13, Config.OEUFS[geodes[#geodes]].couleur })
 		table.insert(lignes, { "dans tes mains !", 0.78, 0.1, Color3.fromRGB(220, 220, 230) })
 	elseif gagne then
-		table.insert(lignes, { "Fais au moins 1% des dégâts pour gagner une géode", 0.66, 0.1, Color3.fromRGB(220, 220, 230) })
+		table.insert(lignes, { "Fais au moins 1% des dégâts pour gagner un œuf", 0.66, 0.1, Color3.fromRGB(220, 220, 230) })
 	end
 	for _, l in lignes do
 		texte(panneau, l[1], {

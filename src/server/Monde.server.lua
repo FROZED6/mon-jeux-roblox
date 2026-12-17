@@ -833,7 +833,7 @@ local function mettreAJourStatue()
 		proprioStatue.Text = "à " .. proprietaire.DisplayName
 	else
 		nomStatue.Text = "???"
-		rareteStatue.Text = "Ouvre une géode pour apparaître ici !"
+		rareteStatue.Text = "Ouvre un œuf pour apparaître ici !"
 		proprioStatue.Text = ""
 	end
 	rareteStatue.TextColor3 = couleur

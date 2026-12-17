@@ -71,58 +71,33 @@ local function formaterPrix(n)
 	return n .. " $"
 end
 
--- ===== Dessin d'une géode : une pierre ronde avec des cristaux qui dépassent =====
-local function dessinerGeode(parent, couleur, z)
-	local pierre = Instance.new("Frame")
-	pierre.AnchorPoint = Vector2.new(0.5, 0.5)
-	pierre.Position = UDim2.fromScale(0.5, 0.55)
-	pierre.Size = UDim2.fromScale(0.9, 0.8)
-	pierre.BackgroundColor3 = Color3.new(1, 1, 1)
-	pierre.BorderSizePixel = 0
-	pierre.ZIndex = z
-	pierre.Parent = parent
-	local coin = Instance.new("UICorner")
-	coin.CornerRadius = UDim.new(0.45, 0)
-	coin.Parent = pierre
-	local degradePierre = Instance.new("UIGradient")
-	degradePierre.Color = ColorSequence.new(Color3.fromRGB(170, 160, 150), Color3.fromRGB(90, 82, 76))
-	degradePierre.Rotation = 60
-	degradePierre.Parent = pierre
-	local trait = Instance.new("UIStroke")
-	trait.Color = Color3.fromRGB(50, 45, 42)
-	trait.Thickness = 3
-	trait.Parent = pierre
-	-- l'intérieur ouvert, plein de cristaux
-	local creux = Instance.new("Frame")
-	creux.AnchorPoint = Vector2.new(0.5, 0.5)
-	creux.Position = UDim2.fromScale(0.5, 0.5)
-	creux.Size = UDim2.fromScale(0.62, 0.6)
-	creux.BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.45)
-	creux.BorderSizePixel = 0
-	creux.ZIndex = z + 1
-	creux.Parent = pierre
-	local coinCreux = Instance.new("UICorner")
-	coinCreux.CornerRadius = UDim.new(0.5, 0)
-	coinCreux.Parent = creux
-	for i, cristal in { { 0.5, 0.42, 0, 0.5 }, { 0.3, 0.55, -30, 0.38 }, { 0.7, 0.55, 30, 0.38 }, { 0.42, 0.7, -12, 0.3 }, { 0.6, 0.72, 15, 0.28 } } do
-		local c = Instance.new("Frame")
-		c.AnchorPoint = Vector2.new(0.5, 0.5)
-		c.Position = UDim2.fromScale(cristal[1], cristal[2])
-		c.Size = UDim2.fromScale(0.16, cristal[4])
-		c.Rotation = cristal[3]
-		c.BackgroundColor3 = Color3.new(1, 1, 1)
-		c.BorderSizePixel = 0
-		c.ZIndex = z + 2
-		c.Parent = creux
-		local d = Instance.new("UIGradient")
-		d.Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.55), couleur)
-		d.Rotation = 90
-		d.Parent = c
-		local coinC = Instance.new("UICorner")
-		coinC.CornerRadius = UDim.new(0.3, 0)
-		coinC.Parent = c
+-- ===== Image 3D d'un œuf (le vrai modèle, affiché dans un cadre) =====
+local ModelesOeufs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesOeufs"))
+-- style : la matière de l'œuf (« basique », « bronze », « or »...) ou sa clé dans Config.OEUFS
+local function dessinerGeode(parent, style, z)
+	if typeof(style) ~= "string" then
+		style = "basique"
+	elseif Config.OEUFS[style] then
+		style = Config.OEUFS[style].matiere
 	end
-	return pierre
+	local vue = Instance.new("ViewportFrame")
+	vue.AnchorPoint = Vector2.new(0.5, 0.5)
+	vue.Position = UDim2.fromScale(0.5, 0.5)
+	vue.Size = UDim2.fromScale(1.1, 1.1)
+	vue.BackgroundTransparency = 1
+	vue.ZIndex = z
+	vue.Ambient = Color3.fromRGB(170, 170, 180)
+	vue.LightColor = Color3.fromRGB(255, 250, 240)
+	vue.LightDirection = Vector3.new(-1, -1.4, -0.8)
+	vue.Parent = parent
+	local modele = ModelesOeufs.creer(style, 2, CFrame.Angles(0, 0.5, 0), true)
+	modele.Parent = vue
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.35, -3.6), Vector3.new(0, 0.05, 0))
+	camera.Parent = vue
+	vue.CurrentCamera = camera
+	return vue
 end
 
 -- ===== Messages au milieu de l'écran =====
@@ -213,7 +188,7 @@ local ratio = Instance.new("UIAspectRatioConstraint")
 ratio.AspectRatio = 0.95
 ratio.Parent = boutique
 
-texte(boutique, "BOUTIQUE DE GÉODES", {
+texte(boutique, "BOUTIQUE D'ŒUFS", {
 	Position = UDim2.fromScale(0.05, 0.03),
 	Size = UDim2.fromScale(0.75, 0.09),
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -282,7 +257,7 @@ for i, cle in Config.LISTE_OEUFS do
 	zoneGeode.Parent = ligne
 	local carreGeode = Instance.new("UIAspectRatioConstraint")
 	carreGeode.Parent = zoneGeode
-	dessinerGeode(zoneGeode, oeuf.couleur, 23)
+	dessinerGeode(zoneGeode, oeuf.matiere, 23)
 	texte(ligne, oeuf.nom, {
 		Position = UDim2.fromScale(0.2, 0.1),
 		Size = UDim2.fromScale(0.5, 0.42),
@@ -492,7 +467,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf)
 	oeuf.Parent = ecran
 	local carre = Instance.new("UIAspectRatioConstraint")
 	carre.Parent = oeuf
-	dessinerGeode(oeuf, couleurOeuf, 31)
+	dessinerGeode(oeuf, cleOeuf, 31)
 
 	-- L'œuf tremble de plus en plus fort selon la rareté
 	local secousses = 4 + ordre * 2
@@ -801,7 +776,7 @@ ui("UICorner", rangeeGeodes, { CornerRadius = UDim.new(0, 12) })
 ui("UIListLayout", rangeeGeodes, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.015, 0),
 	VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", rangeeGeodes, { PaddingLeft = UDim.new(0.015, 0) })
-local aucuneGeode = texte(rangeeGeodes, "Tes pets trouvent parfois des géodes en fouillant : elles apparaîtront ici !", {
+local aucuneGeode = texte(rangeeGeodes, "Tes pets trouvent parfois des œufs en fouillant : ils apparaîtront ici !", {
 	Size = UDim2.fromScale(0.95, 0.45), ZIndex = 22, TextColor3 = Color3.fromRGB(190, 180, 220) })
 
 local grille = ui("ScrollingFrame", sac, { Position = UDim2.fromScale(0.03, 0.31), Size = UDim2.fromScale(0.94, 0.66),
@@ -810,7 +785,7 @@ local grille = ui("ScrollingFrame", sac, { Position = UDim2.fromScale(0.03, 0.31
 ui("UIGridLayout", grille, { CellSize = UDim2.new(0.235, 0, 0, 150), CellPadding = UDim2.new(0.018, 0, 0, 12),
 	SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", grille, { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) })
-local vide = texte(sac, "Ton sac est vide… Va à la boutique de géodes pour obtenir ton premier pet !", { Position = UDim2.fromScale(0.1, 0.45),
+local vide = texte(sac, "Ton sac est vide… Va à la boutique d'œufs pour obtenir ton premier pet !", { Position = UDim2.fromScale(0.1, 0.45),
 	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 21, TextColor3 = Color3.fromRGB(200, 190, 230) })
 
 local function carte(nomPet, nombre)
@@ -878,7 +853,7 @@ local function rafraichirSac()
 			ui("UIStroke", puce, { Color = geode.couleur, Thickness = 2 })
 			local zone = ui("Frame", puce, { Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.3, 0.84), BackgroundTransparency = 1, ZIndex = 23 })
 			ui("UIAspectRatioConstraint", zone)
-			dessinerGeode(zone, geode.couleur, 23)
+			dessinerGeode(zone, geode.matiere, 23)
 			texte(puce, "x" .. compteur.Value, { Position = UDim2.fromScale(0.33, 0.1), Size = UDim2.fromScale(0.25, 0.8), ZIndex = 23 })
 			local ouvrir = ui("TextButton", puce, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
 				Size = UDim2.fromScale(0.38, 0.62), BackgroundColor3 = Color3.fromRGB(70, 200, 90), Text = "Ouvrir", Font = POLICE,
@@ -917,7 +892,7 @@ task.spawn(function()
 	end
 	geodes.ChildAdded:Connect(function(compteur)
 		surveiller(compteur)
-		notifier("Tes pets ont trouvé une " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "géode") .. " ! Ouvre ton sac.")
+		notifier("Tes pets ont trouvé : " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "œuf") .. " ! Ouvre ton sac.")
 		if sac.Visible then
 			rafraichirSac()
 		end
@@ -1053,7 +1028,7 @@ local function rafraichirBarre()
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
 			BackgroundTransparency = 1 })
-		dessinerGeode(zone, geode.couleur, 2)
+		dessinerGeode(zone, geode.matiere, 2)
 		local nombre = string.match(outil.Name, "x(%d+)$") or "1"
 		texte(case, "x" .. nombre, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.95, 0.98), Size = UDim2.fromScale(0.6, 0.32),
 			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5 })

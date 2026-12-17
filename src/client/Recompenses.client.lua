@@ -104,13 +104,13 @@ for jour, cadeau in Config.CADEAUX do
 	ui("UIAspectRatioConstraint", icone, { AspectRatio = 1 })
 	ui("UICorner", icone, { CornerRadius = UDim.new(cadeau.geode and 0.3 or 1, 0) })
 	ui("UIStroke", icone, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 3 })
-	texte(icone, cadeau.geode and "G" or "$", { Size = UDim2.fromScale(1, 1) })
+	texte(icone, cadeau.geode and "Œ" or "$", { Size = UDim2.fromScale(1, 1) })
 	local description = {}
 	if cadeau.argent then
 		table.insert(description, cadeau.argent .. " $")
 	end
 	if cadeau.geode then
-		table.insert(description, (string.gsub(Config.OEUFS[cadeau.geode].nom, "Géode d[e']%s?", "")))
+		table.insert(description, (string.gsub(Config.OEUFS[cadeau.geode].nom, "Œuf d[e']%s?", "")))
 	end
 	texte(case, table.concat(description, " + "), { Position = UDim2.fromScale(0.05, 0.76), Size = UDim2.fromScale(0.9, 0.2), TextColor3 = couleur })
 	local coche = texte(case, "✔", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.8, 0.6),
