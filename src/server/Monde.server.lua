@@ -2629,8 +2629,47 @@ local function construireBase(i)
 			end
 		end
 	end
+	-- montée en TUBE fermé (verre teinté avec des bagues de cuivre) : on voit la terre monter dedans jusqu'au trou
+	local function tronconTube(de, a)
+		local axe = a - de
+		local longueur = axe.Magnitude
+		local cf = CFrame.lookAt((de + a) / 2, a)
+		local DIAMETRE = 3.6
+		local tube = bloc("Tube", Vector3.new(longueur, DIAMETRE, DIAMETRE), cf * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(190, 225, 255),
+			Enum.Material.Glass, Enum.PartType.Cylinder)
+		tube.Transparency = 0.55
+		tube.CastShadow = false
+		tube.CanCollide = false
+		-- fond du tube (tapis sombre dedans) pour que la terre ait l'air de glisser sur quelque chose
+		bloc("FondTube", Vector3.new(DIAMETRE * 0.6, 0.15, longueur), cf * CFrame.new(0, -DIAMETRE * 0.38, 0), Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
+		local nombre = math.max(2, math.floor(longueur / 2.6))
+		for k = 0, nombre do
+			local t = k / nombre - 0.5
+			bloc("BagueTube", Vector3.new(0.35, DIAMETRE + 0.35, DIAMETRE + 0.35), cf * CFrame.new(0, 0, t * longueur) * CFrame.Angles(0, math.rad(90), 0),
+				(k == 0 or k == nombre) and CLAIR_M or CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		-- pieds sous le tube
+		local piedsNombre = math.max(1, math.floor(longueur / 5))
+		for k = 1, piedsNombre do
+			local point = de + axe * (k / (piedsNombre + 1))
+			local hauteurPied = point.Y - DIAMETRE / 2 - 1
+			if hauteurPied > 0.3 then
+				for _, c in { -1, 1 } do
+					bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.25, point.Z + c * (DIAMETRE / 2 + 0.1)), METAL_M,
+						Enum.Material.Metal)
+				end
+			end
+		end
+	end
 	tronconTapis(debutCharge, debutTapis, 1)
-	tronconTapis(debutTapis, finTapis, 1)
+	tronconTube(debutTapis, finTapis)
+	-- petit coude qui descend du bout du tube dans le trou de la trémie
+	local basCoude = Vector3.new(finTapis.X, TREMIE.Y + HAUT_BAC + 0.2, finTapis.Z)
+	local coude = bloc("CoudeTube", Vector3.new(math.max(0.6, (finTapis - basCoude).Magnitude + 1.6), 3.6, 3.6),
+		CFrame.new((finTapis + basCoude) / 2 + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(190, 225, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
+	coude.Transparency = 0.55
+	coude.CanCollide = false
+	bloc("BagueCoude", Vector3.new(0.4, 4, 4), CFrame.new(basCoude + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 	-- butée au bout de la partie plate et petit panneau « TERRE ICI » : c'est là que les pets posent
 	bloc("ButeeTapis", Vector3.new(0.5, 1.2, LARGEUR_TAPIS + 0.7), CFrame.new(debutCharge.X + 0.6, Y_TAPIS + 0.3, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
 	-- pour l'animation chez les joueurs : début de la partie plate, coude, haut du tapis, trou de la trémie
