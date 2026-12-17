@@ -753,7 +753,7 @@ Config.PASS = {
 	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
 	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 2999 },
 	{ cle = "PassHorsLigne", id = 0, nom = "Hors ligne illimité", texte = "Tes gains continuent sans limite quand tu n'es pas là", robux = 149 },
-	{ cle = "PassAutoCash", id = 0, nom = "Ramassage auto", texte = "L'argent de ta machine à cash arrive tout seul dans ta poche", robux = 199 },
+	{ cle = "PassAutoCash", id = 0, nom = "Aimant à argent", texte = "Les pièces autour de toi volent vers toi et l'argent de ta machine arrive tout seul", robux = 199 },
 	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 399 },
 }
 Config.PRODUITS = {

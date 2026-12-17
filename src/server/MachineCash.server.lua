@@ -1,7 +1,7 @@
 -- Machine à cash de chaque base (le petit carré vert près de l'entrée).
 -- L'argent gagné par les objets posés ne va plus directement dans la poche : il s'accumule dans la machine
 -- (attribut « ArgentStocke » du joueur, gardé dans la sauvegarde, gains hors ligne compris).
--- On le récupère en marchant sur la dalle verte ou avec le bouton. Le pass « Ramassage auto » le fait tout seul.
+-- On le récupère en marchant sur la dalle verte ou avec le bouton. Le pass « Aimant à argent » le fait tout seul.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))

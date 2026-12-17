@@ -897,7 +897,7 @@ task.spawn(function()
 				total = math.floor(total * multiplicateur(joueur))
 				joueur:SetAttribute("GainReliques", total)
 				if total > 0 then
-					-- l'argent va dans la machine à cash de la base (sauf avec le pass « Ramassage auto »)
+					-- l'argent va dans la machine à cash de la base (sauf avec le pass « Aimant à argent »)
 					if joueur:GetAttribute("PassAutoCash") then
 						payer(joueur, total)
 					else
