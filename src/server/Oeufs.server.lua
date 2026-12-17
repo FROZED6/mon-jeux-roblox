@@ -30,6 +30,7 @@ local evChat = evenement("MessageChat") -- serveur -> tous : message dans le cha
 local evNouveauStock = evenement("NouveauStock") -- serveur -> tous : grand affichage du nouveau stock
 local evAchatReussi = evenement("AchatReussi") -- serveur -> joueur : achat validé
 local evOuvrirGeode = evenement("OuvrirGeode") -- joueur -> serveur : ouvrir une géode du sac
+local evPrendrePet = evenement("PrendrePet") -- joueur -> serveur : prendre un pet du sac dans ses mains (ou le ranger)
 remotes.Parent = ReplicatedStorage
 
 -- ===== Achats de chaque joueur pendant le cycle en cours =====
@@ -99,6 +100,13 @@ local function ouvrirGeode(joueur, cle)
 		compteur.Parent = inventaire
 	end
 	compteur.Value += 1
+	local index = joueur:FindFirstChild("Index")
+	if index and not index:FindFirstChild(pet.nom) then
+		local v = Instance.new("BoolValue")
+		v.Name = pet.nom
+		v.Value = true
+		v.Parent = index
+	end
 
 	evOeuf:FireClient(joueur, nomComplet, pet.rarete, cle)
 
@@ -208,7 +216,7 @@ local function creerOutil(joueur, cle)
 	outil.RequiresHandle = true
 	outil.ToolTip = "Clique pour ouvrir"
 	outil:SetAttribute("Geode", cle)
-	local modele = ModelesOeufs.creer(geode.matiere, 1.8, nil, false)
+	local modele = ModelesOeufs.creer(geode.style, 1.8, nil, false)
 	local poignee = modele.PrimaryPart
 	poignee.Name = "Handle"
 	for _, morceau in modele:GetChildren() do
@@ -278,6 +286,87 @@ local function surveillerGeodes(joueur)
 end
 
 Players.PlayerAdded:Connect(surveillerGeodes)
+
+-- ===== Prendre un pet dans ses mains =====
+-- Depuis le sac, le joueur prend un pet : il le tient en 3D dans ses mains (il est dans la barre du bas).
+-- Redemander le même pet le range dans le sac.
+local ModelesPets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelesPets"))
+local MAX_PETS_EN_MAIN = 3
+local function outilsPets(joueur)
+	local liste = {}
+	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+		if endroit then
+			for _, outil in endroit:GetChildren() do
+				if outil:IsA("Tool") and outil:GetAttribute("Pet") then
+					table.insert(liste, outil)
+				end
+			end
+		end
+	end
+	return liste
+end
+evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
+	if typeof(nom) ~= "string" then
+		return
+	end
+	local infos = Config.PETS_PAR_NOM[nom]
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local compteur = inventaire and inventaire:FindFirstChild(nom)
+	if not infos or not compteur or compteur.Value <= 0 then
+		return
+	end
+	local deja = outilsPets(joueur)
+	for _, outil in deja do
+		if outil:GetAttribute("Pet") == nom then
+			outil:Destroy() -- on le range
+			return
+		end
+	end
+	if #deja >= MAX_PETS_EN_MAIN then
+		evNotif:FireClient(joueur, "Tu peux tenir " .. MAX_PETS_EN_MAIN .. " pets à la fois au maximum.")
+		return
+	end
+	local outil = Instance.new("Tool")
+	outil.Name = nom
+	outil.CanBeDropped = false
+	outil.RequiresHandle = true
+	outil.ToolTip = nom
+	outil:SetAttribute("Pet", nom)
+	-- dans les mains, un pet garde une taille raisonnable (même un Titan)
+	local echelle = math.clamp(0.45 * infos.taille, 0.3, 0.9)
+	local modele = ModelesPets.creer(infos.couleur or Config.RARETES[infos.rarete].couleur, echelle, infos.forme)
+	local corps = modele.PrimaryPart
+	corps.Name = "Handle"
+	for _, morceau in modele:GetDescendants() do
+		if morceau:IsA("BasePart") then
+			morceau.Anchored = false
+			morceau.CanCollide = false
+			morceau.Massless = true
+			if morceau ~= corps then
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = corps
+				soudure.Part1 = morceau
+				soudure.Parent = morceau
+			end
+		end
+	end
+	for _, morceau in modele:GetChildren() do
+		morceau.Parent = outil
+	end
+	modele:Destroy()
+	-- tenu devant soi, la tête vers l'avant
+	outil.Grip = CFrame.new(0, -0.2, 0.6 * echelle) * CFrame.Angles(0, math.rad(180), 0)
+	outil.Activated:Connect(function()
+		evNotif:FireClient(joueur, nom .. " est content !")
+	end)
+	outil.Parent = joueur:FindFirstChildOfClass("Backpack")
+	-- s'il n'en a plus (vendu, échangé...), l'outil disparaît
+	compteur.Changed:Connect(function(v)
+		if v <= 0 and outil.Parent then
+			outil:Destroy()
+		end
+	end)
+end)
 for _, joueur in Players:GetPlayers() do
 	task.spawn(surveillerGeodes, joueur)
 end
@@ -610,17 +699,21 @@ local function creerStand(position)
 		local modele = ModelesOeufs.creer(matiere, taille, repere * cframeLocal, true)
 		modele.Parent = stand
 	end
-	for _, hauteur in { 6.5, 10 } do
+	-- 2 étagères de 7 œufs : les 14 premiers œufs de la boutique
+	for rang, hauteur in { 6.5, 10 } do
 		bloc("Etagere", Vector3.new(21, 0.5, 2.4), CFrame.new(0, hauteur, 5.8), boisFonce, Enum.Material.Wood)
-		for i, cle in Config.LISTE_OEUFS do
-			geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1.05, 5.8), Config.OEUFS[cle].matiere, 1.6)
+		for i = 1, 7 do
+			local cle = Config.LISTE_OEUFS[(rang - 1) * 7 + i]
+			if cle then
+				geodeDeco(CFrame.new(-8.4 + (i - 1) * 2.8, hauteur + 1.1, 5.8), Config.OEUFS[cle].style, 1.6)
+			end
 		end
 	end
 	-- deux belles géodes aux bouts du comptoir (le milieu reste libre pour voir le marchand)
-	for i, cle in { "Prairie", "Cosmique" } do
+	for i, cle in { Config.LISTE_OEUFS[1], Config.LISTE_OEUFS[#Config.LISTE_OEUFS] } do
 		local x = i == 1 and -8 or 8
 		bloc("Coussin", Vector3.new(3, 0.5, 2.4), CFrame.new(x, 5.75, -6.6), Color3.fromRGB(120, 40, 70), Enum.Material.Fabric)
-		geodeDeco(CFrame.new(x, 7.4, -6.6), Config.OEUFS[cle].matiere, 2.6)
+		geodeDeco(CFrame.new(x, 7.4, -6.6), Config.OEUFS[cle].style, 2.6)
 	end
 
 	-- le marchand derrière le comptoir : un vrai personnage Roblox (le gnome si ça ne marche pas)

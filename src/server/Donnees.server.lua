@@ -3,6 +3,7 @@
 -- et publie le top 100 mondial pour les 3 grands panneaux.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
 -- ===== Nettoyage des vieux scripts de test =====
 -- Un ancien script resté dans le fichier Studio (la boule mineuse) créait un 2e « leaderstats »,
@@ -152,6 +153,27 @@ local function chargerJoueur(joueur)
 	end
 	inventaire.Parent = joueur
 
+	-- Index : tous les pets déjà obtenus au moins une fois (même s'ils ne sont plus dans le sac)
+	local index = Instance.new("Folder")
+	index.Name = "Index"
+	local function decouvrir(nom)
+		local infos = Config.PETS_PAR_NOM[nom]
+		local base = infos and infos.base or nom
+		if not index:FindFirstChild(base) then
+			local v = Instance.new("BoolValue")
+			v.Name = base
+			v.Value = true
+			v.Parent = index
+		end
+	end
+	for _, nom in donnees.Index or {} do
+		decouvrir(nom)
+	end
+	for _, compteur in inventaire:GetChildren() do
+		decouvrir(compteur.Name)
+	end
+	index.Parent = joueur
+
 	-- Géodes trouvées en fouillant, pas encore ouvertes
 	local geodes = Instance.new("Folder")
 	geodes.Name = "Geodes"
@@ -240,6 +262,13 @@ local function sauverJoueur(joueur)
 	if inventaire then
 		for _, compteur in inventaire:GetChildren() do
 			donnees.Pets[compteur.Name] = compteur.Value
+		end
+	end
+	donnees.Index = {}
+	local index = joueur:FindFirstChild("Index")
+	if index then
+		for _, v in index:GetChildren() do
+			table.insert(donnees.Index, v.Name)
 		end
 	end
 	local ok, erreur = pcall(function()
