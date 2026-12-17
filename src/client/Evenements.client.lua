@@ -371,6 +371,228 @@ function grandeFouille()
 	end)
 end
 
+-- ===== Nuit cosmique : un vrai ciel de nuit =====
+-- Des milliers d'étoiles et une grosse lune, des étoiles brillantes qui scintillent, des aurores qui ondulent,
+-- des étoiles filantes de temps en temps et des lucioles autour du joueur.
+local function piecePlate(nom, taille, couleur, parent)
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Shape = Enum.PartType.Ball
+	p.Size = taille
+	p.Color = couleur
+	p.Parent = parent
+	return p
+end
+
+local function cielDeNuit()
+	local marqueur = Instance.new("Folder")
+	marqueur.Name = "CielDeNuit"
+	marqueur.Parent = workspace
+	table.insert(effets, marqueur)
+
+	-- le ciel : plein d'étoiles, grosse lune, et l'air devient clair (sinon le voile cache les étoiles)
+	local ciel = Lighting:FindFirstChildOfClass("Sky")
+	local cielCree = ciel == nil
+	if not ciel then
+		ciel = Instance.new("Sky")
+		ciel.Name = "CielNuit"
+		ciel.Parent = Lighting
+	end
+	local avantCiel = { StarCount = ciel.StarCount, MoonAngularSize = ciel.MoonAngularSize }
+	ciel.StarCount = 5000
+	ciel.MoonAngularSize = 24
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local avantAir = air and { Density = air.Density, Haze = air.Haze, Color = air.Color, Decay = air.Decay }
+	if air then
+		tween(air, 3, { Density = 0.05, Haze = 0, Color = Color3.fromRGB(70, 60, 130), Decay = Color3.fromRGB(40, 30, 90) })
+	end
+	local teinte = Instance.new("ColorCorrectionEffect")
+	teinte.Name = "TeinteNuit"
+	teinte.TintColor = Color3.fromRGB(232, 226, 255)
+	teinte.Saturation = 0.12
+	teinte.Contrast = 0.06
+	teinte.Parent = Lighting
+	marqueur.Destroying:Connect(function()
+		teinte:Destroy()
+		if cielCree then
+			ciel:Destroy()
+		else
+			ciel.StarCount = avantCiel.StarCount
+			ciel.MoonAngularSize = avantCiel.MoonAngularSize
+		end
+		if air and avantAir then
+			tween(air, 2, avantAir)
+		end
+	end)
+
+	-- tout ce qui est dans le ciel suit la caméra (comme un vrai ciel, on ne s'en approche jamais)
+	local voute = Instance.new("Model")
+	voute.Name = "Voute"
+	local centre = piecePlate("Centre", Vector3.new(1, 1, 1), Color3.new(), voute)
+	centre.Transparency = 1
+	voute.PrimaryPart = centre
+	voute.Parent = marqueur
+
+	-- étoiles brillantes qui scintillent (quelques-unes colorées)
+	local hasard = Random.new(4242)
+	local scintillantes = {}
+	local TEINTES = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(210, 225, 255), Color3.fromRGB(255, 235, 200), Color3.fromRGB(225, 200, 255) }
+	for k = 1, 70 do
+		local azimut = hasard:NextNumber(0, math.pi * 2)
+		local hauteur = math.asin(hasard:NextNumber(0.2, 0.98))
+		local direction = Vector3.new(math.cos(azimut) * math.cos(hauteur), math.sin(hauteur), math.sin(azimut) * math.cos(hauteur))
+		local t = hasard:NextNumber(2.2, 4.5) * (k <= 8 and 1.8 or 1)
+		local etoile = piecePlate("Etoile", Vector3.new(t, t, t), TEINTES[hasard:NextInteger(1, #TEINTES)], voute)
+		etoile.CFrame = CFrame.new(direction * 750)
+		table.insert(scintillantes, { etoile, hasard:NextNumber(0, 6), hasard:NextNumber(1.5, 4) })
+	end
+
+	-- aurores : de grands rubans de lumière verts et violets qui ondulent tout doucement
+	local rubans = {}
+	local socle = piecePlate("SocleAurores", Vector3.new(1, 1, 1), Color3.new(), voute)
+	socle.Transparency = 1
+	local AURORES = {
+		{ -700, 260, -520, 700, 300, -620, Color3.fromRGB(90, 255, 180), Color3.fromRGB(150, 110, 255) },
+		{ -650, 330, -640, 640, 280, -480, Color3.fromRGB(120, 200, 255), Color3.fromRGB(220, 120, 255) },
+		{ -500, 300, 560, 620, 340, 480, Color3.fromRGB(110, 255, 200), Color3.fromRGB(110, 160, 255) },
+	}
+	for i, a in AURORES do
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(a[1], a[2], a[3])
+		a0.Parent = socle
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(a[4], a[5], a[6])
+		a1.Parent = socle
+		local ruban = Instance.new("Beam")
+		ruban.Attachment0 = a0
+		ruban.Attachment1 = a1
+		ruban.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		ruban.TextureMode = Enum.TextureMode.Stretch
+		ruban.TextureLength = 3
+		ruban.TextureSpeed = 0.03 * (i % 2 == 0 and -1 or 1)
+		ruban.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, a[7]),
+			ColorSequenceKeypoint.new(0.5, a[7]:Lerp(a[8], 0.5)),
+			ColorSequenceKeypoint.new(1, a[8]),
+		})
+		ruban.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.45),
+			NumberSequenceKeypoint.new(0.8, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		ruban.LightEmission = 1
+		ruban.LightInfluence = 0
+		ruban.Width0 = 150
+		ruban.Width1 = 110
+		ruban.Segments = 60
+		ruban.FaceCamera = true
+		ruban.Parent = socle
+		table.insert(rubans, { ruban, i * 1.7 })
+	end
+
+	local connexion
+	connexion = RunService.RenderStepped:Connect(function()
+		if not marqueur.Parent then
+			connexion:Disconnect()
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		voute:PivotTo(CFrame.new(camera.CFrame.Position))
+		local t = os.clock()
+		for _, s in scintillantes do
+			s[1].Transparency = 0.15 + (math.sin(t * s[3] + s[2]) * 0.5 + 0.5) * 0.55
+		end
+		for _, r in rubans do
+			r[1].CurveSize0 = math.sin(t * 0.25 + r[2]) * 160
+			r[1].CurveSize1 = math.cos(t * 0.2 + r[2]) * 160
+		end
+	end)
+
+	-- étoiles filantes
+	task.spawn(function()
+		while marqueur.Parent do
+			task.wait(1.5 + math.random() * 3)
+			local camera = workspace.CurrentCamera
+			if not (camera and marqueur.Parent) then
+				continue
+			end
+			local azimut = math.random() * math.pi * 2
+			local hauteur = math.rad(35 + math.random() * 35)
+			local depart = camera.CFrame.Position + Vector3.new(math.cos(azimut) * math.cos(hauteur), math.sin(hauteur), math.sin(azimut) * math.cos(hauteur)) * 600
+			local cote = Vector3.new(-math.sin(azimut), 0, math.cos(azimut)) * (math.random() < 0.5 and -1 or 1)
+			local arrivee = depart + cote * 280 + Vector3.new(0, -110, 0)
+			local filante = piecePlate("EtoileFilante", Vector3.new(2.4, 2.4, 2.4), Color3.fromRGB(255, 250, 235), marqueur)
+			filante.CFrame = CFrame.new(depart)
+			local h0 = Instance.new("Attachment")
+			h0.Position = Vector3.new(0, 1, 0)
+			h0.Parent = filante
+			local h1 = Instance.new("Attachment")
+			h1.Position = Vector3.new(0, -1, 0)
+			h1.Parent = filante
+			local trainee = Instance.new("Trail")
+			trainee.Attachment0 = h0
+			trainee.Attachment1 = h1
+			trainee.Lifetime = 0.45
+			trainee.FaceCamera = true
+			trainee.LightEmission = 1
+			trainee.LightInfluence = 0
+			trainee.WidthScale = NumberSequence.new(1, 0)
+			trainee.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(180, 150, 255))
+			trainee.Transparency = NumberSequence.new(0, 1)
+			trainee.Parent = filante
+			tween(filante, 1.1, { CFrame = CFrame.new(arrivee), Size = Vector3.new(0.6, 0.6, 0.6) }, Enum.EasingStyle.Sine)
+			task.delay(1.6, function()
+				filante:Destroy()
+			end)
+		end
+	end)
+
+	-- lucioles qui flottent autour du joueur
+	local zoneLucioles = Instance.new("Part")
+	zoneLucioles.Name = "Lucioles"
+	zoneLucioles.Anchored = true
+	zoneLucioles.CanCollide = false
+	zoneLucioles.CanQuery = false
+	zoneLucioles.CanTouch = false
+	zoneLucioles.Transparency = 1
+	zoneLucioles.Size = Vector3.new(90, 12, 90)
+	zoneLucioles.Parent = marqueur
+	local lucioles = Instance.new("ParticleEmitter")
+	lucioles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	lucioles.Shape = Enum.ParticleEmitterShape.Box
+	lucioles.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	lucioles.Rate = 22
+	lucioles.Lifetime = NumberRange.new(4, 7)
+	lucioles.Speed = NumberRange.new(0.4, 1.4)
+	lucioles.SpreadAngle = Vector2.new(180, 180)
+	lucioles.RotSpeed = NumberRange.new(-40, 40)
+	lucioles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(0.8, 0.35), NumberSequenceKeypoint.new(1, 0) })
+	lucioles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.75, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	lucioles.Color = ColorSequence.new(Color3.fromRGB(230, 255, 150), Color3.fromRGB(190, 160, 255))
+	lucioles.LightEmission = 1
+	lucioles.Parent = zoneLucioles
+	task.spawn(function()
+		while marqueur.Parent do
+			local perso = joueur.Character
+			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+			if racine then
+				zoneLucioles.CFrame = CFrame.new(racine.Position + Vector3.new(0, 3, 0))
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+
 local function lancerEffets(e)
 	arreterEffets()
 	if e.cle == "neige" then
@@ -382,8 +604,9 @@ local function lancerEffets(e)
 		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 215, 80), 90, 10, 0.6)
 	elseif e.cle == "cosmos" then
 		lumiereAvant = { ClockTime = Lighting.ClockTime, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
-		tween(Lighting, 3, { ClockTime = 0, Ambient = Color3.fromRGB(90, 60, 140), OutdoorAmbient = Color3.fromRGB(110, 80, 170) })
-		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(200, 160, 255), 40, 2, 0.8)
+		tween(Lighting, 3, { ClockTime = 0, Ambient = Color3.fromRGB(80, 60, 135), OutdoorAmbient = Color3.fromRGB(100, 85, 165) })
+		nuage("rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(200, 160, 255), 25, 2, 0.6)
+		cielDeNuit()
 	elseif e.cle == "arcenciel" then
 		-- un grand arc-en-ciel dans le ciel, au-dessus de la place
 		local modele = Instance.new("Model")
