@@ -97,15 +97,26 @@ DESSINS.cosmos = function(z, p)
 	end
 end
 DESSINS.arcenciel = function(z, p)
-	local couleurs = { Color3.fromRGB(255, 80, 90), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80), Color3.fromRGB(90, 210, 110), Color3.fromRGB(80, 160, 255) }
+	-- un vrai arc : des anneaux de couleur coupés à mi-hauteur (on ne garde que le haut), posés sur deux nuages
+	local couleurs = { Color3.fromRGB(255, 85, 110), Color3.fromRGB(255, 165, 70), Color3.fromRGB(255, 225, 80), Color3.fromRGB(100, 215, 120),
+		Color3.fromRGB(85, 170, 255), Color3.fromRGB(175, 120, 255) }
+	local coupe = ui("Frame", z, { Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.5), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = p })
 	for k, c in couleurs do
-		local taille = 0.95 - (k - 1) * 0.14
-		local arc = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromScale(taille, taille),
+		local taille = 1 - (k - 1) * 0.1
+		local arc = ui("Frame", coupe, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(taille, taille * 2),
 			BackgroundTransparency = 1, ZIndex = p + k })
 		rond(arc)
-		ui("UIStroke", arc, { Color = c, Thickness = 3 })
+		ui("UIStroke", arc, { Color = c, Thickness = 2.6 })
 	end
-	ui("Frame", z, { Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.4), BackgroundColor3 = Color3.fromRGB(150, 215, 255), BorderSizePixel = 0, ZIndex = p + 8 })
+	-- deux petits nuages blancs au pied de l'arc
+	for _, x in { 0.12, 0.88 } do
+		for _, b in { { -0.08, 0.02, 0.2 }, { 0.06, -0.03, 0.24 }, { 0.15, 0.03, 0.18 } } do
+			local boule = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x + b[1] * (x < 0.5 and 1 or -1), 0.62 + b[2]),
+				Size = UDim2.fromScale(b[3], b[3]), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = p + 9 })
+			rond(boule)
+			ui("UIStroke", boule, { Color = Color3.fromRGB(150, 170, 210), Thickness = 1.2 })
+		end
+	end
 end
 
 -- ===== Le logo en haut de l'écran =====
