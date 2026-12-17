@@ -1295,6 +1295,60 @@ function ModelesPets._auraPack(ordre, nomPet)
 	return meilleures[h % #meilleures + 1]
 end
 
+-- Les effets des packs sont faits pour des personnages (5 studs) : sur un pet ils étaient trop gros et trop lumineux.
+-- On les ramène à la taille du pet : particules au plus ~1/5 de sa hauteur, peu nombreuses, lueur douce.
+function ModelesPets._adoucir(racine, echelle)
+	local maxTaille = 0.85 * echelle
+	local liste = racine:GetDescendants()
+	if racine:IsA("ParticleEmitter") or racine:IsA("Light") then
+		table.insert(liste, racine)
+	end
+	for _, d in liste do
+		if d:IsA("ParticleEmitter") then
+			local plusGrand = 0
+			for _, k in d.Size.Keypoints do
+				plusGrand = math.max(plusGrand, k.Value + k.Envelope)
+			end
+			if plusGrand > maxTaille then
+				local f = maxTaille / plusGrand
+				local points = {}
+				for _, k in d.Size.Keypoints do
+					table.insert(points, NumberSequenceKeypoint.new(k.Time, k.Value * f, k.Envelope * f))
+				end
+				d.Size = NumberSequence.new(points)
+			end
+			local transparences = {}
+			for _, k in d.Transparency.Keypoints do
+				table.insert(transparences, NumberSequenceKeypoint.new(k.Time, math.max(k.Value, 0.35), math.min(k.Envelope, 1 - math.max(k.Value, 0.35))))
+			end
+			d.Transparency = NumberSequence.new(transparences)
+			d.Brightness = math.min(d.Brightness, 0.8)
+			d.LightEmission = math.min(d.LightEmission, 0.3)
+			d.Rate = math.min(d.Rate, 6)
+			local vitesse = 2.5 * echelle
+			d.Speed = NumberRange.new(math.min(d.Speed.Min, vitesse), math.min(d.Speed.Max, vitesse))
+			d.Lifetime = NumberRange.new(math.min(d.Lifetime.Min, 1.5), math.min(d.Lifetime.Max, 1.8))
+		elseif d:IsA("Light") then
+			d.Brightness = math.min(d.Brightness, 0.45)
+			d.Range = math.min(d.Range, 5 * echelle)
+		elseif d:IsA("Beam") then
+			d.Width0 = math.min(d.Width0, echelle)
+			d.Width1 = math.min(d.Width1, echelle)
+			d.Brightness = math.min(d.Brightness, 1)
+			d.LightEmission = math.min(d.LightEmission, 0.3)
+		elseif d:IsA("Trail") then
+			d.WidthScale = NumberSequence.new(math.min(d.WidthScale.Keypoints[1].Value, 0.6))
+			d.Brightness = math.min(d.Brightness, 1)
+			d.LightEmission = math.min(d.LightEmission, 0.3)
+		elseif d:IsA("Fire") then
+			d.Size = math.min(d.Size, 1.5 * echelle)
+			d.Heat = math.min(d.Heat, 3)
+		elseif d:IsA("Sparkles") then
+			d.Enabled = false
+		end
+	end
+end
+
 -- étincelles et lumière selon la rareté (pets faits à la main et modèles 3D)
 function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 	if ordre >= 3 or dore then
@@ -1310,7 +1364,9 @@ function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 		end
 		etincelles.Name = "Etincelles"
 		etincelles.Color = ColorSequence.new(dore and Color3.fromRGB(255, 235, 150) or couleur:Lerp(Color3.new(1, 1, 1), 0.4))
-		etincelles.Rate = dore and 5 or (1 + (ordre - 3) * 1.2)
+		etincelles.Rate = dore and 3 or (0.6 + (ordre - 3) * 0.6)
+		ModelesPets._adoucir(etincelles, echelle * 0.5)
+		etincelles.Rate = dore and 3 or (0.6 + (ordre - 3) * 0.6)
 		etincelles.Parent = corps
 	end
 	-- pets Légendaire et plus rares : une aura de TON pack, de la même rareté que le pet (voir AurasPack),
@@ -1328,7 +1384,8 @@ function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 		aura.Massless = true
 		aura.Size = Vector3.new(2.6, 2.6, 2.6) * echelle
 		aura.CFrame = corps.CFrame * CFrame.new(0, (modele:GetAttribute("Modele3D") and 2.2 or 0.4) * echelle, 0)
-		AurasPack.surPiece(unite, aura, echelle, ordre >= 7 and 0.7 or 0.5)
+		AurasPack.surPiece(unite, aura, echelle, ordre >= 7 and 0.5 or 0.35)
+		ModelesPets._adoucir(aura, echelle)
 		aura.Parent = modele
 	elseif ordre >= 7 then
 		local liste = Effets.aura()
@@ -1349,14 +1406,15 @@ function ModelesPets._effets(modele, corps, couleur, echelle, ordre, dore)
 				end
 				e.Parent = aura
 			end
+			ModelesPets._adoucir(aura, echelle)
 			aura.Parent = modele
 		end
 	end
 	if ordre >= 6 then
 		local lumiere = Instance.new("PointLight")
 		lumiere.Color = couleur
-		lumiere.Range = 7 * echelle
-		lumiere.Brightness = 0.8
+		lumiere.Range = 5 * echelle
+		lumiere.Brightness = 0.35
 		lumiere.Shadows = false
 		lumiere.Parent = corps
 	end

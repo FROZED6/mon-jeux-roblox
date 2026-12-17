@@ -70,7 +70,7 @@ local function faisceau(parent, position, couleur, force)
 	a1.Parent = haut
 	local rayons = {}
 	-- rayon continu (sans pointillés) : lueur large, rayon de la couleur de la rareté, cœur blanc
-	for _, f in { { 12 * force, couleur, 0.78, 0.9 }, { 5 * force, couleur:Lerp(BLANC, 0.45), 0.4, 0.65 }, { 1.6 * force, BLANC, 0.02, 0.3 } } do
+	for _, f in { { 4.6 * force, couleur, 0.78, 0.9 }, { 2 * force, couleur:Lerp(BLANC, 0.45), 0.4, 0.65 }, { 0.7 * force, BLANC, 0.02, 0.3 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0 = a0
 		b.Attachment1 = a1

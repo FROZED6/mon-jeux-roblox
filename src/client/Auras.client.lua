@@ -187,12 +187,24 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 		else
 			boiteC, tailleC = c.CFrame, c.Size
 		end
-		local charniere = boiteC * CFrame.new(0, -tailleC.Y / 2, tailleC.Z / 2)
+		-- charnière à l'arrière du couvercle (à l'opposé de la serrure si le modèle en a une), et il bascule
+		-- vers le HAUT et l'arrière (avant, il tournait dans le mauvais sens : il s'ouvrait à l'envers)
+		local cote = 1 -- +Z du couvercle = arrière (l'avant d'un modèle est son LookVector, -Z)
+		for _, d in modele:GetDescendants() do
+			local n = string.lower(d.Name)
+			if d:IsA("BasePart") and (n:find("lock") or n:find("serrure") or n:find("keyhole") or n:find("latch") or n:find("clasp")) then
+				if (d.Position - boiteC.Position):Dot(boiteC.LookVector) < 0 then
+					cote = -1 -- la serrure est du côté +Z : la charnière va de l'autre côté
+				end
+				break
+			end
+		end
+		local charniere = boiteC * CFrame.new(0, -tailleC.Y / 2, cote * tailleC.Z / 2)
 		local angle = Instance.new("NumberValue")
 		tween(angle, 0.45, { Value = 1 }, Enum.EasingStyle.Back)
 		local lienCouvercle
 		lienCouvercle = RunService.RenderStepped:Connect(function()
-			local rot = charniere * CFrame.Angles(math.rad(-105 * angle.Value), 0, 0) * charniere:Inverse()
+			local rot = charniere * CFrame.Angles(math.rad(cote * 105 * angle.Value), 0, 0) * charniere:Inverse()
 			for _, m in morceauxCouvercle do
 				m[1].CFrame = rot * m[2]
 			end

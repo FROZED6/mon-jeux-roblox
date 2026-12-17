@@ -433,8 +433,9 @@ function donnerOutilPet(joueur, nom, silencieux)
 		morceau.Parent = outil
 	end
 	modele:Destroy()
-	-- tenu devant soi, la tête vers l'avant
-	outil.Grip = CFrame.new(0, -0.2, 0.6 * echelle) * CFrame.Angles(0, math.rad(180), 0)
+	-- tenu devant soi, au même endroit qu'avant, mais retourné : il regarde dans la même direction que toi
+	-- (dos contre toi, la tête vers l'avant), plus face à toi
+	outil.Grip = CFrame.new(0, -0.2, -0.6 * echelle)
 	-- cliquer avec le pet en main : on le pose dans son enclos (seulement là)
 	outil.Activated:Connect(function()
 		local poser = ServerStorage:FindFirstChild("PoserPetEnclos")

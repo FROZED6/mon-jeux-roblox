@@ -52,7 +52,7 @@ local function rayonLumineux(coffre, position)
 	-- un vrai rayon de lumière continu (sans texture à pointillés) : une grande lueur douce, un rayon doré,
 	-- puis un cœur blanc très brillant ; il s'efface doucement vers le ciel
 	-- largeur en bas, largeur en haut, couleur, transparence en bas, au milieu
-	for _, f in { { 22, 30, OR, 0.8, 0.9 }, { 10, 13, Color3.fromRGB(255, 232, 150), 0.42, 0.65 }, { 3.2, 4, Color3.new(1, 1, 1), 0.02, 0.3 } } do
+	for _, f in { { 6, 8, OR, 0.8, 0.9 }, { 3, 3.8, Color3.fromRGB(255, 232, 150), 0.42, 0.65 }, { 1.1, 1.4, Color3.new(1, 1, 1), 0.02, 0.3 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0 = a0
 		b.Attachment1 = a1
@@ -73,21 +73,21 @@ local function rayonLumineux(coffre, position)
 	monte.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	monte.Color = ColorSequence.new(OR, Color3.new(1, 1, 1))
 	monte.LightEmission = 1
-	monte.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0) })
+	monte.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
 	monte.Transparency = NumberSequence.new(0.1, 1)
 	monte.Lifetime = NumberRange.new(4, 6)
 	monte.Speed = NumberRange.new(30, 55)
-	monte.SpreadAngle = Vector2.new(4, 4)
+	monte.SpreadAngle = Vector2.new(1.5, 1.5)
 	monte.EmissionDirection = Enum.NormalId.Top
 	monte.Rate = 18
 	monte.LockedToPart = false
 	monte.Parent = bas
 	-- anneau lumineux au sol qui pulse
-	local anneau = bloc(modele, { Name = "AnneauRayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 9, 9),
+	local anneau = bloc(modele, { Name = "AnneauRayon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 4.6, 4.6),
 		CFrame = CFrame.new(position + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Neon, Color = OR,
 		Transparency = 0.45, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
 	TweenService:Create(anneau, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Size = Vector3.new(0.2, 12, 12), Transparency = 0.8 }):Play()
+		{ Size = Vector3.new(0.2, 5.8, 5.8), Transparency = 0.8 }):Play()
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = OR
 	lumiere.Range = 26
@@ -226,6 +226,21 @@ local function creerCoffreDuPack(source, position)
 	-- côté de la charnière : à l'opposé de l'avant du coffre (on prend le côté le plus long comme largeur)
 	local axeLargeur = tailleC.X >= tailleC.Z and boiteC.RightVector or boiteC.LookVector
 	local versArriere = tailleC.X >= tailleC.Z and boiteC.LookVector or -boiteC.RightVector
+	-- la charnière est à l'ARRIÈRE : à l'opposé de la serrure si le modèle en a une, sinon à l'opposé de
+	-- son avant (LookVector). Avant, elle était devant : le couvercle s'ouvrait à l'envers.
+	local serrureModele = nil
+	for _, d in modele:GetDescendants() do
+		local n = string.lower(d.Name)
+		if d:IsA("BasePart") and (n:find("lock") or n:find("serrure") or n:find("keyhole") or n:find("latch") or n:find("clasp")) then
+			serrureModele = d
+			break
+		end
+	end
+	local serrureDerriere = serrureModele and (serrureModele.Position - boiteC.Position):Dot(versArriere) > 0
+	if serrureDerriere or (not serrureModele and tailleC.X >= tailleC.Z) then
+		versArriere = -versArriere
+		axeLargeur = -axeLargeur
+	end
 	local profondeur = tailleC.X >= tailleC.Z and tailleC.Z or tailleC.X
 	local charniere = CFrame.fromMatrix(boiteC.Position + versArriere * (profondeur / 2) + Vector3.new(0, seuil - boiteC.Position.Y, 0), axeLargeur, Vector3.yAxis)
 	local positions = {}
