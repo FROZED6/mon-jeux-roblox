@@ -247,13 +247,28 @@ for i, p in PARCOURS do
 	local direction = CFrame.Angles(0, -angle, 0)
 	local debut = ORIGINE * direction * CFrame.new(60, 0, 0)
 	local hasardP = Random.new(100 + i)
-	-- arche colorée à l'entrée du parcours
+	-- arche colorée à l'entrée du parcours : deux piliers avec socle et chapeau, un fronton posé PILE dessus
+	-- (aussi large que les piliers, il ne dépasse plus), et sous le fronton une planche suspendue avec la récompense
+	local cfArche = ORIGINE * direction * CFrame.new(52, 0, 0)
+	local clair = p.couleur:Lerp(Color3.new(1, 1, 1), 0.35)
+	local fonce = p.couleur:Lerp(Color3.new(0, 0, 0), 0.35)
 	for _, z in { -6, 6 } do
-		bloc({ Name = "PilierArche", Size = Vector3.new(2, 14, 2), CFrame = ORIGINE * direction * CFrame.new(52, 7, z), Color = p.couleur, Material = Enum.Material.SmoothPlastic })
+		bloc({ Name = "SoclePilierArche", Size = Vector3.new(3, 1, 3), CFrame = cfArche * CFrame.new(0, 0.5, z), Color = fonce, Material = Enum.Material.SmoothPlastic })
+		bloc({ Name = "PilierArche", Size = Vector3.new(2, 12, 2), CFrame = cfArche * CFrame.new(0, 7, z), Color = p.couleur, Material = Enum.Material.SmoothPlastic })
 	end
-	local fronton = bloc({ Name = "Fronton", Size = Vector3.new(2, 4, 16), CFrame = ORIGINE * direction * CFrame.new(52, 15, 0), Color = Color3.fromRGB(255, 250, 240) })
+	-- fronton : de z = -7 à 7 (bords extérieurs des piliers), du haut des piliers (13) jusqu'à 17.4
+	bloc({ Name = "CadreFronton", Size = Vector3.new(2.2, 4.4, 14), CFrame = cfArche * CFrame.new(0, 15.2, 0), Color = fonce, Material = Enum.Material.SmoothPlastic })
+	local fronton = bloc({ Name = "Fronton", Size = Vector3.new(2.4, 3.6, 13), CFrame = cfArche * CFrame.new(0, 15.2, 0), Color = Color3.fromRGB(255, 250, 240) })
 	panneau(fronton, Enum.NormalId.Left, p.nom, p.couleur)
 	panneau(fronton, Enum.NormalId.Right, p.nom, p.couleur)
+	bloc({ Name = "ToitFronton", Size = Vector3.new(3, 0.6, 15), CFrame = cfArche * CFrame.new(0, 17.7, 0), Color = clair, Material = Enum.Material.SmoothPlastic })
+	-- planche de récompense, suspendue sous le fronton par deux chaînes (on passe dessous)
+	for _, z in { -3.5, 3.5 } do
+		bloc({ Name = "ChaineRecompense", Size = Vector3.new(0.25, 1.2, 0.25), CFrame = cfArche * CFrame.new(0, 12.4, z), Color = Color3.fromRGB(90, 85, 95),
+			Material = Enum.Material.Metal, CanCollide = false })
+	end
+	bloc({ Name = "CadreRecompense", Size = Vector3.new(0.5, 2.6, 9.4), CFrame = cfArche * CFrame.new(0, 10.6, 0), Color = Color3.fromRGB(120, 80, 50),
+		Material = Enum.Material.Wood, CanCollide = false })
 	-- chemin de pierre de la place du milieu jusqu'à l'arche
 	bloc({ Name = "Chemin", Size = Vector3.new(38, 0.3, 8), CFrame = ORIGINE * direction * CFrame.new(33, 0.15, 0), Material = Enum.Material.Cobblestone,
 		Color = Color3.fromRGB(200, 195, 185) })
@@ -274,6 +289,14 @@ for i, p in PARCOURS do
 		hauteur += (pente * 2.2 + hasardP:NextNumber(-0.6, 0.6)) * p.montee
 		hauteur = math.clamp(hauteur, -14, 40)
 		local cote = math.sin(k * 0.9 + i) * (i == 1 and 2 or 4) -- léger zigzag
+		-- pièges des parcours moyen et difficile (jamais sur le drapeau ni juste à côté), choisis avant de poser la plateforme
+		local piege = k > 2 and k < p.nombre - 1 and math.abs(k - milieu) > 1 and hasardP:NextNumber() < p.pieges
+		local sorte = piege and hasardP:NextInteger(1, 3) or 0
+		if sorte == 1 then
+			-- la plateforme de la barre qui tourne est plus grande : on a la place de sauter et d'atterrir
+			-- (la suite du parcours se décale toute seule, l'écart avec les voisines reste le même)
+			taille += i == 3 and 6 or 4
+		end
 		position = position * CFrame.new(ecart + taille / 2, 0, 0)
 		local cf = CFrame.new((position * CFrame.new(0, hauteur, cote)).Position) * direction
 		local teinte = p.couleur:Lerp(Color3.new(1, 1, 1), (k % 2) * 0.3)
@@ -298,10 +321,7 @@ for i, p in PARCOURS do
 			end)
 		end
 		position = position * CFrame.new(taille / 2, 0, 0)
-		-- pièges des parcours moyen et difficile (jamais sur le drapeau ni juste à côté)
-		local piege = k > 2 and k < p.nombre - 1 and math.abs(k - milieu) > 1 and hasardP:NextNumber() < p.pieges
 		if piege then
-			local sorte = hasardP:NextInteger(1, 3)
 			if sorte == 1 then
 				-- barre rouge lumineuse qui tourne : il faut sauter par-dessus
 				local barre = bloc({ Name = "Tourniquet", Size = Vector3.new(taille + 2, 0.9, 0.9), CFrame = cf * CFrame.new(0, 2, 0), Color = ROUGE_PIEGE,
@@ -309,7 +329,7 @@ for i, p in PARCOURS do
 				barre:SetAttribute("Piege", true)
 				bloc({ Name = "AxeTourniquet", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 1.6, 1.6), CFrame = cf * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
 					Color = Color3.fromRGB(60, 55, 70), Material = Enum.Material.Metal, CanCollide = false })
-				local tour = TweenService:Create(barre, TweenInfo.new(i == 3 and 1.7 or 2.5, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+				local tour = TweenService:Create(barre, TweenInfo.new(i == 3 and 2.1 or 2.6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
 					{ CFrame = barre.CFrame * CFrame.Angles(0, math.rad(-179.9), 0) })
 				tour:Play()
 			elseif sorte == 2 then
@@ -375,17 +395,11 @@ for i, p in PARCOURS do
 			end
 		end)
 	end)
-	-- panneau à l'entrée avec le temps d'attente (mis à jour côté joueur)
-	local repereP = ORIGINE * direction * CFrame.new(44, 0, -15)
-	-- piquets sur les côtés, à l'extérieur du cadre (ils ne traversent plus le panneau)
-	for _, z in { -4, 4 } do
-		bloc({ Name = "PiquetPanneau", Size = Vector3.new(0.5, 5.4, 0.5), CFrame = repereP * CFrame.new(0, 2.7, z), Color = Color3.fromRGB(140, 95, 60),
-			Material = Enum.Material.Wood })
-	end
-	bloc({ Name = "CadrePanneau", Size = Vector3.new(0.5, 3.6, 7.4), CFrame = repereP * CFrame.new(0, 3.6, 0), Color = Color3.fromRGB(120, 80, 50), Material = Enum.Material.Wood })
-	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.6, 3, 6.8), CFrame = repereP * CFrame.new(0, 3.6, 0), Color = Color3.fromRGB(255, 250, 240) })
+	-- planche de récompense (sous le fronton de l'arche) : ce qu'on gagne au bout
+	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.7, 2.2, 9), CFrame = cfArche * CFrame.new(0, 10.6, 0), Color = Color3.fromRGB(255, 250, 240),
+		CanCollide = false })
 	poteau:SetAttribute("Parcours", p.cle)
-	local texteP = p.nom .. "\n" .. (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent")
+	local texteP = (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent")
 	panneau(poteau, Enum.NormalId.Left, texteP, p.couleur)
 	panneau(poteau, Enum.NormalId.Right, texteP, p.couleur)
 end

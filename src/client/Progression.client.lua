@@ -848,16 +848,49 @@ do
 			Size = UDim2.fromScale(0.62, 0.62) })
 		return p
 	end
-	local function sac(parent, couleur, signe)
-		local corpsSac = Style.rond(parent, couleur, { Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromScale(0.72, 0.66) })
-		ui("UIStroke", corpsSac, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 3 })
-		local col = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.fromScale(0.34, 0.12), BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.25) })
-		coin(col, UDim.new(0.5, 0))
-		for _, dx in { -0.1, 0.1 } do
-			local oreille = Style.rond(parent, couleur, { Position = UDim2.fromScale(0.5 + dx, 0.16), Size = UDim2.fromScale(0.16, 0.16) })
-			ui("UIStroke", oreille, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 2 })
+	-- forme arrondie (centrée) avec dégradé, contour foncé et arrondi au choix
+	local function forme(parent, couleur, x, y, l, h, arrondi, rotation)
+		local f = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, h),
+			BackgroundColor3 = Color3.new(1, 1, 1), Rotation = rotation or 0 })
+		coin(f, UDim.new(arrondi or 0.3, 0))
+		ui("UIGradient", f, { Rotation = 90, Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.25), couleur:Lerp(Color3.new(0, 0, 0), 0.15)) })
+		ui("UIStroke", f, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Thickness = 3 })
+		return f
+	end
+	-- un vrai sac d'argent : gros ventre rond, cou serré par une ficelle dorée, toupet de tissu qui dépasse, reflet, pièces au pied
+	local function sacArgent(parent, couleur)
+		forme(parent, couleur, 0.4, 0.2, 0.15, 0.2, 0.5, -28)
+		forme(parent, couleur, 0.6, 0.2, 0.15, 0.2, 0.5, 28)
+		forme(parent, couleur, 0.5, 0.17, 0.15, 0.22, 0.5, 0)
+		forme(parent, couleur:Lerp(Color3.new(0, 0, 0), 0.15), 0.5, 0.32, 0.28, 0.13, 0.45)
+		local ventre = forme(parent, couleur, 0.5, 0.63, 0.78, 0.6, 0.5)
+		forme(parent, Color3.fromRGB(255, 205, 70), 0.5, 0.35, 0.36, 0.06, 1)
+		local reflet = ui("Frame", ventre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.26, 0.3), Size = UDim2.fromScale(0.16, 0.26),
+			Rotation = 25, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45 })
+		coin(reflet, UDim.new(1, 0))
+		Style.etiquette(ventre, "$", Style.ROND, Color3.fromRGB(255, 236, 150), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.54, 0.54),
+			Size = UDim2.fromScale(0.5, 0.62) })
+		piece(parent, 0.84, 0.84, 0.24)
+		piece(parent, 0.16, 0.88, 0.18)
+	end
+	-- un vrai sac à dos : corps arrondi, rabat avec boucle dorée, poignée en anneau, poche avant, bretelles, pastille « + »
+	local function sacADos(parent, couleur)
+		local poignee = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.15), Size = UDim2.fromScale(0.26, 0.17),
+			BackgroundTransparency = 1 })
+		coin(poignee, UDim.new(1, 0))
+		ui("UIStroke", poignee, { Color = couleur:Lerp(Color3.new(0, 0, 0), 0.45), Thickness = 5 })
+		for _, x in { 0.24, 0.76 } do
+			forme(parent, couleur:Lerp(Color3.new(0, 0, 0), 0.3), x, 0.58, 0.08, 0.52, 0.5)
 		end
-		Style.etiquette(corpsSac, signe, Style.INFOS_GRAS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.6, 0.6) })
+		forme(parent, couleur, 0.5, 0.58, 0.6, 0.7, 0.32)
+		forme(parent, couleur:Lerp(Color3.new(0, 0, 0), 0.18), 0.5, 0.36, 0.6, 0.27, 0.42)
+		forme(parent, Color3.fromRGB(255, 205, 70), 0.5, 0.48, 0.12, 0.09, 0.25)
+		forme(parent, couleur:Lerp(Color3.new(1, 1, 1), 0.2), 0.5, 0.74, 0.42, 0.24, 0.3)
+		ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.69), Size = UDim2.fromScale(0.3, 0.025),
+			BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.5), BorderSizePixel = 0 })
+		local plus = Style.rond(parent, Color3.fromRGB(80, 200, 100), { Position = UDim2.fromScale(0.8, 0.26), Size = UDim2.fromScale(0.26, 0.26) })
+		ui("UIStroke", plus, { Color = Color3.fromRGB(25, 100, 40), Thickness = 3 })
+		Style.etiquette(plus, "+", Style.ROND, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.8, 0.8) })
 	end
 	local DESSINS = {
 		PassArgent = function(z)
@@ -875,7 +908,7 @@ do
 			Style.rond(z, Color3.fromRGB(150, 230, 140), { Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.16, 0.16) })
 		end,
 		PassSac = function(z)
-			sac(z, Color3.fromRGB(190, 125, 75), "+")
+			sacADos(z, Color3.fromRGB(200, 120, 70))
 		end,
 		PassHorsLigne = function(z)
 			local lune = Style.rond(z, Color3.fromRGB(255, 230, 150), { Position = UDim2.fromScale(0.48, 0.52), Size = UDim2.fromScale(0.7, 0.7) })
@@ -919,23 +952,37 @@ do
 			Style.etiquette(cadran, "30 min", Style.INFOS_GRAS, Color3.fromRGB(30, 90, 80), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromScale(0.6, 0.2) })
 		end,
 		Roue = function(z)
-			local roue = Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.8, 0.8) })
-			ui("UIStroke", roue, { Color = Color3.fromRGB(110, 30, 50), Thickness = 4 })
+			-- les enfants d'un cadre GUI ne tournent pas avec lui : chaque morceau est placé à son angle (cos / sin)
+			local bord = Style.rond(z, Color3.fromRGB(110, 30, 50), { Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.86) })
+			local roue = Style.rond(bord, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86) })
 			local couleursRoue = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 200, 60), Color3.fromRGB(90, 200, 110), Color3.fromRGB(80, 160, 255),
 				Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 140, 200) }
+			-- six parts de couleur (une pastille par part, entre deux rayons)
 			for k, c in couleursRoue do
-				local a = (k - 1) / #couleursRoue * math.pi * 2
-				local rayon = ui("Frame", roue, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.2, 0.42), Rotation = math.deg(a),
-					BackgroundTransparency = 1 })
-				Style.rond(rayon, c, { Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(1, 0.45) })
+				local a = math.rad(30 + (k - 1) * 60)
+				local part = Style.rond(roue, c, { Position = UDim2.fromScale(0.5 + math.cos(a) * 0.27, 0.5 + math.sin(a) * 0.27), Size = UDim2.fromScale(0.36, 0.36) })
+				ui("UIStroke", part, { Color = c:Lerp(Color3.new(0, 0, 0), 0.4), Thickness = 2 })
 			end
-			Style.rond(roue, Color3.fromRGB(255, 214, 90), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.24, 0.24) })
-			local fleche = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.12), Size = UDim2.fromScale(0.14, 0.14), Rotation = 45,
-				BackgroundColor3 = Color3.fromRGB(110, 30, 50) })
+			-- trois barres qui traversent la roue = six rayons
+			for k = 0, 2 do
+				ui("Frame", roue, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.04, 0.98), Rotation = k * 60,
+					BackgroundColor3 = Color3.fromRGB(110, 30, 50), BorderSizePixel = 0 })
+			end
+			-- ampoules tout autour du bord
+			for k = 0, 11 do
+				local a = k / 12 * math.pi * 2
+				Style.rond(bord, Color3.fromRGB(255, 240, 180), { Position = UDim2.fromScale(0.5 + math.cos(a) * 0.465, 0.5 + math.sin(a) * 0.465), Size = UDim2.fromScale(0.06, 0.06) })
+			end
+			local moyeu = Style.rond(roue, Color3.fromRGB(255, 214, 90), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.24, 0.24) })
+			ui("UIStroke", moyeu, { Color = Color3.fromRGB(150, 95, 20), Thickness = 3 })
+			-- flèche en haut qui pointe vers la roue
+			local fleche = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.11), Size = UDim2.fromScale(0.15, 0.15), Rotation = 45,
+				BackgroundColor3 = Color3.fromRGB(255, 214, 90) })
 			coin(fleche, UDim.new(0.2, 0))
+			ui("UIStroke", fleche, { Color = Color3.fromRGB(110, 30, 50), Thickness = 3 })
 		end,
 		Argent = function(z)
-			sac(z, Color3.fromRGB(110, 170, 90), "$")
+			sacArgent(z, Color3.fromRGB(100, 175, 90))
 		end,
 	}
 
