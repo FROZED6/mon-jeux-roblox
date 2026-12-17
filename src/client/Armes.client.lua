@@ -1,0 +1,143 @@
+-- Animations des armes : de vrais coups d'épée en combo (3 coups différents qui s'enchaînent),
+-- avec une élan, un coup rapide, un retour, le buste qui tourne et une traînée lumineuse.
+-- Chaque joueur anime les armes de tout le monde chez lui (le serveur change juste l'attribut « Coup »).
+-- Entre deux coups, l'arme est tenue un peu plus bas et en diagonale (pas le vieux bras tendu tout droit).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local rad = math.rad
+
+-- pose du bras dans le repère du buste : d'abord on lève le bras vers l'avant (angle haut),
+-- puis on le tourne vers la gauche (+) ou la droite (-) (angle cote)
+local function pose(haut, cote, roule)
+	return CFrame.Angles(0, rad(cote), 0) * CFrame.Angles(rad(haut), 0, 0) * CFrame.Angles(0, rad(roule or 0), 0)
+end
+
+-- les 3 coups du combo : { élan, fin du coup, rotation du buste au début et à la fin }
+local COUPS = {
+	{ elan = pose(150, -55, 20), fin = pose(45, 55, -10), busteDebut = -30, busteFin = 30 }, -- diagonale de droite à gauche
+	{ elan = pose(140, 55, -20), fin = pose(55, -60, 10), busteDebut = 30, busteFin = -30 }, -- revers de gauche à droite
+	{ elan = pose(178, -5, 0), fin = pose(25, 5, 0), busteDebut = 0, busteFin = 0 }, -- grand coup de haut en bas
+}
+local REPOS = pose(62, 8, 0) -- arme tenue en diagonale devant soi
+local DUREE_ELAN, DUREE_COUP, DUREE_RETOUR = 0.07, 0.13, 0.16
+
+local etats = {} -- [personnage] = { outil, debut, numero, derniereValeur }
+
+local function articulations(perso)
+	local brasR15 = perso:FindFirstChild("RightUpperArm")
+	local epaule = brasR15 and brasR15:FindFirstChild("RightShoulder")
+	if not epaule then
+		local torse = perso:FindFirstChild("Torso")
+		epaule = torse and torse:FindFirstChild("Right Shoulder")
+	end
+	local hautDuCorps = perso:FindFirstChild("UpperTorso")
+	local taille = hautDuCorps and hautDuCorps:FindFirstChild("Waist")
+	return epaule, taille
+end
+
+-- applique une rotation exprimée dans le repère du buste à l'articulation (R6 et R15)
+local function appliquer(joint, rotation)
+	local c0 = joint.C0.Rotation
+	joint.Transform = c0:Inverse() * rotation * c0
+end
+
+local function ease(t)
+	return 1 - (1 - t) ^ 3
+end
+
+local function trainee(outil, allumee)
+	local manche = outil:FindFirstChild("Handle")
+	local t = manche and manche:FindFirstChild("Trainee")
+	if t then
+		t.Enabled = allumee
+	end
+end
+
+local function suivreOutil(perso, outil)
+	if not outil:IsA("Tool") or not outil:GetAttribute("Arme") then
+		return
+	end
+	local etat = { outil = outil, debut = -10, numero = 0, valeur = outil:GetAttribute("Coup") or 0, poids = 0 }
+	etats[perso] = etat
+	outil:GetAttributeChangedSignal("Coup"):Connect(function()
+		local valeur = outil:GetAttribute("Coup") or 0
+		if valeur ~= etat.valeur then
+			etat.valeur = valeur
+			-- si on enchaîne vite, on passe au coup suivant du combo ; sinon on recommence au premier
+			if os.clock() - etat.debut < 0.9 then
+				etat.numero = etat.numero % #COUPS + 1
+			else
+				etat.numero = 1
+			end
+			etat.debut = os.clock()
+		end
+	end)
+	outil.AncestryChanged:Connect(function()
+		if outil.Parent ~= perso and etats[perso] == etat then
+			etats[perso] = nil
+			trainee(outil, false)
+		end
+	end)
+end
+
+local function suivrePersonnage(perso)
+	for _, enfant in perso:GetChildren() do
+		suivreOutil(perso, enfant)
+	end
+	perso.ChildAdded:Connect(function(enfant)
+		suivreOutil(perso, enfant)
+	end)
+end
+
+local function suivreJoueur(joueur)
+	if joueur.Character then
+		suivrePersonnage(joueur.Character)
+	end
+	joueur.CharacterAdded:Connect(suivrePersonnage)
+end
+for _, joueur in Players:GetPlayers() do
+	suivreJoueur(joueur)
+end
+Players.PlayerAdded:Connect(suivreJoueur)
+
+-- après l'animation de Roblox, juste avant l'affichage : on remplace la pose du bras
+RunService:BindToRenderStep("AnimationArmes", Enum.RenderPriority.Character.Value + 1, function(dt)
+	local maintenant = os.clock()
+	for perso, etat in etats do
+		if not perso.Parent then
+			etats[perso] = nil
+			continue
+		end
+		local epaule, taille = articulations(perso)
+		if not epaule then
+			continue
+		end
+		etat.poids = math.min(1, etat.poids + dt * 6)
+		local t = maintenant - etat.debut
+		local coup = COUPS[etat.numero]
+		local rotation, buste = REPOS, 0
+		local enCoup = false
+		if coup and t < DUREE_ELAN + DUREE_COUP + DUREE_RETOUR then
+			if t < DUREE_ELAN then
+				local a = ease(t / DUREE_ELAN)
+				rotation = REPOS:Lerp(coup.elan, a)
+				buste = coup.busteDebut * a
+			elseif t < DUREE_ELAN + DUREE_COUP then
+				local a = ease((t - DUREE_ELAN) / DUREE_COUP)
+				rotation = coup.elan:Lerp(coup.fin, a)
+				buste = coup.busteDebut + (coup.busteFin - coup.busteDebut) * a
+				enCoup = true
+			else
+				local a = ease((t - DUREE_ELAN - DUREE_COUP) / DUREE_RETOUR)
+				rotation = coup.fin:Lerp(REPOS, a)
+				buste = coup.busteFin * (1 - a)
+			end
+		end
+		trainee(etat.outil, enCoup)
+		appliquer(epaule, CFrame.new():Lerp(rotation, etat.poids))
+		if taille and buste ~= 0 then
+			taille.Transform = taille.Transform * CFrame.Angles(0, rad(buste) * 0.6, 0)
+		end
+	end
+end)

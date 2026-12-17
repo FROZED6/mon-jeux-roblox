@@ -106,10 +106,7 @@ local function iconeArme(parent, arme, z)
 		ui("UIStroke", c, { Color = Color3.fromRGB(30, 25, 35), Thickness = 1.5 })
 		return c
 	end
-	if arme.forme == "baton" then
-		f(UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.12, 0.85), arme.couleur)
-		f(UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.2, 0.14), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.2), true)
-	elseif arme.forme == "epee" then
+	if arme.forme == "epee" then
 		f(UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.14, 0.6), arme.couleur)
 		f(UDim2.fromScale(0.5, 0.7), UDim2.fromScale(0.46, 0.08), Color3.fromRGB(220, 180, 80))
 		f(UDim2.fromScale(0.5, 0.84), UDim2.fromScale(0.1, 0.2), manche)

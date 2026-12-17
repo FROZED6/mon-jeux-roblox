@@ -744,6 +744,10 @@ local function piece(outil, nom, taille, cf, couleur, matiere, poignee, forme)
 	return p
 end
 
+-- Les armes sont tenues lame vers le haut ; l'animation des coups est faite chez chaque joueur
+-- (Armes.client) : à chaque clic, le serveur augmente l'attribut « Coup » de l'outil.
+local OR_ARME = Color3.fromRGB(230, 185, 80)
+local CUIR = Color3.fromRGB(80, 50, 35)
 local function creerArme(joueur, numero)
 	local arme = Config.ARMES[numero] or Config.ARMES[1]
 	local outil = Instance.new("Tool")
@@ -751,29 +755,55 @@ local function creerArme(joueur, numero)
 	outil.CanBeDropped = false
 	outil.ToolTip = "Dégâts x" .. arme.degats .. " sur le boss"
 	outil:SetAttribute("Arme", numero)
-	local bois = Color3.fromRGB(110, 70, 40)
-	local manche = piece(outil, "Handle", Vector3.new(0.4, 2.2, 0.4), CFrame.new(), bois, Enum.Material.Wood)
-	local lumineux = numero >= 5
+	outil:SetAttribute("Coup", 0)
+	-- la poignée (Handle) : cuir enroulé avec des bagues
+	local manche = piece(outil, "Handle", Vector3.new(0.34, 1.6, 0.34), CFrame.new(), CUIR, Enum.Material.Fabric)
+	for k = -1, 1 do
+		piece(outil, "Bague", Vector3.new(0.4, 0.1, 0.4), CFrame.new(0, k * 0.5, 0), CUIR:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Fabric, manche)
+	end
+	local lumineux = numero >= 6
 	local matiere = lumineux and Enum.Material.Neon or Enum.Material.Metal
-	if arme.forme == "baton" then
-		piece(outil, "Bout", Vector3.new(0.5, 2.6, 0.5), CFrame.new(0, 2.4, 0), arme.couleur, Enum.Material.Wood, manche)
-		piece(outil, "Noeud", Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, 3.8, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Wood, manche, Enum.PartType.Ball)
-	elseif arme.forme == "epee" then
-		piece(outil, "Garde", Vector3.new(1.8, 0.3, 0.5), CFrame.new(0, 1.2, 0), Color3.fromRGB(220, 180, 80), Enum.Material.Metal, manche)
-		piece(outil, "Lame", Vector3.new(0.5, 4, 0.15), CFrame.new(0, 3.3, 0), arme.couleur, numero == 2 and Enum.Material.Wood or matiere, manche)
-		piece(outil, "Pointe", Vector3.new(0.36, 0.36, 0.15), CFrame.new(0, 5.3, 0) * CFrame.Angles(0, 0, math.rad(45)), arme.couleur, numero == 2 and Enum.Material.Wood or matiere, manche)
-		piece(outil, "Pommeau", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, -1.2, 0), Color3.fromRGB(220, 180, 80), Enum.Material.Metal, manche, Enum.PartType.Ball)
+	local tranchant = arme.couleur:Lerp(Color3.new(1, 1, 1), 0.35)
+	local bas, haut = 1, 4 -- début et bout de la partie qui frappe (pour la traînée)
+	if arme.forme == "epee" then
+		local bois = numero == 2
+		local m = bois and Enum.Material.Wood or matiere
+		-- garde avec deux bouts recourbés, pommeau, lame avec arête centrale et pointe
+		piece(outil, "Garde", Vector3.new(1.7, 0.26, 0.42), CFrame.new(0, 0.9, 0), OR_ARME, Enum.Material.Metal, manche)
+		for _, x in { -1, 1 } do
+			piece(outil, "BoutGarde", Vector3.new(0.3, 0.3, 0.46), CFrame.new(x * 0.9, 1.0, 0) * CFrame.Angles(0, 0, x * math.rad(30)), OR_ARME, Enum.Material.Metal, manche)
+		end
+		piece(outil, "Gemme", Vector3.new(0.22, 0.22, 0.48), CFrame.new(0, 0.9, 0) * CFrame.Angles(0, 0, math.rad(45)), lumineux and arme.couleur or Color3.fromRGB(200, 40, 60),
+			Enum.Material.Neon, manche)
+		piece(outil, "Pommeau", Vector3.new(0.42, 0.42, 0.42), CFrame.new(0, -0.95, 0), OR_ARME, Enum.Material.Metal, manche, Enum.PartType.Ball)
+		piece(outil, "Lame", Vector3.new(0.42, 3.4, 0.1), CFrame.new(0, 2.75, 0), arme.couleur, m, manche)
+		for _, x in { -1, 1 } do
+			piece(outil, "Fil", Vector3.new(0.08, 3.3, 0.06), CFrame.new(x * 0.23, 2.75, 0), bois and arme.couleur:Lerp(Color3.new(0, 0, 0), 0.15) or tranchant, m, manche)
+		end
+		piece(outil, "Arete", Vector3.new(0.08, 3, 0.14), CFrame.new(0, 2.6, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.2), m, manche)
+		piece(outil, "Pointe", Vector3.new(0.32, 0.32, 0.1), CFrame.new(0, 4.45, 0) * CFrame.Angles(0, 0, math.rad(45)), arme.couleur, m, manche)
+		bas, haut = 1.1, 4.5
 	elseif arme.forme == "hache" then
-		piece(outil, "Manche2", Vector3.new(0.4, 2.4, 0.4), CFrame.new(0, 2.2, 0), bois, Enum.Material.Wood, manche)
-		piece(outil, "Fer", Vector3.new(0.2, 1.8, 1.6), CFrame.new(0, 3, 0.8), arme.couleur, matiere, manche)
-		piece(outil, "Contre", Vector3.new(0.25, 0.7, 0.6), CFrame.new(0, 3, -0.4), arme.couleur, matiere, manche)
+		piece(outil, "Manche2", Vector3.new(0.3, 2.6, 0.3), CFrame.new(0, 2.1, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, manche)
+		piece(outil, "Fer", Vector3.new(0.18, 1.6, 1.3), CFrame.new(0, 3.1, 0.75), arme.couleur, matiere, manche)
+		piece(outil, "Tranchant", Vector3.new(0.12, 1.9, 0.25), CFrame.new(0, 3.1, 1.45), tranchant, matiere, manche)
+		piece(outil, "Contre", Vector3.new(0.22, 0.7, 0.55), CFrame.new(0, 3.1, -0.4), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.2), matiere, manche)
+		piece(outil, "Bout", Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 3.5, 0), OR_ARME, Enum.Material.Metal, manche, Enum.PartType.Ball)
+		bas, haut = 2.2, 3.9
 	elseif arme.forme == "marteau" then
-		piece(outil, "Manche2", Vector3.new(0.4, 2.4, 0.4), CFrame.new(0, 2.2, 0), bois, Enum.Material.Wood, manche)
-		piece(outil, "Tete", Vector3.new(1.4, 1.4, 2.6), CFrame.new(0, 3.6, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Slate, manche)
-		piece(outil, "Rune", Vector3.new(1.5, 0.4, 2.7), CFrame.new(0, 3.6, 0), arme.couleur, Enum.Material.Neon, manche)
+		piece(outil, "Manche2", Vector3.new(0.32, 2.6, 0.32), CFrame.new(0, 2.1, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, manche)
+		piece(outil, "Tete", Vector3.new(1.3, 1.3, 2.4), CFrame.new(0, 3.7, 0), arme.couleur:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Slate, manche)
+		for _, z in { -1.25, 1.25 } do
+			piece(outil, "Face", Vector3.new(1.4, 1.4, 0.2), CFrame.new(0, 3.7, z), OR_ARME, Enum.Material.Metal, manche)
+		end
+		piece(outil, "Rune", Vector3.new(1.36, 0.3, 2.46), CFrame.new(0, 3.7, 0), arme.couleur, Enum.Material.Neon, manche)
+		bas, haut = 3, 4.4
 	else
-		piece(outil, "Manche2", Vector3.new(0.35, 3.6, 0.35), CFrame.new(0, 2.8, 0), Color3.fromRGB(40, 30, 50), Enum.Material.Wood, manche)
-		piece(outil, "Lame", Vector3.new(0.15, 0.6, 3.4), CFrame.new(0, 4.6, 1.5) * CFrame.Angles(math.rad(-15), 0, 0), arme.couleur:Lerp(Color3.fromRGB(180, 120, 255), 0.4), Enum.Material.Neon, manche)
+		piece(outil, "Manche2", Vector3.new(0.3, 3.6, 0.3), CFrame.new(0, 2.6, 0), Color3.fromRGB(40, 30, 50), Enum.Material.Wood, manche)
+		piece(outil, "Lame", Vector3.new(0.12, 0.6, 3.2), CFrame.new(0, 4.3, 1.4) * CFrame.Angles(math.rad(-15), 0, 0), arme.couleur:Lerp(Color3.fromRGB(180, 120, 255), 0.4),
+			Enum.Material.Neon, manche)
+		piece(outil, "Fil", Vector3.new(0.08, 0.2, 3.1), CFrame.new(0, 4.0, 1.4) * CFrame.Angles(math.rad(-15), 0, 0), Color3.fromRGB(230, 210, 255), Enum.Material.Neon, manche)
+		bas, haut = 3.6, 4.6
 	end
 	if lumineux then
 		local lueur = Instance.new("PointLight")
@@ -782,21 +812,38 @@ local function creerArme(joueur, numero)
 		lueur.Brightness = 1
 		lueur.Parent = manche
 	end
-	outil.Grip = CFrame.new(0, -0.6, 0) * CFrame.Angles(math.rad(-90), 0, 0)
-	local repos = outil.Grip
-	local enCoup = false
+	-- traînée lumineuse pendant les coups (allumée par l'animation)
+	local a0 = Instance.new("Attachment")
+	a0.Name = "TraineeBas"
+	a0.Position = Vector3.new(0, bas, 0)
+	a0.Parent = manche
+	local a1 = Instance.new("Attachment")
+	a1.Name = "TraineeHaut"
+	a1.Position = Vector3.new(0, haut, 0)
+	a1.Parent = manche
+	local trainee = Instance.new("Trail")
+	trainee.Name = "Trainee"
+	trainee.Attachment0 = a0
+	trainee.Attachment1 = a1
+	trainee.Lifetime = 0.16
+	trainee.LightEmission = 0.6
+	trainee.Color = ColorSequence.new(Color3.new(1, 1, 1), arme.couleur:Lerp(Color3.new(1, 1, 1), 0.3))
+	trainee.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	trainee.FaceCamera = false
+	trainee.Enabled = false
+	trainee.Parent = manche
+	-- tenue : lame vers le haut quand le bras est devant (l'attache de la main de Roblox est déjà tournée de -90°,
+	-- donc sans rotation ici la lame pointe vers le haut ; l'ancienne rotation la faisait pointer vers l'arrière)
+	outil.Grip = CFrame.new(0, -0.4, 0)
+	local dernier = 0
 	outil.Activated:Connect(function()
-		if enCoup then
+		local maintenant = os.clock()
+		if maintenant - dernier < 0.34 then
 			return
 		end
-		enCoup = true
+		dernier = maintenant
+		outil:SetAttribute("Coup", (outil:GetAttribute("Coup") or 0) + 1)
 		Sons.jouerSur(manche, "Epee")
-		-- petit coup : l'arme part vers l'avant puis revient
-		outil.Grip = repos * CFrame.Angles(math.rad(70), 0, 0)
-		task.delay(0.18, function()
-			outil.Grip = repos
-			enCoup = false
-		end)
 		if combat and combat.frapper then
 			combat.frapper(joueur, true)
 		end

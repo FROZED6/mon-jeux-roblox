@@ -1002,7 +1002,7 @@ end
 -- ===== Armes contre le boss =====
 -- Chaque arme multiplie les dégâts de tes pets sur le boss. On les achète dans l'ordre à l'armurerie.
 Config.ARMES = {
-	{ nom = "Bâton", prix = 0, degats = 1, couleur = Color3.fromRGB(140, 95, 55), forme = "baton" },
+	{ nom = "Épée d'entraînement", prix = 0, degats = 1, couleur = Color3.fromRGB(175, 180, 190), forme = "epee" },
 	{ nom = "Épée en bois", prix = 2500, degats = 1.6, couleur = Color3.fromRGB(190, 140, 85), forme = "epee" },
 	{ nom = "Épée de fer", prix = 30000, degats = 2.6, couleur = Color3.fromRGB(190, 195, 205), forme = "epee" },
 	{ nom = "Hache de guerre", prix = 300000, degats = 4.2, couleur = Color3.fromRGB(150, 155, 165), forme = "hache" },
