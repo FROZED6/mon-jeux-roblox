@@ -465,7 +465,8 @@ Config.BONUS = {
 	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 5000, facteur = 2.6, max = 20, effet = 0.1 },
 	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 8000, facteur = 3, max = 12, effet = 0.06 },
 	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 15000, facteur = 3.2, max = 10, effet = 0.12 },
-	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus d'œufs", prix = 10000, facteur = 2.8, max = 10, effet = 0.2 },
+	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus d'œufs et de reliques", prix = 10000, facteur = 2.8, max = 10, effet = 0.2 },
+	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 20000, facteur = 4, max = 6, effet = 3600 },
 }
 Config.BONUS_PAR_CLE = {}
 for _, b in Config.BONUS do
@@ -496,7 +497,9 @@ function Config.multiplicateur(joueur)
 	local rebirths = stats and stats:FindFirstChild("Rebirths")
 	local boost = (joueur and (joueur:GetAttribute("BoostArgent") or 0) > workspace:GetServerTimeNow()) and 2 or 1
 	local pass = (joueur and joueur:GetAttribute("PassArgent")) and 2 or 1
-	return Config.bonusRebirth(rebirths and rebirths.Value or 0) * (1 + Config.effetBonus(joueur, "Gain")) * boost * pass
+	local evenement = Config.evenementActuel and Config.evenementActuel()
+	local bonusEvenement = evenement and evenement.argent or 1
+	return Config.bonusRebirth(rebirths and rebirths.Value or 0) * (1 + Config.effetBonus(joueur, "Gain")) * boost * pass * bonusEvenement
 end
 
 -- ===== Place dans le sac =====
@@ -514,6 +517,21 @@ function Config.nombrePets(joueur)
 	return total
 end
 
+-- ===== Revenu passif (fouille, enclos, reliques) =====
+-- Chaque gain passif est compté ici : ça sert à afficher l'argent par seconde et à calculer les gains hors ligne.
+function Config.compterRevenu(joueur, montant)
+	joueur:SetAttribute("RevenuCumul", (joueur:GetAttribute("RevenuCumul") or 0) + montant)
+end
+Config.HORS_LIGNE_BASE = 2 * 3600 -- 2 heures de base, jusqu'à 8 heures avec le bonus « Gains hors ligne »
+-- durée maximale comptée pendant l'absence ; avec le pass Robux « Hors ligne illimité », pas de limite
+function Config.limiteHorsLigne(joueur, passIllimite)
+	if passIllimite then
+		return math.huge
+	end
+	return Config.HORS_LIGNE_BASE + Config.effetBonus(joueur, "HorsLigne")
+end
+Config.HORS_LIGNE_TAUX = 0.5 -- hors ligne, on gagne la moitié de son argent par seconde
+
 -- ===== Robux =====
 -- IMPORTANT : remplace les 0 par les numéros (ID) de tes pass et produits créés sur le Creator Hub.
 -- Tant qu'un ID vaut 0, le bouton affiche « Bientôt » et rien ne se passe.
@@ -521,6 +539,7 @@ Config.PASS = {
 	{ cle = "PassArgent", id = 0, nom = "Argent x2", texte = "Tout l'argent gagné est doublé, pour toujours", robux = 299 },
 	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
 	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 99 },
+	{ cle = "PassHorsLigne", id = 0, nom = "Hors ligne illimité", texte = "Tes gains continuent sans limite quand tu n'es pas là", robux = 149 },
 	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 199 },
 }
 Config.PRODUITS = {
@@ -616,6 +635,49 @@ function Config.presentoirsDebloques(joueur)
 	return math.min(Config.PRESENTOIRS, 3 + rebirths + (joueur:GetAttribute("PassSac") and 1 or 0))
 end
 
+-- ===== Événements (les mêmes dans tous les serveurs) =====
+-- Toutes les 30 minutes, un événement au hasard dure 10 minutes. Le hasard dépend seulement de l'heure,
+-- donc tous les serveurs ont le même événement au même moment, sans rien se dire.
+Config.PERIODE_EVENEMENT = 1800
+Config.DUREE_EVENEMENT = 600
+-- bonus possibles : argent (multiplie l'argent), reliques (plus de reliques trouvées), chance (meilleures raretés),
+-- mutations = { [numéro de mutation] = multiplicateur de chance }
+Config.EVENEMENTS = {
+	{ cle = "neige", nom = "Tempête de neige", poids = 40, couleur = Color3.fromRGB(190, 230, 255), rarete = "Commun",
+		texte = "Mutation Diamant x3 sur les reliques", mutations = { [2] = 3 } },
+	{ cle = "or", nom = "Pluie d'or", poids = 30, couleur = Color3.fromRGB(255, 205, 60), rarete = "Peu commun",
+		texte = "Mutation Dorée x4 et argent x1.5", mutations = { [1] = 4 }, argent = 1.5 },
+	{ cle = "fouille", nom = "Grande fouille", poids = 25, couleur = Color3.fromRGB(170, 120, 70), rarete = "Peu commun",
+		texte = "Reliques trouvées x3", reliques = 3 },
+	{ cle = "cosmos", nom = "Nuit cosmique", poids = 12, couleur = Color3.fromRGB(160, 110, 255), rarete = "Rare",
+		texte = "Chance x2 pour les reliques et +30 % de chance aux œufs", chance = 2, chanceOeufs = 0.3 },
+	{ cle = "arcenciel", nom = "Arc-en-ciel", poids = 4, couleur = Color3.fromRGB(255, 120, 220), rarete = "Légendaire",
+		texte = "Mutation Arc-en-ciel x6, toutes mutations x2, argent x2", mutations = { [1] = 2, [2] = 2, [3] = 6 }, argent = 2 },
+}
+
+-- l'événement en cours (ou nil) et l'heure de sa fin ; temps = workspace:GetServerTimeNow()
+function Config.evenementActuel(temps)
+	temps = temps or workspace:GetServerTimeNow()
+	local periode = math.floor(temps / Config.PERIODE_EVENEMENT)
+	local debut = periode * Config.PERIODE_EVENEMENT
+	if temps - debut >= Config.DUREE_EVENEMENT then
+		return nil, debut + Config.PERIODE_EVENEMENT -- pas d'événement : le prochain commence à cette heure
+	end
+	local hasard = Random.new(periode * 7919 + 13)
+	local total = 0
+	for _, e in Config.EVENEMENTS do
+		total += e.poids
+	end
+	local tirage = hasard:NextNumber() * total
+	for _, e in Config.EVENEMENTS do
+		tirage -= e.poids
+		if tirage <= 0 then
+			return e, debut + Config.DUREE_EVENEMENT
+		end
+	end
+	return Config.EVENEMENTS[1], debut + Config.DUREE_EVENEMENT
+end
+
 local hasardRelique = Random.new()
 local function tirerDans(liste, facteur)
 	local total, poids = 0, {}
@@ -635,13 +697,16 @@ end
 
 -- tire une relique ; chance : 1 = normal, plus c'est haut, plus les raretés et grandes tailles sortent
 function Config.tirerRelique(chance)
+	local evenement = Config.evenementActuel()
+	chance *= (evenement and evenement.chance) or 1
 	local r = tirerDans(Config.RARETES_RELIQUES, chance)
 	local t = tirerDans(Config.TAILLES_RELIQUES, math.sqrt(chance))
 	local kilos = math.floor(Config.TAILLES_RELIQUES[t].echelle ^ 3 * hasardRelique:NextNumber(0.6, 1.6) * (2 + r * 1.5) * 10) / 10
 	local m = 0
 	local tirage = hasardRelique:NextNumber()
 	for i = #Config.MUTATIONS_RELIQUES, 1, -1 do
-		if tirage < Config.MUTATIONS_RELIQUES[i].chance * math.sqrt(chance) then
+		local bonusEvenement = evenement and evenement.mutations and evenement.mutations[i] or 1
+		if tirage < Config.MUTATIONS_RELIQUES[i].chance * math.sqrt(chance) * bonusEvenement then
 			m = i
 			break
 		end

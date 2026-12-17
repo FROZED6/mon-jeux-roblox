@@ -484,6 +484,7 @@ task.spawn(function()
 				joueur:SetAttribute("GainReliques", total)
 				if total > 0 then
 					payer(joueur, total)
+					Config.compterRevenu(joueur, total)
 				end
 			end
 		end

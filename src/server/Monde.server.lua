@@ -1673,8 +1673,10 @@ local function lancerFouille(base, joueur, argent)
 						local tresor, gain, geode = Config.fouiller(Config.RARETES[pet.rarete].force, pet.puissance, 1 + Config.effetBonus(joueur, "Trouvailles"))
 						gain = math.floor(gain * Config.multiplicateur(joueur)) -- bonus des rebirths
 						argent.Value += gain
+						Config.compterRevenu(joueur, gain)
 						-- parfois, le pet déterre une relique (gérée par le script Reliques)
-						if math.random() < Config.CHANCE_RELIQUE * (1 + Config.effetBonus(joueur, "Trouvailles")) then
+						local evenement = Config.evenementActuel()
+						if math.random() < Config.CHANCE_RELIQUE * (1 + Config.effetBonus(joueur, "Trouvailles")) * (evenement and evenement.reliques or 1) then
 							local trouverRelique = game:GetService("ServerStorage"):FindFirstChild("TrouverRelique")
 							if trouverRelique then
 								trouverRelique:Fire(joueur, Config.RARETES[pet.rarete].force)
@@ -1754,7 +1756,9 @@ local function lancerEnclos(base, joueur, argent)
 				for _, pet in choisis do
 					gain += math.ceil((pet.puissance or 1) * 0.6)
 				end
-				argent.Value += math.floor(gain * Config.multiplicateur(joueur))
+				local gainEnclos = math.floor(gain * Config.multiplicateur(joueur))
+				argent.Value += gainEnclos
+				Config.compterRevenu(joueur, gainEnclos)
 			end
 			task.wait(2)
 		end

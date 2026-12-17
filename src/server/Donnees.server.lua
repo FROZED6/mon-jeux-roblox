@@ -226,6 +226,34 @@ local function chargerJoueur(joueur)
 	reliques.Value = typeof(donnees.Reliques) == "string" and donnees.Reliques or "[]"
 	reliques.Parent = joueur
 
+	-- gains hors ligne : pendant l'absence, on gagne une partie de son argent par seconde (8 heures au maximum)
+	local revenu = tonumber(donnees.Revenu) or 0
+	joueur:SetAttribute("ArgentParSeconde", revenu)
+	joueur:SetAttribute("RevenuCumul", 0)
+	if donnees.Sauve and revenu > 0 then
+		-- le pass « Hors ligne illimité » enlève la limite (2 h de base, 8 h avec le bonus)
+		local passIllimite = false
+		for _, pass in Config.PASS do
+			if pass.cle == "PassHorsLigne" and pass.id ~= 0 then
+				local ok, possede = pcall(function()
+					return game:GetService("MarketplaceService"):UserOwnsGamePassAsync(joueur.UserId, pass.id)
+				end)
+				passIllimite = ok and possede == true
+			end
+		end
+		local absence = math.max(0, math.min(os.time() - donnees.Sauve, Config.limiteHorsLigne(joueur, passIllimite)))
+		local gain = math.floor(revenu * absence * Config.HORS_LIGNE_TAUX)
+		if absence >= 60 and gain > 0 then
+			argent.Value += gain
+			joueur:SetAttribute("GainHorsLigne", gain)
+			joueur:SetAttribute("AbsenceSecondes", absence)
+		end
+	end
+	-- parcours : moment où chaque parcours redonne sa récompense (le minuteur continue même hors du jeu)
+	for _, cle in { "facile", "moyen", "difficile" } do
+		joueur:SetAttribute("Parcours_" .. cle, donnees.Parcours and tonumber(donnees.Parcours[cle]) or 0)
+	end
+
 	-- favoris (pets protégés) et raretés supprimées automatiquement à l'ouverture
 	joueur:SetAttribute("Favoris", typeof(donnees.Favoris) == "string" and donnees.Favoris or "[]")
 	joueur:SetAttribute("AutoSuppr", typeof(donnees.AutoSuppr) == "string" and donnees.AutoSuppr or ",")
@@ -259,6 +287,12 @@ local function sauverJoueur(joueur)
 		Temps = tempsDeJeu[joueur],
 		Pets = {},
 	}
+	donnees.Revenu = joueur:GetAttribute("ArgentParSeconde") or 0
+	donnees.Sauve = os.time()
+	donnees.Parcours = {}
+	for _, cle in { "facile", "moyen", "difficile" } do
+		donnees.Parcours[cle] = joueur:GetAttribute("Parcours_" .. cle) or 0
+	end
 	donnees.Favoris = joueur:GetAttribute("Favoris")
 	donnees.AutoSuppr = joueur:GetAttribute("AutoSuppr")
 	local reliques = joueur:FindFirstChild("Reliques")

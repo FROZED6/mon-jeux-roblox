@@ -254,11 +254,11 @@ end
 local bonus = fenetre("Bonus", "BONUS PERMANENTS", Color3.fromRGB(90, 210, 140))
 do
 	local c = bonus.contenu
-	ui("UIListLayout", c, { Padding = UDim.new(0.025, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	ui("UIListLayout", c, { Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder })
 	local lignes = {}
-	local ICONES = { Gain = "$", Chance = "♣", Taille = "▲", Trouvailles = "◆" }
+	local ICONES = { Gain = "$", Chance = "%", Taille = "XL", Trouvailles = "?", HorsLigne = "Zz" }
 	for i, b in Config.BONUS do
-		local ligne = ui("Frame", c, { LayoutOrder = i, Size = UDim2.fromScale(1, 0.225), BackgroundColor3 = Color3.fromRGB(30, 40, 44), ZIndex = 22 })
+		local ligne = ui("Frame", c, { LayoutOrder = i, Size = UDim2.fromScale(1, 0.18), BackgroundColor3 = Color3.fromRGB(30, 40, 44), ZIndex = 22 })
 		coin(ligne, UDim.new(0, 14))
 		ui("UIStroke", ligne, { Color = Color3.fromRGB(90, 210, 140), Thickness = 2 })
 		local rond = ui("Frame", ligne, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, 0.5), Size = UDim2.fromScale(0.75, 0.75),

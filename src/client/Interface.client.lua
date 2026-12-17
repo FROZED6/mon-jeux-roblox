@@ -1378,6 +1378,91 @@ task.spawn(function()
 	end)
 end)
 
+-- argent par seconde : petite pastille verte sous l'argent
+local pastilleRevenu = ui("Frame", gauche, { Name = "Revenu", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 36),
+	Size = UDim2.fromOffset(130, 20), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+ui("UICorner", pastilleRevenu, { CornerRadius = UDim.new(1, 0) })
+degrade(pastilleRevenu, Color3.fromRGB(130, 240, 140), Color3.fromRGB(50, 170, 80))
+ui("UIStroke", pastilleRevenu, { Color = Color3.fromRGB(20, 80, 35), Thickness = 2 })
+local texteRevenu = texte(pastilleRevenu, "+0 $/s", { Position = UDim2.fromScale(0.05, 0.08), Size = UDim2.fromScale(0.9, 0.84), ZIndex = 23 })
+local function majRevenu()
+	texteRevenu.Text = "+" .. formaterArgent(joueur:GetAttribute("ArgentParSeconde") or 0) .. " $/s"
+end
+joueur:GetAttributeChangedSignal("ArgentParSeconde"):Connect(majRevenu)
+majRevenu()
+
+-- bon retour : ce que tes pets ont gagné pendant ton absence
+task.spawn(function()
+	local gain
+	for _ = 1, 40 do
+		gain = joueur:GetAttribute("GainHorsLigne")
+		if gain then
+			break
+		end
+		task.wait(0.5)
+	end
+	if not gain or gain <= 0 then
+		return
+	end
+	task.wait(3)
+	local absence = joueur:GetAttribute("AbsenceSecondes") or 0
+	local heures, minutes = math.floor(absence / 3600), math.floor((absence % 3600) / 60)
+	local duree = heures > 0 and (heures .. " h " .. minutes .. " min") or (minutes .. " min")
+	local carteRetour = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(440, 230),
+		BackgroundColor3 = Color3.fromRGB(255, 248, 236), ZIndex = 70 })
+	ui("UICorner", carteRetour, { CornerRadius = UDim.new(0, 26) })
+	ui("UIStroke", carteRetour, { Color = Color3.fromRGB(38, 30, 66), Thickness = 5 })
+	local bandeau = ui("Frame", carteRetour, { Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 71 })
+	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 26) })
+	degrade(bandeau, Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 150, 50))
+	texte(bandeau, "BON RETOUR !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 72 })
+	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), tes pets ont gagné :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
+		TextColor3 = Color3.fromRGB(90, 80, 120), ZIndex = 71 })
+	local trait = t1:FindFirstChildOfClass("UIStroke")
+	if trait then
+		trait.Enabled = false
+	end
+	texte(carteRetour, "+" .. formaterArgent(gain) .. " $", { Position = UDim2.new(0.1, 0, 0, 108), Size = UDim2.new(0.8, 0, 0, 52), TextColor3 = Color3.fromRGB(90, 220, 100), ZIndex = 71 })
+	local ok = ui("TextButton", carteRetour, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(160, 44),
+		BackgroundColor3 = Color3.fromRGB(90, 205, 120), Text = "", ZIndex = 71 })
+	ui("UICorner", ok, { CornerRadius = UDim.new(0.4, 0) })
+	ui("UIStroke", ok, { Color = Color3.fromRGB(38, 30, 66), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	texte(ok, "SUPER !", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7), ZIndex = 72 })
+	local e = ui("UIScale", carteRetour, { Scale = 0 })
+	tween(e, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	Sons.jouer("Fanfare")
+	ok.Activated:Connect(function()
+		Sons.jouer("Achat")
+		tween(e, 0.2, { Scale = 0 })
+		Debris:AddItem(carteRetour, 0.25)
+	end)
+end)
+
+-- parcours fini : récompense, ou temps à attendre avant la prochaine
+remotes:WaitForChild("ParcoursFini").OnClientEvent:Connect(function(cle, gain, minutesBoost, donne, attente)
+	if not donne then
+		local minutes, secondes = math.floor((attente or 0) / 60), math.floor((attente or 0) % 60)
+		notifier(string.format("Parcours %s déjà fait : nouvelle récompense dans %d:%02d", cle, minutes, secondes), Color3.fromRGB(255, 200, 120))
+		return
+	end
+	Sons.jouer("Fanfare")
+	Sons.jouer("GrosTirage")
+	local bandeau = texte(ecran, "PARCOURS " .. string.upper(cle) .. " RÉUSSI !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.25),
+		Size = UDim2.fromScale(0.55, 0.09), TextColor3 = Color3.fromRGB(255, 215, 70), ZIndex = 65 })
+	local detail = texte(ecran, "+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("   +   x2 argent " .. minutesBoost .. " min") or ""), {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromScale(0.45, 0.06), TextColor3 = Color3.fromRGB(120, 255, 140), ZIndex = 65 })
+	for _, t in { bandeau, detail } do
+		local e = ui("UIScale", t, { Scale = 0 })
+		tween(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	task.delay(3, function()
+		for _, t in { bandeau, detail } do
+			tween(t, 0.3, { TextTransparency = 1 })
+			Debris:AddItem(t, 0.35)
+		end
+	end)
+end)
+
 -- ----- Sac à dos : onglets Pets et Reliques, style cartoon -----
 -- Pets : prendre en main, verrouiller ses favoris (un pet verrouillé ne peut pas être supprimé),
 -- mode suppression, et suppression automatique de certaines raretés à l'ouverture des œufs.
