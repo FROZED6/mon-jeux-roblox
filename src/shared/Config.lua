@@ -13,6 +13,9 @@ Config.RARETES = {
 	["Divin"] = { ordre = 7, couleur = Color3.fromRGB(255, 120, 220), force = 250 },
 	["Céleste"] = { ordre = 8, couleur = Color3.fromRGB(130, 230, 255), force = 1000 },
 	["Secret"] = { ordre = 9, couleur = Color3.fromRGB(255, 255, 255), force = 5000 },
+	-- raretés réservées aux objets des pierres (les pets n'en ont pas)
+	["Cosmique"] = { ordre = 10, couleur = Color3.fromRGB(140, 90, 255), force = 20000 },
+	["Infini"] = { ordre = 11, couleur = Color3.fromRGB(255, 90, 150), force = 100000 },
 }
 
 -- ===== Boutique d'œufs =====
@@ -863,24 +866,75 @@ Config.RELIQUES = {
 	{ nom = "Lune miniature", forme = "meteorite", couleur = Color3.fromRGB(210, 215, 230), r = 8, kilos = 5000 },
 	{ nom = "Œuf de l'univers", forme = "oeufdino", couleur = Color3.fromRGB(30, 20, 60), r = 9, kilos = 10000 },
 	{ nom = "Cœur du jeu", forme = "cristal", couleur = Color3.fromRGB(255, 80, 200), r = 9, kilos = 1 },
+	{ nom = "Couronne cosmique", forme = "couronne", couleur = Color3.fromRGB(140, 90, 255), r = 10, kilos = 6 },
+	{ nom = "Étoile tombée", forme = "meteorite", couleur = Color3.fromRGB(255, 230, 140), r = 10, kilos = 800 },
+	{ nom = "Cristal du néant", forme = "cristal", couleur = Color3.fromRGB(60, 30, 120), r = 10, kilos = 40 },
+	{ nom = "Œuf de l'infini", forme = "oeufdino", couleur = Color3.fromRGB(255, 90, 150), r = 11, kilos = 2000 },
+	{ nom = "Clé de l'infini", forme = "cle", couleur = Color3.fromRGB(255, 200, 240), r = 11, kilos = 3 },
 }
 Config.RELIQUES_PAR_RARETE = {}
 for i, objet in Config.RELIQUES do
 	Config.RELIQUES_PAR_RARETE[objet.r] = Config.RELIQUES_PAR_RARETE[objet.r] or {}
 	table.insert(Config.RELIQUES_PAR_RARETE[objet.r], i)
 end
--- rareté des reliques (même noms que les pets) : poids de tirage et argent par seconde de base
+-- rareté des objets : « un » = 1 chance sur combien (sans bonus), et l'argent par seconde de base
 Config.RARETES_RELIQUES = {
-	{ rarete = "Commun", poids = 55, gain = 3 },
-	{ rarete = "Peu commun", poids = 25, gain = 10 },
-	{ rarete = "Rare", poids = 12, gain = 35 },
-	{ rarete = "Épique", poids = 5, gain = 120 },
-	{ rarete = "Légendaire", poids = 2, gain = 500 },
-	{ rarete = "Mythique", poids = 0.7, gain = 2500 },
-	{ rarete = "Divin", poids = 0.2, gain = 15000 },
-	{ rarete = "Céleste", poids = 0.05, gain = 100000 },
-	{ rarete = "Secret", poids = 0.01, gain = 1000000 },
+	{ rarete = "Commun", poids = 55, un = 2, gain = 3 },
+	{ rarete = "Peu commun", poids = 25, un = 5, gain = 10 },
+	{ rarete = "Rare", poids = 12, un = 20, gain = 35 },
+	{ rarete = "Épique", poids = 5, un = 100, gain = 120 },
+	{ rarete = "Légendaire", poids = 2, un = 1000, gain = 500 },
+	{ rarete = "Mythique", poids = 0.7, un = 25000, gain = 2500 },
+	{ rarete = "Divin", poids = 0.2, un = 1e6, gain = 15000 },
+	{ rarete = "Céleste", poids = 0.05, un = 5e7, gain = 100000 },
+	{ rarete = "Secret", poids = 0.01, un = 1e9, gain = 1000000 },
+	{ rarete = "Cosmique", poids = 0.001, un = 1e11, gain = 2.5e7 },
+	{ rarete = "Infini", poids = 0.0001, un = 1e12, gain = 1e9 },
 }
+
+-- ===== Machine à pierres =====
+-- Les pets de l'enclos remplissent la machine. Plus la barre est pleine, meilleure est la pierre qu'on récupère :
+-- seuil = remplissage à atteindre, chance = multiplicateur de chance quand on l'ouvre.
+Config.NIVEAUX_PIERRES = {
+	{ nom = "Pierre", seuil = 10, chance = 1, couleur = Color3.fromRGB(150, 145, 140) },
+	{ nom = "Fossile", seuil = 60, chance = 3, couleur = Color3.fromRGB(200, 170, 120) },
+	{ nom = "Minerai", seuil = 300, chance = 10, couleur = Color3.fromRGB(120, 170, 200) },
+	{ nom = "Géode", seuil = 1500, chance = 40, couleur = Color3.fromRGB(170, 110, 230) },
+	{ nom = "Cristal", seuil = 8000, chance = 200, couleur = Color3.fromRGB(110, 230, 230) },
+	{ nom = "Météorite", seuil = 40000, chance = 1500, couleur = Color3.fromRGB(255, 120, 60) },
+}
+-- niveau atteint (0 = pas encore de pierre) et avancée vers le niveau suivant (0 à 1)
+function Config.niveauPierre(remplissage)
+	local niveau = 0
+	for i, n in Config.NIVEAUX_PIERRES do
+		if remplissage >= n.seuil then
+			niveau = i
+		end
+	end
+	local suivant = Config.NIVEAUX_PIERRES[niveau + 1]
+	if not suivant then
+		return niveau, 1
+	end
+	local depart = niveau > 0 and Config.NIVEAUX_PIERRES[niveau].seuil or 0
+	return niveau, math.clamp((remplissage - depart) / (suivant.seuil - depart), 0, 1)
+end
+-- ce qu'un pet ajoute à la machine à chaque tour (les pets rares remplissent beaucoup plus vite)
+function Config.apportPet(pet)
+	local infos = Config.RARETES[pet.rarete]
+	return (infos and infos.force or 1) ^ 0.45 * (pet.dore and 1.5 or 1)
+end
+-- « 1 sur 1 000 000 » lisible
+function Config.formaterChance(n)
+	if n >= 1e12 then
+		return string.format("%.0f", n / 1e12) .. " trillion" .. (n >= 2e12 and "s" or "")
+	elseif n >= 1e9 then
+		return string.format("%.0f", n / 1e9) .. " milliard" .. (n >= 2e9 and "s" or "")
+	elseif n >= 1e6 then
+		return string.format("%.0f", n / 1e6) .. " million" .. (n >= 2e6 and "s" or "")
+	end
+	local texte = tostring(math.floor(n))
+	return (texte:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", ""))
+end
 -- taille d'après le poids (rapport entre le poids tiré et le poids de base de l'objet)
 Config.TAILLES_RELIQUES = {
 	{ nom = "Petite", jusqua = 0.9 },
@@ -950,7 +1004,7 @@ function Config.evenementActuel(temps)
 end
 
 local hasardRelique = Random.new()
-local function tirerDans(liste, facteur)
+local function _tirerDans(liste, facteur)
 	local total, poids = 0, {}
 	for i, e in liste do
 		poids[i] = e.poids * (facteur or 1) ^ (i - 1)
@@ -970,13 +1024,20 @@ end
 function Config.tirerRelique(chance)
 	local evenement = Config.evenementActuel()
 	chance *= (evenement and evenement.chance) or 1
-	-- rareté, puis un objet au hasard parmi ceux de cette rareté
-	local r = tirerDans(Config.RARETES_RELIQUES, chance)
+	-- rareté « 1 sur N » : on part de la plus rare ; avec de la chance, chaque palier devient plus facile
+	local r = 1
+	local tirageRarete = hasardRelique:NextNumber()
+	for i = #Config.RARETES_RELIQUES, 2, -1 do
+		if tirageRarete * Config.RARETES_RELIQUES[i].un < chance then
+			r = i
+			break
+		end
+	end
 	local liste = Config.RELIQUES_PAR_RARETE[r] or Config.RELIQUES_PAR_RARETE[1]
 	local t = liste[hasardRelique:NextInteger(1, #liste)]
 	-- poids : la plupart du temps proche du poids de base ; les gros poids sont de plus en plus rares (jusqu'à 40 fois).
 	-- Environ 2 % des objets pèsent plus de 5 fois leur poids de base, 1 sur 2000 plus de 40 fois.
-	local rapport = math.min(Config.POIDS_MAX_RELIQUE, 0.6 * math.exp(-math.log(1 - hasardRelique:NextNumber() * 0.99999) * 0.55 * chance ^ 0.3))
+	local rapport = math.min(Config.POIDS_MAX_RELIQUE, 0.6 * math.exp(-math.log(1 - hasardRelique:NextNumber() * 0.99999) * 0.55 * math.min(chance, 100) ^ 0.3))
 	local kilos = math.floor(Config.RELIQUES[t].kilos * rapport * 1000 + 0.5) / 1000
 	local s = #Config.TAILLES_RELIQUES
 	for i, taille in Config.TAILLES_RELIQUES do
@@ -989,7 +1050,7 @@ function Config.tirerRelique(chance)
 	local tirage = hasardRelique:NextNumber()
 	for i = #Config.MUTATIONS_RELIQUES, 1, -1 do
 		local bonusEvenement = evenement and evenement.mutations and evenement.mutations[i] or 1
-		if tirage < Config.MUTATIONS_RELIQUES[i].chance * math.sqrt(chance) * bonusEvenement then
+		if tirage < Config.MUTATIONS_RELIQUES[i].chance * math.sqrt(math.min(chance, 16)) * bonusEvenement then
 			m = i
 			break
 		end

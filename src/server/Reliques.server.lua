@@ -170,58 +170,17 @@ local function construireGalerie(base)
 	end
 	local MARBRE = Color3.fromRGB(238, 232, 222)
 	local OR = Color3.fromRGB(240, 190, 60)
-	local centre = CFrame.new(71, 0, -72)
-	-- dallage en damier sous la galerie, et tapis qui mène de l'allée à la galerie
-	for x = -3, 3 do
-		for z = -2, 2 do
-			bloc("Dalle", Vector3.new(7.9, 0.2, 7.9), centre * CFrame.new(x * 8, 0.1, z * 8),
-				(x + z) % 2 == 0 and MARBRE or Color3.fromRGB(205, 196, 184), Enum.Material.Marble)
-		end
-	end
-	-- le tapis part pile du bord de l'allée en pierre (x = 8) et s'arrête pile au bord du dallage
-	local debutTapis, finTapis = 8, centre.X - 3 * 8 - 3.95
-	local longueurTapis = finTapis - debutTapis
-	local milieuTapis = (debutTapis + finTapis) / 2
-	bloc("Tapis", Vector3.new(longueurTapis, 0.24, 5), CFrame.new(milieuTapis, 0.12, -72), Color3.fromRGB(150, 40, 60), Enum.Material.Fabric)
-	for _, z in { -2.75, 2.75 } do
-		bloc("BordTapis", Vector3.new(longueurTapis, 0.26, 0.5), CFrame.new(milieuTapis, 0.13, -72 + z), OR, Enum.Material.Metal)
-	end
-	-- panneau de la galerie : planche entre deux poteaux, sur le côté du tapis (rien devant le texte)
-	local BOIS = Color3.fromRGB(90, 60, 40)
-	local xPanneau, zPanneau = finTapis - 3, -80
-	for _, dz in { -4.9, 4.9 } do
-		bloc("PoteauPanneau", Vector3.new(0.6, 8.6, 0.6), CFrame.new(xPanneau, 4.3, zPanneau + dz), BOIS, Enum.Material.Wood)
-		bloc("BoutPoteau", Vector3.new(0.8, 0.3, 0.8), CFrame.new(xPanneau, 8.75, zPanneau + dz), OR, Enum.Material.Metal)
-	end
-	local panneau = bloc("PanneauGalerie", Vector3.new(9.2, 3, 0.4), CFrame.new(xPanneau, 6.6, zPanneau) * CFrame.Angles(0, math.rad(90), 0),
-		Color3.fromRGB(70, 45, 30), Enum.Material.Wood)
-	bloc("CadrePanneau", Vector3.new(9.6, 3.4, 0.3), CFrame.new(xPanneau, 6.6, zPanneau) * CFrame.Angles(0, math.rad(90), 0), OR, Enum.Material.Metal)
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0
-		gui.Parent = panneau
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.LuckiestGuy
-		t.TextScaled = true
-		t.Text = "GALERIE DES RELIQUES"
-		t.TextColor3 = Color3.fromRGB(255, 215, 90)
-		t.Parent = gui
-		local s = Instance.new("UIStroke")
-		s.Thickness = 3
-		s.Color = Color3.fromRGB(60, 30, 10)
-		s.Parent = t
-	end
-
+	-- 8 présentoirs le long de l'allée, 4 de chaque côté (les 3 premiers près de l'entrée)
+	local PLACES = {
+		Vector3.new(18, 0, -72), Vector3.new(-18, 0, -72), Vector3.new(18, 0, -96), Vector3.new(-18, 0, -96),
+		Vector3.new(18, 0, 10), Vector3.new(-18, 0, 10), Vector3.new(18, 0, 30), Vector3.new(-18, 0, 30),
+	}
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do
-		local colonne = (k - 1) % 4
-		local rangee = math.floor((k - 1) / 4)
-		local cf = centre * CFrame.new(-18 + colonne * 12, 0, rangee == 0 and -10 or 10)
+		local cf = CFrame.new(PLACES[k] or PLACES[1])
+		-- dalle en marbre avec un liseré doré, puis le socle, la colonne et le plateau
+		bloc("DallePresentoir", Vector3.new(9, 0.24, 9), cf * CFrame.new(0, 0.12, 0), MARBRE, Enum.Material.Marble)
+		bloc("BordDalle", Vector3.new(9.6, 0.2, 9.6), cf * CFrame.new(0, 0.1, 0), OR, Enum.Material.Metal)
 		bloc("Base", Vector3.new(4.4, 0.6, 4.4), cf * CFrame.new(0, 0.5, 0), Color3.fromRGB(200, 192, 180), Enum.Material.Marble, true)
 		bloc("Colonne", Vector3.new(3.2, 2.6, 3.2), cf * CFrame.new(0, 2, 0), MARBRE, Enum.Material.Marble, true)
 		bloc("Liseré", Vector3.new(3.5, 0.3, 3.5), cf * CFrame.new(0, 3.2, 0), OR, Enum.Material.Metal, true)
@@ -235,9 +194,11 @@ local function construireGalerie(base)
 	galeries[base.Name] = emplacements
 end
 
+local brancherMachineAttente = {}
 local function surveillerBase(objet)
 	if objet:IsA("Model") and objet.Name:match("^Base%d+$") then
 		task.defer(construireGalerie, objet)
+		table.insert(brancherMachineAttente, objet)
 	end
 end
 for _, objet in carte:GetChildren() do
@@ -358,14 +319,13 @@ vider.Event:Connect(function(joueur)
 	end
 end)
 
-trouver.Event:Connect(function(joueur, force, valeurFouille)
+-- donne une relique au joueur : vendue si en dessous de la rareté gardée, sinon rangée et posée si elle est meilleure.
+-- silencieux : pas de petite carte « relique trouvée » (l'ouverture de pierre a sa propre animation)
+local function donnerRelique(joueur, rel, valeurFouille, silencieux)
 	local d = donnees[joueur]
 	if not d then
 		return
 	end
-	-- la chance : les pets rares (force) et le bonus Chance aident à trouver mieux
-	local chance = (1 + 0.2 * math.log(math.max(1, force or 1), 2)) * (1 + Config.effetBonus(joueur, "Chance")) * (joueur:GetAttribute("PassChance") and 1.3 or 1)
-	local rel = Config.tirerRelique(chance)
 	rel.i = d.n
 	d.n += 1
 	-- le pet qui l'a trouvée affiche le nom et le gain au-dessus de sa tête
@@ -378,7 +338,9 @@ trouver.Event:Connect(function(joueur, force, valeurFouille)
 		-- en dessous de la rareté choisie : vendue tout de suite
 		local prix = math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur))
 		payer(joueur, prix)
-		evTrouvee:FireClient(joueur, rel, true, prix)
+		if not silencieux then
+			evTrouvee:FireClient(joueur, rel, true, prix)
+		end
 		return
 	end
 	table.insert(d.l, rel)
@@ -387,7 +349,9 @@ trouver.Event:Connect(function(joueur, force, valeurFouille)
 	end
 	-- si elle a été vendue tout de suite (c'était la moins bonne), on le dit
 	local gardee = chercher(d, rel.i) ~= nil
-	evTrouvee:FireClient(joueur, rel, not gardee, gardee and 0 or math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur)))
+	if not silencieux then
+		evTrouvee:FireClient(joueur, rel, not gardee, gardee and 0 or math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur)))
+	end
 	-- pose automatique sur un présentoir libre si elle est meilleure que la moins bonne posée
 	if gardee then
 		local debloques = Config.presentoirsDebloques(joueur)
@@ -416,11 +380,163 @@ trouver.Event:Connect(function(joueur, force, valeurFouille)
 		end
 	end
 	if rel.r >= 6 or (rel.m or 0) >= 2 then
-		evChat:FireAllClients(joueur.DisplayName .. " a déterré : " .. Config.nomRelique(rel) .. " (" .. Config.RARETES_RELIQUES[rel.r].rarete .. ") !",
+		evChat:FireAllClients(joueur.DisplayName .. " a trouvé : " .. Config.nomRelique(rel) .. " (" .. Config.RARETES_RELIQUES[rel.r].rarete
+			.. ", 1 sur " .. Config.formaterChance(Config.RARETES_RELIQUES[rel.r].un) .. ") !",
 			Config.RARETES[Config.RARETES_RELIQUES[rel.r].rarete].couleur)
 	end
 	changer(joueur)
+end
+
+trouver.Event:Connect(function(joueur, force, valeurFouille)
+	-- la chance : les pets rares (force) et le bonus Chance aident à trouver mieux
+	local chance = (1 + 0.2 * math.log(math.max(1, force or 1), 2)) * (1 + Config.effetBonus(joueur, "Chance")) * (joueur:GetAttribute("PassChance") and 1.3 or 1)
+	donnerRelique(joueur, Config.tirerRelique(chance), valeurFouille, false)
 end)
+
+-- ===== Pierres de la machine =====
+-- La machine de la base (remplie par les pets de l'enclos) donne une pierre du niveau atteint.
+-- Les pierres sont gardées dans les données (d.pi = nombre par niveau) et deviennent des objets à tenir en main.
+-- Cliquer avec une pierre en main l'ouvre : tirage « 1 sur N » et animation chez le joueur.
+local evPierre = evenement("PierreOuverte") -- serveur -> joueur : (relique, niveau, un, gain par seconde, vendue)
+local ouverture = {} -- [joueur] = heure de fin de l'animation en cours
+
+local function modelePierre(niveau)
+	local infos = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
+	-- d'abord un vrai modèle du pack de fossiles (inséré dans ServerStorage sous le nom PackFossiles)
+	local pack = ServerStorage:FindFirstChild("PackFossiles")
+	if pack then
+		local pieces = {}
+		for _, p in pack:GetDescendants() do
+			if p:IsA("MeshPart") then
+				table.insert(pieces, p)
+			end
+		end
+		table.sort(pieces, function(a, b)
+			return a.Name < b.Name
+		end)
+		local choix = pieces[((niveau - 1) * 3) % math.max(1, #pieces) + 1]
+		if choix then
+			local copie = choix:Clone()
+			for _, e in copie:GetDescendants() do
+				if e:IsA("LuaSourceContainer") then
+					e:Destroy()
+				end
+			end
+			local plusGrand = math.max(copie.Size.X, copie.Size.Y, copie.Size.Z)
+			copie.Size = copie.Size * ((1.4 + niveau * 0.12) / plusGrand)
+			return copie
+		end
+	end
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.new(1.5, 1.3, 1.4) * (1 + niveau * 0.08)
+	p.Material = niveau >= 5 and Enum.Material.Glass or Enum.Material.Slate
+	p.Color = infos.couleur
+	return p
+end
+
+local function trouverOutilPierre(joueur, niveau)
+	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+		if endroit then
+			for _, outil in endroit:GetChildren() do
+				if outil:IsA("Tool") and outil:GetAttribute("Pierre") == niveau then
+					return outil
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local ouvrirPierre -- défini plus bas
+local function synchroniserPierres(joueur)
+	local d = donnees[joueur]
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	if not d or not sac then
+		return
+	end
+	d.pi = d.pi or {}
+	for niveau, infos in Config.NIVEAUX_PIERRES do
+		local nombre = d.pi[niveau] or 0
+		local outil = trouverOutilPierre(joueur, niveau)
+		if nombre > 0 then
+			if not outil then
+				outil = Instance.new("Tool")
+				outil.CanBeDropped = false
+				outil.RequiresHandle = true
+				outil.ToolTip = "Clique pour l'ouvrir"
+				outil:SetAttribute("Pierre", niveau)
+				local poignee = modelePierre(niveau)
+				poignee.Name = "Handle"
+				poignee.Anchored = false
+				poignee.CanCollide = false
+				poignee.Massless = true
+				poignee.Parent = outil
+				outil.Grip = CFrame.new(0, -0.2, 0.3)
+				outil.Activated:Connect(function()
+					ouvrirPierre(joueur, niveau)
+				end)
+				outil.Parent = sac
+			end
+			outil.Name = infos.nom .. " x" .. nombre
+		elseif outil then
+			outil:Destroy()
+		end
+	end
+end
+
+function ouvrirPierre(joueur, niveau)
+	local d = donnees[joueur]
+	if not d or not d.pi or (d.pi[niveau] or 0) <= 0 then
+		return
+	end
+	if (ouverture[joueur] or 0) > os.clock() then
+		return
+	end
+	d.pi[niveau] -= 1
+	-- chance : niveau de la pierre, bonus Chance, pass Chance (l'événement est compté dans le tirage)
+	local infos = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
+	local chance = infos.chance * (1 + Config.effetBonus(joueur, "Chance")) * (joueur:GetAttribute("PassChance") and 1.3 or 1)
+	local rel = Config.tirerRelique(chance)
+	local rarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
+	-- l'animation dure plus longtemps pour les objets rares ; on attend la fin avant d'en ouvrir une autre
+	ouverture[joueur] = os.clock() + 2.2 + rel.r * 0.45
+	local gain = math.floor(Config.gainRelique(rel) * multiplicateur(joueur))
+	local vendue = rel.r < d.g and (rel.m or 0) == 0
+	evPierre:FireClient(joueur, rel, niveau, rarete.un, gain, vendue)
+	donnerRelique(joueur, rel, nil, true)
+	synchroniserPierres(joueur)
+end
+
+-- le bouton « Récupérer » de chaque machine (seul le propriétaire de la base peut le faire)
+local function brancherMachine(base)
+	local machine = base:WaitForChild("MachinePierres", 20)
+	local apercu = machine and machine:WaitForChild("PierrePrete", 10)
+	local invite = apercu and apercu:WaitForChild("Recuperer", 10)
+	if not invite then
+		return
+	end
+	invite.Triggered:Connect(function(joueur)
+		if joueur:GetAttribute("Base") ~= base.Name then
+			evNotif:FireClient(joueur, "Ce n'est pas ta machine !")
+			return
+		end
+		local d = donnees[joueur]
+		if not d then
+			return
+		end
+		local niveau = Config.niveauPierre(machine:GetAttribute("Remplissage") or 0)
+		if niveau <= 0 then
+			return
+		end
+		machine:SetAttribute("Remplissage", 0)
+		d.pi = d.pi or {}
+		d.pi[niveau] = (d.pi[niveau] or 0) + 1
+		evNotif:FireClient(joueur, "Tu as récupéré : " .. Config.NIVEAUX_PIERRES[niveau].nom .. " ! Prends-la en main et clique pour l'ouvrir.")
+		enregistrer(joueur)
+		synchroniserPierres(joueur)
+	end)
+end
 
 evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 	local d = donnees[joueur]
@@ -571,4 +687,37 @@ Players.PlayerRemoving:Connect(function(joueur)
 	if emplacements then
 		viderGalerie(emplacements)
 	end
+end)
+
+-- machines des bases (branchées une fois que tout est défini)
+for _, base in brancherMachineAttente do
+	task.spawn(brancherMachine, base)
+end
+carte.ChildAdded:Connect(function(objet)
+	if objet:IsA("Model") and objet.Name:match("^Base%d+$") then
+		task.spawn(brancherMachine, objet)
+	end
+end)
+-- les pierres reviennent dans le sac à chaque réapparition
+local function pierresAuSpawn(joueur)
+	joueur.CharacterAdded:Connect(function()
+		task.wait(1)
+		synchroniserPierres(joueur)
+	end)
+	task.spawn(function()
+		for _ = 1, 40 do
+			if donnees[joueur] and joueur:FindFirstChildOfClass("Backpack") then
+				synchroniserPierres(joueur)
+				break
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+for _, joueur in Players:GetPlayers() do
+	pierresAuSpawn(joueur)
+end
+Players.PlayerAdded:Connect(pierresAuSpawn)
+Players.PlayerRemoving:Connect(function(joueur)
+	ouverture[joueur] = nil
 end)

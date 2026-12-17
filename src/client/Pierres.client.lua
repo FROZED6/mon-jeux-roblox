@@ -1,0 +1,275 @@
+-- Ouverture d'une pierre de la machine : la pierre tremble, se fissure, éclate, et l'objet apparaît
+-- avec sa rareté et sa chance « 1 sur N ». Plus c'est rare, plus l'animation est grosse :
+-- attente plus longue, fond plus sombre, éclairs de couleur, rayons, éclats, tremblement de l'écran.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local ModelesReliques = require(Shared:WaitForChild("ModelesReliques"))
+local Sons = require(Shared:WaitForChild("Sons"))
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local joueur = Players.LocalPlayer
+
+local ROND = Font.new("rbxasset://fonts/families/FredokaOne.json")
+local INFOS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+local TITRE = Enum.Font.LuckiestGuy
+
+local function tween(objet, duree, props, style, sens)
+	local t = TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quad, sens or Enum.EasingDirection.Out), props)
+	t:Play()
+	return t
+end
+local function ui(classe, parent, props)
+	local o = Instance.new(classe)
+	if o:IsA("GuiObject") then
+		o.BorderSizePixel = 0
+	end
+	for k, v in props or {} do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+local function court(n)
+	for _, palier in { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		if n >= palier[1] then
+			return (string.format("%.1f", n / palier[1]):gsub("%.0$", "")) .. palier[2]
+		end
+	end
+	return tostring(math.floor(n))
+end
+
+-- caméra qui cadre tout le modèle
+local function cadrer(vue, modele, recul)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 32
+	local cf, taille = modele:GetBoundingBox()
+	local rayon = taille.Magnitude / 2
+	local distance = rayon / math.tan(math.rad(16)) * (recul or 1.15)
+	camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, rayon * 0.25, -distance), cf.Position)
+	camera.Parent = vue
+	vue.CurrentCamera = camera
+	return cf.Position
+end
+
+local enCours = false
+local function ouvrir(rel, niveau, un, gain, vendue)
+	if enCours then
+		return
+	end
+	enCours = true
+	local rang = rel.r or 1
+	local rarete = Config.RARETES_RELIQUES[rang] or Config.RARETES_RELIQUES[1]
+	local couleur = (Config.RARETES[rarete.rarete] or Config.RARETES.Commun).couleur
+	local infosPierre = Config.NIVEAUX_PIERRES[niveau] or Config.NIVEAUX_PIERRES[1]
+	local arcEnCiel = rang >= 8
+
+	local ecran = ui("ScreenGui", joueur:WaitForChild("PlayerGui"), { Name = "OuverturePierre", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 30 })
+	local fond = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 8, 16), BackgroundTransparency = 1 })
+	local teinte = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = 1 })
+	local racine = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	tween(fond, 0.3, { BackgroundTransparency = math.max(0.2, 0.55 - rang * 0.03) })
+
+	-- scène du milieu
+	local scene = ui("Frame", racine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.42, 0.42),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1 })
+	-- rayons derrière l'objet (cachés jusqu'à l'éclatement)
+	local rayons = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2.4, 2.4), BackgroundTransparency = 1,
+		Visible = false })
+	local nombreRayons = 6 + rang * 2
+	for k = 1, nombreRayons do
+		local bras = ui("Frame", rayons, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.035 + rang * 0.004, 0.5),
+			Rotation = k / nombreRayons * 360, BackgroundTransparency = 1 })
+		local trait = ui("Frame", bras, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = arcEnCiel and Color3.fromHSV(k / nombreRayons, 0.6, 1) or couleur, BackgroundTransparency = 0.55 })
+		ui("UIGradient", trait, { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }) })
+	end
+	local halo = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1), BackgroundColor3 = couleur,
+		BackgroundTransparency = 1 })
+	ui("UICorner", halo, { CornerRadius = UDim.new(1, 0) })
+
+	-- la pierre en 3D
+	local vuePierre = ui("ViewportFrame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 150, 160),
+		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.2, -0.6) })
+	local pierre = Instance.new("Model")
+	local corps = ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(4, 3.4, 3.7), Material = niveau >= 5 and Enum.Material.Glass or Enum.Material.Slate,
+		Color = infosPierre.couleur:Lerp(Color3.fromRGB(110, 105, 100), 0.35), Anchored = true, CFrame = CFrame.new() })
+	for k = 1, 3 + niveau do
+		local a = k * 2.1
+		ui("Part", pierre, { Size = Vector3.new(0.7, 1.2, 0.7), Material = Enum.Material.Glass, Color = infosPierre.couleur, Anchored = true,
+			CFrame = CFrame.new(math.cos(a) * 1.5, math.sin(k) * 1.1, math.sin(a) * 1.5) * CFrame.Angles(a, k, a * 0.5) })
+	end
+	pierre.PrimaryPart = corps
+	pierre.Parent = vuePierre
+	cadrer(vuePierre, pierre, 1.25)
+	local echellePierre = ui("UIScale", scene, { Scale = 0.3 })
+	tween(echellePierre, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+
+	-- fissures qui apparaissent sur la pierre
+	local fissures = ui("Frame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local function fissure(x, y, l, angle)
+		local f = ui("Frame", fissures, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, 0.018), Rotation = angle,
+			BackgroundColor3 = arcEnCiel and Color3.new(1, 1, 1) or couleur:Lerp(Color3.new(1, 1, 1), 0.5) })
+		ui("UICorner", f, { CornerRadius = UDim.new(1, 0) })
+		local e = ui("UIScale", f, { Scale = 0 })
+		tween(e, 0.12, { Scale = 1 })
+	end
+
+	local texteAttente = ui("TextLabel", racine, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.5, 0.06),
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = infosPierre.nom .. "...", TextColor3 = Color3.fromRGB(230, 230, 240) })
+
+	-- attente : la pierre tremble de plus en plus ; plus c'est rare, plus c'est long
+	local attente = 0.9 + rang * 0.16
+	local debut = os.clock()
+	local etapes = 0
+	local fini = false
+	local lien = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - debut
+		local force = math.min(1, t / attente)
+		local secousse = (force ^ 2) * (0.03 + rang * 0.004)
+		scene.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * secousse * 0.5, 0.42 + (math.random() - 0.5) * secousse * 0.5)
+		scene.Rotation = (math.random() - 0.5) * 30 * secousse
+		corps.CFrame = CFrame.Angles(0, t * (1 + force * 4), 0)
+		if not fini and force >= (etapes + 1) / 4 and etapes < 3 then
+			etapes += 1
+			fissure(0.5 + (math.random() - 0.5) * 0.3, 0.5 + (math.random() - 0.5) * 0.3, 0.25 + etapes * 0.1, math.random(0, 180))
+			Sons.jouer("Craquement", 0.9 + etapes * 0.08)
+			-- les raretés hautes font pulser l'écran de leur couleur avant d'éclater
+			if rang >= 6 then
+				teinte.BackgroundTransparency = 0.75
+				tween(teinte, 0.35, { BackgroundTransparency = 1 })
+			end
+		end
+	end)
+	task.wait(attente)
+	fini = true
+	lien:Disconnect()
+	scene.Position = UDim2.fromScale(0.5, 0.42)
+	scene.Rotation = 0
+
+	-- éclatement : flash blanc, la pierre disparaît, l'objet apparaît
+	local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.05 })
+	tween(flash, 0.45 + rang * 0.03, { BackgroundTransparency = 1 })
+	Sons.jouer(rang >= 5 and "GrosTirage" or "Revelation")
+	if rang >= 6 then
+		Sons.jouer("Basse")
+	end
+	vuePierre:Destroy()
+	fissures:Destroy()
+	texteAttente:Destroy()
+	rayons.Visible = true
+	halo.BackgroundTransparency = 0.82
+	-- éclats qui volent dans tous les sens
+	for k = 1, 8 + rang * 4 do
+		local a = math.random() * math.pi * 2
+		local d = 0.35 + math.random() * (0.25 + rang * 0.03)
+		local t = 0.04 + math.random() * 0.03
+		local eclat = ui("Frame", racine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(t, t),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, Rotation = math.random(0, 90),
+			BackgroundColor3 = arcEnCiel and Color3.fromHSV(math.random(), 0.6, 1) or (k % 3 == 0 and infosPierre.couleur or couleur:Lerp(Color3.new(1, 1, 1), math.random() * 0.5)) })
+		ui("UICorner", eclat, { CornerRadius = UDim.new(0.25, 0) })
+		tween(eclat, 0.7 + math.random() * 0.5, { Position = UDim2.fromScale(0.5 + math.cos(a) * d * 0.6, 0.42 + math.sin(a) * d), Rotation = math.random(180, 540),
+			BackgroundTransparency = 1 }, Enum.EasingStyle.Quint)
+	end
+	-- tremblement de tout l'écran pour les grosses raretés
+	if rang >= 6 then
+		task.spawn(function()
+			local fin = os.clock() + 0.25 + rang * 0.06
+			while os.clock() < fin and racine.Parent do
+				local f = (fin - os.clock()) * 0.03 * (rang - 4)
+				racine.Position = UDim2.fromScale((math.random() - 0.5) * f, (math.random() - 0.5) * f)
+				task.wait()
+			end
+			racine.Position = UDim2.new()
+		end)
+	end
+	if rang >= 9 then
+		-- les plus rares : trois éclairs de couleur
+		task.spawn(function()
+			for k = 1, 3 do
+				teinte.BackgroundColor3 = arcEnCiel and Color3.fromHSV(k / 3, 0.5, 1) or couleur
+				teinte.BackgroundTransparency = 0.55
+				tween(teinte, 0.3, { BackgroundTransparency = 1 })
+				task.wait(0.32)
+			end
+		end)
+	end
+
+	-- l'objet en 3D qui tourne
+	local vueObjet = ui("ViewportFrame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(160, 160, 170),
+		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.2, -0.6) })
+	local objet = ModelesReliques.creer(rel, 1)
+	objet.Parent = vueObjet
+	local centre = cadrer(vueObjet, objet, 1.3)
+	local depart = objet:GetPivot()
+	echellePierre.Scale = 0.2
+	tween(echellePierre, 0.55, { Scale = 1 }, Enum.EasingStyle.Back)
+
+	-- textes : rareté, chance, nom, poids et gain
+	local bloc = ui("Frame", racine, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromScale(0.7, 0.3), BackgroundTransparency = 1 })
+	local echelleBloc = ui("UIScale", bloc, { Scale = 0.5 })
+	tween(echelleBloc, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	local titre = ui("TextLabel", bloc, { Size = UDim2.fromScale(1, 0.34 + math.min(rang, 11) * 0.006), BackgroundTransparency = 1, Font = TITRE, TextScaled = true,
+		Text = string.upper(rarete.rarete), TextColor3 = arcEnCiel and Color3.new(1, 1, 1) or couleur })
+	ui("UIStroke", titre, { Color = Color3.fromRGB(20, 16, 30), Thickness = 3 })
+	if arcEnCiel then
+		local degrade = ui("UIGradient", titre, { Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 120)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 220, 120)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 255, 160)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(130, 190, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 140, 255)) }) })
+		task.spawn(function()
+			while degrade.Parent do
+				degrade.Offset = Vector2.new(math.sin(os.clock() * 2) * 0.4, 0)
+				task.wait()
+			end
+		end)
+	end
+	local chance = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.37), Size = UDim2.fromScale(1, 0.15), BackgroundTransparency = 1, FontFace = INFOS, TextScaled = true,
+		Text = "1 sur " .. Config.formaterChance(un or rarete.un), TextColor3 = Color3.fromRGB(235, 235, 245) })
+	local nom = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.54), Size = UDim2.fromScale(1, 0.2), BackgroundTransparency = 1, FontFace = ROND, TextScaled = true,
+		Text = Config.nomRelique(rel), TextColor3 = Color3.fromRGB(255, 240, 215) })
+	ui("UIStroke", nom, { Color = Color3.fromRGB(20, 16, 30), Thickness = 2 })
+	local detail = vendue and ("Vendue tout de suite (en dessous de ta rareté gardée)")
+		or (Config.formaterKilos(rel.p) .. "   ·   +" .. court(gain or 0) .. " $/s sur un présentoir")
+	local infos = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.77), Size = UDim2.fromScale(1, 0.13), BackgroundTransparency = 1, FontFace = INFOS, TextScaled = true,
+		Text = detail, TextColor3 = vendue and Color3.fromRGB(150, 230, 150) or Color3.fromRGB(255, 215, 110) })
+	local _ = { chance, infos }
+
+	-- tourne pendant qu'on regarde ; un clic ferme (après un petit moment)
+	local tourne = RunService.RenderStepped:Connect(function(dt)
+		rayons.Rotation += dt * (12 + rang * 3)
+		objet:PivotTo(CFrame.new(centre) * CFrame.Angles(0, os.clock() * 1.2, 0) * CFrame.new(-centre) * depart)
+	end)
+	local tenir = 1.3 + rang * 0.25
+	local ferme = false
+	local bouton = ui("TextButton", ecran, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = false })
+	task.delay(0.8, function()
+		bouton.Visible = true
+	end)
+	local function fermer()
+		if ferme then
+			return
+		end
+		ferme = true
+		tween(fond, 0.25, { BackgroundTransparency = 1 })
+		tween(echellePierre, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		tween(echelleBloc, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.wait(0.28)
+		tourne:Disconnect()
+		ecran:Destroy()
+		enCours = false
+	end
+	bouton.Activated:Connect(fermer)
+	task.delay(tenir, fermer)
+end
+
+local ev = remotes:WaitForChild("PierreOuverte", 60)
+if ev then
+	ev.OnClientEvent:Connect(function(rel, niveau, un, gain, vendue)
+		if typeof(rel) == "table" then
+			task.spawn(ouvrir, rel, niveau, un, gain, vendue)
+		end
+	end)
+end

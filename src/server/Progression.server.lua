@@ -411,8 +411,8 @@ local function repereFusion(joueur)
 	if not sol then
 		return nil, nil
 	end
-	-- à droite de l'allée, entre la galerie de reliques et les coins de fouille ; l'avant regarde l'allée
-	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(70, 0, 12) * CFrame.Angles(0, math.rad(90), 0)
+	-- de l'autre côté de l'allée, en face de la machine à pierres ; l'avant regarde l'allée
+	local repere = sol.CFrame * CFrame.new(0, 0.5, 0) * CFrame.new(-70, 0, 12) * CFrame.Angles(0, math.rad(-90), 0)
 	return repere, base
 end
 

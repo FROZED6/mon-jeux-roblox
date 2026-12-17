@@ -2636,7 +2636,7 @@ local function outilsDuJoueur()
 	for _, endroit in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
 		if endroit then
 			for _, outil in endroit:GetChildren() do
-				if outil:IsA("Tool") and (outil:GetAttribute("Geode") or outil:GetAttribute("Pet") or outil:GetAttribute("Arme")) then
+				if outil:IsA("Tool") and (outil:GetAttribute("Geode") or outil:GetAttribute("Pet") or outil:GetAttribute("Arme") or outil:GetAttribute("Pierre")) then
 					table.insert(liste, outil)
 				end
 			end
@@ -2741,7 +2741,8 @@ local function rafraichirBarre()
 		local nomPet = outil:GetAttribute("Pet")
 		local infosPet = nomPet and Config.PETS_PAR_NOM[nomPet]
 		local arme = outil:GetAttribute("Arme") and Config.ARMES[outil:GetAttribute("Arme")]
-		local geode = Config.OEUFS[cle] or { couleur = arme and arme.couleur or (infosPet and Config.RARETES[infosPet.rarete].couleur) or Color3.new(1, 1, 1) }
+		local pierre = outil:GetAttribute("Pierre") and Config.NIVEAUX_PIERRES[outil:GetAttribute("Pierre")]
+		local geode = Config.OEUFS[cle] or { couleur = pierre and pierre.couleur or (arme and arme.couleur) or (infosPet and Config.RARETES[infosPet.rarete].couleur) or Color3.new(1, 1, 1) }
 		local enMain = outil.Parent == joueur.Character
 		local case = ui("TextButton", barreObjets, { LayoutOrder = numero, Size = UDim2.fromScale(0.13, 1), Text = "", AutoButtonColor = false,
 			BackgroundColor3 = enMain and Color3.fromRGB(70, 60, 110) or Color3.fromRGB(32, 28, 48), BackgroundTransparency = 0.1 })
@@ -2758,6 +2759,20 @@ local function rafraichirBarre()
 			end
 		elseif nomPet then
 			portraitPet(zone, nomPet, 2)
+		elseif pierre then
+			-- petite pierre dessinée : caillou arrondi avec un reflet et des éclats de la couleur du niveau
+			local caillou = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.7),
+				BackgroundColor3 = pierre.couleur:Lerp(Color3.fromRGB(120, 115, 110), 0.45), ZIndex = 3 })
+			ui("UICorner", caillou, { CornerRadius = UDim.new(0.45, 0) })
+			ui("UIStroke", caillou, { Color = Color3.fromRGB(30, 25, 40), Thickness = 2 })
+			for k, e in { { 0.3, 0.4, 0.22 }, { 0.62, 0.55, 0.28 }, { 0.45, 0.72, 0.16 } } do
+				local eclat = ui("Frame", caillou, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(e[3], e[3] * 1.3),
+					Rotation = 45 * k, BackgroundColor3 = pierre.couleur:Lerp(Color3.new(1, 1, 1), 0.15), ZIndex = 4 })
+				ui("UICorner", eclat, { CornerRadius = UDim.new(0.2, 0) })
+			end
+			local reflet = ui("Frame", caillou, { Position = UDim2.fromScale(0.16, 0.1), Size = UDim2.fromScale(0.3, 0.16), BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.5, ZIndex = 5 })
+			ui("UICorner", reflet, { CornerRadius = UDim.new(1, 0) })
 		else
 			dessinerGeode(zone, geode.style, 2)
 		end
