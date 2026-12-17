@@ -353,18 +353,131 @@ end
 dossierOeufs.Parent = ReplicatedStorage
 
 -- OBJETS (reliques)
+-- Un pack (« Low Poly Props », « Prop Pack »...) est une BIBLIOTHÈQUE : plein d'objets séparés rangés ensemble.
+-- On ne prend jamais le pack entier comme un seul objet : on le découpe en ses objets, un par un.
+-- Les morceaux de construction et les gros meubles (murs, sols, portes, tables, lits...) ne deviennent pas
+-- des objets à trouver : ils sont rangés dans ServerStorage/DecorProps pour décorer la carte.
+local MOTS_DECOR = { "wall", "mur", "floor", "sol", "door", "porte", "window", "fenetre", "fenêtre", "stair", "escalier", "roof", "toit",
+	"fence", "cloture", "clôture", "table", "chair", "chaise", "bed", "lit", "shelf", "etagere", "étagère", "cabinet", "sofa", "couch",
+	"beam", "poutre", "pillar", "pilier", "plank", "planche", "tile", "brick", "brique", "rock", "roche", "tree", "arbre", "bush", "grass",
+	"house", "maison", "building", "bench", "banc", "desk", "bureau", "counter", "comptoir", "wardrobe", "armoire", "big" }
+local function estDecor(nom)
+	local n = minuscule(nom)
+	for _, mot in MOTS_DECOR do
+		if n:find(mot, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+-- vrai si ce modèle est un rangement d'objets séparés (beaucoup d'enfants éloignés les uns des autres)
+local function estBibliotheque(modele)
+	if not modele:IsA("Model") and not modele:IsA("Folder") then
+		return false
+	end
+	local enfants = {}
+	for _, e in modele:GetChildren() do
+		if e:IsA("BasePart") or ((e:IsA("Model") or e:IsA("Folder")) and e:FindFirstChildWhichIsA("BasePart", true)) then
+			table.insert(enfants, e)
+		end
+	end
+	if modele:IsA("Folder") then
+		return #enfants > 0
+	end
+	if #enfants < 5 then
+		return false
+	end
+	local tailles = {}
+	for _, e in enfants do
+		local t = e:IsA("BasePart") and e.Size or select(2, (e :: any):GetBoundingBox())
+		table.insert(tailles, t.Magnitude)
+	end
+	table.sort(tailles)
+	local mediane = tailles[math.ceil(#tailles / 2)]
+	local _, total = modele:GetBoundingBox()
+	return total.Magnitude > mediane * 4
+end
+local function decouper(objet, liste)
+	if estBibliotheque(objet) then
+		for _, e in objet:GetChildren() do
+			if e:IsA("BasePart") or ((e:IsA("Model") or e:IsA("Folder")) and e:FindFirstChildWhichIsA("BasePart", true)) then
+				decouper(e, liste)
+			end
+		end
+	else
+		table.insert(liste, objet)
+	end
+end
+-- les morceaux d'effets (VFX) ne sont JAMAIS des objets : « Part 12 », burst, flare, light ray, flipbook, smoke...
+local MOTS_EFFET = { "burst", "flare", "light", "ray", "flipbook", "crescent", "octagon", "pentagon", "hexagon", "spinny", "spin", "smoke",
+	"vortex", "thing", "circle", "baseplate", "glow", "beam", "effect", "effet", "vfx", "particle", "sparkle", "shockwave", "wave", "slash",
+	"trail", "aura", "flash", "explosion", "swirl", "wisp", "spark", "shine", "orb", "halo", "fx", "impact", "blast", "dust", "fog", "mist", "cloud" }
+local function estEffet(objet)
+	local n = minuscule(objet.Name)
+	local base = n:gsub("[%s_]*%d+$", "")
+	if base == "part" or base == "meshpart" or base == "union" or base == "model" or base == "" then
+		return true
+	end
+	for _, mot in MOTS_EFFET do
+		if n:find(mot, 1, true) then
+			return true
+		end
+	end
+	-- surtout du néon, du transparent ou des particules, et presque pas de vraie matière : un effet
+	local volume, plein, effets = 0, 0, 0
+	for _, d in (objet:IsA("BasePart") and { objet } or {}) do
+		volume += d.Size.X * d.Size.Y * d.Size.Z
+	end
+	for _, d in objet:GetDescendants() do
+		if d:IsA("BasePart") then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			volume += v
+			if d.Transparency < 0.5 and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.ForceField then
+				plein += v
+			end
+		elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+			effets += 1
+		end
+	end
+	if objet:IsA("BasePart") and objet.Transparency < 0.5 and objet.Material ~= Enum.Material.Neon and objet.Material ~= Enum.Material.ForceField then
+		plein += objet.Size.X * objet.Size.Y * objet.Size.Z
+	end
+	return volume <= 0 or plein < volume * 0.3 or (effets > 0 and plein < volume * 0.6)
+end
+local dossierDecor = ServerStorage:FindFirstChild("DecorProps") or Instance.new("Folder")
+dossierDecor.Name = "DecorProps"
+dossierDecor.Parent = ServerStorage
 local dossierObjets = Instance.new("Folder")
 dossierObjets.Name = "ModelesObjets3D"
 local vusObjets = {}
 for _, pack in packsObjets do
 	local noms = {}
-	local objets = modelesDuHaut(pack)
-	-- un modèle seul (ex. « Ring ») : c'est lui l'objet
-	if pack:IsA("BasePart") or (#objets == 0 and pack:IsA("Model")) then
+	local objets = {}
+	if pack:IsA("BasePart") then
 		objets = { pack }
+	else
+		for _, haut in modelesDuHaut(pack) do
+			decouper(haut, objets)
+		end
+		-- un modèle seul (ex. « Ring ») : c'est lui l'objet ; un pack rangé en vrac : on le découpe
+		if #objets == 0 then
+			decouper(pack, objets)
+		elseif #objets == 1 and objets[1] == pack then
+			objets = { pack }
+		end
 	end
-	local ignores = {}
+	local ignores, decor, nbEffets = {}, 0, 0
 	for _, objet in objets do
+		if estEffet(objet) then
+			nbEffets += 1
+			continue
+		end
+		if estDecor(objet.Name) or estDecor(pack.Name) and #objets == 1 then
+			local copieDecor = copier(objet)
+			copieDecor.Parent = dossierDecor
+			decor += 1
+			continue
+		end
 		local copie = copier(objet)
 		-- les pièces invisibles (boîtes de collision, « Hitbox », racines...) sont enlevées : sinon l'objet est
 		-- mesuré avec elles et devient minuscule (on ne le voyait plus). Le verre très transparent est un peu opacifié.
@@ -393,7 +506,8 @@ for _, pack in packsObjets do
 			table.insert(noms, copie.Name)
 		end
 	end
-	print(("[Objets] %s : %d modèles -> %s"):format(pack.Name, #noms, table.concat(noms, ", ")))
+	print(("[Objets] %s : %d objets -> %s%s"):format(pack.Name, #noms, table.concat(noms, ", "),
+		(decor > 0 and ("  (+" .. decor .. " meubles / décor rangés dans DecorProps)") or "") .. (nbEffets > 0 and ("  (" .. nbEffets .. " effets ignorés)") or "")))
 	if #ignores > 0 then
 		print(("[Objets] ignorés (rien de visible dedans) : %s"):format(table.concat(ignores, ", ")))
 	end
