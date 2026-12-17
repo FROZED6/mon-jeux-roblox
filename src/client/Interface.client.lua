@@ -2536,6 +2536,7 @@ local function iconeReglages(parent)
 end
 
 local REGLAGES = {
+	{ cle = "VolumeMusique", nom = "Musique", type = "volume", defaut = 0.5 },
 	{ cle = "VolumeInterface", nom = "Sons des menus et pop-ups", type = "volume", defaut = 1 },
 	{ cle = "VolumeMonde", nom = "Sons du jeu", type = "volume", defaut = 1 },
 	{ cle = "VolumeAmbiance", nom = "Ambiance (vent)", type = "volume", defaut = 1 },
@@ -2544,6 +2545,7 @@ local REGLAGES = {
 }
 local valeursReglages = {}
 local function appliquerReglages()
+	Sons.groupe("Musique").Volume = valeursReglages.VolumeMusique
 	Sons.groupe("Interface").Volume = valeursReglages.VolumeInterface
 	Sons.groupe("Monde").Volume = valeursReglages.VolumeMonde
 	Sons.groupe("Ambiance").Volume = valeursReglages.VolumeAmbiance
@@ -2578,9 +2580,9 @@ do
 	end)
 end
 
-local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.62),
+local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.66),
 	BackgroundColor3 = CREME, Visible = false, ZIndex = 40 })
-ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 1.05 })
+ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 0.95 })
 ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 24) })
 contourCartoon(fenetreReglages, 5)
 local echelleReglages = ui("UIScale", fenetreReglages)
@@ -2612,7 +2614,7 @@ do
 		end)
 	end
 	for k, r in REGLAGES do
-		local ligne = ui("Frame", fenetreReglages, { Position = UDim2.fromScale(0.05, 0.19 + (k - 1) * 0.155), Size = UDim2.fromScale(0.9, 0.13),
+		local ligne = ui("Frame", fenetreReglages, { Position = UDim2.fromScale(0.05, 0.18 + (k - 1) * 0.135), Size = UDim2.fromScale(0.9, 0.115),
 			BackgroundColor3 = Color3.fromRGB(240, 234, 255), ZIndex = 41 })
 		ui("UICorner", ligne, { CornerRadius = UDim.new(0.3, 0) })
 		contourCartoon(ligne, 2.5)

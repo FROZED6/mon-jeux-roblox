@@ -476,6 +476,17 @@ Config.CADEAUX = {
 	{ argent = 50000, geode = "Volcan" },
 }
 
+-- ===== Musique de fond =====
+-- Musiques gratuites de la bibliothèque officielle de Roblox (APM / DistroKid), utilisables dans tous les jeux.
+-- Si tu mets tes propres sons dont le nom contient « music » ou « musique » dans ServerStorage, ils passent avant.
+Config.MUSIQUES = {
+	130967646669894, -- Cheerful Pets Background Mood
+	134366131863312, -- Adorable Animal Vibes
+	1848359482, -- Sandcastles
+	9046284856, -- Fun Adventure A
+	83429068639499, -- Cozy Acoustic
+}
+
 -- ===== Roulette de la place =====
 Config.ROULETTE_DELAI = 4 * 3600 -- un tour gratuit toutes les 4 heures
 -- argent : multiplié par tes rebirths et bonus ; boost : x2 argent pendant tant de secondes
