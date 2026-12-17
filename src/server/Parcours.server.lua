@@ -191,22 +191,22 @@ for i, p in PARCOURS do
 	for k = 1, p.nombre do
 		local ecart = hasardP:NextNumber(p.ecart[1], p.ecart[2])
 		local taille = hasardP:NextNumber(p.taille[1], p.taille[2])
-		-- décalage sur le côté : il change peu d'une plateforme à l'autre, pour que chaque saut reste faisable
-		cote = math.clamp(cote + hasardP:NextNumber(-2.5, 2.5) * (i == 1 and 0.5 or 1), -5, 5)
+		-- parcours bien en ligne droite, d'un bout à l'autre (pas de plateforme décalée sur le côté)
+		cote = 0
 		hauteur += hasardP:NextNumber(-0.5, 1) * p.montee
 		position = position * CFrame.new(ecart + taille / 2, 0, 0)
 		local cf = CFrame.new((position * CFrame.new(0, hauteur, cote)).Position) * direction
 		local teinte = p.couleur:Lerp(Color3.new(1, 1, 1), (k % 2) * 0.35)
 		local plateforme
 		local forme = hasardP:NextNumber()
-		-- bord blanc juste en dessous, de la même forme que la plateforme : look « jouet »
+		-- une seule ligne blanche d'un bout à l'autre, dans le sens du parcours (montre où aller)
 		if forme < 0.3 then
 			plateforme = cylindre(taille, 1.6, cf, { Name = "Plateforme", Color = teinte })
-			cylindre(taille + 0.5, 0.4, cf * CFrame.new(0, -0.9, 0), { Name = "Bord", Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		else
 			plateforme = bloc({ Name = "Plateforme", Size = Vector3.new(taille, 1.6, taille), CFrame = cf, Color = teinte })
-			bloc({ Name = "Bord", Size = Vector3.new(taille + 0.5, 0.4, taille + 0.5), CFrame = cf * CFrame.new(0, -0.9, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false })
 		end
+		bloc({ Name = "Ligne", Size = Vector3.new(taille - 0.1, 0.06, 0.7), CFrame = cf * CFrame.new(0, 0.82, 0), Color = Color3.fromRGB(255, 255, 255),
+			CanCollide = false, CanQuery = false })
 		table.insert(plateformes, plateforme)
 		if k == 1 then
 			-- en commençant un autre parcours, on oublie le drapeau de l'ancien
