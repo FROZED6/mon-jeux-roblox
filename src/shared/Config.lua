@@ -1123,6 +1123,8 @@ end
 -- ===== Événements (les mêmes dans tous les serveurs) =====
 -- Toutes les 30 minutes, un événement au hasard dure 10 minutes. Le hasard dépend seulement de l'heure,
 -- donc tous les serveurs ont le même événement au même moment, sans rien se dire.
+-- Admins : en plus du créateur du jeu (et de tout le monde dans Studio), les UserId écrits ici ont le panneau admin.
+Config.ADMINS = {}
 Config.PERIODE_EVENEMENT = 1800
 Config.DUREE_EVENEMENT = 600
 -- bonus possibles : argent (multiplie l'argent), reliques (plus de reliques trouvées), chance (meilleures raretés),
@@ -1141,8 +1143,23 @@ Config.EVENEMENTS = {
 }
 
 -- l'événement en cours (ou nil) et l'heure de sa fin ; temps = workspace:GetServerTimeNow()
-function Config.evenementActuel(temps)
+function Config.evenementActuel(temps, sansForce)
 	temps = temps or workspace:GetServerTimeNow()
+	-- événement lancé (ou coupé) depuis le panneau admin : il passe avant l'horloge
+	if not sansForce then
+		local rs = game:GetService("ReplicatedStorage")
+		local force, finForce = rs:GetAttribute("EvenementForce"), rs:GetAttribute("EvenementForceFin")
+		if force and finForce and temps < finForce then
+			if force == "aucun" then
+				return nil, finForce
+			end
+			for _, e in Config.EVENEMENTS do
+				if e.cle == force then
+					return e, finForce
+				end
+			end
+		end
+	end
 	local periode = math.floor(temps / Config.PERIODE_EVENEMENT)
 	local debut = periode * Config.PERIODE_EVENEMENT
 	if temps - debut >= Config.DUREE_EVENEMENT then

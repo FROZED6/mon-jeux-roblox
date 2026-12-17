@@ -489,6 +489,7 @@ end
 
 -- ===== Combat =====
 local combat = nil -- infos du boss en cours
+local typeForce = nil -- boss choisi depuis le panneau admin (numéro dans Config.BOSS.types)
 
 local function partager(joueur)
 	local p = puissance(joueur)
@@ -671,6 +672,10 @@ local function lancerCombat()
 		end
 	end
 	local choix = possibles[math.random(#possibles)]
+	if typeForce and BOSS.types[typeForce] then
+		choix = BOSS.types[typeForce]
+	end
+	typeForce = nil
 	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme, choix.modele and modeleBoss(choix.modele), choix.hauteur or 40)
 	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
 	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
@@ -1087,6 +1092,24 @@ end)
 Players.PlayerRemoving:Connect(function(joueur)
 	if combat then
 		combat.dernierCoup[joueur] = nil
+	end
+end)
+
+-- Panneau admin : lancer un boss tout de suite, l'arrêter, ou le mettre presque mort (pour tester la fin)
+local adminBoss = Instance.new("BindableEvent")
+adminBoss.Name = "AdminBoss"
+adminBoss.Parent = game:GetService("ServerStorage")
+adminBoss.Event:Connect(function(action, valeur)
+	if action == "lancer" then
+		if not combat then
+			typeForce = tonumber(valeur)
+			etat:SetAttribute("Prochain", workspace:GetServerTimeNow())
+		end
+	elseif action == "arreter" then
+		terminerCombat(false)
+	elseif action == "presque" and combat then
+		combat.pv = math.min(combat.pv, 30)
+		etat:SetAttribute("PV", combat.pv)
 	end
 end)
 
