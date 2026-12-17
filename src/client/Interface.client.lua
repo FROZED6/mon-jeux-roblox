@@ -2274,14 +2274,7 @@ local function montrerRelique(rel, vendue, prix)
 	local detail = vendue and ("+" .. formaterDollars(prix or 0)) or (infosRarete.rarete .. "  -  " .. Config.formaterKilos(rel.p))
 	texte(carteR, detail, { Position = UDim2.new(0, x, 0.66, 0), Size = UDim2.new(1, -x - 10, 0.24, 0), TextColor3 = vendue and Color3.fromRGB(80, 210, 100) or couleur,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
-	if rare then
-		Sons.jouer("Fanfare")
-		Sons.jouer("GrosTirage")
-	elseif not vendue then
-		Sons.jouer("TrouvailleOeuf")
-	else
-		Sons.jouer("Pop")
-	end
+	-- pas de son pour les reliques trouvées
 	tween(carteR, 0.35, { Position = UDim2.new(0.5, 0, 1, -100 * echelleTelephone()) }, Enum.EasingStyle.Back)
 	task.wait(rare and 2.6 or (vendue and 1.1 or 1.8))
 	tween(carteR, 0.25, { Position = UDim2.new(0.5, 0, 1, 160) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

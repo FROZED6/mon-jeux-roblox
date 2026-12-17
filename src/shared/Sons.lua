@@ -25,35 +25,51 @@ local FENTE = "rbxasset://sounds/swordlunge.wav"
 local DEGAINE = "rbxasset://sounds/unsheath.wav"
 local BOUM = "rbxasset://sounds/impact_explosion_03.mp3"
 local ATTERRIR = "rbxasset://sounds/action_jump_land.mp3"
--- Bruitages épurés : très peu de sons, doux, à leur hauteur normale (les sons graves et répétés
--- étaient désagréables). Les autres événements sont silencieux (variantes vides).
+-- Pack de sons officiels de Roblox (gratuits, utilisables dans tous les jeux) : doux, modernes et cohérents.
+-- Les événements qui reviennent tout le temps (fouille, reliques, coups reçus...) restent silencieux.
 -- Pour mettre ton propre son : remplace l'adresse par "rbxassetid://NUMERO" (Boîte à outils > Audio).
+local function id(n)
+	return "rbxassetid://" .. n
+end
+local PETIT_CLIC = id(15675032796) -- Roblox_UI_Small_Click
+local CLIC_CLAIR = id(15675059323) -- Roblox_UI_Bright_Click
+local PAPIER = id(15675037413) -- Roblox_UI_Paper_Swipe
+local SOUFFLE_1 = id(15675024286) -- Roblox_UI_Whoosh_01
+local SOUFFLE_2 = id(15675028888) -- Roblox_UI_Whoosh_02
+local SOUFFLE_4 = id(15675012262) -- Roblox_UI_Whoosh_04
+local BALAYAGE = id(15675046931) -- Roblox_UI_Sweep
+local ACHAT = id(17208380755) -- Roblox GUI - Purchase
+local NOTIF = id(17208361335) -- Roblox GUI - Notification High
+local POP_MIGNON = id(15675055424) -- Roblox_UI_Cute_Pop
+local INDICATEUR = id(15675085146) -- Roblox_UI_Indicator
+local STINGER = id(15675043410) -- Roblox_UI_Tonal_Stinger
+local SUPPRIMER = id(15675075163) -- Roblox_UI_Delete
 local MUET = {}
 Sons.LISTE = {
-	Clic = { variantes = { { CLIC, 1 } }, volume = 0.18, fixe = true },
-	OuvrirMenu = { variantes = { { SWOOSH, 1.1 } }, volume = 0.08, fixe = true },
-	FermerMenu = MUET,
-	Achat = { variantes = { { PING, 1 } }, volume = 0.16, fixe = true },
-	Refus = MUET,
+	Clic = { variantes = { { PETIT_CLIC, 1 } }, volume = 0.35, fixe = true },
+	OuvrirMenu = { variantes = { { PAPIER, 1 } }, volume = 0.25, fixe = true },
+	FermerMenu = { variantes = { { SOUFFLE_4, 1 } }, volume = 0.15, fixe = true },
+	Achat = { variantes = { { ACHAT, 1 } }, volume = 0.35, fixe = true },
+	Refus = { variantes = { { SUPPRIMER, 1 } }, volume = 0.2, fixe = true },
 	Secousse = MUET,
 	Craquement = MUET,
-	Revelation = { variantes = { { VICTOIRE, 1 } }, volume = 0.12, fixe = true },
-	Note = { variantes = { { PING, 1 } }, volume = 0.08, fixe = true },
+	Revelation = { variantes = { { POP_MIGNON, 1 } }, volume = 0.35, fixe = true },
+	Note = { variantes = { { CLIC_CLAIR, 1 } }, volume = 0.15, fixe = true },
 	Basse = MUET,
 	GrosTirage = MUET,
-	Fanfare = { variantes = { { VICTOIRE, 1 } }, volume = 0.14, fixe = true },
-	Pop = MUET,
-	Fusion = { variantes = { { SWOOSH, 0.9 } }, volume = 0.12, fixe = true },
-	Rebirth = { variantes = { { VICTOIRE, 1 } }, volume = 0.16, fixe = true },
-	Epee = { variantes = { { SWOOSH, 1.25 } }, volume = 0.12 },
-	Degainer = MUET,
+	Fanfare = { variantes = { { NOTIF, 1 } }, volume = 0.3, fixe = true },
+	Pop = { variantes = { { POP_MIGNON, 1 } }, volume = 0.2, fixe = true },
+	Fusion = { variantes = { { BALAYAGE, 1 } }, volume = 0.3, fixe = true },
+	Rebirth = { variantes = { { STINGER, 1 } }, volume = 0.4, fixe = true },
+	Epee = { variantes = { { SOUFFLE_1, 1 }, { SOUFFLE_2, 1.05 } }, volume = 0.25 },
+	Degainer = { variantes = { { SOUFFLE_4, 1 } }, volume = 0.2, fixe = true },
 	Creuser = MUET,
 	Meteorite = MUET,
 	Impact = MUET,
-	NouveauStock = { variantes = { { PING, 1 } }, volume = 0.12, fixe = true },
+	NouveauStock = { variantes = { { INDICATEUR, 1 } }, volume = 0.3, fixe = true },
 	Trouvaille = MUET,
-	TrouvailleOeuf = { variantes = { { PING, 1.1 } }, volume = 0.1, fixe = true },
-	Teleport = { variantes = { { SWOOSH, 1 } }, volume = 0.12, fixe = true },
+	TrouvailleOeuf = MUET, -- reliques trouvées : silencieux
+	Teleport = { variantes = { { SOUFFLE_2, 1 } }, volume = 0.25, fixe = true },
 	Sprint = MUET,
 	Saut = MUET,
 	Eau = MUET,
