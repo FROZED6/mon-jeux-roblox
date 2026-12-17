@@ -2401,10 +2401,54 @@ end
 
 -- boucle de fouille d'une base : à chaque tour, chaque pet creuse et trouve parfois un objet.
 -- Le serveur décide de la trouvaille ; chaque joueur voit le pet creuser et la trouvaille s'afficher.
+-- pets posés dans l'enclos du joueur (dossier « PetsEnclos »), dans l'ordre où il les a posés.
+-- Un pet posé qu'il n'a plus (vendu, fusionné...) est enlevé ; pareil pour ceux en trop après un rebirth.
+local function petsPoses(joueur)
+	local dossier = joueur:FindFirstChild("PetsEnclos")
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	local places = ameliorations and ameliorations:FindFirstChild("Socles") and ameliorations.Socles.Value or 1
+	if not dossier then
+		return {}, {}
+	end
+	local valeurs = dossier:GetChildren()
+	table.sort(valeurs, function(a, b)
+		return a.Name < b.Name
+	end)
+	local liste, gardees, vus = {}, {}, {}
+	for _, v in valeurs do
+		local compteur = inventaire and inventaire:FindFirstChild(v.Value)
+		vus[v.Value] = (vus[v.Value] or 0) + 1
+		local pet = Config.PETS_PAR_NOM[v.Value]
+		if not pet or not compteur or vus[v.Value] > compteur.Value or #liste >= places then
+			v:Destroy()
+		else
+			table.insert(liste, pet)
+			table.insert(gardees, v)
+		end
+	end
+	return liste, gardees
+end
+
+-- montre tout de suite les pets posés dans l'enclos (sans attendre la prochaine fouille)
+local function majEnclos(base, joueur)
+	local pets = petsPoses(joueur)
+	for s, socle in base.socles do
+		if socle.valeur then
+			socle.valeur.Value = pets[s] and pets[s].nom or ""
+		end
+	end
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	local places = ameliorations and ameliorations:FindFirstChild("Socles") and ameliorations.Socles.Value or 1
+	for _, t in base.texteEnclos or {} do
+		t.Text = "ENCLOS  " .. #pets .. "/" .. places
+	end
+end
+
 local function lancerFouille(base, joueur, argent)
 	task.spawn(function()
 		while base.proprietaire == joueur do
-			local pets = meilleursPets(joueur)
+			local pets = petsPoses(joueur)
 			for s, socle in base.socles do
 				local valeur = socle.valeur
 				if valeur then
@@ -2495,9 +2539,7 @@ local function donnerBase(joueur)
 				local ns = nombreSocles.Value
 				base.panneaux.coin.afficher("Places dans l'enclos", ns .. " / " .. #SOCLES .. " pets",
 					SOCLES[ns + 1] and "Un pet de plus remplit la machine" or "Enclos complet", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
-				for _, t in base.texteEnclos or {} do
-					t.Text = "ENCLOS  " .. ns .. "/" .. #SOCLES
-				end
+				majEnclos(base, joueur)
 				base.panneaux.coin.activer(SOCLES[ns + 1] ~= nil)
 				local nm = niveauMachine.Value
 				local prixM = Config.prixMachine(nm)
@@ -2548,6 +2590,15 @@ local function donnerBase(joueur)
 				end
 			end))
 			table.insert(base.connexions, niveauMachine.Changed:Connect(rafraichir))
+			local dossierPoses = joueur:WaitForChild("PetsEnclos", 20)
+			if dossierPoses then
+				table.insert(base.connexions, dossierPoses.ChildAdded:Connect(function()
+					majEnclos(base, joueur)
+				end))
+				table.insert(base.connexions, dossierPoses.ChildRemoved:Connect(function()
+					majEnclos(base, joueur)
+				end))
+			end
 			table.insert(base.connexions, niveauVitesse.Changed:Connect(rafraichir))
 			table.insert(base.connexions, nombreSocles.Changed:Connect(rafraichir))
 			rafraichir()
@@ -2556,6 +2607,91 @@ local function donnerBase(joueur)
 		end
 	end
 	warn("Plus de base libre pour", joueur.Name)
+end
+
+-- ===== Poser un pet dans l'enclos / le reprendre =====
+local ServerStorage = game:GetService("ServerStorage")
+local function baseDe(joueur)
+	for _, base in bases do
+		if base.proprietaire == joueur then
+			return base
+		end
+	end
+	return nil
+end
+local function dansEnclos(base, position)
+	local socle = base.socles[1]
+	if not socle or not socle.zone then
+		return false
+	end
+	local localPos = socle.zone:PointToObjectSpace(position)
+	return math.abs(localPos.X) <= socle.taille.X / 2 + 5 and math.abs(localPos.Z) <= socle.taille.Z / 2 + 5 and math.abs(localPos.Y) < 12
+end
+
+local poserPet = ServerStorage:FindFirstChild("PoserPetEnclos") or Instance.new("BindableFunction")
+poserPet.Name = "PoserPetEnclos"
+poserPet.OnInvoke = function(joueur, nom)
+	local base = baseDe(joueur)
+	local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if not base or not racine or not dansEnclos(base, racine.Position) then
+		return false, "Va dans ton enclos (l'herbe foncée) pour poser ce pet."
+	end
+	local dossier = joueur:FindFirstChild("PetsEnclos")
+	local ameliorations = joueur:FindFirstChild("Ameliorations")
+	local places = ameliorations and ameliorations:FindFirstChild("Socles") and ameliorations.Socles.Value or 1
+	if not dossier then
+		return false, nil
+	end
+	local poses = petsPoses(joueur)
+	if #poses >= places then
+		return false, "Ton enclos est plein (" .. places .. " pets). Achète une place de plus sur le panneau !"
+	end
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local compteur = inventaire and inventaire:FindFirstChild(nom)
+	local memes = 0
+	for _, pet in poses do
+		if pet.nom == nom then
+			memes += 1
+		end
+	end
+	if not compteur or memes >= compteur.Value then
+		return false, nil
+	end
+	local plusGrand = 0
+	for _, v in dossier:GetChildren() do
+		plusGrand = math.max(plusGrand, tonumber(v.Name) or 0)
+	end
+	local v = Instance.new("StringValue")
+	v.Name = string.format("%04d", plusGrand + 1)
+	v.Value = nom
+	v.Parent = dossier
+	return true, nil
+end
+poserPet.Parent = ServerStorage
+
+do
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local evReprendre = remotes:FindFirstChild("ReprendrePetEnclos") or Instance.new("RemoteEvent")
+	evReprendre.Name = "ReprendrePetEnclos" -- joueur -> serveur : (numéro de la place dans l'enclos)
+	evReprendre.Parent = remotes
+	evReprendre.OnServerEvent:Connect(function(joueur, place)
+		if typeof(place) ~= "number" then
+			return
+		end
+		local _, valeurs = petsPoses(joueur)
+		local v = valeurs[place]
+		if not v then
+			return
+		end
+		local nom = v.Value
+		v:Destroy()
+		local donner = ServerStorage:FindFirstChild("DonnerPetEnMain")
+		local enMain = donner and donner:Invoke(joueur, nom)
+		local notification = remotes:FindFirstChild("Notification")
+		if notification then
+			notification:FireClient(joueur, enMain and (nom .. " est dans ta main.") or (nom .. " est rangé dans ton sac."))
+		end
+	end)
 end
 
 local function libererBase(joueur)

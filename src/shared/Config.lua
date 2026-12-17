@@ -142,7 +142,7 @@ for numero, def in DEFINITIONS_OEUFS do
 		local rarete = ORDRE_RARETES[indice]
 		local poids = POIDS_RARETES[indice] * ((k > 1 and ecarts[k] == ecarts[k - 1]) and 0.6 or 1) * ((k > 2 and ecarts[k] == ecarts[k - 2]) and 0.6 or 1)
 		pets[k] = { nom = infos[1], couleur = infos[2], rarete = rarete, type = "Fouilleur", poids = poids,
-			puissance = force * Config.PUISSANCE_RARETE[rarete] }
+			puissance = force * Config.PUISSANCE_RARETE[rarete], indice = (numero - 1) * 7 + k }
 	end
 	Config.OEUFS[def.cle] = {
 		nom = def.nom, prix = def.prix, numero = numero, couleur = def.style.couleur, style = def.style,
@@ -364,13 +364,13 @@ for cle, oeuf in Config.OEUFS do
 		for _, taille in Config.TAILLES do
 			local nom = Config.nomAvecTaille(pet.nom, taille)
 			Config.PETS_PAR_NOM[nom] = {
-				nom = nom, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme,
+				nom = nom, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme, indice = pet.indice,
 				couleur = pet.couleur, taille = taille.echelle, nomTaille = taille.nom, puissance = pet.puissance * taille.bonus,
 			}
 			-- version dorée (machine dorée) : plus forte et toute brillante
 			local nomDore = Config.nomAvecTaille(pet.nom .. " doré", taille)
 			Config.PETS_PAR_NOM[nomDore] = {
-				nom = nomDore, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme,
+				nom = nomDore, base = pet.nom, rarete = pet.rarete, type = pet.type, poids = pet.poids, oeuf = cle, forme = pet.forme, indice = pet.indice,
 				couleur = Config.COULEUR_DORE, taille = taille.echelle, nomTaille = taille.nom, dore = true,
 				puissance = pet.puissance * taille.bonus * Config.BONUS_DORE,
 			}

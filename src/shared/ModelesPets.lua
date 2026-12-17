@@ -879,6 +879,45 @@ local function chercherDans(dossier, cible)
 	return nil
 end
 
+-- tous les noms de modèles des packs de pets (sans doublon), triés : « Pet2 » avant « Pet10 »
+local cacheNoms, cacheCompte = {}, -1
+local function nomsDuPack(dossier)
+	local compte = 0
+	for _, sous in dossier:GetChildren() do
+		compte += #sous:GetChildren()
+	end
+	if compte == cacheCompte then
+		return cacheNoms
+	end
+	local function cle(nom)
+		return (string.lower(nom):gsub("%d+", function(n)
+			return string.format("%08d", tonumber(n))
+		end))
+	end
+	-- petits pets d'abord (premiers œufs), puis les moyens, puis les grands (œufs les plus chers)
+	local vus, noms = {}, {}
+	for _, nomDossier in { "Petit", "Moyen", "Grand" } do
+		local sous = dossier:FindFirstChild(nomDossier)
+		if sous then
+			local liste = {}
+			for _, m in sous:GetChildren() do
+				if not vus[m.Name] then
+					vus[m.Name] = true
+					table.insert(liste, m.Name)
+				end
+			end
+			table.sort(liste, function(a, b)
+				return cle(a) < cle(b)
+			end)
+			for _, nom in liste do
+				table.insert(noms, nom)
+			end
+		end
+	end
+	cacheNoms, cacheCompte = noms, compte
+	return noms
+end
+
 local function trouver3D(pet, echelle)
 	if not pet then
 		return nil
@@ -904,7 +943,24 @@ local function trouver3D(pet, echelle)
 			return trouve
 		end
 	end
-	return chercherDans(dossier, cible)
+	local direct = chercherDans(dossier, cible)
+	if direct then
+		return direct
+	end
+	-- pas de modèle au même nom : chaque pet du jeu reçoit quand même un modèle de tes packs,
+	-- dans l'ordre (les 7 pets du 1er œuf = les 7 premiers modèles, etc.), toujours le même pour un pet donné
+	local noms = nomsDuPack(dossier)
+	if #noms == 0 or not pet.indice then
+		return nil
+	end
+	local nomModele = noms[(pet.indice - 1) % #noms + 1]
+	for _, nomDossier in ordre do
+		local trouve = dossier:FindFirstChild(nomDossier) and dossier[nomDossier]:FindFirstChild(nomModele)
+		if trouve then
+			return trouve
+		end
+	end
+	return nil
 end
 
 local function creer3D(source, echelle)

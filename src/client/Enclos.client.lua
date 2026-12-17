@@ -151,6 +151,25 @@ local function afficher(valeur, zone, fouille)
 		poussiere.Parent = modele.PrimaryPart
 		infos.poussiere = poussiere
 	end
+	-- dans sa propre base : on peut reprendre le pet (il revient dans la main, ou dans le sac)
+	local joueur = game:GetService("Players").LocalPlayer
+	if fouille and zone.Name == joueur:GetAttribute("Base") and modele.PrimaryPart then
+		local invite = Instance.new("ProximityPrompt")
+		invite.ActionText = "Reprendre"
+		invite.ObjectText = pet.nom
+		invite.HoldDuration = 0.4
+		invite.MaxActivationDistance = 10
+		invite.RequiresLineOfSight = false
+		invite.KeyboardKeyCode = Enum.KeyCode.F
+		invite.Parent = modele.PrimaryPart
+		invite.Triggered:Connect(function()
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local ev = remotes and remotes:FindFirstChild("ReprendrePetEnclos")
+			if ev then
+				ev:FireServer(tonumber(valeur.Name))
+			end
+		end)
+	end
 	animaux[valeur] = infos
 end
 

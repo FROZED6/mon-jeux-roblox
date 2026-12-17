@@ -226,6 +226,38 @@ local function chargerJoueur(joueur)
 	niveauMachine.Name = "Machine" -- multiplicateur de la machine à pierres (jusqu'à 100 niveaux)
 	niveauMachine.Value = donnees.Machine or 0
 	niveauMachine.Parent = ameliorations
+	-- pets posés dans l'enclos (ce sont eux qui creusent et remplissent la machine à pierres)
+	local petsEnclos = Instance.new("Folder")
+	petsEnclos.Name = "PetsEnclos"
+	local listePoses = donnees.PetsEnclos
+	if typeof(listePoses) ~= "table" then
+		-- ancienne sauvegarde : on pose ses meilleurs pets pour qu'il ne perde rien
+		listePoses = {}
+		local tous = {}
+		for _, compteur in inventaire:GetChildren() do
+			local infos = Config.PETS_PAR_NOM[compteur.Name]
+			if infos then
+				for _ = 1, math.min(compteur.Value, 20) do
+					table.insert(tous, infos)
+				end
+			end
+		end
+		table.sort(tous, function(a, b)
+			return Config.plusRare(a, b)
+		end)
+		for k = 1, math.min(#tous, socles.Value) do
+			listePoses[k] = tous[k].nom
+		end
+	end
+	for k, nom in listePoses do
+		if typeof(nom) == "string" and Config.PETS_PAR_NOM[nom] then
+			local v = Instance.new("StringValue")
+			v.Name = string.format("%02d", k)
+			v.Value = nom
+			v.Parent = petsEnclos
+		end
+	end
+	petsEnclos.Parent = joueur
 	-- améliorations permanentes (gardées après un rebirth)
 	for _, b in Config.BONUS do
 		local v = Instance.new("IntValue")
@@ -352,6 +384,15 @@ local function sauverJoueur(joueur)
 		donnees.Vitesse = ameliorations.Vitesse.Value
 		donnees.Enclos = ameliorations.Enclos.Value
 		donnees.Machine = ameliorations.Machine.Value
+	end
+	local petsEnclos = joueur:FindFirstChild("PetsEnclos")
+	if petsEnclos then
+		donnees.PetsEnclos = {}
+		for _, v in petsEnclos:GetChildren() do
+			table.insert(donnees.PetsEnclos, v.Value)
+		end
+	end
+	if ameliorations then
 		donnees.Bonus = {}
 		for _, b in Config.BONUS do
 			local v = ameliorations:FindFirstChild(b.cle)

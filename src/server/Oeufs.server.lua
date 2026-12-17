@@ -3,6 +3,7 @@
 -- il clique pour l'ouvrir quand il veut.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local MessagingService = game:GetService("MessagingService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -82,6 +83,7 @@ end)
 
 -- ===== Ouverture d'une géode =====
 local occupe = {}
+local donnerOutilPet -- défini plus bas (pet donné dans la barre du bas)
 
 local function ouvrirGeode(joueur, cle)
 	local geode = Config.OEUFS[cle]
@@ -118,6 +120,13 @@ local function ouvrirGeode(joueur, cle)
 	end
 
 	evOeuf:FireClient(joueur, nomComplet, pet.rarete, cle, supprime)
+	if not supprime then
+		task.delay(3.5, function()
+			if joueur.Parent then
+				donnerOutilPet(joueur, nomComplet, true)
+			end
+		end)
+	end
 
 	-- une taille énorme compte comme une rareté plus haute pour les annonces
 	local ordre = Config.RARETES[pet.rarete].ordre
@@ -341,32 +350,46 @@ local function outilsPets(joueur)
 	end
 	return liste
 end
-evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
-	if typeof(nom) ~= "string" then
-		return
-	end
+-- donne le pet « nom » dans la barre du bas (outil tenu en main). Renvoie l'outil, ou nil s'il n'y a pas de place.
+function donnerOutilPet(joueur, nom, silencieux)
 	local infos = Config.PETS_PAR_NOM[nom]
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	local compteur = inventaire and inventaire:FindFirstChild(nom)
 	if not infos or not compteur or compteur.Value <= 0 then
-		return
+		return nil
 	end
-	local deja = outilsPets(joueur)
-	for _, outil in deja do
-		if outil:GetAttribute("Pet") == nom then
-			outil:Destroy() -- on le range
-			return
+	-- pas plus d'outils de ce pet que d'exemplaires libres (ceux posés dans l'enclos ne comptent pas)
+	local poses = 0
+	local dossierPoses = joueur:FindFirstChild("PetsEnclos")
+	for _, v in dossierPoses and dossierPoses:GetChildren() or {} do
+		if v.Value == nom then
+			poses += 1
 		end
 	end
+	local deja = outilsPets(joueur)
+	local memes = 0
+	for _, outil in deja do
+		if outil:GetAttribute("Pet") == nom then
+			memes += 1
+		end
+	end
+	if memes + poses >= compteur.Value then
+		if not silencieux then
+			evNotif:FireClient(joueur, "Tous tes « " .. nom .. " » sont déjà sortis.")
+		end
+		return nil
+	end
 	if #deja >= MAX_PETS_EN_MAIN then
-		evNotif:FireClient(joueur, "Tu peux tenir " .. MAX_PETS_EN_MAIN .. " pets à la fois au maximum.")
-		return
+		if not silencieux then
+			evNotif:FireClient(joueur, "Tu peux tenir " .. MAX_PETS_EN_MAIN .. " pets à la fois au maximum.")
+		end
+		return nil
 	end
 	local outil = Instance.new("Tool")
 	outil.Name = nom
 	outil.CanBeDropped = false
 	outil.RequiresHandle = true
-	outil.ToolTip = nom
+	outil.ToolTip = "Clique dans ton enclos pour le poser"
 	outil:SetAttribute("Pet", nom)
 	-- dans les mains, un pet garde une taille raisonnable (même un Titan)
 	local echelle = math.clamp(0.45 * infos.taille, 0.3, 0.9)
@@ -392,8 +415,18 @@ evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
 	modele:Destroy()
 	-- tenu devant soi, la tête vers l'avant
 	outil.Grip = CFrame.new(0, -0.2, 0.6 * echelle) * CFrame.Angles(0, math.rad(180), 0)
+	-- cliquer avec le pet en main : on le pose dans son enclos (seulement là)
 	outil.Activated:Connect(function()
-		evNotif:FireClient(joueur, nom .. " est content !")
+		local poser = ServerStorage:FindFirstChild("PoserPetEnclos")
+		if not poser then
+			return
+		end
+		local ok, message = poser:Invoke(joueur, nom)
+		if ok then
+			outil:Destroy()
+		elseif message then
+			evNotif:FireClient(joueur, message)
+		end
 	end)
 	outil.Parent = joueur:FindFirstChildOfClass("Backpack")
 	-- s'il n'en a plus (vendu, échangé...), l'outil disparaît
@@ -402,6 +435,29 @@ evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
 			outil:Destroy()
 		end
 	end)
+	return outil
+end
+
+-- les autres scripts (enclos : « reprendre » un pet) donnent un pet en main par ici
+local donnerEnMain = ServerStorage:FindFirstChild("DonnerPetEnMain") or Instance.new("BindableFunction")
+donnerEnMain.Name = "DonnerPetEnMain"
+donnerEnMain.OnInvoke = function(joueur, nom)
+	return donnerOutilPet(joueur, nom, true) ~= nil
+end
+donnerEnMain.Parent = ServerStorage
+
+evPrendrePet.OnServerEvent:Connect(function(joueur, nom)
+	if typeof(nom) ~= "string" then
+		return
+	end
+	-- redemander un pet qu'on tient déjà le range dans le sac
+	for _, outil in outilsPets(joueur) do
+		if outil:GetAttribute("Pet") == nom then
+			outil:Destroy()
+			return
+		end
+	end
+	donnerOutilPet(joueur, nom, false)
 end)
 for _, joueur in Players:GetPlayers() do
 	task.spawn(surveillerGeodes, joueur)
