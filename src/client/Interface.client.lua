@@ -1490,7 +1490,7 @@ task.spawn(function()
 	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 26) })
 	degrade(bandeau, Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 150, 50))
 	texte(bandeau, "BON RETOUR !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 72 })
-	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), tes reliques ont rapporté :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
+	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), ta machine à cash a récupéré :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
 		TextColor3 = Color3.fromRGB(90, 80, 120), ZIndex = 71 })
 	local trait = t1:FindFirstChildOfClass("UIStroke")
 	if trait then

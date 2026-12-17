@@ -2251,6 +2251,7 @@ local function construireBase(i)
 	texteCash.BackgroundTransparency = 1
 	texteCash.Font = Enum.Font.LuckiestGuy
 	texteCash.TextScaled = true
+	texteCash.Name = "TexteCash"
 	texteCash.Text = "0 $"
 	texteCash.TextColor3 = Color3.fromRGB(120, 255, 140)
 	texteCash.Parent = guiCash
