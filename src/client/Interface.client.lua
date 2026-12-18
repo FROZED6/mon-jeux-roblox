@@ -2822,7 +2822,65 @@ local REGLAGES = {
 	{ cle = "VolumeAmbiance", nom = "Ambience", type = "volume", defaut = 1 },
 	{ cle = "Annonces", nom = "Announcements", type = "oui", defaut = true },
 	{ cle = "Secousses", nom = "Screen Shake", type = "oui", defaut = true },
+	{ cle = "Performance", nom = "Performance Mode", type = "oui", defaut = false },
 }
+-- ===== Mode performance (seulement chez ce joueur) : pas d'ombres ni d'effets de lumière, pas de particules du décor,
+-- et le petit décor lointain (fleurs, arbres et rochers des montagnes) est caché. On remet tout quand on l'enlève.
+local modePerformance = { actif = false, caches = {}, effets = {}, particules = {} }
+local function appliquerPerformance(actif)
+	local Lighting = game:GetService("Lighting")
+	if actif then
+		modePerformance.actif = true
+		if modePerformance.ombres == nil then
+			modePerformance.ombres = Lighting.GlobalShadows
+		end
+		Lighting.GlobalShadows = false
+		for _, effet in Lighting:GetChildren() do
+			if (effet:IsA("BloomEffect") or effet:IsA("SunRaysEffect") or effet:IsA("DepthOfFieldEffect") or effet:IsA("BlurEffect")) and effet.Enabled then
+				effet.Enabled = false
+				table.insert(modePerformance.effets, effet)
+			end
+		end
+		local carte = workspace:FindFirstChild("Carte")
+		local foret = carte and carte:FindFirstChild("Foret") or workspace:FindFirstChild("Foret")
+		for _, groupe in { foret and foret:FindFirstChild("Fleurs"), workspace:FindFirstChild("ForetMontagne"), workspace:FindFirstChild("DetailsMontagne") } do
+			if groupe and groupe.Parent then
+				table.insert(modePerformance.caches, { objet = groupe, parent = groupe.Parent })
+				groupe.Parent = nil -- caché chez moi seulement
+			end
+		end
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.Enabled and not d:FindFirstAncestorWhichIsA("Tool") then
+				local modele = d:FindFirstAncestorWhichIsA("Model")
+				if not (modele and modele:FindFirstChildOfClass("Humanoid")) then
+					d.Enabled = false
+					table.insert(modePerformance.particules, d)
+				end
+			end
+		end
+	elseif modePerformance.actif then
+		modePerformance.actif = false
+		if modePerformance.ombres ~= nil then
+			Lighting.GlobalShadows = modePerformance.ombres
+		end
+		for _, effet in modePerformance.effets do
+			effet.Enabled = true
+		end
+		for _, c in modePerformance.caches do
+			if c.parent and c.parent.Parent then
+				c.objet.Parent = c.parent
+			end
+		end
+		for _, d in modePerformance.particules do
+			if d.Parent then
+				d.Enabled = true
+			end
+		end
+		table.clear(modePerformance.effets)
+		table.clear(modePerformance.caches)
+		table.clear(modePerformance.particules)
+	end
+end
 local valeursReglages = {}
 local function appliquerReglages()
 	Sons.groupe("Musique").Volume = valeursReglages.VolumeMusique
@@ -2831,7 +2889,17 @@ local function appliquerReglages()
 	Sons.groupe("Ambiance").Volume = valeursReglages.VolumeAmbiance
 	joueur:SetAttribute("ReglageAnnonces", valeursReglages.Annonces)
 	joueur:SetAttribute("ReglageSecousses", valeursReglages.Secousses)
+	if (valeursReglages.Performance == true) ~= modePerformance.actif then
+		appliquerPerformance(valeursReglages.Performance == true)
+	end
 end
+-- le décor se construit après l'arrivée du joueur : quand il est fini, le mode performance s'y applique aussi
+workspace:GetAttributeChangedSignal("MondeComplet"):Connect(function()
+	if modePerformance.actif then
+		appliquerPerformance(false)
+		appliquerPerformance(true)
+	end
+end)
 do
 	local HttpService = game:GetService("HttpService")
 	-- les réglages sauvegardés arrivent avec le reste des données (juste après « ArgentStocke »)
@@ -2918,6 +2986,12 @@ ICONES.annonces = function(z)
 		piece2D(z, 0.5 + k * 0.16, 0.45, 0.09, 0.09, VIOLET).ZIndex += 1
 	end
 end
+ICONES.performance = function(z)
+	-- un éclair
+	piece2D(z, 0.56, 0.3, 0.14, 0.42, nil, 25, UDim.new(0.2, 0))
+	piece2D(z, 0.5, 0.5, 0.42, 0.12, nil, -10, UDim.new(0.3, 0))
+	piece2D(z, 0.44, 0.7, 0.14, 0.42, nil, 25, UDim.new(0.2, 0))
+end
 ICONES.secousses = function(z)
 	for k = 0, 3 do
 		piece2D(z, 0.24 + k * 0.17, 0.5, 0.08, 0.42, nil, k % 2 == 0 and 30 or -30)
@@ -2931,6 +3005,7 @@ local REGLAGES_VUE = {
 	VolumeAmbiance = { icone = "ambiance", couleur = Color3.fromRGB(120, 210, 230) },
 	Annonces = { icone = "annonces", couleur = Color3.fromRGB(255, 180, 80) },
 	Secousses = { icone = "secousses", couleur = Color3.fromRGB(240, 110, 110) },
+	Performance = { icone = "performance", couleur = Color3.fromRGB(110, 200, 120) },
 }
 
 do

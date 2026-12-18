@@ -107,7 +107,7 @@ local function suivre(machine)
 		end
 		local source = liste[niveau]
 		if source then
-			etat.prete = preparer(source, 2.4 + niveau * 0.05)
+			etat.prete = preparer(source, 3 + niveau * 0.06) -- (plus grosse : bien visible sur le présentoir)
 			etat.prete.Parent = dossier
 			etat.echellePrete = etat.prete:GetScale()
 			etat.facteurPrete = 1

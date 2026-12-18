@@ -2557,6 +2557,19 @@ local function construireBase(i)
 	-- « Sol » : point de repère invisible au centre de l'ancienne base (les autres scripts placent tout par rapport à lui)
 	part({ Name = "Sol", Size = Vector3.new(1, 1, 1), CFrame = repere * CFrame.new(0, 0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false,
 		Parent = modele })
+	-- lumière dans les 4 coins de la base (sans lampadaire : des lumières invisibles en hauteur, une par quart de base)
+	for _, coin in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local x = coin[1] * LX * 0.52
+		local z = MILIEU_Z + coin[2] * LONGUEUR * 0.25
+		local source = part({ Name = "LumiereBase", Size = Vector3.new(0.5, 0.5, 0.5), CFrame = repere * CFrame.new(x, 22, z), Transparency = 1,
+			CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = modele })
+		local lumiere = Instance.new("PointLight")
+		lumiere.Range = 60
+		lumiere.Brightness = 0.9
+		lumiere.Color = Color3.fromRGB(255, 244, 226)
+		lumiere.Shadows = false
+		lumiere.Parent = source
+	end
 	-- grande allée en pierre de l'entrée jusqu'au fond
 	local PAVE = Color3.fromRGB(175, 170, 160)
 	local function allee(x1, z1, x2, z2)
@@ -3004,7 +3017,7 @@ local function construireBase(i)
 			local cfH = CFrame.new(math.cos(a) * 6.55, 8.7, 3 + math.sin(a) * 6.55) * CFrame.Angles(0, -a, 0)
 			bloc("Hublot", Vector3.new(0.35, 2.1, 2.1), cfH * CFrame.Angles(0, 0, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 			local vitre = bloc("VitreHublot", Vector3.new(0.4, 1.5, 1.5), cfH, Color3.fromRGB(170, 130, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
-			vitre.Transparency = 0.35
+			vitre.Transparency = 0.48 -- (hublots un peu moins lumineux)
 			vitre.CanCollide = false
 		end
 	end
@@ -3038,7 +3051,7 @@ local function construireBase(i)
 	lueur.CanCollide = false
 	local lumiereDome = Instance.new("PointLight")
 	lumiereDome.Range = 20
-	lumiereDome.Brightness = 2
+	lumiereDome.Brightness = 1.6
 	lumiereDome.Parent = lueur
 	bloc("PointeDome", Vector3.new(1.2, 1.2, 1.2), CENTRE_DOME * CFrame.new(0, 5.9, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Ball)
 	local centreDome = bloc("CentreDome", Vector3.new(0.2, 0.2, 0.2), CENTRE_DOME, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
@@ -3161,7 +3174,7 @@ local function construireBase(i)
 		lueurEntree.CanCollide = false
 		local lumiere = Instance.new("PointLight")
 		lumiere.Range = 9
-		lumiere.Brightness = 1.4
+		lumiere.Brightness = 1.12
 		lumiere.Color = Color3.fromRGB(225, 210, 255)
 		lumiere.Parent = lueurEntree
 		-- petites étincelles aspirées vers le haut dans le tube (discret)
@@ -3244,11 +3257,28 @@ local function construireBase(i)
 	machine:SetAttribute("CheminTube", game:GetService("HttpService"):JSONEncode(cheminMonde))
 	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, HAUT_BAC - 0.2, 0)))
 	-- sortie à l'avant : plateau où apparaît la pierre prête
-	bloc("Plateau", Vector3.new(0.8, 7, 7), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
-	bloc("BordPlateau", Vector3.new(0.5, 7.6, 7.6), CFrame.new(0, 2.1, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- présentoir où on récupère la pierre : plus haut (la pierre est à hauteur des yeux), plateau clair,
+	-- anneau lumineux de la couleur de la pierre et une lumière qui l'éclaire par en dessous
+	bloc("PiedPlateau", Vector3.new(1.2, 4.6, 4.6), CFrame.new(0, 2.6, -6.5) * CFrame.Angles(0, 0, math.rad(90)), VIOLET_M, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	bloc("BagueVPlateau", Vector3.new(0.25, 4.9, 4.9), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	bloc("BordPlateau", Vector3.new(0.45, 6.8, 6.8), CFrame.new(0, 3.35, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	bloc("Plateau", Vector3.new(0.4, 6.2, 6.2), CFrame.new(0, 3.6, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
+	local anneauPlateau = bloc("AnneauPlateau", Vector3.new(0.12, 6.5, 6.5), CFrame.new(0, 3.62, -6.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
+		Enum.Material.Neon, Enum.PartType.Cylinder)
+	anneauPlateau.CanCollide = false
+	-- (le plateau clair est posé par-dessus : seul le bord de l'anneau dépasse et luit)
+	local coeurPlateau = bloc("CoeurPlateau", Vector3.new(0.05, 2.6, 2.6), CFrame.new(0, 3.82, -6.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
+		Enum.Material.Neon, Enum.PartType.Cylinder)
+	coeurPlateau.CanCollide = false
+	coeurPlateau.Transparency = 0.4
+	local lumierePlateau = Instance.new("PointLight")
+	lumierePlateau.Range = 9
+	lumierePlateau.Brightness = 1.2
+	lumierePlateau.Shadows = false
+	lumierePlateau.Parent = coeurPlateau
 	-- écran à l'avant : niveau, nom de la pierre, barre et pourcentage (tout est affiché sur la machine)
-	local ecran = bloc("Ecran", Vector3.new(9, 5, 0.3), CFrame.new(0, 7, -3.95), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic)
-	bloc("CadreEcran", Vector3.new(9.8, 5.8, 0.6), CFrame.new(0, 7, -3.6), CUIVRE_M, Enum.Material.Metal)
+	local ecran = bloc("Ecran", Vector3.new(9, 5, 0.3), CFrame.new(0, 7.9, -3.95), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic)
+	bloc("CadreEcran", Vector3.new(9.8, 5.8, 0.6), CFrame.new(0, 7.9, -3.6), CUIVRE_M, Enum.Material.Metal)
 	local guiEcran = Instance.new("SurfaceGui")
 	guiEcran.Face = Enum.NormalId.Front
 	guiEcran.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -3370,7 +3400,7 @@ local function construireBase(i)
 		end
 	end
 	-- la pierre prête, posée sur le plateau, et le bouton pour la récupérer
-	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 4.1, -6.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
+	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 5.4, -6.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
 	apercu.CanCollide = false
 	apercu.Transparency = 1
 	local invite = Instance.new("ProximityPrompt")
@@ -3400,9 +3430,16 @@ local function construireBase(i)
 		barre.BackgroundColor3 = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.15)
 		suivantEcran.Text = niveau == 0 and "FIRST STONE: " .. (suivant and suivant.nom or "") or (suivant and ("NEXT TIER: " .. (niveau + 1)) or "MAX TIER!")
 		lueur.Color = cible.couleur
+		-- présentoir : il s'allume de la couleur de la pierre quand elle est prête
+		local couleurPrete = infos and infos.couleur or Color3.fromRGB(150, 145, 140)
+		anneauPlateau.Color = couleurPrete
+		coeurPlateau.Color = couleurPrete
+		coeurPlateau.Transparency = infos and 0.2 or 0.6
+		lumierePlateau.Color = couleurPrete:Lerp(Color3.new(1, 1, 1), 0.4)
+		lumierePlateau.Enabled = infos ~= nil
 		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
-		lumiereDome.Brightness = 1.4 + avance * 1.6
+		lumiereDome.Brightness = 1.12 + avance * 1.28 -- (-20 % : demandé)
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1
