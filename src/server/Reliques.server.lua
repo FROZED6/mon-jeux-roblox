@@ -166,7 +166,8 @@ decorerRangees = function(places, repere, dossier)
 	local BORDURE = Color3.fromRGB(112, 106, 100)
 	for cote, r in rangees do
 		table.sort(r.xs)
-		local x1, x2 = r.xMin - 4.5, r.xMax + 4.5
+		-- (en bas, la terrasse s'arrête juste après le dernier présentoir ; à gauche, elle monte un peu plus haut vers l'enclos : ton schéma)
+		local x1, x2 = r.xMin - 3.2, r.xMax + (cote == -1 and 7.5 or 4.5)
 		local zChemin = BORD_CHEMIN[cote]
 		local zFond = r.z + cote * 4.6 -- un peu derrière les présentoirs
 		local profondeur = math.abs(zFond - zChemin)

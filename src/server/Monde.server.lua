@@ -2614,7 +2614,7 @@ local function construireBase(i)
 	-- grande allée en pierre de l'entrée jusqu'au fond
 	local PAVE = Color3.fromRGB(175, 170, 160)
 	local function allee(x1, z1, x2, z2, sansBordure)
-		local bord = Color3.fromRGB(140, 134, 126)
+		local bord = Color3.fromRGB(112, 106, 100) -- (même bordure sombre que les terrasses des présentoirs)
 		part({ Name = "Allee", Size = Vector3.new(math.abs(x2 - x1), 0.2, math.abs(z2 - z1)), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.05, (z1 + z2) / 2),
 			Material = Enum.Material.Cobblestone, Color = PAVE, Parent = modele })
 		-- petite bordure plus foncée de chaque côté (un chemin propre)
@@ -2622,13 +2622,13 @@ local function construireBase(i)
 			return
 		end
 		if math.abs(x2 - x1) > math.abs(z2 - z1) then
-			for _, z in { math.min(z1, z2) - 0.4, math.max(z1, z2) + 0.4 } do
-				part({ Name = "BordAllee", Size = Vector3.new(math.abs(x2 - x1), 0.3, 0.8), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.08, z),
+			for _, z in { math.min(z1, z2) - 0.3, math.max(z1, z2) + 0.3 } do
+				part({ Name = "BordAllee", Size = Vector3.new(math.abs(x2 - x1), 0.3, 0.6), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.08, z),
 					Material = Enum.Material.Slate, Color = bord, Parent = modele })
 			end
 		else
-			for _, x in { math.min(x1, x2) - 0.4, math.max(x1, x2) + 0.4 } do
-				part({ Name = "BordAllee", Size = Vector3.new(0.8, 0.3, math.abs(z2 - z1)), CFrame = repere * CFrame.new(x, 1.08, (z1 + z2) / 2),
+			for _, x in { math.min(x1, x2) - 0.3, math.max(x1, x2) + 0.3 } do
+				part({ Name = "BordAllee", Size = Vector3.new(0.6, 0.3, math.abs(z2 - z1)), CFrame = repere * CFrame.new(x, 1.08, (z1 + z2) / 2),
 					Material = Enum.Material.Slate, Color = bord, Parent = modele })
 			end
 		end
@@ -2989,7 +2989,7 @@ local function construireBase(i)
 	allee(-LX + 4, -44, -8, -30)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(8, -74, MACHINE_X - 3.5, -58, true) -- (plus large ; va jusque sous le socle de la machine : plus d'herbe entre les deux ; sans bordures)
+	allee(10.8, -74, MACHINE_X - 3.5, -58, true) -- (commence au bas des terrasses : plus de bout de chemin en dessous) -- (plus large ; va jusque sous le socle de la machine : plus d'herbe entre les deux ; sans bordures)
 	-- petite allée entre le chemin principal et l'entrée de l'enclos (ton schéma : des poteaux du portail jusqu'au chemin)
 	allee(8.8, -105.4, 26, -95.6)
 	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
