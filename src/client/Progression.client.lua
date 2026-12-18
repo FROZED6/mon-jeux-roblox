@@ -243,26 +243,33 @@ do
 end
 
 -- ===== Bonus permanents =====
-local bonus = fenetre("Bonus", "BONUS PERMANENTS", Color3.fromRGB(90, 210, 140))
+local bonus = fenetre("Bonus", "BONUS PERMANENTS", Color3.fromRGB(150, 90, 235)) -- thème mauve, comme la pièce P
+-- (tout en français pour tout le monde dans cette fenêtre : avant, la traduction automatique de Roblox n'en
+-- traduisait qu'une partie et ça donnait un mélange anglais / français)
+bonus.cadre.AutoLocalize = false
 do
 	local c = bonus.contenu
-	ui("UIListLayout", c, { Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	local MAUVE = Color3.fromRGB(150, 90, 235)
+	ui("UIListLayout", c, { Padding = UDim.new(0.016, 0), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	local lignes = {}
 	local ICONES = { Gain = "$", Chance = "%", Taille = "XL", Trouvailles = "?", HorsLigne = "Zz" }
 	for i, b in Config.BONUS do
-		local ligne = ui("Frame", c, { LayoutOrder = i, Size = UDim2.fromScale(1, 0.18), BackgroundColor3 = Color3.fromRGB(30, 40, 44), ZIndex = 22 })
+		-- 5 lignes de 16 % + le solde de 8 % + les espaces : tout tient dans la fenêtre
+		local ligne = ui("Frame", c, { LayoutOrder = i, Size = UDim2.fromScale(1, 0.16), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
 		coin(ligne, UDim.new(0, 14))
-		ui("UIStroke", ligne, { Color = Color3.fromRGB(90, 210, 140), Thickness = 2 })
-		local rond = ui("Frame", ligne, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, 0.5), Size = UDim2.fromScale(0.75, 0.75),
+		degrade(ligne, Color3.fromRGB(62, 44, 100), Color3.fromRGB(38, 28, 64))
+		ui("UIStroke", ligne, { Color = MAUVE, Thickness = 2 })
+		local rond = ui("Frame", ligne, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, 0.5), Size = UDim2.fromScale(0.78, 0.78),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
 		coin(rond, UDim.new(1, 0))
-		degrade(rond, Color3.fromRGB(140, 240, 170), Color3.fromRGB(40, 160, 90))
-		texte(rond, ICONES[b.cle] or "+", { Size = UDim2.fromScale(1, 1), ZIndex = 24 })
-		texte(ligne, b.nom, { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.45, 0.45), ZIndex = 23, TextXAlignment = Enum.TextXAlignment.Left })
-		local detail = texte(ligne, "", { Position = UDim2.fromScale(0.15, 0.56), Size = UDim2.fromScale(0.5, 0.32), ZIndex = 23,
-			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 230, 200) })
-		local acheter, texteAcheter = bouton(ligne, "", Color3.fromRGB(70, 200, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.98, 0.5),
-			Size = UDim2.fromScale(0.3, 0.66), ZIndex = 23 })
+		degrade(rond, Color3.fromRGB(205, 160, 255), Color3.fromRGB(120, 64, 210))
+		ui("UIStroke", rond, { Color = Color3.fromRGB(60, 30, 110), Thickness = 2 })
+		texte(rond, ICONES[b.cle] or "+", { Position = UDim2.fromScale(0.15, 0.15), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 24 })
+		texte(ligne, b.nom, { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.5, 0.45), ZIndex = 23, TextXAlignment = Enum.TextXAlignment.Left })
+		local detail = texte(ligne, "", { Position = UDim2.fromScale(0.15, 0.58), Size = UDim2.fromScale(0.5, 0.3), ZIndex = 23,
+			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255) })
+		local acheter, texteAcheter = bouton(ligne, "", Color3.fromRGB(160, 100, 245), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.98, 0.5),
+			Size = UDim2.fromScale(0.28, 0.68), ZIndex = 23 })
 		for _, d in acheter:GetDescendants() do
 			if d:IsA("GuiObject") then
 				d.ZIndex = 24
@@ -273,17 +280,28 @@ do
 			remotes.AcheterBonus:FireServer(b.cle)
 			task.delay(0.3, bonus.rafraichir)
 		end)
-		lignes[b.cle] = { detail = detail, texte = texteAcheter, def = b }
+		lignes[b.cle] = { detail = detail, texte = texteAcheter, def = b, bouton = acheter }
 	end
-	-- tes points (pièce violette « P ») en haut de la fenêtre
-	local soldePoints = ui("Frame", c, { LayoutOrder = 0, Size = UDim2.fromScale(1, 0.1), BackgroundTransparency = 1, ZIndex = 22 })
-	local pieceP = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.8, 0.8),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 90, 235), ZIndex = 23 })
+	-- tes points (pièce violette « P ») en haut de la fenêtre, bien centrés
+	local soldePoints = ui("Frame", c, { LayoutOrder = 0, Size = UDim2.fromScale(1, 0.08), BackgroundTransparency = 1, ZIndex = 22 })
+	local texteSolde = texte(soldePoints, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.54, 0.1), Size = UDim2.fromScale(0.7, 0.8), ZIndex = 23,
+		TextColor3 = Color3.fromRGB(225, 200, 255) })
+	local pieceP = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.85, 0.85),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = MAUVE, ZIndex = 23 })
 	coin(pieceP, UDim.new(1, 0))
 	ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 2 })
-	texte(pieceP, "P", { Size = UDim2.fromScale(1, 1), ZIndex = 24 })
-	local texteSolde = texte(soldePoints, "", { Position = UDim2.fromScale(0.37, 0.1), Size = UDim2.fromScale(0.5, 0.8), ZIndex = 23,
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(215, 185, 255) })
+	texte(pieceP, "P", { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.7, 0.8), ZIndex = 24 })
+	-- la pièce se colle juste à gauche du texte (quelle que soit sa longueur) : le tout reste au milieu
+	local function placerPiece()
+		local largeur = soldePoints.AbsoluteSize.X
+		if largeur <= 0 then
+			return
+		end
+		local gauche = texteSolde.AbsolutePosition.X + (texteSolde.AbsoluteSize.X - texteSolde.TextBounds.X) / 2 - soldePoints.AbsolutePosition.X
+		pieceP.Position = UDim2.new(0, gauche - 6, 0.5, 0)
+	end
+	texteSolde:GetPropertyChangedSignal("TextBounds"):Connect(placerPiece)
+	soldePoints:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerPiece)
 	function bonus.rafraichir()
 		local p = joueur:FindFirstChild("Points")
 		texteSolde.Text = (p and p.Value or 0) .. " P  ·  +1 P par minute de jeu"
@@ -293,6 +311,7 @@ do
 			local prix = Config.prixBonus(cle, niveau)
 			l.texte.Text = prix and (prix .. " P") or "MAX"
 		end
+		task.defer(placerPiece)
 	end
 end
 
