@@ -613,7 +613,7 @@ end
 
 montrerDetail(choisi)
 
-local function ouvrirBoutique()
+local function ouvrirBoutique(cleVoulue)
 	if not boutique.Visible then
 		Sons.jouer("OuvrirMenu")
 	end
@@ -627,7 +627,7 @@ local function ouvrirBoutique()
 			meilleur = cle
 		end
 	end
-	montrerDetail(meilleur or choisi)
+	montrerDetail((typeof(cleVoulue) == "string" and Config.OEUFS[cleVoulue] and cleVoulue) or meilleur or choisi)
 	majBoutonAcheter()
 	liste.CanvasPosition = Vector2.zero
 	boutique.Visible = true

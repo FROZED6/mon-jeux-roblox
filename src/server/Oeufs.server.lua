@@ -1048,3 +1048,153 @@ local function hauteurPlace()
 end
 -- entre deux entrées de la place (angle 67,5°), pour ne pas boucher un chemin
 creerStand(Vector3.new(math.sin(math.rad(67.5)) * 102, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 102))
+
+-- ===== Gradins des œufs =====
+-- Dehors, juste à côté de la boutique : trois marches en pierre sombre, et sur chaque marche dix socles
+-- avec l'œuf qui flotte et tourne au-dessus, et une plaque avec son prix. On s'approche d'un socle
+-- et la boutique s'ouvre directement sur cet œuf.
+task.spawn(function()
+	local CollectionService = game:GetService("CollectionService")
+	local V = Config.VITRINE_OEUFS
+	local a = math.rad(V.angle)
+	local avant = Vector3.new(math.sin(a), 0, math.cos(a)) * V.rayon
+	-- -Z du repère regarde la place ; +Z part vers l'extérieur (les marches montent en s'éloignant)
+	local repere = CFrame.lookAt(avant, Vector3.new(0, 0, 0)) * CFrame.Angles(0, math.pi, 0)
+	local vitrine = Instance.new("Model")
+	vitrine.Name = "GradinsOeufs"
+	pcall(function()
+		vitrine.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+	end)
+	vitrine.Parent = workspace
+	local function bloc(nom, taille, cf, couleur, matiere, forme)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Anchored = true
+		p.Size = taille
+		p.CFrame = repere * cf
+		p.Color = couleur
+		p.Material = matiere or Enum.Material.SmoothPlastic
+		if forme then
+			p.Shape = forme
+		end
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = vitrine
+		return p
+	end
+	local MARCHE = Color3.fromRGB(88, 92, 112)
+	local MARCHE_CLAIR = Color3.fromRGB(122, 128, 150)
+	local SOCLE = Color3.fromRGB(56, 58, 74)
+	local SOCLE_CLAIR = Color3.fromRGB(96, 100, 124)
+	local PAR_RANG, ECART, PROF, HAUT = 10, 6.2, 7.6, 1.7
+	local largeur = PAR_RANG * ECART + 4
+	for rang = 0, 2 do
+		local hauteur = HAUT * (rang + 1)
+		local z = PROF / 2 + rang * PROF
+		bloc("Marche", Vector3.new(largeur, hauteur, PROF), CFrame.new(0, hauteur / 2, z), MARCHE, Enum.Material.Slate)
+		bloc("BordMarche", Vector3.new(largeur + 0.1, 0.35, 0.6), CFrame.new(0, hauteur - 0.1, z - PROF / 2 + 0.25), MARCHE_CLAIR, Enum.Material.Slate)
+	end
+	-- l'arrière fermé, un peu plus haut, et une grande enseigne
+	bloc("Fond", Vector3.new(largeur, HAUT * 3 + 2.4, 1.4), CFrame.new(0, (HAUT * 3 + 2.4) / 2, PROF * 3 + 0.7), MARCHE, Enum.Material.Slate)
+	local enseigne = bloc("EnseigneOeufs", Vector3.new(26, 4.2, 0.6), CFrame.new(0, HAUT * 3 + 6.2, PROF * 3 + 0.7) * CFrame.Angles(0, math.pi, 0),
+		Color3.fromRGB(58, 44, 100))
+	for _, x in { -12.5, 12.5 } do
+		bloc("PiedEnseigne", Vector3.new(0.8, 4.2, 0.8), CFrame.new(x, HAUT * 3 + 4.1, PROF * 3 + 0.7), Color3.fromRGB(226, 164, 86), Enum.Material.Metal)
+	end
+	do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 30
+		gui.LightInfluence = 0
+		gui.Parent = enseigne
+		local fond = Instance.new("Frame")
+		fond.Size = UDim2.fromScale(1, 1)
+		fond.BackgroundColor3 = Color3.new(1, 1, 1)
+		fond.Parent = gui
+		local degrade = Instance.new("UIGradient")
+		degrade.Rotation = 90
+		degrade.Color = ColorSequence.new(Color3.fromRGB(122, 92, 200), Color3.fromRGB(64, 46, 120))
+		degrade.Parent = fond
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(0.9, 0.76)
+		t.Position = UDim2.fromScale(0.05, 0.12)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = "TOUS LES ŒUFS"
+		t.TextColor3 = Color3.fromRGB(255, 236, 180)
+		t.Parent = fond
+		local trait = Instance.new("UIStroke")
+		trait.Thickness = 4
+		trait.Color = Color3.fromRGB(40, 24, 70)
+		trait.Parent = t
+	end
+	for numero, cle in Config.LISTE_OEUFS do
+		local infos = Config.OEUFS[cle]
+		local rang = math.floor((numero - 1) / PAR_RANG)
+		if infos and rang <= 2 then
+			local x = ((numero - 1) % PAR_RANG - (PAR_RANG - 1) / 2) * ECART
+			local dessus = HAUT * (rang + 1)
+			local z = PROF / 2 + rang * PROF - 0.4
+			-- socle : pied large, corps rond, rebord clair en haut
+			bloc("PiedSocle", Vector3.new(3.8, 0.5, 3.8), CFrame.new(x, dessus + 0.25, z), SOCLE, Enum.Material.Slate)
+			local corps = bloc("CorpsSocle", Vector3.new(1.6, 3.2, 3.2), CFrame.new(x, dessus + 1.3, z) * CFrame.Angles(0, 0, math.rad(90)), SOCLE, Enum.Material.Slate,
+				Enum.PartType.Cylinder)
+			bloc("RebordSocle", Vector3.new(0.35, 3.6, 3.6), CFrame.new(x, dessus + 2.2, z) * CFrame.Angles(0, 0, math.rad(90)), SOCLE_CLAIR, Enum.Material.Metal,
+				Enum.PartType.Cylinder)
+			local lueur = bloc("LueurSocle", Vector3.new(0.08, 2.8, 2.8), CFrame.new(x, dessus + 2.4, z) * CFrame.Angles(0, 0, math.rad(90)),
+				infos.couleur or Color3.new(1, 1, 1), Enum.Material.Neon, Enum.PartType.Cylinder)
+			lueur.Transparency = 0.4
+			lueur.CanCollide = false
+			-- plaque du prix, sur le devant du socle
+			local plaque = bloc("PlaquePrix", Vector3.new(2.7, 0.9, 0.2), CFrame.new(x, dessus + 1.15, z - 1.62), Color3.fromRGB(40, 40, 54))
+			plaque.CanCollide = false
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 60
+			gui.LightInfluence = 0
+			gui.Parent = plaque
+			local fondPlaque = Instance.new("Frame")
+			fondPlaque.Size = UDim2.fromScale(1, 1)
+			fondPlaque.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
+			fondPlaque.Parent = gui
+			Instance.new("UICorner", fondPlaque).CornerRadius = UDim.new(0.3, 0)
+			local piece = Instance.new("Frame")
+			piece.AnchorPoint = Vector2.new(0, 0.5)
+			piece.Position = UDim2.fromScale(0.08, 0.5)
+			piece.Size = UDim2.fromScale(0.24, 0.62)
+			piece.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			piece.BackgroundColor3 = Color3.fromRGB(255, 205, 60)
+			piece.Parent = fondPlaque
+			Instance.new("UICorner", piece).CornerRadius = UDim.new(1, 0)
+			local prix = Instance.new("TextLabel")
+			prix.Position = UDim2.fromScale(0.32, 0.12)
+			prix.Size = UDim2.fromScale(0.62, 0.76)
+			prix.BackgroundTransparency = 1
+			prix.Font = Enum.Font.FredokaOne
+			prix.TextScaled = true
+			prix.Text = Config.abreger(infos.prix)
+			prix.TextColor3 = Color3.new(1, 1, 1)
+			prix.Parent = fondPlaque
+			-- l'œuf qui flotte et tourne au-dessus (animé chez chaque joueur)
+			local oeuf = ModelesOeufs.creer(infos.style, 2.7, repere * CFrame.new(x, dessus + 4.2, z) * CFrame.Angles(0, math.pi, 0), true)
+			oeuf.Name = "Oeuf_" .. cle
+			oeuf:SetAttribute("Phase", numero * 0.7)
+			oeuf.Parent = vitrine
+			CollectionService:AddTag(oeuf, "ObjetFlottant")
+			-- on s'approche : la boutique s'ouvre sur cet œuf
+			local invite = Instance.new("ProximityPrompt")
+			invite.ActionText = "Voir"
+			invite.ObjectText = infos.nom
+			invite.HoldDuration = 0
+			invite.MaxActivationDistance = 8
+			invite.RequiresLineOfSight = false
+			invite.Parent = corps
+			invite.Triggered:Connect(function(joueur)
+				evOuvrirBoutique:FireClient(joueur, cle)
+			end)
+		end
+	end
+end)

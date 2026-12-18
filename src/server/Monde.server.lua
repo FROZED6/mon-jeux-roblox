@@ -896,6 +896,16 @@ local function endroitLibre(position, marge)
 		and loinDuLac(position) and loinDesBases(position, marge)
 		and (Vector3.new(position.X, 0, position.Z) - Vector3.new(math.sin(math.rad(Config.GALERIE.angle)), 0, math.cos(math.rad(Config.GALERIE.angle))) * Config.GALERIE.centre).Magnitude
 			> Config.GALERIE.rayon + 10 -- galerie des boutiques
+		and (function()
+			-- gradins des œufs
+			local V = Config.VITRINE_OEUFS
+			local a = math.rad(V.angle)
+			local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
+			local d = Vector3.new(position.X, 0, position.Z) - dehors * V.rayon
+			local enLong = d:Dot(Vector3.new(dehors.Z, 0, -dehors.X))
+			local enProfondeur = d:Dot(dehors)
+			return math.abs(enLong) > V.largeur / 2 + 8 or enProfondeur < -8 or enProfondeur > V.profondeur + 8
+		end)()
 end
 
 -- pose un point exactement sur le sol, mesuré avec un rayon. Renvoie aussi si le sol est assez plat.
