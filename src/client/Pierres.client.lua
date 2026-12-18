@@ -208,6 +208,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	local fissures = ui("Frame", scene, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local couleurFissure = arcEnCiel and Color3.new(1, 1, 1) or couleur:Lerp(Color3.new(1, 1, 1), 0.35)
 	local coeurPierre, lumiereCoeur = nil, nil
+	local traitsFissures = {}
 	local function fissure(_x, _y, _l, _angle)
 		local cf, taille = pierre:GetBoundingBox()
 		local r = math.min(taille.X, taille.Y, taille.Z) * 0.5
@@ -259,6 +260,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			trait.CFrame = CFrame.lookAt((point + suivant) / 2, suivant)
 			trait.Transparency = 1
 			trait.Parent = pierre
+			table.insert(traitsFissures, trait)
 			task.delay(k * 0.03, function()
 				if trait.Parent then
 					trait.Transparency = 0
@@ -372,13 +374,42 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		poussiere.Parent = boule
 		poussiere:Emit(12)
 		game:GetService("Debris"):AddItem(boule, 1.2)
+		-- onde de choc : un anneau lumineux de la couleur de la rareté qui s'élargit face à la caméra
+		local anneauChoc = Instance.new("Part")
+		anneauChoc.Shape = Enum.PartType.Cylinder
+		anneauChoc.Anchored = true
+		anneauChoc.CanCollide = false
+		anneauChoc.CanQuery = false
+		anneauChoc.CanTouch = false
+		anneauChoc.CastShadow = false
+		anneauChoc.Material = Enum.Material.Neon
+		anneauChoc.Color = couleurFissure
+		anneauChoc.Transparency = 0.2
+		anneauChoc.Size = Vector3.new(0.05, r * 1.2, r * 1.2)
+		local vers = camera and camera.CFrame.LookVector or Vector3.zAxis
+		anneauChoc.CFrame = CFrame.lookAt(centre, centre + vers) * CFrame.Angles(0, math.rad(90), 0)
+		anneauChoc.Parent = workspace
+		tween(anneauChoc, 0.45, { Size = Vector3.new(0.05, r * (6 + rang * 0.4), r * (6 + rang * 0.4)), Transparency = 1 })
+		game:GetService("Debris"):AddItem(anneauChoc, 0.5)
 	end
 
 	local texteAttente = ui("TextLabel", racine, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.5, 0.06),
 		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = infosPierre.nom .. "...", TextColor3 = Color3.fromRGB(230, 230, 240) })
 
 	-- attente : la pierre tremble de plus en plus ; plus c'est rare, plus c'est long
-	local attente = 0.9 + rang * 0.16 + (speciale and 0.8 or 0)
+	-- la lumière passe par les couleurs des raretés, une par craquement : gris, vert, bleu, violet, or...
+	-- jusqu'à la vraie rareté de l'objet (plus c'est rare, plus il y a de craquements et de suspense)
+	local paliersCouleur = {}
+	for k = 1, rang do
+		local info = Config.RARETES_RELIQUES[k]
+		local r_ = info and Config.RARETES[info.rarete]
+		table.insert(paliersCouleur, r_ and r_.couleur or couleur)
+	end
+	if #paliersCouleur < 2 then
+		table.insert(paliersCouleur, 1, Color3.fromRGB(170, 170, 175))
+	end
+	local nbCraquements = math.clamp(#paliersCouleur, 2, 9)
+	local attente = 0.6 + nbCraquements * 0.32 + (speciale and 0.8 or 0)
 	if speciale then
 		Sons.jouer("TresRare", 0.9)
 		local haloSpecial = ui("Frame", scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5),
@@ -399,15 +430,29 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		local secousse = (force ^ 2) * (0.03 + rang * 0.004)
 		secousse3D = Vector3.new((math.random() - 0.5) * secousse * 6, (math.random() - 0.5) * secousse * 6, 0)
 		angle3D = t * (1 + force * 4)
-		if not fini and force >= (etapes + 1) / 4 and etapes < 3 then
+		if not fini and force >= (etapes + 1) / (nbCraquements + 1) and etapes < nbCraquements then
 			etapes += 1
-			fissure(0.5 + (math.random() - 0.5) * 0.1, 0.5 + (math.random() - 0.5) * 0.1, 0.12 + etapes * 0.05, math.random(0, 180))
-			Sons.jouer("Craquement", 0.9 + etapes * 0.08)
-			-- les raretés hautes font pulser l'écran de leur couleur avant d'éclater
-			if rang >= 6 then
-				teinte.BackgroundTransparency = 0.75
-				tween(teinte, 0.35, { BackgroundTransparency = 1 })
+			local c = paliersCouleur[math.min(etapes, #paliersCouleur)]
+			couleurFissure = arcEnCiel and etapes == nbCraquements and Color3.new(1, 1, 1) or c:Lerp(Color3.new(1, 1, 1), 0.25)
+			if etapes <= 4 or etapes % 2 == 0 then
+				fissure(0.5, 0.5, 0.12 + etapes * 0.05, math.random(0, 180))
 			end
+			-- toutes les fissures prennent la nouvelle couleur, la lumière du cœur aussi
+			for _, tr in traitsFissures do
+				if tr.Parent then
+					tr.Color = couleurFissure
+				end
+			end
+			if lumiereCoeur then
+				lumiereCoeur.Color = c
+			end
+			Sons.jouer("Craquement", 0.85 + etapes * 0.06)
+			-- petit éclair de la couleur à l'écran, et la pierre gonfle un instant
+			teinte.BackgroundColor3 = c
+			teinte.BackgroundTransparency = 0.82
+			tween(teinte, 0.3, { BackgroundTransparency = 1 })
+			apparition.Value = 1.12
+			tween(apparition, 0.25, { Value = 1 }, Enum.EasingStyle.Back)
 		end
 	end)
 	task.wait(attente)
