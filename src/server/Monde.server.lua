@@ -149,9 +149,10 @@ terrain.WaterWaveSize = 0.08
 terrain.WaterWaveSpeed = 6
 local atmosphere = Instance.new("Atmosphere")
 -- un voile très léger qui ne se voit que de loin : les montagnes au fond prennent une teinte bleutée (profondeur)
-atmosphere.Density = 0.1
-atmosphere.Offset = 0.25
-atmosphere.Haze = 0.4
+-- (plus épais qu'avant : les montagnes au loin sont dans un brouillard léger, on ne les voit plus trop nettement)
+atmosphere.Density = 0.32
+atmosphere.Offset = 0.12
+atmosphere.Haze = 1.8
 atmosphere.Glare = 0
 atmosphere.Color = Color3.fromRGB(200, 220, 255)
 atmosphere.Decay = Color3.fromRGB(150, 175, 215)
@@ -594,7 +595,20 @@ touffeHerbe = function(position, parent)
 end
 
 -- un buisson rond en deux teintes, parfois avec des baies
+local buissonsDuPack = nil
+local modelesDesPacks, poserModele -- définis plus bas
 local function buisson(position, parent)
+	-- buissons de tes packs (nom avec « bush » ou « buisson ») ; sinon rien (plus de boules vertes faites à la main)
+	if buissonsDuPack == nil then
+		buissonsDuPack = modelesDesPacks({ "bush", "buisson", "shrub" }, "Buissons")
+	end
+	if #buissonsDuPack > 0 then
+		poserModele(buissonsDuPack[hasard:NextInteger(1, #buissonsDuPack)], CFrame.new(position) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0),
+			hasard:NextNumber(2.4, 4), parent, "Buisson", false, false)
+	end
+	if true then
+		return
+	end
 	local teinte = FEUILLES[hasard:NextInteger(1, #FEUILLES)]
 	local taille = hasard:NextNumber(2.2, 3.6)
 	for k = 0, 2 do
@@ -823,7 +837,7 @@ end
 -- Modèles 3D de packs insérés à la main : tous les enfants de ServerStorage ou Workspace dont le nom
 -- contient un des mots donnés. Les packs posés sur la carte sont rangés dans ServerStorage, sans leurs scripts.
 -- Renvoie la liste des modèles « du haut » (ou le pack lui-même s'il n'est qu'un seul modèle).
-local function modelesDesPacks(mots, etiquette)
+modelesDesPacks = function(mots, etiquette)
 	local SS = game:GetService("ServerStorage")
 	local liste = {}
 	for _, lieu in { SS, workspace } do
@@ -875,7 +889,7 @@ end
 
 -- copie d'un modèle de pack : ancré, sans collision, à la hauteur voulue, le bas posé sur « cf »
 -- parTaille : « hauteur » est alors la plus grande dimension (pour les modèles plats ou larges, comme une fleur couchée)
-local function poserModele(source, cf, hauteur, parent, nom, solide, parTaille)
+poserModele = function(source, cf, hauteur, parent, nom, solide, parTaille)
 	local modele = source:Clone()
 	if modele:IsA("BasePart") then
 		local m = Instance.new("Model")
@@ -1195,13 +1209,41 @@ task.spawn(function()
 	end
 	-- rochers solides : beaucoup au pied des montagnes, quelques-uns dans la forêt et la prairie
 	-- rochers des packs (nom avec « rock » ou « roche ») : ils remplacent nos rochers faits à la main
-	local rochersDuPack = modelesDesPacks({ "rock", "roche" }, "Rochers")
+	local rochersDuPack = modelesDesPacks({ "rock", "roche", "boulder" }, "Rochers")
+	-- + les rochers et pierres trouvés dans tes autres packs (rangés dans DecorProps)
+	local decorProps = game:GetService("ServerStorage"):FindFirstChild("DecorProps")
+	for _, d in decorProps and decorProps:GetChildren() or {} do
+		local n = string.lower(d.Name)
+		if n:find("rock", 1, true) or n:find("stone", 1, true) or n:find("boulder", 1, true) or n:find("roche", 1, true) or n:find("pierre", 1, true) then
+			table.insert(rochersDuPack, d)
+		end
+	end
+	-- chaque rocher garde sa taille par rapport aux autres (les gros restent gros, les petits restent petits)
+	local tailleRocher, medianeRocher = {}, 1
+	do
+		local liste = {}
+		for _, m in rochersDuPack do
+			local ok, t = pcall(function()
+				return m:IsA("BasePart") and m.Size or m:GetExtentsSize()
+			end)
+			local v = ok and math.max(t.X, t.Y, t.Z) or 1
+			tailleRocher[m] = v
+			table.insert(liste, v)
+		end
+		table.sort(liste)
+		medianeRocher = liste[math.max(1, math.ceil(#liste / 2))] or 1
+	end
+	print(("[Déco] %d rochers et pierres de tes packs"):format(#rochersDuPack))
 	local function rochers(sol, parent, facteurTaille)
 		if #rochersDuPack > 0 then
 			local source = rochersDuPack[hasard:NextInteger(1, #rochersDuPack)]
+			local relatif = math.clamp(((tailleRocher[source] or medianeRocher) / math.max(medianeRocher, 0.05)) ^ 0.7, 0.4, 2.5)
 			poserModele(source, CFrame.new(sol - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0),
-				hasard:NextNumber(3, 9) * (facteurTaille or 1), parent or foret, "Rocher", true, true)
+				5 * relatif * hasard:NextNumber(0.8, 1.2) * (facteurTaille or 1), parent or foret, "Rocher", true, true)
 			return
+		end
+		if true then
+			return -- pas de rochers faits à la main : seulement ceux de tes packs
 		end
 		local groupe = Instance.new("Model")
 		groupe.Name = "Rochers"
@@ -1269,8 +1311,8 @@ task.spawn(function()
 			buisson(sol - Vector3.new(0, 0.3, 0), foret)
 		end
 	end
-	-- touffes d'herbe haute un peu partout (plus serrées en petits groupes)
-	for numero = 1, 320 do
+	-- (plus de touffes d'herbe, champignons ni troncs faits à la main : seulement la déco de tes packs)
+	for numero = 1, 0 do
 		pause(numero)
 		local centreGroupe = pointAuHasard(RAYON_PLACE + 25, DEBUT_MONTAGNES - 80)
 		for _ = 1, 3 do
@@ -1281,8 +1323,7 @@ task.spawn(function()
 			end
 		end
 	end
-	-- champignons et troncs couchés dans la forêt
-	for numero = 1, 90 do
+	for numero = 1, 0 do
 		pause(numero)
 		local position = pointAuHasard(RAYON_FORET[1], RAYON_FORET[2])
 		local sol, normale = surLeSol(position)
@@ -1301,8 +1342,25 @@ task.spawn(function()
 		local fleurs = Instance.new("Folder")
 		fleurs.Name = "Fleurs"
 		fleurs.Parent = foret
+		-- chaque sorte de fleur garde sa taille par rapport aux autres (une grande fleur reste plus grande qu'une petite)
+		local hauteurFleur, medianeFleur = {}, 1
+		do
+			local liste = {}
+			for _, m in fleursDuPack do
+				local ok, t = pcall(function()
+					return m:IsA("BasePart") and m.Size or m:GetExtentsSize()
+				end)
+				local v = ok and math.max(t.X, t.Y, t.Z) or 1
+				hauteurFleur[m] = v
+				table.insert(liste, v)
+			end
+			table.sort(liste)
+			medianeFleur = liste[math.max(1, math.ceil(#liste / 2))] or 1
+		end
 		local function fleurDuPack(sol, hauteur)
 			local source = fleursDuPack[hasard:NextInteger(1, #fleursDuPack)]
+			local relatif = math.clamp(((hauteurFleur[source] or medianeFleur) / math.max(medianeFleur, 0.05)) ^ 0.8, 0.5, 2.6)
+			hauteur = hauteur * relatif
 			for _, d in poserModele(source, CFrame.new(sol - Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, hasard:NextNumber(0, math.pi * 2), 0), hauteur, fleurs, "Fleur", false, true):GetDescendants() do
 				if d:IsA("BasePart") then
 					d.CastShadow = false
@@ -1314,7 +1372,7 @@ task.spawn(function()
 				local position = centre + Vector3.new(hasard:NextNumber(-ecart, ecart), 0, hasard:NextNumber(-ecart, ecart))
 				local sol, normale = surLeSol(position)
 				if sol and normale > 0.85 and endroitLibre(position, 3) then
-					fleurDuPack(sol, hasard:NextNumber(1.2, 2.2))
+					fleurDuPack(sol, hasard:NextNumber(1.4, 1.9))
 				end
 			end
 		end
