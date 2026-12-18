@@ -367,13 +367,14 @@ end
 -- À chaque ouverture, le pet reçoit une taille au hasard. Plus il est gros, plus il rapporte.
 -- Le Titan fait environ 4 fois la hauteur d'un personnage : extrêmement rare.
 Config.TAILLES = {
+	-- (les grosses tailles sont devenues beaucoup plus rares : Géant ~1 sur 500, Titan ~1 sur 50 000)
 	{ nom = "Mini", echelle = 0.6, poids = 180, bonus = 0.8 },
-	{ nom = "", echelle = 1, poids = 600, bonus = 1 },
-	{ nom = "Grand", echelle = 1.35, poids = 150, bonus = 1.6 },
-	{ nom = "Énorme", echelle = 1.8, poids = 45, bonus = 2.8 },
-	{ nom = "Géant", echelle = 2.4, poids = 12, bonus = 6 },
-	{ nom = "Colossal", echelle = 3.1, poids = 2.5, bonus = 15 },
-	{ nom = "Titan", echelle = 3.8, poids = 0.3, bonus = 50 },
+	{ nom = "", echelle = 1, poids = 700, bonus = 1 },
+	{ nom = "Grand", echelle = 1.35, poids = 80, bonus = 1.6 },
+	{ nom = "Énorme", echelle = 1.8, poids = 12, bonus = 2.8 },
+	{ nom = "Géant", echelle = 2.4, poids = 2, bonus = 6 },
+	{ nom = "Colossal", echelle = 3.1, poids = 0.25, bonus = 15 },
+	{ nom = "Titan", echelle = 3.8, poids = 0.02, bonus = 50 },
 }
 local hasardTaille = Random.new()
 function Config.tirerTaille(bonus)
@@ -527,7 +528,16 @@ end
 
 -- Stock de chaque œuf pour un renouvellement donné.
 -- Le hasard dépend du numéro du cycle : tous les serveurs ont le même stock.
+-- Plus de système de stock : tous les œufs sont TOUJOURS en vente, autant qu'on veut.
+Config.STOCK_ILLIMITE = true
 function Config.stockDuCycle(cycle)
+	if Config.STOCK_ILLIMITE then
+		local stock = {}
+		for _, cle in Config.LISTE_OEUFS do
+			stock[cle] = math.huge
+		end
+		return stock
+	end
 	local hasard = Random.new(cycle)
 	local stock = {}
 	for _, cle in Config.LISTE_OEUFS do

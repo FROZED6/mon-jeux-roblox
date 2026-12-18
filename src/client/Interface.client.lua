@@ -584,7 +584,7 @@ local function rafraichirBoutique()
 	local maintenant = workspace:GetServerTimeNow()
 	local cycle = Config.cycleActuel(maintenant)
 	local restant = math.max(0, (cycle + 1) * Config.DUREE_CYCLE - maintenant)
-	minuterie.Text = string.format("Nouveau stock : %d:%02d", math.floor(restant / 60), math.floor(restant % 60))
+	minuterie.Text = Config.STOCK_ILLIMITE and "Toujours en vente" or string.format("Nouveau stock : %d:%02d", math.floor(restant / 60), math.floor(restant % 60))
 
 	local stock = Config.stockDuCycle(cycle)
 	local memeCycle = joueur:GetAttribute("CycleBoutique") == cycle
@@ -601,7 +601,7 @@ local function rafraichirBoutique()
 			ligne.stock.Text = "R" .. requis
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
 		elseif reste > 0 then
-			ligne.stock.Text = "x" .. reste
+			ligne.stock.Text = reste == math.huge and "" or ("x" .. reste)
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 		else
 			ligne.stock.Text = "ÉPUISÉ"

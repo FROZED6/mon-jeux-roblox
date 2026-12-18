@@ -67,9 +67,11 @@ task.spawn(function()
 			for _, joueur in Players:GetPlayers() do
 				remettreAZero(joueur, cycle)
 			end
-			local stock = Config.stockDuCycle(cycle)
-			evNouveauStock:FireAllClients(stock)
-			evChat:FireAllClients("[Boutique] Nouveau stock !", false)
+			if not Config.STOCK_ILLIMITE then
+				local stock = Config.stockDuCycle(cycle)
+				evNouveauStock:FireAllClients(stock)
+				evChat:FireAllClients("[Boutique] Nouveau stock !", false)
+			end
 		end
 	end
 end)

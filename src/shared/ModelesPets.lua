@@ -919,6 +919,28 @@ local function _nomsDuPack(dossier)
 	return noms
 end
 
+-- Tes packs ont souvent le MÊME pet en 3 versions : « Chat », « Chat 2 », « Chat 3 » (ou Small/Big/Huge...).
+-- Ce ne sont pas 3 pets différents : la 1 est le pet normal, la 2 sa version Géant, la 3 sa version Titan.
+local MOTS_TAILLE = { small = 1, mini = 1, baby = 1, normal = 1, petit = 1, medium = 2, big = 2, large = 2, moyen = 2, grand = 2,
+	huge = 3, giant = 3, titan = 3, mega = 3, geant = 3, ["géant"] = 3 }
+function ModelesPets.variante(nomModele)
+	local n = string.lower(nomModele)
+	local base, numero = n:match("^(.-)[%s_%-]*%(?(%d+)%)?$")
+	if base and base ~= "" and tonumber(numero) and tonumber(numero) <= 9 then
+		return base, tonumber(numero)
+	end
+	local avant, mot = n:match("^(.-)[%s_%-]+(%a+)$")
+	if avant and avant ~= "" and MOTS_TAILLE[mot] then
+		return avant, MOTS_TAILLE[mot]
+	end
+	local mot2, apres = n:match("^(%a+)[%s_%-]+(.+)$")
+	if apres and MOTS_TAILLE[mot2] then
+		return apres, MOTS_TAILLE[mot2]
+	end
+	return n, 1
+end
+local cacheVariantes = {} -- [espèce] = { [1] = nom du modèle normal, [2] = Géant, [3] = Titan }
+
 -- ===== Pets rangés par rareté et par avancée des œufs =====
 -- Prestige d'un pet : sa rareté compte le plus, puis le numéro de son œuf (un Commun de l'œuf 25 passe
 -- devant un Rare de l'œuf 1, mais un Secret passe devant tout). Les modèles sont triés par leur note,
@@ -943,13 +965,48 @@ function ModelesPets.modeleParRang(dossier, nomPet)
 		table.clear(cacheTourPet)
 		local Config = require(script.Parent:WaitForChild("Config"))
 		-- les modèles, du plus simple au plus impressionnant
-		local modeles, vus = {}, {}
+		local modeles, vus, especes = {}, {}, {}
+		table.clear(cacheVariantes)
 		for _, nomDossier in { "Petit", "Moyen", "Grand" } do
 			local sous = dossier:FindFirstChild(nomDossier)
 			for _, m in sous and sous:GetChildren() or {} do
 				if not vus[m.Name] then
 					vus[m.Name] = true
-					table.insert(modeles, { nom = m.Name, note = tonumber(m:GetAttribute("Note")) or 0 })
+					local espece, numero = ModelesPets.variante(m.Name)
+					cacheVariantes[espece] = cacheVariantes[espece] or {}
+					local deja = cacheVariantes[espece][numero]
+					if not deja then
+						cacheVariantes[espece][numero] = m.Name
+					end
+					local note = tonumber(m:GetAttribute("Note")) or 0
+					local e = especes[espece]
+					if not e then
+						e = { nom = m.Name, note = note, numero = numero }
+						especes[espece] = e
+						table.insert(modeles, e)
+					elseif numero < e.numero then
+						-- le pet de la liste est toujours la version normale (la plus petite)
+						e.nom, e.numero = m.Name, numero
+					end
+					e.note = math.max(e.note, note)
+				end
+			end
+		end
+		-- une espèce dont il manque la version 1 : ses versions sont renumérotées à partir de 1
+		for _, variantes in cacheVariantes do
+			local nums = {}
+			for k in variantes do
+				table.insert(nums, k)
+			end
+			table.sort(nums)
+			if nums[1] and nums[1] ~= 1 then
+				local copie = {}
+				for i, k in nums do
+					copie[i] = variantes[k]
+				end
+				table.clear(variantes)
+				for i, v in copie do
+					variantes[i] = v
 				end
 			end
 		end
@@ -1003,6 +1060,22 @@ function ModelesPets.modeleParRang(dossier, nomPet)
 	return cacheRang[nomPet]
 end
 
+-- la version du modèle qui va avec la taille du pet : normale, Géant (2,4 et plus) ou Titan (3,8 et plus)
+function ModelesPets.versionPourTaille(nomModele, taille)
+	local espece = ModelesPets.variante(nomModele)
+	local variantes = cacheVariantes[espece]
+	if not variantes then
+		return nomModele
+	end
+	local voulu = (taille or 1) >= 3.8 and 3 or ((taille or 1) >= 2.4 and 2 or 1)
+	for k = voulu, 1, -1 do
+		if variantes[k] then
+			return variantes[k]
+		end
+	end
+	return nomModele
+end
+
 local function trouver3D(pet, echelle)
 	if not pet then
 		return nil
@@ -1039,6 +1112,8 @@ local function trouver3D(pet, echelle)
 	if not nomModele then
 		return nil
 	end
+	-- Géant et Titan : la version 2 ou 3 de ce pet dans ton pack (si elle existe)
+	nomModele = ModelesPets.versionPourTaille(nomModele, taille)
 	for _, nomDossier in ordre do
 		local trouve = dossier:FindFirstChild(nomDossier) and dossier[nomDossier]:FindFirstChild(nomModele)
 		if trouve then
