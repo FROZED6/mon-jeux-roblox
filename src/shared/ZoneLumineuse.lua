@@ -131,7 +131,7 @@ end
 -- Seule la moitié avant se voit : le disque est centré sur le bord du plancher, sa moitié arrière est cachée dedans.
 -- cfBord = milieu du bord avant de la boutique, le demi-cercle visible va vers l'avant (-Z de cfBord).
 -- Retourne la pièce de détection (attribut DemiCercle = true : seul le côté avant compte).
-function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone)
+function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, titre, parent, nomZone)
 	local modele = Instance.new("Model")
 	modele.Name = "ZoneLumineuse"
 	modele.Parent = parent
@@ -168,6 +168,55 @@ function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone
 	lumiere.Brightness = 1
 	lumiere.Shadows = false
 	lumiere.Parent = lueur
+	-- titre en relief qui lévite juste au-dessus de la zone : plusieurs couches de texte serrées
+	-- (devant blanc et couleur, derrière de plus en plus foncé) donnent l'épaisseur, et tout monte et descend doucement
+	if titre then
+		local LARGEUR, HAUTEUR, COUCHES = rayon * 1.05, rayon * 0.3, 6
+		local fonce = couleur:Lerp(Color3.new(0, 0, 0), 0.55)
+		for k = COUCHES - 1, 0, -1 do
+			local cf = cfBord * CFrame.new(0, 2.4, -rayon * 0.55 + k * 0.07)
+			local plaque = piece(modele, { Name = "TitreZone3D", Size = Vector3.new(LARGEUR, HAUTEUR, 0.05), CFrame = cf, Transparency = 1 })
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 60
+			gui.LightInfluence = 0
+			gui.Brightness = k == 0 and 1.3 or 1
+			gui.MaxDistance = 150
+			gui.Parent = plaque
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.LuckiestGuy
+			t.TextScaled = true
+			t.Text = titre
+			t.Parent = gui
+			if k == 0 then
+				t.TextColor3 = Color3.new(1, 1, 1)
+				local degrade = Instance.new("UIGradient")
+				degrade.Rotation = 90
+				degrade.Color = ColorSequence.new(Color3.new(1, 1, 1), couleur:Lerp(Color3.new(1, 1, 1), 0.25))
+				degrade.Parent = t
+				local trait = Instance.new("UIStroke")
+				trait.Thickness = 5
+				trait.Color = fonce
+				trait.Parent = t
+			else
+				t.TextColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35 + k * 0.06)
+				local trait = Instance.new("UIStroke")
+				trait.Thickness = 5
+				trait.Color = fonce:Lerp(Color3.new(0, 0, 0), k * 0.08)
+				trait.Parent = t
+			end
+			-- (lancé un peu plus tard : la boutique est agrandie et placée après sa création)
+			task.delay(3, function()
+				if plaque.Parent then
+					TweenService:Create(plaque, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+						{ CFrame = plaque.CFrame + Vector3.new(0, 0.45, 0) }):Play()
+				end
+			end)
+		end
+	end
 	return zone
 end
 

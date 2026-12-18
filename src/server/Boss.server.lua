@@ -2601,7 +2601,7 @@ task.spawn(function()
 
 	-- zone au sol, plus grande et lumineuse : on entre, l'armurerie s'ouvre (côté joueur)
 	local ZoneLumineuse = require(Shared:WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.25, -8.1), 9, Color3.fromRGB(30, 120, 255), nil, modele, "ZoneArmes")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.25, -8.1), 9, Color3.fromRGB(30, 120, 255), "ARMORY", modele, "ZoneArmes")
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
