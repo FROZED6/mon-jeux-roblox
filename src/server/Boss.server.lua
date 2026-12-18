@@ -1495,6 +1495,36 @@ local function objetsArme(pack)
 	return liste
 end
 
+-- sens d'une épée : renvoie l'axe qui va de la poignée vers la pointe, et la position de la garde le long de cet axe
+-- (depuis le centre de la boîte), ou nil si on ne la trouve pas
+local function sensEpee(pieces, boite, L, axe)
+	-- la garde : la pièce courte (pas la lame) la plus large en travers. La poignée est du côté de la garde
+	-- le plus proche d'un bout ; la main tient entre la garde et ce bout.
+	local garde, largeurGarde = nil, 0
+	for _, p in pieces do
+		local a = p.CFrame:VectorToObjectSpace(axe)
+		local long = math.abs(a.X) * p.Size.X + math.abs(a.Y) * p.Size.Y + math.abs(a.Z) * p.Size.Z
+		local large = math.max(p.Size.X * (1 - math.abs(a.X)), p.Size.Y * (1 - math.abs(a.Y)), p.Size.Z * (1 - math.abs(a.Z)))
+		if long < L * 0.4 and large > largeurGarde then
+			garde, largeurGarde = p, large
+		end
+	end
+	local positionGarde = garde and (garde.Position - boite.Position):Dot(axe) or nil
+	if positionGarde and math.abs(positionGarde) > L * 0.08 then
+		if positionGarde > 0 then
+			axe = -axe -- la garde est du côté « + » : la lame part vers « - »
+			positionGarde = -positionGarde
+		end
+	else
+		positionGarde = nil
+		-- une seule pièce (ou garde au milieu) : la plupart des épées sont modelées pointe vers le haut
+		if axe:Dot(boite.UpVector) < -0.5 or (math.abs(axe:Dot(boite.UpVector)) > 0.5 and axe.Y < 0) then
+			axe = -axe
+		end
+	end
+	return axe, positionGarde
+end
+
 -- transforme un modèle 3D d'épée en outil qu'on tient en main : taille ramenée à environ 4,5 de long,
 -- une poignée invisible (Handle) placée côté garde, la lame vers le haut, toutes les pièces soudées à la poignée
 local function enOutil(objet)
@@ -1533,24 +1563,11 @@ local function enOutil(objet)
 		if #pieces == 0 then
 			return nil
 		end
-		-- la garde est du côté le plus large : on compare la largeur des pièces à chaque bout
-		local function largeurAuBout(signe)
-			local m = 0
-			for _, p in pieces do
-				local le = (p.Position - boite.Position):Dot(axe) * signe
-				if le > L * 0.15 then
-					local a = p.CFrame:VectorToObjectSpace(axe)
-					local large = math.max(p.Size.X * (1 - math.abs(a.X)), p.Size.Y * (1 - math.abs(a.Y)), p.Size.Z * (1 - math.abs(a.Z)))
-					m = math.max(m, large)
-				end
-			end
-			return m
-		end
-		if largeurAuBout(1) > largeurAuBout(-1) then
-			axe = -axe -- la garde est au bout « + » : la lame part donc vers « - »
-		end
-		-- la main tient à 12 % de la longueur depuis le bout de la poignée
-		local prise = boite.Position - axe * (L / 2 - L * 0.12)
+		local positionGarde
+		axe, positionGarde = sensEpee(pieces, boite, L, axe)
+		-- la main tient entre la garde et le bout de la poignée (sinon à 12 % de la longueur depuis ce bout)
+		local depuisCentre = positionGarde and (positionGarde + (-L / 2)) / 2 or -(L / 2 - L * 0.12)
+		local prise = boite.Position + axe * depuisCentre
 		local cote = math.abs(axe:Dot(Vector3.yAxis)) < 0.9 and Vector3.yAxis or Vector3.xAxis
 		local droite = axe:Cross(cote).Unit
 		local repereMain = CFrame.fromMatrix(prise, droite, axe)
@@ -1639,6 +1656,10 @@ do
 						end
 					end
 					for _, outil in candidats do
+						local nomOutil = string.lower(outil.Name)
+						if nomOutil:find("nunchak") or nomOutil:find("nunchuck") or nomOutil:find("nunchuk") or nomOutil:find("nunchuc") then
+							continue -- (pas de nunchaku dans l'armurerie)
+						end
 						if not vus[outil] then
 							vus[outil] = true
 							table.insert(outilsSword, outil)
@@ -1804,6 +1825,28 @@ task.spawn(function()
 	dossier.Parent = game:GetService("ReplicatedStorage")
 end)
 
+-- toutes les armes des packs ont une taille raisonnable en main : entre 4 et 6 de long
+local function normaliserTaille(outil)
+	local m = Instance.new("Model")
+	for _, e in outil:GetChildren() do
+		e.Parent = m
+	end
+	pcall(function()
+		local _, t = m:GetBoundingBox()
+		local L = math.max(t.X, t.Y, t.Z)
+		local cible = math.clamp(L, 4, 6)
+		if L > 0.05 and math.abs(cible - L) > 0.05 then
+			local f = cible / L
+			m:ScaleTo(m:GetScale() * f)
+			outil.Grip = CFrame.new(outil.Grip.Position * f) * outil.Grip.Rotation
+		end
+	end)
+	for _, e in m:GetChildren() do
+		e.Parent = outil
+	end
+	m:Destroy()
+end
+
 local function creerArme(joueur, numero)
 	local arme = Config.ARMES[numero] or Config.ARMES[1]
 	local outil = outilPour(Config.ARMES[numero] and numero or 1)
@@ -1814,6 +1857,51 @@ local function creerArme(joueur, numero)
 		end
 		return creerArmeMaison(joueur, numero)
 	end
+	-- tenue à l'envers (la main sur la lame) ? on la refait avec la poignée du bon côté
+	do
+		local ok, refaite = pcall(function()
+			local copie = outil:Clone()
+			local m = Instance.new("Model")
+			for _, e in copie:GetChildren() do
+				e.Parent = m
+			end
+			copie:Destroy()
+			local pieces = {}
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and d.Name ~= "Handle" and d.Transparency < 0.9 then
+					table.insert(pieces, d)
+				end
+			end
+			local poignee = m:FindFirstChild("Handle")
+			if #pieces < 2 or not poignee then
+				m:Destroy()
+				return nil
+			end
+			local boite, t = m:GetBoundingBox()
+			local L = math.max(t.X, t.Y, t.Z)
+			local axe = (t.X >= t.Y and t.X >= t.Z) and boite.RightVector or ((t.Y >= t.Z) and boite.UpVector or boite.LookVector)
+			local sens, positionGarde = sensEpee(pieces, boite, L, axe)
+			local h = (poignee.Position - boite.Position):Dot(sens)
+			local nouvelle = nil
+			if positionGarde and h > positionGarde + L * 0.12 then
+				if poignee.Transparency < 0.9 then
+					poignee.Name = "AncienManche"
+				else
+					poignee:Destroy()
+				end
+				nouvelle = enOutil(m)
+			end
+			m:Destroy()
+			return nouvelle
+		end)
+		if ok and refaite then
+			refaite.Name = outil.Name
+			outil:Destroy()
+			outil = refaite
+			manche = outil:FindFirstChild("Handle")
+		end
+	end
+	normaliserTaille(outil)
 	outil.Name = arme.nom
 	outil.CanBeDropped = false
 	-- certains packs coupent le clic (ManualActivationOnly) : on le rallume pour pouvoir frapper
