@@ -1164,13 +1164,14 @@ task.spawn(function()
 	local packArbres = ServerStorage:FindFirstChild("PackArbres") or workspace:FindFirstChild("PackArbres")
 	-- un pack d'arbres stylisés (ex. « Yasu's Stylized Tree Pack », ou un dossier nommé ArbresStylises) passe en premier :
 	-- ses arbres gardent leurs vraies couleurs (cerisiers roses, verts, automne...)
-	local stylises = false
+	-- ton pack d'arbres (Yasu's Stylized Tree Pack) garde ses VRAIES couleurs (cerisiers roses, verts, automne...) :
+	-- on ne repeint plus les feuillages
+	local stylises = true
 	for _, lieu in { ServerStorage, workspace } do
 		for _, enfant in lieu:GetChildren() do
 			local nom = string.lower(enfant.Name)
-			if nom == "arbresstylises" or (nom:find("styli", 1, true) and nom:find("tree", 1, true)) then
+			if not packArbres and (nom == "arbresstylises" or (nom:find("styli", 1, true) and nom:find("tree", 1, true))) then
 				packArbres = enfant
-				stylises = true
 			end
 		end
 	end
