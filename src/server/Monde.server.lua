@@ -1261,6 +1261,29 @@ do
 		end
 		local copie = m:Clone()
 		copie.Name = string.format("%02d", i)
+		-- la pierre Iron du pack brillait beaucoup trop : on lui enlève toute lueur (néon, lumières, effets)
+		if Config.NIVEAUX_PIERRES[i].nom == "Iron" then
+			for _, d in copie:GetDescendants() do
+				if d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Highlight") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Beam") or d:IsA("Trail") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
+					if d.Material == Enum.Material.Neon or d.Material == Enum.Material.ForceField or d.Material == Enum.Material.Glass then
+						d.Material = Enum.Material.Metal
+					end
+					d.Reflectance = math.min(d.Reflectance, 0.1)
+				elseif d:IsA("SurfaceAppearance") then
+					pcall(function()
+						(d :: any).EmissiveStrength = 0
+					end)
+				end
+			end
+			if copie:IsA("BasePart") then
+				if copie.Material == Enum.Material.Neon or copie.Material == Enum.Material.ForceField or copie.Material == Enum.Material.Glass then
+					copie.Material = Enum.Material.Metal
+				end
+				copie.Reflectance = math.min(copie.Reflectance, 0.1)
+			end
+		end
 		copie:SetAttribute("NomPack", m.Name)
 		copie.Parent = dossier
 	end
@@ -2950,16 +2973,16 @@ local function construireBase(i)
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rm * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = machine })
 	end
-	-- couleurs plus douces (demandé : elles étaient trop fortes)
-	local METAL_M = Color3.fromRGB(78, 80, 94)
-	local CUIVRE_M = Color3.fromRGB(194, 158, 112)
+	-- couleurs vives (demandé), mais la lumière de la machine reste faible
+	local METAL_M = Color3.fromRGB(64, 70, 110)
+	local CUIVRE_M = Color3.fromRGB(240, 172, 60)
 	local CLAIR_M = Color3.fromRGB(236, 232, 240)
 	local PIERRE_M = Color3.fromRGB(140, 134, 128)
 	-- Nouvelle machine : socle rond en pierre, grande cuve ronde à bandes dorées et rivets, cheminée,
 	-- dôme de verre où les minerais de ton pack flottent et tournent (animés chez chaque joueur),
 	-- trémie sur le côté, et un vrai tapis roulant qui monte depuis le bord de l'enclos jusqu'à la trémie.
-	local VIOLET_M = Color3.fromRGB(92, 84, 116)
-	local VIOLET_C = Color3.fromRGB(128, 118, 152)
+	local VIOLET_M = Color3.fromRGB(116, 64, 214)
+	local VIOLET_C = Color3.fromRGB(168, 118, 255)
 	local function rond(nom, hauteur, diametre, y, couleur, matiere, x, z)
 		return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(x or 0, y, z or 3) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 	end
