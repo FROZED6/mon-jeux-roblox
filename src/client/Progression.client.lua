@@ -960,14 +960,43 @@ do
 				ui("UIStroke", billet, { Color = Color3.fromRGB(30, 110, 50), Thickness = 3 })
 				Style.etiquette(billet, "$", Style.INFOS_GRAS, Color3.fromRGB(30, 110, 50), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.8) })
 			end
-			local aimant = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.74, 0.24), Size = UDim2.fromScale(0.3, 0.3), Rotation = 30,
-				BackgroundTransparency = 1 })
-			for _, dx in { -0.3, 0.3 } do
-				local branche = ui("Frame", aimant, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + dx, 0.5), Size = UDim2.fromScale(0.34, 1), BackgroundColor3 = Color3.fromRGB(235, 60, 70) })
-				coin(branche, UDim.new(0.3, 0))
-				ui("UIStroke", branche, { Color = Color3.fromRGB(90, 20, 30), Thickness = 2.5 })
-				ui("Frame", branche, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 0.28), BackgroundColor3 = Color3.fromRGB(220, 225, 235) })
+			-- un vrai aimant en U : l'arche du haut (un anneau dont on ne garde que la moitié haute), deux branches
+			-- rouges et les bouts blancs ; un contour foncé tout autour (dessiné derrière, un peu plus gros)
+			local aimant = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.74, 0.26), Size = UDim2.fromScale(0.32, 0.32), Rotation = 30,
+				BackgroundTransparency = 1, ZIndex = 3 })
+			ui("UIAspectRatioConstraint", aimant, { AspectRatio = 1 })
+			local ROUGE, FONCE, BLANC = Color3.fromRGB(235, 60, 70), Color3.fromRGB(90, 20, 30), Color3.fromRGB(225, 230, 240)
+			local anneaux = {}
+			for passe = 1, 2 do
+				local contour = passe == 1
+				local couleur = contour and FONCE or ROUGE
+				local anneau = ui("Frame", aimant, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+					Size = contour and UDim2.fromScale(0.28, 0.28) or UDim2.fromScale(0.32, 0.32), BackgroundTransparency = 1, ZIndex = contour and 3 or 4 })
+				coin(anneau, UDim.new(1, 0))
+				local trait = ui("UIStroke", anneau, { Color = couleur, Thickness = 6 })
+				ui("UIGradient", trait, { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0),
+					NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) }) })
+				table.insert(anneaux, { trait = trait, contour = contour })
+				for _, x in { 0.19, 0.81 } do
+					local marge = contour and 0.04 or 0
+					local branche = ui("Frame", aimant, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.42), Size = UDim2.fromScale(0.3 + marge * 2, 0.56 + marge),
+						BackgroundColor3 = couleur, ZIndex = contour and 3 or 4 })
+					coin(branche, UDim.new(0.18, 0))
+					if not contour then
+						ui("Frame", branche, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = BLANC,
+							ZIndex = 5 })
+					end
+				end
 			end
+			-- l'épaisseur de l'arche suit la taille réelle (même largeur que les branches)
+			local function epaisseur()
+				local largeur = aimant.AbsoluteSize.X
+				for _, a in anneaux do
+					a.trait.Thickness = math.max(2, largeur * (a.contour and 0.38 or 0.3)) -- (le trait se dessine autour de l'anneau)
+				end
+			end
+			aimant:GetPropertyChangedSignal("AbsoluteSize"):Connect(epaisseur)
+			task.defer(epaisseur)
 		end,
 		PassTriple = function(z)
 			for k, dx in { -0.24, 0.24, 0 } do
