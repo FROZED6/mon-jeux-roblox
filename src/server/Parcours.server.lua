@@ -851,7 +851,7 @@ local function hauteurPlace()
 end
 
 -- un beau portail rond : anneau en pierre, tourbillon lumineux, petites lumières qui tournent
-local function creerPortail(cf, couleur, texte, parent)
+local function creerPortail(cf, couleur, texte, parent, couleur2)
 	local modele = Instance.new("Model")
 	modele.Name = "Portail"
 	local function morceau(props)
@@ -910,21 +910,52 @@ local function creerPortail(cf, couleur, texte, parent)
 	-- deux pieds qui tiennent l'anneau sur le socle (marbre avec une bague dorée)
 	for _, cote in { -1, 1 } do
 		local x = cote * 4.3
-		morceau({ Name = "PiedAnneau", Size = Vector3.new(1.5, 3.2, 1.7), CFrame = cf * CFrame.new(x, 2.9, 0), Material = Enum.Material.Marble, Color = MARBRE })
-		morceau({ Name = "BaguePied", Size = Vector3.new(1.7, 0.35, 1.9), CFrame = cf * CFrame.new(x, 2.1, 0), Material = Enum.Material.Metal, Color = OR })
+		-- (courts : ils restent sous l'anneau, plus rien ne le traverse)
+		morceau({ Name = "PiedAnneau", Size = Vector3.new(1.6, 1.3, 1.6), CFrame = cf * CFrame.new(x, 2.15, 0), Material = Enum.Material.Marble, Color = MARBRE })
+		morceau({ Name = "BaguePied", Size = Vector3.new(1.8, 0.3, 1.8), CFrame = cf * CFrame.new(x, 1.65, 0), Material = Enum.Material.Metal, Color = OR })
 	end
-	-- le passage : un fond profond de la couleur du portail, un voile lumineux devant qui tourne doucement,
-	-- et un cœur plus clair au milieu
+	-- le passage : un VRAI tourbillon. Un fond sombre, une lueur, et deux bras en spirale de deux couleurs
+	-- (rouge et bleu pour l'OBBY) qui tournent sans arrêt (animés chez chaque joueur : ZonesHolo.client).
+	couleur2 = couleur2 or couleur:Lerp(Color3.new(1, 1, 1), 0.4)
 	local fond = morceau({ Name = "FondPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 11.6, 11.6), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
-		Material = Enum.Material.Glass, Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Transparency = 0.25, CanCollide = false })
+		Material = Enum.Material.Glass, Color = couleur:Lerp(couleur2, 0.5):Lerp(Color3.new(0, 0, 0), 0.7), Transparency = 0.15, CanCollide = false })
 	fond.CastShadow = false
 	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 11.4, 11.4), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
-		Material = Enum.Material.Neon, Color = couleur, Transparency = 0.55, CanCollide = false })
-	morceau({ Name = "CoeurPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 5.2, 5.2), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
-		Material = Enum.Material.Neon, Color = doux, Transparency = 0.6, CanCollide = false })
+		Material = Enum.Material.Neon, Color = couleur:Lerp(couleur2, 0.5), Transparency = 0.82, CanCollide = false })
+	local spirale = Instance.new("Model")
+	spirale.Name = "Spirale"
+	spirale.Parent = modele
+	local BRAS, PAS = 26, 0.42
+	for bras = 0, 1 do
+		local couleurBras = bras == 0 and couleur or couleur2
+		for k = 1, BRAS do
+			local r = 0.35 + k / BRAS * 5.1
+			local a = k * PAS + bras * math.pi
+			local suivantA = (k + 1) * PAS + bras * math.pi
+			local suivantR = 0.35 + (k + 1) / BRAS * 5.1
+			local p1 = Vector3.new(math.cos(a) * r, math.sin(a) * r, 0)
+			local p2 = Vector3.new(math.cos(suivantA) * suivantR, math.sin(suivantA) * suivantR, 0)
+			local milieu = (p1 + p2) / 2
+			local angle = math.atan2(p2.Y - p1.Y, p2.X - p1.X)
+			for _, cote in { -1, 1 } do
+				local p = bloc({ Name = "BrasSpirale", Size = Vector3.new((p2 - p1).Magnitude + 0.12, 0.35 + k / BRAS * 0.9, 0.06),
+					CFrame = cf * CFrame.new(milieu.X, Y0 + milieu.Y, cote * 0.2) * CFrame.Angles(0, 0, angle), Material = Enum.Material.Neon,
+					Color = couleurBras:Lerp(Color3.new(1, 1, 1), (1 - k / BRAS) * 0.6), Transparency = 0.05 + (1 - k / BRAS) * 0.35, CanCollide = false, Parent = spirale })
+				p.CastShadow = false
+			end
+		end
+	end
+	-- petit cœur blanc lumineux au centre (petit : plus de grand cercle pâle)
+	for _, cote in { -1, 1 } do
+		bloc({ Name = "CoeurSpirale", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, 1.1, 1.1), CFrame = cf * CFrame.new(0, Y0, cote * 0.22) * CFrame.Angles(0, math.rad(90), 0),
+			Material = Enum.Material.Neon, Color = Color3.new(1, 1, 1), Transparency = 0.1, CanCollide = false, Parent = spirale })
+	end
+	spirale.WorldPivot = cf * CFrame.new(0, Y0, 0)
+	spirale:SetAttribute("Vitesse", 1.6)
+	game:GetService("CollectionService"):AddTag(spirale, "SpiralePortail")
 	local particules = Instance.new("ParticleEmitter")
 	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	particules.Color = ColorSequence.new(doux)
+	particules.Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.3), couleur2:Lerp(Color3.new(1, 1, 1), 0.3))
 	particules.LightEmission = 0.6
 	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
 	particules.Lifetime = NumberRange.new(1, 1.6)
@@ -938,8 +969,7 @@ local function creerPortail(cf, couleur, texte, parent)
 	lumiere.Brightness = 1.2
 	lumiere.Shadows = false
 	lumiere.Parent = disque
-	TweenService:Create(disque, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { CFrame = disque.CFrame * CFrame.Angles(math.rad(-179.9), 0, 0) }):Play()
-	TweenService:Create(disque, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.38 }):Play()
+	TweenService:Create(disque, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.7 }):Play()
 	-- enseigne avec un cadre doré, et une petite étoile en cristal au-dessus
 	local enseigne = morceau({ Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.6), CFrame = cf * CFrame.new(0, 17, 0), Color = Color3.fromRGB(56, 44, 82) })
 	morceau({ Name = "CadreEnseigne", Size = Vector3.new(12.6, 3.2, 0.45), CFrame = cf * CFrame.new(0, 17, 0), Material = Enum.Material.Metal, Color = OR })
@@ -957,10 +987,10 @@ task.spawn(function()
 	local sol = hauteurPlace()
 	-- côte à côte avec la roue, bien au milieu entre les deux allées (270° et 315°), assez loin du muret
 	-- et des arches pour que rien ne rentre dedans
-	local angle = math.rad(303)
+	local angle = math.rad(300) -- (rapproché du portail ARENA)
 	local position = Vector3.new(math.sin(angle) * 73.5, sol, math.cos(angle) * 73.5) -- (collé au muret)
 	local cfPlace = CFrame.lookAt(position, Vector3.new(0, sol, 0))
-	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "OBBY", workspace)
+	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(255, 70, 90), "OBBY", workspace, Color3.fromRGB(70, 150, 255))
 	local retourPlace = cfPlace * CFrame.new(0, 1, -8)
 	-- portail de retour sur l'île
 	bloc({ Name = "Chemin", Size = Vector3.new(26, 0.3, 8), CFrame = ORIGINE * CFrame.new(-27, 0.15, 0), Material = Enum.Material.Cobblestone,
@@ -1000,10 +1030,10 @@ task.spawn(function()
 	passage(zoneRetour, retourPlace, nil)
 
 	-- portail ARÈNE sur la place (entre les deux allées de 225° et 270°), et son retour dans l'arène
-	local angleArene = math.rad(282) -- (échangé avec la roue : à côté du portail OBBY)
+	local angleArene = math.rad(285) -- (échangé avec la roue, collé au portail OBBY)
 	local positionArene = Vector3.new(math.sin(angleArene) * 73.5, sol, math.cos(angleArene) * 73.5) -- (collé au muret)
 	local cfPlaceArene = CFrame.lookAt(positionArene, Vector3.new(0, sol, 0))
-	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARENA", workspace)
+	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 80, 60), "ARENA", workspace, Color3.fromRGB(255, 190, 60))
 	local zoneRetourArene = creerPortail(ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 15, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255),
 		"BACK", dossierArene)
 	passage(zoneArene, arriveeArene, "Welcome to the arena! This is where bosses appear.")
