@@ -109,6 +109,25 @@ task.spawn(function()
 	end
 	task.wait(1)
 	appliquerMaCarte()
+	-- OPTIMISATION : le décor ne sert qu'à être regardé. Aucune pièce n'a besoin de détecter un contact,
+	-- et les petites pièces (fleurs, buissons, cailloux) et tout le décor lointain ne font plus d'ombre.
+	local LOINTAIN = { ForetMontagne = true, DetailsMontagne = true, Montagnes = true, FalaisesCartoon = true }
+	local carteDecor = workspace:FindFirstChild("Carte")
+	for nom in DECOR_FIGEABLE do
+		local groupe = (carteDecor and carteDecor:FindFirstChild(nom)) or workspace:FindFirstChild(nom)
+		if groupe then
+			for _, d in groupe:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanTouch = false
+					if LOINTAIN[nom] or math.max(d.Size.X, d.Size.Y, d.Size.Z) < 6 then
+						d.CastShadow = false
+					end
+				elseif d:IsA("PointLight") or d:IsA("SpotLight") then
+					d.Shadows = false
+				end
+			end
+		end
+	end
 	local total = 0
 	for _, d in workspace:GetDescendants() do
 		local modele = d:IsA("BasePart") and d:FindFirstAncestorWhichIsA("Model")
@@ -1461,7 +1480,7 @@ task.spawn(function()
 			if sol and normale > 0.8 and sol.Y > HAUT_FALAISE - 5 and sol.Y < LIMITE_ARBRES + hasard:NextNumber(-20, 20) then
 				arbreDuPack(sol, hasard:NextNumber(1.4, 2.8), foretMontagne)
 				plantes += 1
-				if plantes >= 420 then
+				if plantes >= 260 then -- (optimisation : moins d'arbres au loin)
 					break
 				end
 			end
@@ -1554,10 +1573,10 @@ task.spawn(function()
 			pause(numero)
 			local sol, normale = surLeSol(pointAuHasard(DEBUT_MONTAGNES + 40, DEBUT_MONTAGNES + 520))
 			if sol and sol.Y > HAUT_FALAISE - 5 and sol.Y < LIMITE_NEIGE then
-				if normale > 0.55 and normale < 0.92 and nbRochers < 160 then
+				if normale > 0.55 and normale < 0.92 and nbRochers < 100 then
 					rochers(sol, details, hasard:NextNumber(1.5, 3))
 					nbRochers += 1
-				elseif normale >= 0.85 and sol.Y < LIMITE_ARBRES + 30 and nbBuissons < 220 then
+				elseif normale >= 0.85 and sol.Y < LIMITE_ARBRES + 30 and nbBuissons < 130 then
 					buisson(sol - Vector3.new(0, 0.3, 0), details)
 					nbBuissons += 1
 				end

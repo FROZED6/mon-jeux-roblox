@@ -576,30 +576,63 @@ if #packsPets == 0 then
 	print("[Pets] aucun pack trouvé : les noms doivent commencer par « Pets »")
 end
 
--- ===== Diagnostic : les fichiers refusés par Roblox (« Asset is not approved » / « archived ») =====
--- Ces images ou formes ne s'affichent pas (l'objet devient noir ou disparaît). On écrit dans Output où elles sont,
--- pour pouvoir supprimer ou remplacer l'objet. Ajoute ici les numéros qu'Output signale.
+-- ===== Fichiers refusés par Roblox (« Asset is not approved » / « archived ») =====
+-- Ces images ou formes ne s'affichent jamais, mais chaque joueur essayait quand même de les télécharger
+-- (lent, et des erreurs dans Output). OPTIMISATION : on les enlève tout de suite au lancement.
+-- Une image refusée d'un effet est juste vidée ; un Decal ou une Texture refusé est supprimé.
+-- Ajoute ici les numéros qu'Output signale.
 do
 	local REFUSES = { "12867093437", "13980004222", "14390491754", "14687560696", "80136769302887", "137024355544242", "81276431283103",
 		"90967051533696", "112418500538896", "140010145594819", "106157690415710", "18883468256", "17822530082", "17070283628", "17006176759",
 		"16345599248", "15576935481", "13378717718" }
-	local PROPRIETES = { "MeshId", "TextureID", "Texture", "ColorMap", "Image", "SoundId" }
-	task.delay(2, function()
-		for _, lieu in { ServerStorage, game:GetService("ReplicatedStorage"), workspace } do
-			for _, d in lieu:GetDescendants() do
-				for _, prop in PROPRIETES do
-					local ok, valeur = pcall(function()
-						return (d :: any)[prop]
-					end)
-					if ok and typeof(valeur) == "string" and valeur ~= "" then
-						for _, id in REFUSES do
-							if valeur:find(id, 1, true) then
-								print(("[Refusé] %s (%s = %s) : ce fichier ne s'affiche pas"):format(d:GetFullName(), prop, id))
-							end
+	-- seulement les propriétés qui existent pour chaque sorte d'objet (plus de pcall sur chaque pièce : beaucoup plus rapide)
+	local function proprietes(d)
+		if d:IsA("MeshPart") then
+			return { "MeshId", "TextureID" }
+		elseif d:IsA("SpecialMesh") then
+			return { "MeshId", "TextureId" }
+		elseif d:IsA("Decal") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+			return { "Texture" }
+		elseif d:IsA("SurfaceAppearance") then
+			return { "ColorMap" }
+		elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
+			return { "Image" }
+		elseif d:IsA("Sound") then
+			return { "SoundId" }
+		end
+		return nil
+	end
+	local function nettoyerRefuses(objet)
+		local liste = proprietes(objet)
+		if not liste then
+			return
+		end
+		for _, prop in liste do
+			local ok, valeur = pcall(function()
+				return (objet :: any)[prop]
+			end)
+			if ok and typeof(valeur) == "string" and valeur ~= "" then
+				for _, id in REFUSES do
+					if valeur:find(id, 1, true) then
+						print(("[Refusé] enlevé : %s (%s = %s)"):format(objet:GetFullName(), prop, id))
+						if objet:IsA("Decal") then
+							objet:Destroy()
+						else
+							pcall(function()
+								(objet :: any)[prop] = ""
+							end)
 						end
+						return
 					end
 				end
 			end
 		end
-	end)
+	end
+	for _, lieu in { ServerStorage, game:GetService("ReplicatedStorage"), workspace } do
+		for _, d in lieu:GetDescendants() do
+			nettoyerRefuses(d)
+		end
+		-- ce qui est ajouté plus tard (décor construit en arrière-plan, copies des packs) est nettoyé aussi
+		lieu.DescendantAdded:Connect(nettoyerRefuses)
+	end
 end
