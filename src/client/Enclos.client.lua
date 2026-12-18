@@ -36,7 +36,11 @@ end
 
 -- motte de terre : une poignée invisible (c'est elle qu'on déplace) et, collée dessus, une pierre de ton pack
 -- « Géode » repeinte en brun terre, sans ses textures. S'il n'y a pas de pierres, une simple boule de terre.
-local TERRES = { Color3.fromRGB(116, 80, 52), Color3.fromRGB(98, 66, 42), Color3.fromRGB(128, 90, 58) }
+local TERRES = { Color3.fromRGB(116, 80, 52), Color3.fromRGB(98, 66, 42), Color3.fromRGB(128, 90, 58), Color3.fromRGB(106, 74, 48), Color3.fromRGB(88, 62, 40) }
+local CAILLOUX = { Color3.fromRGB(150, 146, 140), Color3.fromRGB(128, 124, 120), Color3.fromRGB(170, 162, 150) }
+local HERBES = { Color3.fromRGB(96, 170, 70), Color3.fromRGB(80, 150, 60), Color3.fromRGB(120, 185, 80) }
+-- une motte de terre que le pet ramasse : jamais deux pareilles (forme, couleur et petit détail au hasard)
+-- variantes : motte simple, motte avec un caillou, avec une touffe d'herbe, avec une racine, ou boue plus sombre et luisante
 local function motteDeTerre(taille)
 	local poignee = Instance.new("Part")
 	poignee.Name = "Terre"
@@ -46,38 +50,75 @@ local function motteDeTerre(taille)
 	poignee.CanTouch = false
 	poignee.CastShadow = false
 	poignee.Size = Vector3.new(1, 0.8, 0.9) * taille
-	poignee.Shape = Enum.PartType.Ball
-	poignee.Material = Enum.Material.Ground
-	poignee.Color = TERRES[math.random(#TERRES)]
-	-- (plus de pierre du pack « Géode » repeinte : son maillage gardait une couleur rose. La motte est maintenant
-	-- toujours faite de quelques boules de terre brune bien rondes, de tailles différentes)
 	poignee.Transparency = 1
-	local MORCEAUX = {
-		{ Vector3.new(0, 0, 0), 0.8 },
-		{ Vector3.new(-0.3, -0.08, 0.12), 0.58 },
-		{ Vector3.new(0.3, -0.05, -0.1), 0.6 },
-		{ Vector3.new(0.05, 0.22, 0.18), 0.48 },
-		{ Vector3.new(-0.08, 0.12, -0.26), 0.42 },
-	}
-	for k, m in MORCEAUX do
-		local boule = Instance.new("Part")
-		boule.Name = "Motte"
-		boule.Shape = Enum.PartType.Ball
-		boule.Material = Enum.Material.Ground
-		boule.Color = TERRES[(k - 1) % #TERRES + 1]
-		boule.CanCollide = false
-		boule.CanQuery = false
-		boule.CanTouch = false
-		boule.CastShadow = false
-		boule.Massless = true
-		local t = taille * m[2]
-		boule.Size = Vector3.new(t, t * 0.9, t)
-		boule.CFrame = poignee.CFrame * CFrame.new(m[1] * taille)
+	local function morceau(forme, tailleM, decalage, couleur, matiere, rotation)
+		local p = Instance.new("Part")
+		p.Name = "Motte"
+		p.Shape = forme
+		p.Material = matiere
+		p.Color = couleur
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Massless = true
+		p.Size = tailleM
+		p.CFrame = poignee.CFrame * CFrame.new(decalage) * (rotation or CFrame.new())
 		local soudure = Instance.new("WeldConstraint")
 		soudure.Part0 = poignee
-		soudure.Part1 = boule
-		soudure.Parent = boule
-		boule.Parent = poignee
+		soudure.Part1 = p
+		soudure.Parent = p
+		p.Parent = poignee
+		return p
+	end
+	local variante = math.random(1, 5)
+	local boue = variante == 5
+	local base = TERRES[math.random(#TERRES)]
+	if boue then
+		base = base:Lerp(Color3.fromRGB(50, 36, 26), 0.45)
+	end
+	-- le corps : 4 à 7 boules de tailles différentes, un peu écrasées, autour du centre
+	local nombre = math.random(4, 7)
+	for k = 1, nombre do
+		local t = taille * (k == 1 and math.random(70, 85) / 100 or math.random(34, 60) / 100)
+		local direction = k == 1 and Vector3.zero or Vector3.new(math.random() - 0.5, (math.random() - 0.35) * 0.6, math.random() - 0.5).Unit
+		local couleur = base:Lerp(TERRES[math.random(#TERRES)], 0.4):Lerp(Color3.new(0, 0, 0), math.random() * 0.12)
+		morceau(Enum.PartType.Ball, Vector3.new(t, t * (0.78 + math.random() * 0.15), t), direction * taille * 0.3, couleur,
+			boue and Enum.Material.Mud or Enum.Material.Ground)
+	end
+	-- quelques miettes qui dépassent
+	for _ = 1, math.random(1, 3) do
+		local t = taille * math.random(14, 22) / 100
+		local d = Vector3.new(math.random() - 0.5, math.random() * 0.4 - 0.1, math.random() - 0.5).Unit * taille * 0.45
+		morceau(Enum.PartType.Ball, Vector3.one * t, d, base:Lerp(Color3.new(0, 0, 0), 0.15), Enum.Material.Ground)
+	end
+	if variante == 2 then
+		-- un petit caillou gris pris dans la terre
+		local t = taille * math.random(26, 36) / 100
+		morceau(Enum.PartType.Block, Vector3.new(t * 1.2, t * 0.8, t), Vector3.new(taille * 0.22, taille * 0.2, -taille * 0.18),
+			CAILLOUX[math.random(#CAILLOUX)], Enum.Material.Slate, CFrame.Angles(math.random() * 2, math.random() * 3, math.random()))
+	elseif variante == 3 then
+		-- une touffe d'herbe sur le dessus
+		local couleur = HERBES[math.random(#HERBES)]
+		for k = 1, math.random(3, 5) do
+			local h = taille * math.random(26, 40) / 100
+			morceau(Enum.PartType.Block, Vector3.new(taille * 0.05, h, taille * 0.05), Vector3.new((math.random() - 0.5) * taille * 0.25, taille * 0.3 + h / 2, (math.random() - 0.5) * taille * 0.25),
+				couleur:Lerp(Color3.new(1, 1, 1), k * 0.04), Enum.Material.Grass, CFrame.Angles((math.random() - 0.5) * 0.7, k, (math.random() - 0.5) * 0.7))
+		end
+	elseif variante == 4 then
+		-- une petite racine qui sort de la motte
+		local couleur = Color3.fromRGB(150, 110, 70)
+		morceau(Enum.PartType.Cylinder, Vector3.new(taille * 0.5, taille * 0.07, taille * 0.07), Vector3.new(taille * 0.38, taille * 0.05, taille * 0.1), couleur,
+			Enum.Material.Wood, CFrame.Angles(0, math.random() * 3, math.rad(-20)))
+		morceau(Enum.PartType.Cylinder, Vector3.new(taille * 0.25, taille * 0.05, taille * 0.05), Vector3.new(taille * 0.55, taille * 0.12, taille * 0.18), couleur,
+			Enum.Material.Wood, CFrame.Angles(0, 0.8, math.rad(25)))
+	elseif boue then
+		-- boue : plus sombre et un peu luisante
+		for _, d in poignee:GetChildren() do
+			if d:IsA("BasePart") then
+				d.Reflectance = 0.08
+			end
+		end
 	end
 	return poignee
 end
@@ -301,8 +342,8 @@ local function suivre(dossier, fouille)
 							if infos.depot and not infos.porte then
 								-- une petite pierre au-dessus de sa tête, qu'il va déposer dans la machine
 								local _, taille = infos.modele:GetBoundingBox()
-								-- ce que les pets ramassent, c'est toujours une motte de terre (une de tes pierres « Géode »
-								-- recolorée en brun) ; parfois quelque chose de rare brille dedans
+								-- ce que les pets ramassent : une motte de terre, chaque fois un peu différente ;
+								-- parfois quelque chose de rare brille dedans
 								local caillou = motteDeTerre(1.25 * math.clamp(taille.Y / 3, 0.8, 1.6))
 								if math.random() < 0.04 then
 									local eclat = Instance.new("Sparkles")
