@@ -3248,20 +3248,24 @@ local function construireBase(i)
 	local function tourne(a)
 		return CFrame.Angles(0, math.rad(a), 0)
 	end
+	-- ton schéma : deux rangées de panneaux le long du chemin de la machine à pierres.
+	-- À gauche (entre l'enclos et le chemin), tournés vers le chemin : pets, vitesse, piliers.
+	-- À droite (entre le chemin et l'allée), tournés vers le chemin : machine, puis COMING SOON.
+	local Z_GAUCHE, Z_DROITE = -79, -52
+	local function face(x, z, versZ)
+		local position = Vector3.new(x, 1, z)
+		return repere * CFrame.lookAt(position, position + Vector3.new(0, 0, versZ))
+	end
+	local _ = tourne
 	local panneaux = {
-		-- vitesse des pets : près de l'enclos (c'est là que les pets travaillent), au bord de l'allée
-		vitesse = creerPanneauAmelioration(modele, repere * CFrame.new(19, 1, -80) * tourne(60), Color3.fromRGB(90, 200, 255), "vitesse"),
-		-- à côté de la machine à pierres, tourné vers le chemin qui y mène
-		machine = creerPanneauAmelioration(modele, repere * CFrame.new(MACHINE_X - 18, 1, -52) * tourne(40), Color3.fromRGB(190, 120, 255), "machine"),
-		-- au coin de l'enclos, près de l'entrée : on le voit en arrivant
-		coin = creerPanneauAmelioration(modele, repere * CFrame.new(19, 1, -110) * tourne(60), Color3.fromRGB(255, 190, 80), "pets"),
-		-- derrière les piliers, tourné vers l'allée
-		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
+		coin = creerPanneauAmelioration(modele, face(45, Z_GAUCHE, 1), Color3.fromRGB(255, 190, 80), "pets"),
+		vitesse = creerPanneauAmelioration(modele, face(31.5, Z_GAUCHE, 1), Color3.fromRGB(90, 200, 255), "vitesse"),
+		piliers = creerPanneauAmelioration(modele, face(18, Z_GAUCHE, 1), Color3.fromRGB(255, 225, 120), "piliers"),
+		machine = creerPanneauAmelioration(modele, face(44, Z_DROITE, -1), Color3.fromRGB(190, 120, 255), "machine"),
 	}
 
-	-- en haut à gauche (ton schéma) : un panneau « COMING SOON » pour une future amélioration
 	do
-		local bientot = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(150, 150, 170), "bientot")
+		local bientot = creerPanneauAmelioration(modele, face(30.5, Z_DROITE, -1), Color3.fromRGB(150, 150, 170), "bientot")
 		bientot.afficher("COMING SOON", "Nouvelle amélioration", "Bientôt disponible !", nil)
 		bientot.activer(false)
 		bientot.prix.Text = "BIENTÔT"
