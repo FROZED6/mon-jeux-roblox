@@ -3143,16 +3143,16 @@ ouvrirReglages = function()
 	Sons.jouer("OuvrirMenu")
 	fenetreReglages.Position = UDim2.fromScale(0.5, -0.45)
 	ombreReglages.Position = UDim2.new(0.5, 6, -0.45, 10)
-	fenetreReglages.Rotation = -4
+	fenetreReglages.Rotation = 0 -- (pas de rotation : une fenêtre penchée ne coupe plus ce qui dépasse de la liste)
 	echelleReglages.Scale = 1
-	tween(fenetreReglages, 0.5, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 }, Enum.EasingStyle.Back)
+	tween(fenetreReglages, 0.5, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Back)
 	tween(ombreReglages, 0.5, { Position = UDim2.new(0.5, 6, 0.5, 10) }, Enum.EasingStyle.Back)
 end
 fermerReglages = function()
 	animReglages += 1
 	local numero = animReglages
 	Sons.jouer("FermerMenu")
-	tween(fenetreReglages, 0.22, { Position = UDim2.fromScale(0.5, -0.45), Rotation = 3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween(fenetreReglages, 0.22, { Position = UDim2.fromScale(0.5, -0.45) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	tween(ombreReglages, 0.22, { Position = UDim2.new(0.5, 6, -0.45, 10) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	task.delay(0.23, function()
 		if numero == animReglages then
