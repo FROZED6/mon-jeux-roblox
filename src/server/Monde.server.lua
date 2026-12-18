@@ -1950,24 +1950,24 @@ end
 -- fontaine autour du podium : un bassin d'eau entouré d'un muret en brique
 do
 	-- (l'eau elle-même est de la vraie eau de terrain, ajoutée une fois la place montée)
-	local cff, taillef = debout(0.6, 61, Vector3.new(0, 0.2, 0))
+	local cff, taillef = debout(0.6, 58.6, Vector3.new(0, 0.2, 0))
 	local fond = part({ Name = "FondBassin", CFrame = cff, Size = taillef, Material = Enum.Material.Slate, Color = Color3.fromRGB(50, 70, 85), Parent = place })
 	local SEGMENTS_BASSIN = 40
 	for k = 0, SEGMENTS_BASSIN - 1 do
 		local a = (k + 0.5) / SEGMENTS_BASSIN * math.pi * 2
-		local longueur = 2 * math.pi * 31 / SEGMENTS_BASSIN + 0.4
-		local cfm = CFrame.lookAt(surPlace(a, 31, 1.45), Vector3.new(0, 1.45, 0))
-		part({ Name = "MuretBassin", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1.6), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
-		part({ Name = "Margelle", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 2.2),
+		local longueur = 2 * math.pi * 29 / SEGMENTS_BASSIN + 0.3
+		local cfm = CFrame.lookAt(surPlace(a, 29, 1.45), Vector3.new(0, 1.45, 0))
+		part({ Name = "MuretBassin", CFrame = cfm, Size = Vector3.new(longueur, 2.4, 1), Material = Enum.Material.Brick, Color = BRIQUE, Parent = place })
+		part({ Name = "Margelle", CFrame = cfm + Vector3.new(0, 1.35, 0), Size = Vector3.new(longueur + 0.1, 0.35, 1.3),
 			Material = Enum.Material.Marble, Color = PIERRE, Parent = place })
 	end
 	-- rebord de pierre à fleur d'eau tout autour, à l'intérieur du muret :
 	-- l'eau arrive pile contre ce rebord, bien plate (pas de bord qui descend)
 	for k = 0, SEGMENTS_BASSIN - 1 do
 		local a = (k + 0.5) / SEGMENTS_BASSIN * math.pi * 2
-		local longueur = 2 * math.pi * 28.6 / SEGMENTS_BASSIN + 0.5
-		local cfr = CFrame.lookAt(surPlace(a, 28.6, 0.6), Vector3.new(0, 0.6, 0))
-		part({ Name = "RebordBassin", CFrame = cfr, Size = Vector3.new(longueur, 2.2, 3.4), Material = Enum.Material.Limestone,
+		local longueur = 2 * math.pi * 27.7 / SEGMENTS_BASSIN + 0.4
+		local cfr = CFrame.lookAt(surPlace(a, 27.7, 0.6), Vector3.new(0, 0.6, 0))
+		part({ Name = "RebordBassin", CFrame = cfr, Size = Vector3.new(longueur, 2.2, 1.6), Material = Enum.Material.Limestone,
 			Color = Color3.fromRGB(205, 198, 186), Parent = place })
 	end
 	-- quelques nénuphars sur l'eau
@@ -2198,14 +2198,14 @@ do
 	-- la surface est juste sous le dessus du rebord de pierre : le bord arrondi de l'eau du terrain est caché dessous
 	-- eau plate faite d'une pièce (l'eau du terrain faisait un bourrelet en forme de beigne sur les bords)
 	local hautEau = DECALAGE + 1.4
-	local surface = part({ Name = "EauFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.6, 58.6),
+	local surface = part({ Name = "EauFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 56, 56),
 		CFrame = CFrame.new(0, hautEau - 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Glass,
 		Color = Color3.fromRGB(70, 160, 200), Transparency = 0.42, Reflectance = 0.28, CanCollide = false, CastShadow = false, Parent = place })
 	-- profondeur : une couche bleu-vert sous la surface, puis le fond sombre (l'eau paraît plus profonde au milieu)
-	part({ Name = "ProfondeurFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 58.4, 58.4),
+	part({ Name = "ProfondeurFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 55.8, 55.8),
 		CFrame = CFrame.new(0, hautEau - 1.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Glass,
 		Color = Color3.fromRGB(30, 120, 140), Transparency = 0.55, CanCollide = false, CastShadow = false, Parent = place })
-	part({ Name = "FondFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 58.4, 58.4),
+	part({ Name = "FondFontaine", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 55.8, 55.8),
 		CFrame = CFrame.new(0, hautEau - 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Slate,
 		Color = Color3.fromRGB(28, 78, 98), CanCollide = false, Parent = place })
 	-- reflets du soleil qui scintillent sur l'eau
@@ -2238,33 +2238,7 @@ do
 		jet.Rate = 45
 		jet.Parent = bec
 	end
-	-- rides : des cercles clairs qui s'élargissent doucement là où l'eau retombe
-	task.spawn(function()
-		local hasardRides = Random.new()
-		while surface.Parent do
-			local a = hasardRides:NextNumber(0, math.pi * 2)
-			local r = hasardRides:NextNumber(23, 28)
-			local ride = Instance.new("Part")
-			ride.Name = "Ride"
-			ride.Anchored = true
-			ride.CanCollide = false
-			ride.CanQuery = false
-			ride.CanTouch = false
-			ride.CastShadow = false
-			ride.Shape = Enum.PartType.Cylinder
-			ride.Material = Enum.Material.Glass
-			ride.Color = Color3.fromRGB(230, 248, 255)
-			ride.Transparency = 0.55
-			ride.Size = Vector3.new(0.05, 0.6, 0.6)
-			ride.CFrame = CFrame.new(math.sin(a) * r, hautEau + 0.02, math.cos(a) * r) * CFrame.Angles(0, 0, math.rad(90))
-			ride.Parent = place
-			TweenService:Create(ride, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.05, 4.5, 4.5), Transparency = 1 }):Play()
-			task.delay(1.7, function()
-				ride:Destroy()
-			end)
-			task.wait(0.25)
-		end
-	end)
+	-- (plus de rides qui s'ouvrent sur l'eau : demandé)
 end
 -- effets de tes packs sur la place : lucioles de lumière autour de la statue et scintillement sur la fontaine
 task.spawn(function()
