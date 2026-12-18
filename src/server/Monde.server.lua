@@ -596,21 +596,24 @@ task.spawn(function()
 		falaises.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
 	end)
 	falaises.Parent = workspace
-	local ROCHES = { Color3.fromRGB(128, 116, 150), Color3.fromRGB(118, 108, 142), Color3.fromRGB(140, 128, 162), Color3.fromRGB(124, 118, 146) }
-	local HERBE = Color3.fromRGB(122, 204, 86)
-	local LISSE = Enum.Material.SmoothPlastic
+	-- mêmes matières et couleurs que les montagnes (roche et ardoise du terrain, herbe du plateau)
+	local ROCHES = { { Color3.fromRGB(165, 155, 140), Enum.Material.Rock }, { Color3.fromRGB(132, 124, 114), Enum.Material.Slate },
+		{ Color3.fromRGB(150, 141, 128), Enum.Material.Rock }, { Color3.fromRGB(140, 132, 120), Enum.Material.Slate } }
+	local HERBE = Color3.fromRGB(104, 160, 70)
+	local LISSE = Enum.Material.Grass
 	local function colonne(position, diametre, hauteurCol)
-		local couleur = ROCHES[hasardF:NextInteger(1, #ROCHES)]
+		local roche = ROCHES[hasardF:NextInteger(1, #ROCHES)]
+		local couleur, matiereRoche = roche[1], roche[2]
 		local base = CFrame.new(position)
-		local function cyl(d, h, y, c, nom)
+		local function cyl(d, h, y, c, nom, matiere)
 			return part({ Name = nom, Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, d, d), CFrame = base * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)),
-				Color = c, Material = LISSE, CastShadow = false, CanQuery = false, CanTouch = false, Parent = falaises })
+				Color = c, Material = matiere or LISSE, CastShadow = false, CanQuery = false, CanTouch = false, Parent = falaises })
 		end
-		cyl(diametre, hauteurCol + 8, (hauteurCol - 8) / 2, couleur, "Colonne")
+		cyl(diametre, hauteurCol + 8, (hauteurCol - 8) / 2, couleur, "Colonne", matiereRoche)
 		-- deux ou trois strates un peu plus foncées qui dépassent (style dessin animé)
 		local y = hasardF:NextNumber(14, 22)
 		while y < hauteurCol - 12 do
-			cyl(diametre + 0.9, 1.6, y, couleur:Lerp(Color3.fromRGB(60, 50, 80), 0.18), "Strate")
+			cyl(diametre + 0.9, 1.6, y, couleur:Lerp(Color3.fromRGB(70, 64, 58), 0.2), "Strate", matiereRoche)
 			y += hasardF:NextNumber(22, 34)
 		end
 		-- chapeau d'herbe arrondi qui déborde
@@ -621,7 +624,7 @@ task.spawn(function()
 			local taille = hasardF:NextNumber(3.4, 5.2) * math.clamp(diametre / 16, 0.8, 1.4)
 			part({ Name = "BouleHerbe", Shape = Enum.PartType.Ball, Size = Vector3.one * taille,
 				CFrame = base * CFrame.new(math.cos(a) * (diametre / 2 + 0.4), hauteurCol - 0.4, math.sin(a) * (diametre / 2 + 0.4)),
-				Color = HERBE:Lerp(Color3.fromRGB(70, 150, 60), hasardF:NextNumber(0, 0.25)), Material = LISSE, CastShadow = false, CanQuery = false, CanTouch = false,
+				Color = HERBE:Lerp(Color3.fromRGB(80, 130, 56), hasardF:NextNumber(0, 0.3)), Material = LISSE, CastShadow = false, CanQuery = false, CanTouch = false,
 				Parent = falaises })
 		end
 	end
@@ -1159,6 +1162,18 @@ task.spawn(function()
 	-- on prend ses arbres pour une bonne partie de la forêt (on garde aussi les nôtres pour varier).
 	local ServerStorage = game:GetService("ServerStorage")
 	local packArbres = ServerStorage:FindFirstChild("PackArbres") or workspace:FindFirstChild("PackArbres")
+	-- un pack d'arbres stylisés (ex. « Yasu's Stylized Tree Pack », ou un dossier nommé ArbresStylises) passe en premier :
+	-- ses arbres gardent leurs vraies couleurs (cerisiers roses, verts, automne...)
+	local stylises = false
+	for _, lieu in { ServerStorage, workspace } do
+		for _, enfant in lieu:GetChildren() do
+			local nom = string.lower(enfant.Name)
+			if nom == "arbresstylises" or (nom:find("styli", 1, true) and nom:find("tree", 1, true)) then
+				packArbres = enfant
+				stylises = true
+			end
+		end
+	end
 	local arbresDuPack = {}
 	if packArbres then
 		packArbres.Parent = ServerStorage
@@ -1209,7 +1224,9 @@ task.spawn(function()
 		for _, p in modele:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored = true
-				if estFeuillage(p) then
+				if stylises then
+					p.CanCollide = estFeuillage(p) == false and p.CanCollide
+				elseif estFeuillage(p) then
 					local c = teinte:Lerp(Color3.new(1, 1, 1), hasard:NextNumber(0, 0.08))
 					p.Color = c
 					p.CanCollide = false
@@ -3133,17 +3150,17 @@ local function construireBase(i)
 			bloc("CadreEnseigne", Vector3.new(L_E + 0.2, 0.32, 0.75), CFrame.new(0, Y_E + y * (H_E / 2 + 0.05), 3), CUIVRE_M, Enum.Material.Metal)
 		end
 		for _, x in { -1, 1 } do
-			bloc("BoutEnseigne", Vector3.new(0.8, H_E + 0.5, H_E + 0.5), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M,
+			bloc("BoutEnseigne", Vector3.new(0.8, H_E + 0.5, H_E + 0.5), CFrame.new(x * (L_E / 2 + 1.5), Y_E, 3) * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M,
 				Enum.Material.Metal, Enum.PartType.Cylinder)
-			bloc("BoutEnseigneDedans", Vector3.new(0.9, H_E - 0.4, H_E - 0.4), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, math.rad(90), 0),
+			bloc("BoutEnseigneDedans", Vector3.new(0.9, H_E - 0.4, H_E - 0.4), CFrame.new(x * (L_E / 2 + 1.5), Y_E, 3) * CFrame.Angles(0, math.rad(90), 0),
 				Color3.fromRGB(58, 44, 100), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-			local gemme = bloc("GemmeEnseigne", Vector3.new(1.1, 1.1, 1.1), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, 0, math.rad(45)),
+			local gemme = bloc("GemmeEnseigne", Vector3.new(1.1, 1.1, 1.1), CFrame.new(x * (L_E / 2 + 1.5), Y_E, 3) * CFrame.Angles(0, 0, math.rad(45)),
 				Color3.fromRGB(190, 140, 255), Enum.Material.Glass)
 			gemme.Size = Vector3.new(1.2, 1.2, 1.2)
 			gemme.CanCollide = false
 			-- mâts
-			bloc("MatEnseigne", Vector3.new(0.45, Y_E - H_E / 2 - 12.2, 0.45), CFrame.new(x * 6.6, (Y_E - H_E / 2 + 12.2) / 2, 3), CUIVRE_M, Enum.Material.Metal)
-			bloc("PiedMat", Vector3.new(1, 0.5, 1), CFrame.new(x * 6.6, 12.25, 3), CUIVRE_M, Enum.Material.Metal)
+			bloc("MatEnseigne", Vector3.new(0.45, Y_E - H_E / 2 - 12.2, 0.45), CFrame.new(x * 6.4, (Y_E - H_E / 2 + 12.2) / 2, 3), CUIVRE_M, Enum.Material.Metal)
+			bloc("PiedMat", Vector3.new(1, 0.5, 1), CFrame.new(x * 6.4, 12.25, 3), CUIVRE_M, Enum.Material.Metal)
 		end
 		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 			local gui = Instance.new("SurfaceGui")
@@ -3162,8 +3179,8 @@ local function construireBase(i)
 			degrade.Color = ColorSequence.new(Color3.fromRGB(122, 92, 200), Color3.fromRGB(64, 46, 120))
 			degrade.Parent = fond
 			local t = Instance.new("TextLabel")
-			t.Size = UDim2.fromScale(0.92, 0.8)
-			t.Position = UDim2.fromScale(0.04, 0.1)
+			t.Size = UDim2.fromScale(0.94, 0.78)
+			t.Position = UDim2.fromScale(0.03, 0.11)
 			t.BackgroundTransparency = 1
 			t.Font = Enum.Font.LuckiestGuy
 			t.TextScaled = true
