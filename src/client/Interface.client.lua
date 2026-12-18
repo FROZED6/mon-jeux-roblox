@@ -530,11 +530,11 @@ for i, cle in Config.LISTE_OEUFS do
 	zone.Parent = case
 	Oeuf2D.dessiner(zone, oeuf.style, 24)
 
-	texte(case, "n°" .. i, { Position = UDim2.fromScale(0.06, 0.03), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 30,
+	texte(case, "n°" .. i, { Position = UDim2.fromScale(0.09, 0.055), Size = UDim2.fromScale(0.24, 0.09), ZIndex = 30, -- (bien dans le cadre)
 		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 210, 240) })
 	local badge = Instance.new("Frame")
 	badge.AnchorPoint = Vector2.new(1, 0)
-	badge.Position = UDim2.fromScale(0.95, 0.04)
+	badge.Position = UDim2.fromScale(0.93, 0.055)
 	badge.Size = UDim2.fromScale(0.34, 0.12)
 	badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 	badge.ZIndex = 30
@@ -601,7 +601,7 @@ local function rafraichirBoutique()
 			ligne.stock.Text = "R" .. requis
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
 		elseif reste > 0 then
-			ligne.stock.Text = reste == math.huge and "" or ("x" .. reste)
+			ligne.stock.Text = reste == math.huge and "DISPO" or ("x" .. reste)
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 		else
 			ligne.stock.Text = "ÉPUISÉ"
@@ -3334,12 +3334,23 @@ local function rafraichirBarre()
 		local pierre = outil:GetAttribute("Pierre") and Config.NIVEAUX_PIERRES[outil:GetAttribute("Pierre")]
 		local geode = Config.OEUFS[cle] or { couleur = pierre and pierre.couleur or (arme and arme.couleur) or (infosPet and Config.RARETES[infosPet.rarete].couleur) or Color3.new(1, 1, 1) }
 		local enMain = outil.Parent == joueur.Character
+		-- case cartoon comme les cartes d'œufs : fond dégradé de la couleur de l'objet, halo rond derrière,
+		-- gros contour arrondi ; celle qu'on tient grossit un peu et a un contour blanc
 		local case = ui("TextButton", barreObjets, { LayoutOrder = numero, Size = UDim2.fromScale(0.13, 1), Text = "", AutoButtonColor = false,
-			BackgroundColor3 = enMain and Color3.fromRGB(70, 60, 110) or Color3.fromRGB(32, 28, 48), BackgroundTransparency = 0.1 })
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0 })
 		ui("UIAspectRatioConstraint", case, { AspectRatio = 1 })
-		ui("UICorner", case, { CornerRadius = UDim.new(0.2, 0) })
-		ui("UIStroke", case, { Color = enMain and Color3.new(1, 1, 1) or geode.couleur, Thickness = enMain and 4 or 2.5,
+		ui("UICorner", case, { CornerRadius = UDim.new(0.24, 0) })
+		ui("UIGradient", case, { Rotation = 90, Color = ColorSequence.new(geode.couleur:Lerp(Color3.fromRGB(30, 24, 46), enMain and 0.25 or 0.45),
+			Color3.fromRGB(30, 24, 46)) })
+		ui("UIStroke", case, { Color = enMain and Color3.new(1, 1, 1) or geode.couleur:Lerp(Color3.new(0, 0, 0), 0.25), Thickness = enMain and 4 or 3,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		ui("UIScale", case, { Scale = enMain and 1.1 or 1 })
+		local halo = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.74, 0.74),
+			BackgroundColor3 = geode.couleur:Lerp(Color3.new(1, 1, 1), 0.4), BackgroundTransparency = 0.75, ZIndex = 1 })
+		ui("UICorner", halo, { CornerRadius = UDim.new(1, 0) })
+		local reflet = ui("Frame", case, { Position = UDim2.fromScale(0.1, 0.06), Size = UDim2.fromScale(0.8, 0.22), BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.88, ZIndex = 1 })
+		ui("UICorner", reflet, { CornerRadius = UDim.new(1, 0) })
 		local zone = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
 			BackgroundTransparency = 1 })
 		if arme then
@@ -3369,10 +3380,19 @@ local function rafraichirBarre()
 			dessinerGeode(zone, geode.style, 2)
 		end
 		local nombre = string.match(outil.Name, "x(%d+)$") or "1"
-		texte(case, (nomPet or arme) and "" or ("x" .. nombre), { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.95, 0.98), Size = UDim2.fromScale(0.6, 0.32),
-			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5 })
-		texte(case, tostring(numero), { Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.3, 0.26),
-			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(200, 200, 210), ZIndex = 5 })
+		if not (nomPet or arme) then
+			-- petite pastille du nombre, en bas à droite
+			local pastille = ui("Frame", case, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.96, 0.96), Size = UDim2.fromScale(0.5, 0.28),
+				BackgroundColor3 = Color3.fromRGB(60, 170, 80), ZIndex = 5 })
+			ui("UICorner", pastille, { CornerRadius = UDim.new(1, 0) })
+			ui("UIStroke", pastille, { Color = Color3.fromRGB(20, 70, 35), Thickness = 2 })
+			texte(pastille, "x" .. nombre, { Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.84), ZIndex = 6 })
+		end
+		-- numéro de la touche, dans une petite pastille ronde en haut à gauche
+		local touche = ui("Frame", case, { Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.3, 0.3), BackgroundColor3 = Color3.fromRGB(30, 24, 46),
+			BackgroundTransparency = 0.2, ZIndex = 5 })
+		ui("UICorner", touche, { CornerRadius = UDim.new(1, 0) })
+		texte(touche, tostring(numero), { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.7, 0.8), TextColor3 = Color3.fromRGB(235, 230, 250), ZIndex = 6 })
 		case.Activated:Connect(function()
 			prendreOuRanger(outil)
 		end)
