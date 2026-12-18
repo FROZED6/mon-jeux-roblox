@@ -44,8 +44,8 @@ local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 -- les 3 classements sont regroupés côte à côte, entre deux entrées de la place (en face du point d'apparition),
 -- plus petits qu'avant, avec un liseré néon discret
-local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 75 -- (près du muret : les 3 panneaux tiennent entre les deux entrées)
-local ECART_CLASSEMENTS = 10 -- degrés entre deux panneaux (les cadres se touchent)
+local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 73 -- (panneaux plus petits : les 3 tiennent entre les deux allées sans les boucher)
+local ECART_CLASSEMENTS = 9.1 -- degrés entre deux panneaux (les cadres se touchent)
 local CLASSEMENTS = {
 	{ cle = "Temps", titre = "TOP PLAYTIME", couleur = Color3.fromRGB(90, 190, 255), cote = -1 },
 	{ cle = "Argent", titre = "TOP MONEY", couleur = Color3.fromRGB(255, 200, 50), cote = 0 },
@@ -537,7 +537,7 @@ local donneesTop = Instance.new("Folder")
 donneesTop.Name = "Classements"
 donneesTop.Parent = ReplicatedStorage
 
-local LARGEUR, HAUTEUR = 13, 17
+local LARGEUR, HAUTEUR = 9, 12 -- (plus petits depuis que la place a rapetissé)
 for _, c in CLASSEMENTS do
 	local a = math.rad(ANGLE_CLASSEMENTS + c.cote * ECART_CLASSEMENTS)
 	c.position = Vector3.new(math.sin(a) * RAYON_CLASSEMENTS, HAUTEUR / 2 + 3, math.cos(a) * RAYON_CLASSEMENTS)
