@@ -2985,7 +2985,7 @@ local function construireBase(i)
 	allee(-LX + 4, -44, -8, -30)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(8, -74, MACHINE_X - 9, -58, true) -- (plus large : demandé ; sans bordures, il touche directement les terrasses des présentoirs)
+	allee(8, -74, MACHINE_X - 3.5, -58, true) -- (plus large ; va jusque sous le socle de la machine : plus d'herbe entre les deux ; sans bordures)
 	-- petite allée entre le chemin principal et l'entrée de l'enclos (ton schéma : des poteaux du portail jusqu'au chemin)
 	allee(8.8, -105.4, 26, -95.6)
 	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
@@ -3514,7 +3514,7 @@ local function construireBase(i)
 		-- (en V de chaque côté de l'allée de l'enclos : le bord intérieur près de l'allée, le bord extérieur vers l'avant ; tes traits orange)
 		coin = creerPanneauAmelioration(modele, face(21, -110.6, Vector3.new(-0.94, 0, 0.34).Unit), Color3.fromRGB(255, 190, 80), "pets", 0.8),
 		vitesse = creerPanneauAmelioration(modele, face(21, -90.4, Vector3.new(-0.94, 0, -0.34).Unit), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
-		machine = creerPanneauAmelioration(modele, face(41, -49.5, Vector3.new(-0.8, 0, -0.6).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (descendu à droite, sur l'herbe juste après le coin de la terrace, tourné vers le chemin : ta flèche) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
+		machine = creerPanneauAmelioration(modele, face(43.5, -53, Vector3.new(-0.66, 0, -0.75).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (sur l'herbe, en diagonale entre le chemin et les présentoirs, tourné vers le chemin : ton trait)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
