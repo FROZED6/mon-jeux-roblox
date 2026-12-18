@@ -285,27 +285,25 @@ do
 		end)
 		lignes[b.cle] = { detail = detail, texte = texteAcheter, def = b, bouton = acheter }
 	end
-	-- tes points (pièce violette « P ») en haut de la fenêtre, bien centrés
-	local soldePoints = ui("Frame", c, { LayoutOrder = 0, Size = UDim2.fromScale(1, 0.08), BackgroundTransparency = 1, ZIndex = 22 })
-	local texteSolde = texte(soldePoints, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.54, 0.1), Size = UDim2.fromScale(0.7, 0.8), ZIndex = 23,
-		TextColor3 = Color3.fromRGB(225, 200, 255) })
-	local pieceP = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.85, 0.85),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = MAUVE, ZIndex = 23 })
-	PieceP.dessiner(pieceP, 23) -- logo des P : pièce-chronomètre violette (les P viennent du temps de jeu)
-	-- la pièce se colle juste à gauche du texte (quelle que soit sa longueur) : le tout reste au milieu
-	local function placerPiece()
-		local largeur = soldePoints.AbsoluteSize.X
-		if largeur <= 0 then
-			return
-		end
-		local gauche = texteSolde.AbsolutePosition.X + (texteSolde.AbsoluteSize.X - texteSolde.TextBounds.X) / 2 - soldePoints.AbsolutePosition.X
-		pieceP.Position = UDim2.new(0, gauche - 6, 0.5, 0)
-	end
-	texteSolde:GetPropertyChangedSignal("TextBounds"):Connect(placerPiece)
-	soldePoints:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerPiece)
+	-- tes points en haut de la fenêtre, dans le même style que le compteur P du HUD :
+	-- une pastille violet foncé avec un contour mauve, la pièce-chronomètre et le nombre en gros
+	local soldePoints = ui("Frame", c, { LayoutOrder = 0, Size = UDim2.fromScale(1, 0.09), BackgroundTransparency = 1, ZIndex = 22 })
+	local pastille = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.3, 0.92),
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
+	coin(pastille, UDim.new(1, 0))
+	ui("UIGradient", pastille, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(70, 50, 110), Color3.fromRGB(40, 28, 66)) })
+	ui("UIStroke", pastille, { Color = Color3.fromRGB(170, 110, 255), Thickness = 2.5 })
+	local pieceP = ui("Frame", pastille, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.53, 0), Size = UDim2.fromScale(0.8, 0.8),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 24 })
+	PieceP.dessiner(pieceP, 24) -- logo des P : pièce-chronomètre violette (les P viennent du temps de jeu)
+	local texteSolde = texte(pastille, "0", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.58, 0, 0.53, 0), Size = UDim2.fromScale(0.62, 0.7), ZIndex = 25,
+		TextXAlignment = Enum.TextXAlignment.Center })
+	texte(soldePoints, "+1 P per minute played", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.49, 0.5), Size = UDim2.fromScale(0.48, 0.55), ZIndex = 23,
+		TextColor3 = Color3.fromRGB(225, 200, 255), TextXAlignment = Enum.TextXAlignment.Left })
+	local function placerPiece() end
 	function bonus.rafraichir()
 		local p = joueur:FindFirstChild("Points")
-		texteSolde.Text = (p and p.Value or 0) .. " P  ·  +1 P per minute played"
+		texteSolde.Text = tostring(p and p.Value or 0)
 		for cle, l in lignes do
 			local niveau = Config.niveauBonus(joueur, cle)
 			l.detail.Text = l.def.texte .. "  ·  level " .. niveau .. " / " .. l.def.max
