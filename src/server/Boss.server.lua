@@ -672,7 +672,7 @@ local function lancerCombat()
 	end
 	typeForce = nil
 	local modele, clic, etiquette, barre = creerBoss(choix.couleur, choix.forme, choix.modele and modeleBoss(choix.modele), choix.hauteur or 40)
-	local pied = BOSS.position -- dans la prairie, posé sur l'herbe
+	local pied = BOSS.position -- au centre de l'arène
 	local base = CFrame.lookAt(pied, Vector3.new(0, pied.Y, 0)) -- regarde vers la statue
 	local racine = modele.PrimaryPart
 	racine.CFrame = base * CFrame.new(0, 80, 0)
@@ -705,8 +705,8 @@ local function lancerCombat()
 	etat:SetAttribute("Fin", c.fin)
 	etat:SetAttribute("Actif", true)
 
-	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans la prairie, entre le centre et les bases ! Frappe-le avec ton arme ou clique dessus. Sors des zones rouges pour esquiver ses attaques !", true)
-	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans la prairie !", "Mythique")
+	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans l'arène ! Prends le portail ARÈNE sur la place, puis frappe-le avec ton arme ou clique dessus. Sors des zones rouges pour esquiver ses attaques !", true)
+	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans l'arène !", "Mythique")
 
 	-- arrivée : il tombe du ciel
 	modele:SetAttribute("Etat", "chute")
@@ -1083,7 +1083,7 @@ task.spawn(function()
 			local reste = etat:GetAttribute("Prochain") - workspace:GetServerTimeNow()
 			if reste <= 60 and not annonce then
 				annonce = true
-				evChat:FireAllClients("[Boss] Un boss arrive dans la prairie (derrière les classements) dans 1 minute ! Prépare-toi.", true)
+				evChat:FireAllClients("[Boss] Un boss arrive dans l'arène dans 1 minute ! Prends le portail ARÈNE sur la place.", true)
 			end
 			if reste <= 0 then
 				annonce = false

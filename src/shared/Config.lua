@@ -557,7 +557,7 @@ Config.BOSS = {
 	intervalle = 1800, -- secondes entre deux boss (30 minutes)
 	premier = 300, -- le premier boss arrive 5 minutes après l'ouverture du serveur
 	duree = 180, -- temps pour le battre (3 minutes)
-	position = Vector3.new(-88, 0, -212), -- dans la prairie entre la place et les bases, entre deux bases
+	position = Vector3.new(-6000, 600, 0), -- au centre de l'arène (une île dans le ciel, portail ARÈNE sur la place)
 	-- forme : golem (frappe le sol, lance des cristaux), araignee (toiles, charges en ligne), slime (sauts, pluie de gelée)
 	types = {
 		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255), forme = "golem" },

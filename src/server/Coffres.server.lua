@@ -127,7 +127,7 @@ local function pointAuSol()
 	parametres.FilterDescendantsInstances = exclus
 	for _ = 1, 20 do
 		local angle = hasard:NextNumber(0, math.pi * 2)
-		local rayon = hasard:NextNumber(150, 320)
+		local rayon = hasard:NextNumber(135, 200) -- entre la place et la route des bases
 		local depart = Vector3.new(math.sin(angle) * rayon, 300, math.cos(angle) * rayon)
 		local resultat = workspace:Raycast(depart, Vector3.new(0, -400, 0), parametres)
 		if resultat and resultat.Normal.Y > 0.8 and resultat.Instance.Name ~= "Arbre" and not resultat.Instance:FindFirstAncestor("Arbre") then

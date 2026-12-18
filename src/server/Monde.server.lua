@@ -11,15 +11,15 @@ local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons
 local Lanterne = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lanterne"))
 
 local RAYON_PLACE = 119 -- place du centre (25 % plus grande)
-local RAYON_BASES = 470
+local RAYON_BASES = 340 -- bases rapprochées du centre (carte beaucoup plus petite)
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
 -- la base est plus courte : de l'entrée (z = -120) jusqu'au muret du fond (z = 20), dans le repère de la base
 local BASE_DEMI_X = 76 -- base rétrécie sur les côtés (nouveau schéma), symétrique
 local BASE_Z_AVANT = -120
 local BASE_Z_FOND = 20
-local RAYON_FORET = { 515, 590 }
-local RAYON_MONTAGNES = { 615, 820 } -- la falaise commence juste derrière la forêt, derrière les bases
+local RAYON_FORET = { 378, 430 }
+local RAYON_MONTAGNES = { 465, 670 } -- la falaise commence juste derrière la forêt, derrière les bases
 local TAILLE_CARTE = 3200
 -- (plus de lac : son rond de sable sans eau était laid)
 
@@ -404,7 +404,7 @@ do
 		local plateau = lisse((d - 14) / 30)
 		h += plateau * (noise(x / 90, z / 90, 21.1) * 10 + noise(x / 35, z / 35, 4.4) * 3)
 		-- montagnes : elles montent derrière le plateau, de plus en plus hautes en s'éloignant
-		local m = math.clamp((d - 120) / 260, 0, 1)
+		local m = math.clamp((d - 90) / 230, 0, 1) -- (montagnes plus proches : carte plus petite)
 		if m > 0 then
 			local force = m ^ 1.4 * (0.75 + 0.35 * noise(x / 700, z / 700, 31.7))
 			h += force * HAUTEUR_MONTAGNES * cretes(x, z)
@@ -1161,7 +1161,7 @@ task.spawn(function()
 		return hasard:NextNumber(1.7, 2.5)
 	end
 	-- forêt dense
-	for numero = 1, 280 do -- (moitié moins d'arbres qu'avant : la carte respire)
+	for numero = 1, 170 do -- (carte plus petite : moins d'arbres)
 		pause(numero)
 		local position = pointAuHasard(RAYON_FORET[1], DEBUT_MONTAGNES - 60)
 		if endroitLibre(position, 10) then

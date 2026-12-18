@@ -9,8 +9,19 @@ local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons
 
 local joueur = Players.LocalPlayer
 -- l'île des parcours est loin de la carte : le serveur donne sa position
+-- (et l'arène des boss aussi : même mer de nuages en dessous)
+local origineActuelle = workspace:GetAttribute("OrigineParcours") or Vector3.new(6000, 600, 0)
 local function origine()
-	return workspace:GetAttribute("OrigineParcours") or Vector3.new(6000, 600, 0)
+	return origineActuelle
+end
+local function ileProche(position)
+	for _, nom in { "OrigineParcours", "OrigineArene" } do
+		local o = workspace:GetAttribute(nom)
+		if o and (Vector3.new(position.X, 0, position.Z) - Vector3.new(o.X, 0, o.Z)).Magnitude < 1500 then
+			return o
+		end
+	end
+	return nil
 end
 local HAUTEUR_ILE = origine().Y
 
@@ -95,13 +106,23 @@ end)
 RunService.Heartbeat:Connect(function()
 	local perso = joueur.Character
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-	local o = origine()
-	local enHaut = racine ~= nil and (Vector3.new(racine.Position.X, 0, racine.Position.Z) - Vector3.new(o.X, 0, o.Z)).Magnitude < 1500
+	local o = racine and ileProche(racine.Position)
+	local enHaut = o ~= nil
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if enHaut and nuages and o ~= origineActuelle then
+		nuages:Destroy() -- on est passé d'une île à l'autre
+		nuages = nil
+	end
 	if enHaut and not nuages then
+		origineActuelle = o
+		HAUTEUR_ILE = o.Y
+		if vent then
+			vent:Destroy()
+			vent = nil
+		end
 		nuages = creerNuages()
 		demarrerVent()
-		if atmosphere then
+		if atmosphere and not densiteNormale then
 			densiteNormale = atmosphere.Density
 			atmosphere.Density = math.max(atmosphere.Density, 0.45)
 		end
@@ -114,6 +135,7 @@ RunService.Heartbeat:Connect(function()
 		end
 		if atmosphere and densiteNormale then
 			atmosphere.Density = densiteNormale
+			densiteNormale = nil
 		end
 	end
 end)

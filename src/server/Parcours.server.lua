@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Lanterne = require(Shared:WaitForChild("Lanterne"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evNotif = remotes:WaitForChild("Notification")
 local evFini = remotes:FindFirstChild("ParcoursFini") or Instance.new("RemoteEvent")
@@ -405,6 +406,37 @@ do
 		end
 	end)
 
+	-- arbres et fleurs de tes packs dans l'herbe autour de l'arène
+	task.spawn(function()
+		task.wait(3.5)
+		local fleurs = modelesPack({ "fleur", "flower" })
+		local arbres = modelesPack({ "arbre", "tree" })
+		local centre = Config.BOSS.position
+		local function libre(a)
+			return math.abs((a + math.pi) % (2 * math.pi) - math.pi) > math.rad(20) -- pas sur le chemin du portail
+		end
+		if #arbres > 0 then
+			for k = 0, 13 do
+				local a = (k + 0.5) / 14 * math.pi * 2 + hasardDeco:NextNumber(-0.08, 0.08)
+				if libre(a) then
+					local r = hasardDeco:NextNumber(88, 94)
+					poser(arbres[hasardDeco:NextInteger(1, #arbres)], centre + Vector3.new(math.cos(a) * r, -0.2, -math.sin(a) * r), hasardDeco:NextNumber(18, 24),
+						hasardDeco:NextNumber(0, 6.28))
+				end
+			end
+		end
+		if #fleurs > 0 then
+			for _ = 1, 70 do
+				local a = hasardDeco:NextNumber(0, math.pi * 2)
+				if libre(a) then
+					local r = hasardDeco:NextNumber(80, 96)
+					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], centre + Vector3.new(math.cos(a) * r, -0.2, -math.sin(a) * r), hasardDeco:NextNumber(1.3, 2.2),
+						hasardDeco:NextNumber(0, 6.28))
+				end
+			end
+		end
+	end)
+
 	-- (plus de ruisseau ni de cascade : demandé)
 end
 local depart = ORIGINE * CFrame.new(0, 0.5, 0)
@@ -651,6 +683,109 @@ for _, objet in dossier:GetDescendants() do
 	end
 end
 
+-- ===== Arène des boss =====
+-- Une grande île ronde dans le ciel, loin de la carte (de l'autre côté du parcours) : les boss apparaissent ici.
+-- Un portail ARÈNE sur la place y emmène, un portail RETOUR ramène sur la place.
+local ORIGINE_ARENE = CFrame.new(Config.BOSS.position)
+workspace:SetAttribute("OrigineArene", ORIGINE_ARENE.Position)
+local RAYON_ARENE = 76 -- le sol de combat (le boss reste à 42 studs du centre)
+local arriveeArene = ORIGINE_ARENE * CFrame.new(RAYON_ARENE - 12, 0.5, 0) * CFrame.Angles(0, math.rad(90), 0) -- regarde le centre
+local dossierArene = Instance.new("Folder")
+dossierArene.Name = "Arene"
+dossierArene.Parent = workspace
+do
+	local function morceau(props)
+		props.Parent = dossierArene
+		return bloc(props)
+	end
+	local function rond(diametre, hauteur, cf, props)
+		props.Parent = dossierArene
+		return cylindre(diametre, hauteur, cf, props)
+	end
+	local PIERRE = Color3.fromRGB(214, 206, 196)
+	local PIERRE_FONCEE = Color3.fromRGB(150, 140, 160)
+	local ACCENT = Color3.fromRGB(255, 120, 110)
+	-- sol de combat : dalles claires, deux anneaux plus foncés et un grand emblème au centre (dessus pile à la hauteur du boss)
+	rond(RAYON_ARENE * 2, 2, ORIGINE_ARENE * CFrame.new(0, -1, 0), { Name = "SolArene", Material = Enum.Material.Cobblestone, Color = PIERRE })
+	rond(RAYON_ARENE * 2 + 3, 1.6, ORIGINE_ARENE * CFrame.new(0, -1.1, 0), { Name = "BordureSol", Material = Enum.Material.Slate, Color = PIERRE_FONCEE })
+	for _, anneau in { { 112, 2.2 }, { 46, 1.6 } } do
+		rond(anneau[1], 0.12, ORIGINE_ARENE * CFrame.new(0, 0.04, 0), { Name = "Anneau", Material = Enum.Material.Slate, Color = PIERRE_FONCEE, CanCollide = false })
+		rond(anneau[1] - anneau[2] * 2, 0.14, ORIGINE_ARENE * CFrame.new(0, 0.05, 0), { Name = "Dalles", Material = Enum.Material.Cobblestone, Color = PIERRE,
+			CanCollide = false })
+	end
+	rond(18, 0.16, ORIGINE_ARENE * CFrame.new(0, 0.06, 0), { Name = "Embleme", Material = Enum.Material.Slate, Color = ACCENT:Lerp(PIERRE_FONCEE, 0.45),
+		CanCollide = false })
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		morceau({ Name = "RayonEmbleme", Size = Vector3.new(1.4, 0.15, 12), CFrame = ORIGINE_ARENE * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.06, -15),
+			Material = Enum.Material.Slate, Color = PIERRE_FONCEE, CanCollide = false })
+	end
+
+	-- l'île : herbe bien verte autour de l'arène, puis des couches de terre et de roche qui se resserrent dessous
+	rond(RAYON_ARENE * 2 + 44, 3, ORIGINE_ARENE * CFrame.new(0, -1.7, 0), { Name = "HerbeArene", Material = Enum.Material.Grass, Color = Color3.fromRGB(110, 200, 90) })
+	rond(RAYON_ARENE * 2 + 48, 1.6, ORIGINE_ARENE * CFrame.new(0, -2.6, 0), { Name = "RebordHerbe", Material = Enum.Material.LeafyGrass, Color = Color3.fromRGB(88, 170, 72) })
+	local couches = { { 196, Color3.fromRGB(132, 94, 66) }, { 176, Color3.fromRGB(118, 84, 60) }, { 150, Color3.fromRGB(122, 112, 128) },
+		{ 116, Color3.fromRGB(108, 98, 116) }, { 78, Color3.fromRGB(96, 88, 106) }, { 40, Color3.fromRGB(86, 78, 96) } }
+	for k, couche in couches do
+		rond(couche[1], 10, ORIGINE_ARENE * CFrame.new(0, -4 - k * 9, 0), { Name = "DessousIle", Material = k <= 2 and Enum.Material.Ground or Enum.Material.Rock,
+			Color = couche[2] })
+	end
+
+	-- muret rond tout autour (ouvert vers le portail de retour), avec des piliers et des lanternes
+	local segments = 56
+	local OUVERTURE = math.rad(14)
+	for k = 0, segments - 1 do
+		local a = (k + 0.5) / segments * math.pi * 2
+		local ecart = math.abs((a + math.pi) % (2 * math.pi) - math.pi)
+		if ecart > OUVERTURE then
+			local longueur = 2 * math.pi * (RAYON_ARENE + 1.5) / segments + 0.25
+			local cf = ORIGINE_ARENE * CFrame.Angles(0, -a, 0) * CFrame.new(RAYON_ARENE + 1.5, 0, 0) * CFrame.Angles(0, math.rad(90), 0)
+			morceau({ Name = "Muret", Size = Vector3.new(longueur, 2.6, 2.4), CFrame = cf * CFrame.new(0, 1.3, 0), Material = Enum.Material.Slate, Color = PIERRE_FONCEE })
+			morceau({ Name = "DessusMuret", Size = Vector3.new(longueur + 0.05, 0.5, 3), CFrame = cf * CFrame.new(0, 2.85, 0), Material = Enum.Material.Cobblestone,
+				Color = PIERRE })
+		end
+	end
+	for k = 1, 7 do
+		local a = k / 8 * math.pi * 2
+		local cf = ORIGINE_ARENE * CFrame.Angles(0, -a, 0) * CFrame.new(RAYON_ARENE + 1.5, 0, 0)
+		rond(4.2, 12, cf * CFrame.new(0, 6, 0), { Name = "Pilier", Material = Enum.Material.Slate, Color = PIERRE_FONCEE })
+		rond(5.4, 1, cf * CFrame.new(0, 0.5, 0), { Name = "PiedPilier", Material = Enum.Material.Cobblestone, Color = PIERRE })
+		rond(5.4, 1, cf * CFrame.new(0, 12.3, 0), { Name = "ChapiteauPilier", Material = Enum.Material.Cobblestone, Color = PIERRE })
+		morceau({ Name = "Gemme", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.6, CFrame = cf * CFrame.new(0, 13.6, 0), Material = Enum.Material.Neon,
+			Color = ACCENT, CanCollide = false })
+		Lanterne.creer(cf * CFrame.new(-2.7, 8, 0), dossierArene, 1.3) -- côté arène
+	end
+
+	-- murs invisibles au bord de l'île : on ne tombe pas pendant le combat
+	local NOMBRE = 32
+	local rayonMur = RAYON_ARENE + 24
+	for k = 0, NOMBRE - 1 do
+		local a = k / NOMBRE * math.pi * 2
+		morceau({ Name = "LimiteArene", Size = Vector3.new(2 * math.pi * rayonMur / NOMBRE + 2, 80, 3),
+			CFrame = ORIGINE_ARENE * CFrame.Angles(0, a, 0) * CFrame.new(0, 38, -rayonMur), Transparency = 1 })
+	end
+	-- et si quelqu'un tombe quand même : retour à l'entrée de l'arène
+	local videArene = morceau({ Name = "VideArene", Size = Vector3.new(1024, 4, 1024), CFrame = ORIGINE_ARENE * CFrame.new(0, -110, 0), Transparency = 1,
+		CanCollide = false })
+	local tombeArene = {}
+	videArene.Touched:Connect(function(partie)
+		local joueur, modele = personnageDe(partie)
+		if not joueur or tombeArene[joueur] then
+			return
+		end
+		tombeArene[joueur] = true
+		if vraimentLa(modele, function(pos)
+			return pos.Y < videArene.Position.Y + 30
+		end) then
+			teleporter(modele, arriveeArene)
+		end
+		tombeArene[joueur] = nil
+	end)
+	-- chemin pavé jusqu'au portail de retour
+	morceau({ Name = "CheminArene", Size = Vector3.new(18, 0.3, 9), CFrame = ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 7, 0.15, 0), Material = Enum.Material.Cobblestone,
+		Color = PIERRE })
+end
+
 -- ===== Portails =====
 local function hauteurPlace()
 	while workspace:GetAttribute("HauteurPlace") == nil do
@@ -760,6 +895,16 @@ task.spawn(function()
 	end
 	passage(zoneAller, depart * CFrame.new(-20, 0, 0) * CFrame.Angles(0, math.rad(-90), 0), "Bienvenue sur l'île des parcours ! Choisis : facile, moyen ou difficile.")
 	passage(zoneRetour, retourPlace, nil)
+
+	-- portail ARÈNE sur la place (entre les deux allées de 225° et 270°), et son retour dans l'arène
+	local angleArene = math.rad(247.5)
+	local positionArene = Vector3.new(math.sin(angleArene) * 97, sol, math.cos(angleArene) * 97)
+	local cfPlaceArene = CFrame.lookAt(positionArene, Vector3.new(0, sol, 0))
+	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARÈNE", workspace)
+	local zoneRetourArene = creerPortail(ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 15, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255),
+		"RETOUR", dossierArene)
+	passage(zoneArene, arriveeArene, "Bienvenue dans l'arène ! C'est ici que les boss apparaissent.")
+	passage(zoneRetourArene, cfPlaceArene * CFrame.new(0, 1, -8), nil)
 end)
 
 Players.PlayerRemoving:Connect(function(joueur)
