@@ -615,7 +615,8 @@ do
 				for _, id in REFUSES do
 					if valeur:find(id, 1, true) then
 						print(("[Refusé] enlevé : %s (%s = %s)"):format(objet:GetFullName(), prop, id))
-						if objet:IsA("Decal") then
+						-- un effet sans son image s'affiche en carrés noirs ou blancs : on l'enlève complètement
+						if objet:IsA("Decal") or objet:IsA("ParticleEmitter") or objet:IsA("Beam") or objet:IsA("Trail") then
 							objet:Destroy()
 						else
 							pcall(function()
