@@ -20,7 +20,8 @@ local BASE_Z_AVANT = -120
 local BASE_Z_FOND = 20
 local RAYON_FORET = { 378, 430 }
 local RAYON_MONTAGNES = { 465, 670 } -- la falaise commence juste derrière la forêt, derrière les bases
-local TAILLE_CARTE = 3200
+-- la carte est ronde : rien au-delà de ce rayon (plus de coins carrés, beaucoup moins de terrain à afficher)
+local RAYON_CARTE = 1136
 -- (plus de lac : son rond de sable sans eau était laid)
 
 -- Améliorations de base : chaque coin de fouille débloqué fait creuser un pet de plus
@@ -200,7 +201,7 @@ Lighting.GeographicLatitude = 35
 terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(104, 160, 70))
 terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(165, 155, 140))
 terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(240, 245, 250))
-terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
+terrain:FillCylinder(CFrame.new(0, -6, 0), 12, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
 
 -- vraie hauteur du sol, mesurée avec un rayon (pour ne rien poser à moitié dans la terre)
 local rayonTerrain = RaycastParams.new()
@@ -226,7 +227,7 @@ local SOL = mesurerSol()
 -- S'il est plus haut, on refait le sol un peu plus bas.
 if math.abs(SOL) > 0.1 then
 	terrain:Clear()
-	terrain:FillBlock(CFrame.new(0, -6 - SOL, 0), Vector3.new(TAILLE_CARTE, 12, TAILLE_CARTE), Enum.Material.LeafyGrass)
+	terrain:FillCylinder(CFrame.new(0, -6 - SOL, 0), 12, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
 	task.wait(0.1)
 	SOL = mesurerSol()
 end
@@ -419,7 +420,7 @@ do
 		-- bord de la falaise : la même place qu'avant, qui ondule doucement
 		local bord = R + noise(math.cos(a) * 4, math.sin(a) * 4, 3.1) * 9 + noise(math.cos(a) * 18, math.sin(a) * 18, 7.3) * 3
 		local d = r - bord
-		if d < -6 then
+		if d < -6 or r > RAYON_CARTE then
 			return nil, d
 		end
 		local hautFalaise = HAUT_FALAISE + noise(math.cos(a) * 6, math.sin(a) * 6, 11.9) * 9
@@ -437,6 +438,8 @@ do
 			-- quelques gros massifs en plus (silhouette variée)
 			h += force * 120 * math.max(0, noise(x / 420, z / 420, 41.3))
 		end
+		-- tout au bord de la carte ronde, le relief redescend doucement jusqu'au sol (pas de mur coupé net)
+		h *= 1 - lisse((r - (RAYON_CARTE - 140)) / 140)
 		return h, d
 	end
 	reliefTerrain.hauteur = hauteur
@@ -452,6 +455,12 @@ do
 			-- tuile entièrement dans la carte (loin du bord de la falaise) : rien à faire
 			local plusLoin = math.sqrt(math.max(math.abs(x0), math.abs(x0 + TUILE * RES)) ^ 2 + math.max(math.abs(z0), math.abs(z0 + TUILE * RES)) ^ 2)
 			if plusLoin < R - 30 then
+				continue
+			end
+			-- tuile entièrement hors de la carte ronde (les coins) : rien à faire
+			local procheX = math.max(0, math.max(x0, -(x0 + TUILE * RES)))
+			local procheZ = math.max(0, math.max(z0, -(z0 + TUILE * RES)))
+			if math.sqrt(procheX ^ 2 + procheZ ^ 2) > RAYON_CARTE then
 				continue
 			end
 			-- hauteurs des colonnes (avec une colonne de bord tout autour pour la pente)
