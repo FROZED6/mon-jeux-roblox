@@ -88,6 +88,11 @@ local function chargerJoueur(joueur)
 		if ok then
 			break
 		end
+		-- dans Studio sans l'accès aux services API : inutile de réessayer (les joueurs attendaient 10 secondes pour rien)
+		local texte = string.lower(tostring(donnees))
+		if texte:find("studio", 1, true) or texte:find("403", 1, true) or texte:find("access", 1, true) then
+			break
+		end
 		task.wait(essai)
 	end
 	if ok then

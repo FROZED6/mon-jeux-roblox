@@ -6,8 +6,8 @@ local HttpService = game:GetService("HttpService")
 
 local joueur = Players.LocalPlayer
 local playerGui = joueur:WaitForChild("PlayerGui")
-local donneesTop = ReplicatedStorage:WaitForChild("Classements")
-local panneaux = workspace:WaitForChild("Classements")
+local donneesTop = ReplicatedStorage:WaitForChild("Classements", math.huge)
+local panneaux = workspace:WaitForChild("Classements", math.huge)
 
 local HAUTEUR_LIGNE = 92 -- en pixels (le panneau fait 1000 x 1300 pixels)
 

@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-local carte = workspace:WaitForChild("Carte")
+local carte = workspace:WaitForChild("Carte", math.huge)
 local DISTANCE = 220
 local VITESSE_TAPIS = 3.2 -- studs par seconde
 

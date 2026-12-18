@@ -1502,7 +1502,7 @@ local function formaterArgent(n)
 end
 
 task.spawn(function()
-	local argent = joueur:WaitForChild("leaderstats"):WaitForChild("Argent")
+	local argent = joueur:WaitForChild("leaderstats", math.huge):WaitForChild("Argent", math.huge)
 	local echelle = ui("UIScale", barreArgent)
 	local avant = argent.Value
 	montant.Text = formaterArgent(argent.Value)
@@ -1593,8 +1593,8 @@ local function majObjectif()
 	tween(jauge, 0.3, { Size = UDim2.fromScale(math.clamp(argent.Value / cible, 0, 1), 1) })
 end
 task.spawn(function()
-	local stats = joueur:WaitForChild("leaderstats")
-	stats:WaitForChild("Argent").Changed:Connect(majObjectif)
+	local stats = joueur:WaitForChild("leaderstats", math.huge)
+	stats:WaitForChild("Argent", math.huge).Changed:Connect(majObjectif)
 	local r = stats:WaitForChild("Rebirths", 10)
 	if r then
 		r.Changed:Connect(majObjectif)
@@ -2463,7 +2463,7 @@ for nom, o in onglets do
 end
 
 task.spawn(function()
-	local inventaire = joueur:WaitForChild("Inventaire")
+	local inventaire = joueur:WaitForChild("Inventaire", math.huge)
 	local function surveiller(compteur)
 		compteur.Changed:Connect(function()
 			if sac.Visible then
@@ -2485,7 +2485,7 @@ task.spawn(function()
 			rafraichirSac()
 		end
 	end)
-	local geodes = joueur:WaitForChild("Geodes")
+	local geodes = joueur:WaitForChild("Geodes", math.huge)
 	for _, compteur in geodes:GetChildren() do
 		surveiller(compteur)
 	end

@@ -11,7 +11,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local Sons = require(Shared:WaitForChild("Sons"))
 
-local carte = workspace:WaitForChild("Carte")
+local carte = workspace:WaitForChild("Carte", math.huge)
 local VITESSE = 5 -- studs par seconde (un gros pet marche un peu plus vite)
 local DISTANCE_VISIBLE = 350
 local POLICE = Enum.Font.LuckiestGuy

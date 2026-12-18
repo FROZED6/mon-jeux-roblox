@@ -218,7 +218,7 @@ do
 	end)
 	-- gros effet quand le rebirth est fait
 	task.spawn(function()
-		local stats = joueur:WaitForChild("leaderstats")
+		local stats = joueur:WaitForChild("leaderstats", math.huge)
 		local valeur = stats:WaitForChild("Rebirths", 30)
 		if not valeur then
 			return
