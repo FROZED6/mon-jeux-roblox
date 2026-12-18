@@ -557,6 +557,74 @@ end
 
 terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 190, 140))
 
+-- ===== Falaises cartoon tout autour de la carte =====
+-- De grosses colonnes de roche arrondies (gris-violet), serrées les unes contre les autres devant la paroi,
+-- avec un chapeau d'herbe bien vert qui déborde en boules : simple et mignon, pas réaliste.
+-- Une rangée haute (le bord du plateau) et une rangée plus basse devant, pour un effet en marches.
+task.spawn(function()
+	local hasardF = Random.new(77) -- son propre hasard : le reste de la carte ne change pas
+	local falaises = Instance.new("Model")
+	falaises.Name = "FalaisesCartoon"
+	pcall(function()
+		falaises.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+	end)
+	falaises.Parent = workspace
+	local ROCHES = { Color3.fromRGB(128, 116, 150), Color3.fromRGB(118, 108, 142), Color3.fromRGB(140, 128, 162), Color3.fromRGB(124, 118, 146) }
+	local HERBE = Color3.fromRGB(122, 204, 86)
+	local LISSE = Enum.Material.SmoothPlastic
+	local function colonne(position, diametre, hauteurCol)
+		local couleur = ROCHES[hasardF:NextInteger(1, #ROCHES)]
+		local base = CFrame.new(position)
+		local function cyl(d, h, y, c, nom)
+			return part({ Name = nom, Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, d, d), CFrame = base * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = c, Material = LISSE, CastShadow = false, CanQuery = false, CanTouch = false, Parent = falaises })
+		end
+		cyl(diametre, hauteurCol + 8, (hauteurCol - 8) / 2, couleur, "Colonne")
+		-- deux ou trois strates un peu plus foncées qui dépassent (style dessin animé)
+		local y = hasardF:NextNumber(14, 22)
+		while y < hauteurCol - 12 do
+			cyl(diametre + 0.9, 1.6, y, couleur:Lerp(Color3.fromRGB(60, 50, 80), 0.18), "Strate")
+			y += hasardF:NextNumber(22, 34)
+		end
+		-- chapeau d'herbe arrondi qui déborde
+		cyl(diametre + 2.4, 3, hauteurCol + 0.6, HERBE, "Herbe")
+		cyl(diametre + 1.2, 1.4, hauteurCol + 2.6, HERBE:Lerp(Color3.new(1, 1, 1), 0.1), "DessusHerbe")
+		for _ = 1, hasardF:NextInteger(2, 3) do
+			local a = hasardF:NextNumber(0, math.pi * 2)
+			local taille = hasardF:NextNumber(3.4, 5.2) * math.clamp(diametre / 16, 0.8, 1.4)
+			part({ Name = "BouleHerbe", Shape = Enum.PartType.Ball, Size = Vector3.one * taille,
+				CFrame = base * CFrame.new(math.cos(a) * (diametre / 2 + 0.4), hauteurCol - 0.4, math.sin(a) * (diametre / 2 + 0.4)),
+				Color = HERBE:Lerp(Color3.fromRGB(70, 150, 60), hasardF:NextNumber(0, 0.25)), Material = LISSE, CastShadow = false, CanQuery = false, CanTouch = false,
+				Parent = falaises })
+		end
+	end
+	local R = DEBUT_MONTAGNES
+	local a = 0
+	local nombre = 0
+	while a < math.pi * 2 do
+		local diametre = hasardF:NextNumber(13, 22)
+		local x, z = math.cos(a) * R, math.sin(a) * R
+		local _, d = reliefTerrain.hauteur(x, z)
+		local bord = R - (d or 0)
+		local direction = Vector3.new(math.cos(a), 0, math.sin(a))
+		-- rangée haute : juste devant la paroi, le dessus à hauteur du plateau (en zigzag)
+		colonne(direction * (bord + hasardF:NextNumber(2, 5)), diametre, HAUT_FALAISE + hasardF:NextNumber(-16, 5))
+		-- rangée basse devant (pas partout)
+		if hasardF:NextNumber() < 0.6 then
+			local petit = diametre * hasardF:NextNumber(0.7, 0.9)
+			colonne(direction * (bord - diametre * 0.45) + Vector3.new(-direction.Z, 0, direction.X) * hasardF:NextNumber(-3, 3), petit,
+				HAUT_FALAISE * hasardF:NextNumber(0.38, 0.7))
+		end
+		a += diametre * 0.7 / R
+		nombre += 1
+		if nombre % 25 == 0 then
+			task.wait()
+		end
+	end
+	print(("[Falaises] %d colonnes cartoon autour de la carte"):format(nombre))
+end)
+
+
 -- ===== Végétation =====
 local foret = Instance.new("Folder")
 foret.Name = "Foret"
