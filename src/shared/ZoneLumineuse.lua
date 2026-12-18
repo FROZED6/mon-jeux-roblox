@@ -125,49 +125,69 @@ function ZoneLumineuse.creer(cfSol, diametre, couleur, titre, sousTitre, parent,
 	return zone
 end
 
--- Zone plate (2D) collée à la boutique : un disque lisse et un anneau néon qui pulse, rien qui monte en hauteur,
--- mais seulement la moitié avant se voit : le disque est centré
--- sur le bord du plancher, sa moitié arrière est cachée dans le plancher de la boutique.
+-- Zone plate (2D) collée à la boutique, façon PORTAIL HOLOGRAPHIQUE bleu, tout au sol (rien ne monte en hauteur) :
+-- un fond bleu nuit, un voile holographique animé (matière ForceField : il ondule tout seul), des cercles lumineux
+-- qui partent du bord de la boutique comme des ondes, et un contour néon qui pulse doucement.
+-- Seule la moitié avant se voit : le disque est centré sur le bord du plancher, sa moitié arrière est cachée dedans.
 -- cfBord = milieu du bord avant de la boutique, le demi-cercle visible va vers l'avant (-Z de cfBord).
 -- Retourne la pièce de détection (attribut DemiCercle = true : seul le côté avant compte).
-function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone)
+local BLEU_HOLO = Color3.fromRGB(90, 200, 255)
+function ZoneLumineuse.creerDemi(cfBord, rayon, _couleur, _titre, parent, nomZone)
+	local couleur = BLEU_HOLO
 	local modele = Instance.new("Model")
 	modele.Name = "ZoneLumineuse"
 	modele.Parent = parent
 	local diametre = rayon * 2
-	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.55)
-	local fonce = couleur:Lerp(Color3.new(0, 0, 0), 0.55)
+	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.45)
 	local couche = CFrame.Angles(0, 0, math.rad(90)) -- un cylindre couché devient un disque posé à plat
-	-- disque sombre (bord), puis disque coloré : des cylindres lisses, pas de triangles
-	piece(modele, { Name = "FondZone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, diametre + 0.6, diametre + 0.6),
-		CFrame = cfBord * CFrame.new(0, 0.05, 0) * couche, Color = fonce, Material = Enum.Material.SmoothPlastic })
+	-- fond bleu nuit (avec un fin bord plus clair)
+	piece(modele, { Name = "BordFondZone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, diametre + 0.7, diametre + 0.7),
+		CFrame = cfBord * CFrame.new(0, 0.04, 0) * couche, Color = Color3.fromRGB(40, 90, 150), Material = Enum.Material.SmoothPlastic })
+	piece(modele, { Name = "FondZone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, diametre + 0.3, diametre + 0.3),
+		CFrame = cfBord * CFrame.new(0, 0.06, 0) * couche, Color = Color3.fromRGB(12, 26, 58), Material = Enum.Material.SmoothPlastic })
+	-- voile holographique animé : c'est aussi la pièce de détection
 	local zone = piece(modele, { Name = nomZone, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, diametre, diametre),
-		CFrame = cfBord * CFrame.new(0, 0.12, 0) * couche, Color = couleur, Material = Enum.Material.SmoothPlastic, Transparency = 0.35 })
+		CFrame = cfBord * CFrame.new(0, 0.12, 0) * couche, Color = couleur, Material = Enum.Material.ForceField, Transparency = 0 })
 	zone:SetAttribute("DemiCercle", true)
 	-- angle 0..pi : de la droite à la gauche en passant par l'avant (-Z)
 	local function surArc(r, a, y)
 		return cfBord * CFrame.new(math.cos(a) * r, y, -math.sin(a) * r) * CFrame.Angles(0, a + math.pi / 2, 0)
 	end
-	-- anneau lumineux du contour (moitié avant), qui pulse
-	local anneau = {}
-	local MORCEAUX = 20
-	for k = 0, MORCEAUX - 1 do
-		local a = math.pi * (k + 0.5) / MORCEAUX
-		local p = piece(modele, { Name = "AnneauZone", Size = Vector3.new(math.pi * rayon / MORCEAUX + 0.08, 0.06, 0.5), CFrame = surArc(rayon, a, 0.2),
-			Color = clair, Material = Enum.Material.Neon })
-		table.insert(anneau, p)
+	local function arc(r, epaisseur, y, couleurArc, transparence, morceaux)
+		local liste = {}
+		for k = 0, morceaux - 1 do
+			local a = math.pi * (k + 0.5) / morceaux
+			table.insert(liste, piece(modele, { Name = "ArcZone", Size = Vector3.new(math.pi * r / morceaux + 0.06, 0.04, epaisseur), CFrame = surArc(r, a, y),
+				Color = couleurArc, Material = Enum.Material.Neon, Transparency = transparence }))
+		end
+		return liste
 	end
-	-- (zone plate : pas de pointillés, pas de mur de lumière ni d'étincelles qui montent)
-	-- une lumière douce juste au-dessus du sol, pour que la zone brille un peu
+	-- ondes : 3 demi-cercles fins qui s'allument l'un après l'autre, du centre vers le bord
+	local ondes = {}
+	for i, f in { 0.33, 0.58, 0.82 } do
+		ondes[i] = arc(rayon * f, 0.18, 0.15 + i * 0.002, clair, 1, math.max(8, math.floor(16 * f)))
+	end
+	-- (l'animation des ondes est faite chez chaque joueur : ZonesHolo.client, rien à envoyer par le réseau)
+	local CollectionService = game:GetService("CollectionService")
+	for i, liste in ondes do
+		for _, p in liste do
+			p:SetAttribute("Onde", i)
+			CollectionService:AddTag(p, "OndeZone")
+		end
+	end
+	-- contour lumineux (moitié avant), qui pulse doucement
+	local anneau = arc(rayon, 0.45, 0.18, clair, 0.25, 22)
+	for _, p in anneau do
+		TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6 }):Play()
+	end
+	-- une lumière douce juste au-dessus du sol
 	local lueur = piece(modele, { Name = "LueurZone", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cfBord * CFrame.new(0, 0.4, -rayon * 0.45), Transparency = 1 })
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = couleur
 	lumiere.Range = diametre
-	lumiere.Brightness = 1
+	lumiere.Brightness = 0.8
+	lumiere.Shadows = false
 	lumiere.Parent = lueur
-	for _, p in anneau do
-		TweenService:Create(p, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.45 }):Play()
-	end
 	return zone
 end
 
