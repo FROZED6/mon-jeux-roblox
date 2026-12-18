@@ -1910,8 +1910,7 @@ task.spawn(function()
 	local ACIER = Color3.fromRGB(70, 72, 80)
 
 	-- socle en pierre avec une marche devant
-	bloc("Socle", Vector3.new(30, 0.8, 24), CFrame.new(0, 0.1, -2), PIERRE, Enum.Material.Slate)
-	bloc("Marche", Vector3.new(26, 0.4, 3), CFrame.new(0, -0.1, -15.2), PIERRE, Enum.Material.Slate)
+	bloc("Socle", Vector3.new(25, 0.8, 17), CFrame.new(0, 0.1, 0), PIERRE, Enum.Material.Slate) -- juste sous l'armurerie
 	bloc("Plancher", Vector3.new(24, 1, 16), CFrame.new(0, 0.5, 0), PIERRE_FONCEE, Enum.Material.Cobblestone)
 
 	-- murs à colombages : crépi clair avec des poutres en bois apparentes
@@ -2227,7 +2226,7 @@ task.spawn(function()
 
 	-- zone au sol, plus grande et lumineuse : on entre, l'armurerie s'ouvre (côté joueur)
 	local ZoneLumineuse = require(Shared:WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(90, 150, 255), "ARMORY", modele, "ZoneArmes")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.25, -8.1), 9, Color3.fromRGB(90, 150, 255), nil, modele, "ZoneArmes")
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false

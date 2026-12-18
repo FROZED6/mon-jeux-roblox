@@ -158,7 +158,7 @@ local function triangle(parent, a, b, c, epaisseur, props)
 end
 
 -- demi-disque plat posé au sol, collé à la boutique : cfBord = milieu du bord droit (contre le comptoir),
--- le demi-cercle s'étend vers l'avant (-Z de cfBord). Rien en 3D : juste des couleurs au sol et un texte peint dessus.
+-- le demi-cercle s'étend vers l'avant (-Z de cfBord) : couleurs au sol, liseré qui pulse, mur de lumière bas et étincelles.
 -- Retourne la pièce de détection (cylindre couché invisible, attribut DemiCercle = true : seul le côté avant compte).
 function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, titre, parent, nomZone)
 	local modele = Instance.new("Model")
@@ -176,48 +176,68 @@ function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, titre, parent, nomZone)
 			triangle(modele, centre, p1, p2, 0.1, props)
 		end
 	end
-	-- bordure foncée, puis le demi-disque coloré, puis un petit demi-disque clair au centre
+	-- bordure foncée, puis le demi-disque coloré (sans rond clair au centre ni texte au sol)
 	demiDisque(rayon + 0.5, 0.05, { Name = "BordZone", Color = fonce, Material = Enum.Material.SmoothPlastic })
-	demiDisque(rayon, 0.1, { Name = "FondZone", Color = couleur, Material = Enum.Material.SmoothPlastic })
-	demiDisque(rayon * 0.55, 0.14, { Name = "CoeurZone", Color = clair, Material = Enum.Material.SmoothPlastic })
+	demiDisque(rayon, 0.1, { Name = "FondZone", Color = couleur, Material = Enum.Material.SmoothPlastic, Transparency = 0.15 })
 	-- liseré lumineux le long de l'arc (à plat, il pulse doucement)
 	local liseres = {}
-	local r = rayon + 0.2
-	for k = 0, PARTS - 1 do
-		local a = math.pi * (k + 0.5) / PARTS
-		local longueur = 2 * r * math.sin(math.pi / PARTS / 2) + 0.06
-		local p = piece(modele, { Name = "LisereZone", Size = Vector3.new(longueur, 0.06, 0.32),
-			CFrame = cfBord * CFrame.new(math.cos(a) * r, 0.17, -math.sin(a) * r) * CFrame.Angles(0, a + math.pi / 2, 0),
-			Color = clair, Material = Enum.Material.Neon })
-		table.insert(liseres, p)
+	local function arc(r, y, nom, largeur, unSurDeux)
+		local morceaux = 24
+		for k = 0, morceaux - 1 do
+			if unSurDeux and k % 2 == 1 then
+				continue
+			end
+			local a = math.pi * (k + 0.5) / morceaux
+			local longueur = 2 * r * math.sin(math.pi / morceaux / 2) + (unSurDeux and 0 or 0.06)
+			local p = piece(modele, { Name = nom, Size = Vector3.new(longueur, 0.06, largeur),
+				CFrame = cfBord * CFrame.new(math.cos(a) * r, y, -math.sin(a) * r) * CFrame.Angles(0, a + math.pi / 2, 0),
+				Color = clair, Material = Enum.Material.Neon })
+			table.insert(liseres, p)
+		end
 	end
+	arc(rayon + 0.2, 0.17, "LisereZone", 0.4, false)
+	arc(rayon * 0.72, 0.15, "PointilleZone", 0.25, true) -- petit arc intérieur en pointillés
 	for _, p in liseres do
 		TweenService:Create(p, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.5 }):Play()
 	end
-	-- texte peint au sol, lisible quand on arrive devant la boutique
-	if titre then
-		local plaque = piece(modele, { Name = "TexteZone", Size = Vector3.new(rayon * 1.3, 0.05, rayon * 0.42),
-			CFrame = cfBord * CFrame.new(0, 0.2, -rayon * 0.72), Transparency = 1 })
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Top
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0
-		gui.Parent = plaque
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.LuckiestGuy
-		t.TextScaled = true
-		t.Text = titre
-		t.TextColor3 = Color3.new(1, 1, 1)
-		t.Rotation = 180 -- se lit depuis l'avant (en arrivant vers la boutique)
-		t.Parent = gui
-		local trait = Instance.new("UIStroke")
-		trait.Thickness = 3
-		trait.Color = fonce
-		trait.Parent = t
+	-- mur de lumière bas le long de l'arc (champ de force animé, comme avant)
+	local murs = {}
+	do
+		local morceaux = 24
+		local r = rayon + 0.1
+		for k = 0, morceaux - 1 do
+			local a = math.pi * (k + 0.5) / morceaux
+			local longueur = 2 * r * math.sin(math.pi / morceaux / 2) + 0.05
+			local m = piece(modele, { Name = "MurLumiere", Size = Vector3.new(longueur, 2.2, 0.12),
+				CFrame = cfBord * CFrame.new(math.cos(a) * r, 1.2, -math.sin(a) * r) * CFrame.Angles(0, a + math.pi / 2, 0),
+				Color = couleur, Material = Enum.Material.ForceField, Transparency = 0.2 })
+			table.insert(murs, m)
+		end
 	end
+	for _, m in murs do
+		TweenService:Create(m, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6 }):Play()
+	end
+	-- étincelles qui montent du demi-disque, et une lumière douce
+	local emetteur = piece(modele, { Name = "EtincellesZone", Size = Vector3.new(rayon * 1.6, 0.2, rayon * 0.8),
+		CFrame = cfBord * CFrame.new(0, 0.3, -rayon * 0.42), Transparency = 1 })
+	local particules = Instance.new("ParticleEmitter")
+	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	particules.Color = ColorSequence.new(clair, Color3.new(1, 1, 1))
+	particules.LightEmission = 1
+	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	particules.Transparency = NumberSequence.new(0.2, 1)
+	particules.Lifetime = NumberRange.new(1.2, 2)
+	particules.Speed = NumberRange.new(2.5, 4.5)
+	particules.SpreadAngle = Vector2.new(8, 8)
+	particules.EmissionDirection = Enum.NormalId.Top
+	particules.Rate = 16
+	particules.Parent = emetteur
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = couleur
+	lumiere.Range = rayon * 2
+	lumiere.Brightness = 1.2
+	lumiere.Parent = emetteur
+	local _ = titre -- (plus de texte au sol)
 	-- pièce de détection : invisible, on garde la même forme qu'avant pour les scripts côté joueur
 	local couche = CFrame.Angles(0, 0, math.rad(90))
 	local zone = piece(modele, { Name = nomZone, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, rayon * 2, rayon * 2),
