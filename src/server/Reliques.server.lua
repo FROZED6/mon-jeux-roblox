@@ -102,9 +102,9 @@ local carte = workspace:WaitForChild("Carte")
 
 local function texteFlottant(partie, decalage)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(190, 64)
+	gui.Size = UDim2.fromOffset(250, 84) -- plus grand : on lit mieux le nom et le gain
 	gui.StudsOffset = decalage
-	gui.MaxDistance = 90
+	gui.MaxDistance = 120
 	gui.LightInfluence = 0
 	gui.Parent = partie
 	local nom = Instance.new("TextLabel")
@@ -116,7 +116,7 @@ local function texteFlottant(partie, decalage)
 	nom.TextColor3 = Color3.new(1, 1, 1)
 	nom.Parent = gui
 	local trait = Instance.new("UIStroke")
-	trait.Thickness = 2.5
+	trait.Thickness = 3
 	trait.Color = Color3.fromRGB(30, 25, 40)
 	trait.Parent = nom
 	local gain = Instance.new("TextLabel")
@@ -175,30 +175,34 @@ local function construireGalerie(base)
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do
 		local cf = CFrame.new(PLACES[k] or PLACES[1])
-		-- socle carré sombre, puis colonne ronde en marbre à trois étages, liserés dorés et plateau rond
-		-- dalle ronde sombre avec un contour doré rond
-		bloc("DallePresentoir", Vector3.new(10, 0.3, 10), cf * CFrame.new(0, 0.17, 0), GRIS, Enum.Material.Slate, true)
-		bloc("BordDalle", Vector3.new(10.8, 0.24, 10.8), cf * CFrame.new(0, 0.12, 0), OR, Enum.Material.Metal, true)
-		bloc("Marche", Vector3.new(7, 0.5, 7), cf * CFrame.new(0, 0.55, 0), MARBRE, Enum.Material.Marble, true)
-		bloc("Base", Vector3.new(5.2, 0.7, 5.2), cf * CFrame.new(0, 1.15, 0), Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
-		bloc("Liseré", Vector3.new(5.4, 0.18, 5.4), cf * CFrame.new(0, 1.55, 0), OR, Enum.Material.Metal, true)
-		bloc("Colonne", Vector3.new(3.4, 2.6, 3.4), cf * CFrame.new(0, 2.9, 0), MARBRE, Enum.Material.Marble, true)
+		-- présentoir plus petit (65 %) : l'objet posé dessus se voit mieux
+		-- dalle ronde sombre avec un contour doré, marche, colonne en marbre cannelée, plateau rond
+		local S = 0.65
+		local function b(nom, taille, y, couleur, matiere, cylindre, x, z)
+			return bloc(nom, taille * S, cf * CFrame.new((x or 0) * S, y * S, (z or 0) * S), couleur, matiere, cylindre)
+		end
+		b("DallePresentoir", Vector3.new(10, 0.3, 10), 0.17 / S, GRIS, Enum.Material.Slate, true)
+		b("BordDalle", Vector3.new(10.8, 0.24, 10.8), 0.12 / S, OR, Enum.Material.Metal, true)
+		b("Marche", Vector3.new(7, 0.5, 7), 0.55, MARBRE, Enum.Material.Marble, true)
+		b("Base", Vector3.new(5.2, 0.7, 5.2), 1.15, Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
+		b("Liseré", Vector3.new(5.4, 0.18, 5.4), 1.55, OR, Enum.Material.Metal, true)
+		b("Colonne", Vector3.new(3.4, 2.6, 3.4), 2.9, MARBRE, Enum.Material.Marble, true)
 		for a = 0, 7 do
 			local angle = a / 8 * math.pi * 2
-			bloc("Cannelure", Vector3.new(0.35, 2.6, 0.35), cf * CFrame.new(math.cos(angle) * 1.68, 2.9, math.sin(angle) * 1.68), Color3.fromRGB(222, 216, 206), Enum.Material.Marble)
+			b("Cannelure", Vector3.new(0.35, 2.6, 0.35), 2.9, Color3.fromRGB(222, 216, 206), Enum.Material.Marble, false, math.cos(angle) * 1.68, math.sin(angle) * 1.68)
 		end
-		bloc("Chapiteau", Vector3.new(4.6, 0.5, 4.6), cf * CFrame.new(0, 4.45, 0), Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
-		bloc("LiseréHaut", Vector3.new(4.8, 0.16, 4.8), cf * CFrame.new(0, 4.75, 0), OR, Enum.Material.Metal, true)
-		local dessus = bloc("Dessus", Vector3.new(4.2, 0.3, 4.2), cf * CFrame.new(0, 4.95, 0), Color3.fromRGB(40, 38, 52), Enum.Material.SmoothPlastic, true)
-		local halo = bloc("Halo", Vector3.new(4.5, 0.1, 4.5), cf * CFrame.new(0, 4.86, 0), Color3.fromRGB(120, 120, 120), Enum.Material.Neon, true)
+		b("Chapiteau", Vector3.new(4.6, 0.5, 4.6), 4.45, Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
+		b("LiseréHaut", Vector3.new(4.8, 0.16, 4.8), 4.75, OR, Enum.Material.Metal, true)
+		local dessus = b("Dessus", Vector3.new(4.2, 0.3, 4.2), 4.95, Color3.fromRGB(40, 38, 52), Enum.Material.SmoothPlastic, true)
+		local halo = b("Halo", Vector3.new(4.5, 0.1, 4.5), 4.86, Color3.fromRGB(120, 120, 120), Enum.Material.Neon, true)
 		halo.CanCollide = false
 		-- lumière douce qui éclaire l'objet par le haut
 		local lumiere = Instance.new("PointLight")
-		lumiere.Range = 9
-		lumiere.Brightness = 0.8
+		lumiere.Range = 10
+		lumiere.Brightness = 1.2
 		lumiere.Parent = halo
-		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7.5, 0))
-		emplacements[k] = { cf = repere * cf * CFrame.new(0, 5.1, 0), halo = halo, lumiere = lumiere, dessus = dessus, nom = nom, gain = gain, modele = nil, cle = nil }
+		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7, 0))
+		emplacements[k] = { cf = repere * cf * CFrame.new(0, 5.1 * S, 0), halo = halo, lumiere = lumiere, dessus = dessus, nom = nom, gain = gain, modele = nil, cle = nil }
 	end
 	dossier.Parent = base
 	galeries[base.Name] = emplacements
@@ -273,19 +277,21 @@ local function afficher(joueur)
 				-- un objet large a un plateau plus large, un objet haut reste haut
 				local _, taille = modele:GetBoundingBox()
 				local plusGrand = math.max(taille.X, taille.Y, taille.Z, 0.05)
-				if plusGrand > 4.2 then
+				-- l'objet fait toujours entre 3,4 et 4,4 de grand : jamais minuscule, bien visible sur le petit présentoir
+				local cible = math.clamp(plusGrand, 3.4, 4.4)
+				if math.abs(cible - plusGrand) > 0.01 then
 					pcall(function()
-						modele:ScaleTo(modele:GetScale() * 4.2 / plusGrand)
+						modele:ScaleTo(modele:GetScale() * cible / plusGrand)
 					end)
 				end
 				modele:PivotTo(e.cf * (modele:GetPivot() - modele:GetPivot().Position))
 				local boite, tailleFinale = modele:GetBoundingBox()
 				modele:PivotTo(modele:GetPivot() + (e.cf.Position - (boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0))))
-				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) + 0.8, 3.2, 4.6)
+				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) * 0.8, 2.4, 3.4)
 				e.dessus.Size = Vector3.new(e.dessus.Size.X, largeur, largeur)
 				e.halo.Size = Vector3.new(e.halo.Size.X, largeur + 0.3, largeur + 0.3)
 				-- il flotte un peu au-dessus du plateau et tourne sur lui-même (animé chez chaque joueur : Flottants.client)
-				modele:PivotTo(modele:GetPivot() + Vector3.new(0, 0.9, 0))
+				modele:PivotTo(modele:GetPivot() + Vector3.new(0, 0.7, 0))
 				modele:SetAttribute("Phase", k * 1.3)
 				game:GetService("CollectionService"):AddTag(modele, "ObjetFlottant")
 				modele.Parent = e.halo.Parent
