@@ -127,6 +127,7 @@ local function suivre(machine)
 	-- lattes du tapis roulant : la partie plate (dans l'enclos) puis la montée
 	local debutTapis, finTapis = machine:GetAttribute("DebutTapis"), machine:GetAttribute("FinTapis")
 	local debutCharge = machine:GetAttribute("DebutCharge")
+	local largeurLattes = (tonumber(machine:GetAttribute("LargeurTapis")) or 3.2) - 0.2
 	local function lattes(de, a)
 		local longueur = (a - de).Magnitude
 		local cf = CFrame.lookAt(de, a)
@@ -139,9 +140,9 @@ local function suivre(machine)
 			latte.CanQuery = false
 			latte.CanTouch = false
 			latte.CastShadow = false
-			latte.Size = Vector3.new(3, 0.12, 0.35)
+			latte.Size = Vector3.new(largeurLattes, 0.12, 0.35)
 			latte.Material = Enum.Material.Metal
-			latte.Color = Color3.fromRGB(120, 120, 135)
+			latte.Color = Color3.fromRGB(165, 158, 150) -- lattes claires : les pierres se voient bien
 			latte.Parent = dossier
 			table.insert(liste, { partie = latte, depart = k * 1.4 })
 		end
@@ -181,9 +182,9 @@ local function suivre(machine)
 			latte.CanQuery = false
 			latte.CanTouch = false
 			latte.CastShadow = false
-			latte.Size = Vector3.new(3, 0.12, 0.35)
+			latte.Size = Vector3.new(largeurLattes, 0.12, 0.35)
 			latte.Material = Enum.Material.Metal
-			latte.Color = Color3.fromRGB(120, 120, 135)
+			latte.Color = Color3.fromRGB(165, 158, 150) -- lattes claires : les pierres se voient bien
 			latte.Parent = dossier
 			table.insert(etat.lattes, { partie = latte, depart = k * 1.4 })
 		end

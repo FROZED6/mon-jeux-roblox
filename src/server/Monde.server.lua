@@ -1640,12 +1640,12 @@ task.spawn(function()
 			end
 		end
 		-- massifs dans la prairie
-		for numero = 1, 160 do
+		for numero = 1, 80 do -- (moitié moins de fleurs : demandé)
 			pause(numero)
 			massif(pointAuHasard(RAYON_PLACE + 28, RAYON_FORET[1] + 20), hasard:NextInteger(4, 8), 5)
 		end
 		-- quelques fleurs isolées au bord de la forêt
-		for numero = 1, 120 do
+		for numero = 1, 60 do
 			pause(numero)
 			massif(pointAuHasard(RAYON_FORET[1] - 30, RAYON_FORET[2]), 1, 0)
 		end
@@ -2799,7 +2799,7 @@ local function construireBase(i)
 	local porte = Vector3.new(E_X1, 0, (E_Z1 + E_Z2) / 2)
 	barriere(Vector3.new(E_X1, 0, E_Z1), Vector3.new(E_X1, 0, E_Z2), porte)
 	-- ouverture dans la clôture pour le tapis roulant qui part vers la machine à pierres
-	barriere(Vector3.new(E_X1, 0, E_Z2), Vector3.new(E_X2, 0, E_Z2), Vector3.new(MACHINE_X, 0, E_Z2))
+	barriere(Vector3.new(E_X1, 0, E_Z2), Vector3.new(E_X2, 0, E_Z2), Vector3.new(MACHINE_X + 3, 0, E_Z2)) -- (centrée sur le convoyeur)
 	barriere(Vector3.new(E_X2, 0, E_Z2), Vector3.new(E_X2, 0, E_Z1), nil)
 	barriere(Vector3.new(E_X2, 0, E_Z1), Vector3.new(E_X1, 0, E_Z1), nil)
 	-- arche du portail : deux gros rondins sur des socles de pierre, une poutre, des jambes de force,
@@ -3010,15 +3010,16 @@ local function construireBase(i)
 	-- dôme de verre : les minerais y flottent et tournent (ajoutés chez chaque joueur)
 	local CENTRE_DOME = CFrame.new(0, 17.4, 3)
 	local dome = bloc("Dome", Vector3.new(11.5, 11.5, 11.5), CENTRE_DOME, Color3.fromRGB(220, 240, 255), Enum.Material.Glass, Enum.PartType.Ball)
-	dome.Transparency = 0.78
+	dome.Transparency = 0.9 -- verre très clair : on voit bien les pierres dedans
+	dome.Reflectance = 0
 	dome.CanCollide = false
 	dome.CastShadow = false
 	rond("BaseDome", 1, 12.4, 12.4, CUIVRE_M, Enum.Material.Metal)
 	local lueur = rond("LueurDome", 0.3, 10, 12.95, Color3.fromRGB(150, 145, 140), Enum.Material.Neon)
 	lueur.CanCollide = false
 	local lumiereDome = Instance.new("PointLight")
-	lumiereDome.Range = 16
-	lumiereDome.Brightness = 1.4
+	lumiereDome.Range = 20
+	lumiereDome.Brightness = 2
 	lumiereDome.Parent = lueur
 	bloc("PointeDome", Vector3.new(1.2, 1.2, 1.2), CENTRE_DOME * CFrame.new(0, 5.9, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Ball)
 	local centreDome = bloc("CentreDome", Vector3.new(0.2, 0.2, 0.2), CENTRE_DOME, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
@@ -3061,33 +3062,110 @@ local function construireBase(i)
 	-- De là, un vrai TUBE en verre (sans tapis dedans) aspire la terre : il monte tout droit, fait une arche
 	-- au-dessus et redescend dans le bac de la machine.
 	local entree = rm:PointToObjectSpace(pointTapis)
-	local Y_TAPIS = 1.6
-	local X_ASPI = 16.5 -- la bouche d'aspiration, au bout du tapis
-	local debutCharge = Vector3.new(entree.X + 2.5, Y_TAPIS, TREMIE.Z)
+	local SOL_M = 1 -- dessus de l'herbe dans le repère de la machine
+	local Y_TAPIS = 3.4 -- convoyeur surélevé (avant : au ras du sol)
+	local X_ASPI = 14 -- l'entrée du tube, au bout du convoyeur (plus loin de la machine : convoyeur plus long)
+	local debutCharge = Vector3.new(entree.X + 4.5, Y_TAPIS, TREMIE.Z)
 	local debutTapis = Vector3.new(X_ASPI, Y_TAPIS, TREMIE.Z)
-	local LARGEUR_TAPIS = 3.2
+	local LARGEUR_TAPIS = 4.2 -- (avant : 3.2)
+	local X_ENCLOS = 20 -- là où le convoyeur passe la clôture de l'enclos
+	local BOITE_X = 2.4 -- demi-longueur de la boîte d'entrée du tube
 	do
 		local de, a = debutCharge, debutTapis
-		local axe = a - de
-		local longueur = axe.Magnitude
+		local longueur = (a - de).Magnitude
 		local cf = CFrame.lookAt((de + a) / 2, a)
-		bloc("Tapis", Vector3.new(LARGEUR_TAPIS, 0.3, longueur), cf, Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
-		bloc("ChassisTapis", Vector3.new(LARGEUR_TAPIS + 0.2, 0.5, longueur), cf * CFrame.new(0, -0.4, 0), METAL_M, Enum.Material.Metal)
+		-- bande claire : les pierres et la terre se voient bien dessus
+		bloc("Tapis", Vector3.new(LARGEUR_TAPIS, 0.3, longueur), cf, Color3.fromRGB(214, 208, 198), Enum.Material.SmoothPlastic)
+		bloc("ChassisTapis", Vector3.new(LARGEUR_TAPIS + 0.3, 0.7, longueur), cf * CFrame.new(0, -0.5, 0), METAL_M, Enum.Material.Metal)
 		for _, c in { -1, 1 } do
-			bloc("BordTapis", Vector3.new(0.35, 0.8, longueur + 0.4), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.17), 0.2, 0), CUIVRE_M, Enum.Material.Metal)
-			for _, t in { -0.35, 0.35 } do
-				bloc("PiedTapis", Vector3.new(0.5, 1.1, 0.5), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.2), -0.9, t * longueur), METAL_M, Enum.Material.Metal)
-			end
+			bloc("BordTapis", Vector3.new(0.35, 0.7, longueur + 0.4), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.17), 0.15, 0), CUIVRE_M, Enum.Material.Metal)
 		end
 		for _, t in { -0.5, 0.5 } do
-			bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.6, 0.8, 0.8), cf * CFrame.new(0, -0.15, t * longueur), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+			bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.6, 0.9, 0.9), cf * CFrame.new(0, -0.2, t * longueur), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 		end
+	end
+	-- pieds jusqu'au sol, avec une traverse
+	local hautPied = Y_TAPIS - 0.85 - SOL_M
+	for x = X_ASPI + BOITE_X + 1.2, debutCharge.X - 0.4, 3.4 do
+		for _, c in { -1, 1 } do
+			bloc("PiedTapis", Vector3.new(0.55, hautPied, 0.55), CFrame.new(x, SOL_M + hautPied / 2, TREMIE.Z + c * (LARGEUR_TAPIS / 2 - 0.2)), METAL_M, Enum.Material.Metal)
+			bloc("SemellePied", Vector3.new(1, 0.2, 1), CFrame.new(x, SOL_M + 0.1, TREMIE.Z + c * (LARGEUR_TAPIS / 2 - 0.2)), METAL_M, Enum.Material.Metal)
+		end
+		bloc("TraversePied", Vector3.new(0.3, 0.3, LARGEUR_TAPIS - 0.4), CFrame.new(x, SOL_M + hautPied * 0.4, TREMIE.Z), METAL_M, Enum.Material.Metal)
+	end
+	-- barrières de chaque côté du convoyeur (côté pets : seulement hors de l'enclos, pour qu'ils puissent poser la terre)
+	local function barriereTapis(z, x1, x2)
+		if x2 - x1 < 0.8 then
+			return
+		end
+		local n = math.max(1, math.ceil((x2 - x1) / 2.4))
+		for k = 0, n do
+			local x = x1 + (x2 - x1) * k / n
+			bloc("PoteauBarriere", Vector3.new(0.28, 1.5, 0.28), CFrame.new(x, Y_TAPIS + 0.9, z), METAL_M, Enum.Material.Metal)
+			bloc("BoutPoteau", Vector3.new(0.4, 0.4, 0.4), CFrame.new(x, Y_TAPIS + 1.7, z), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Ball)
+		end
+		bloc("RampeBarriere", Vector3.new(x2 - x1, 0.22, 0.22), CFrame.new((x1 + x2) / 2, Y_TAPIS + 1.6, z), CUIVRE_M, Enum.Material.Metal)
+		bloc("LisseBarriere", Vector3.new(x2 - x1, 0.16, 0.16), CFrame.new((x1 + x2) / 2, Y_TAPIS + 1.0, z), CUIVRE_M, Enum.Material.Metal)
+	end
+	local zBord = LARGEUR_TAPIS / 2 + 0.45
+	barriereTapis(TREMIE.Z + zBord, X_ASPI + BOITE_X + 0.2, debutCharge.X)
+	barriereTapis(TREMIE.Z - zBord, X_ASPI + BOITE_X + 0.2, X_ENCLOS)
+	-- l'entrée du tube : une boîte posée AU SOL, vitrée sur les côtés (on voit les pierres entrer et commencer à monter),
+	-- ouverte du côté du convoyeur avec un cadre doré, le tube en verre sort par le toit
+	do
+		local ZB = LARGEUR_TAPIS / 2 + 0.9 -- demi-largeur de la boîte
+		local HB = Y_TAPIS + 3 - SOL_M -- hauteur de la boîte
+		local yMilieu = SOL_M + HB / 2
+		bloc("SocleEntree", Vector3.new(BOITE_X * 2 + 1, 0.4, ZB * 2 + 1), CFrame.new(X_ASPI, SOL_M + 0.2, TREMIE.Z), PIERRE_M, Enum.Material.Slate)
+		bloc("BasEntree", Vector3.new(BOITE_X * 2, Y_TAPIS - 0.6 - SOL_M, ZB * 2), CFrame.new(X_ASPI, SOL_M + (Y_TAPIS - 0.6 - SOL_M) / 2, TREMIE.Z), VIOLET_M,
+			Enum.Material.SmoothPlastic)
+		bloc("FondEntree", Vector3.new(0.4, HB, ZB * 2), CFrame.new(X_ASPI - BOITE_X + 0.2, yMilieu, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
+		bloc("ToitEntree", Vector3.new(BOITE_X * 2 + 0.4, 0.5, ZB * 2 + 0.4), CFrame.new(X_ASPI, SOL_M + HB + 0.25, TREMIE.Z), VIOLET_C, Enum.Material.SmoothPlastic)
+		bloc("BordToitEntree", Vector3.new(BOITE_X * 2 + 0.7, 0.25, ZB * 2 + 0.7), CFrame.new(X_ASPI, SOL_M + HB, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
+		local hautVitre = HB - (Y_TAPIS - 0.6 - SOL_M)
+		local yVitre = Y_TAPIS - 0.6 + hautVitre / 2
+		for _, c in { -1, 1 } do
+			local vitre = bloc("VitreEntree", Vector3.new(BOITE_X * 2 - 0.4, hautVitre, 0.15), CFrame.new(X_ASPI, yVitre, TREMIE.Z + c * (ZB - 0.1)),
+				Color3.fromRGB(196, 228, 255), Enum.Material.Glass)
+			vitre.Transparency = 0.65
+			vitre.CastShadow = false
+			-- cadre doré des vitres
+			for _, dx in { -1, 1 } do
+				bloc("MontantEntree", Vector3.new(0.35, HB, 0.35), CFrame.new(X_ASPI + dx * (BOITE_X - 0.17), yMilieu, TREMIE.Z + c * (ZB - 0.1)), CUIVRE_M, Enum.Material.Metal)
+			end
+			bloc("TraverseEntree", Vector3.new(BOITE_X * 2, 0.3, 0.35), CFrame.new(X_ASPI, Y_TAPIS - 0.6, TREMIE.Z + c * (ZB - 0.1)), CUIVRE_M, Enum.Material.Metal)
+		end
+		-- ouverture côté convoyeur : grand cadre doré, l'intérieur reste bien éclairé
+		bloc("CadreOuverture", Vector3.new(0.35, 0.4, ZB * 2 + 0.3), CFrame.new(X_ASPI + BOITE_X, SOL_M + HB - 0.2, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
+		local lueurEntree = bloc("LueurEntree", Vector3.new(BOITE_X * 2 - 0.8, 0.05, 0.4), CFrame.new(X_ASPI, SOL_M + HB - 0.05, TREMIE.Z), Color3.fromRGB(200, 170, 255),
+			Enum.Material.Neon)
+		lueurEntree.CanCollide = false
+		local lumiere = Instance.new("PointLight")
+		lumiere.Range = 9
+		lumiere.Brightness = 1.4
+		lumiere.Color = Color3.fromRGB(225, 210, 255)
+		lumiere.Parent = lueurEntree
+		-- petites étincelles aspirées vers le haut dans le tube (discret)
+		local aspire = Instance.new("ParticleEmitter")
+		aspire.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		aspire.Color = ColorSequence.new(Color3.fromRGB(200, 180, 255))
+		aspire.LightEmission = 0.3
+		aspire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		aspire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
+		aspire.Lifetime = NumberRange.new(0.5, 0.8)
+		aspire.Speed = NumberRange.new(2, 3)
+		aspire.Acceleration = Vector3.new(0, 10, 0)
+		aspire.SpreadAngle = Vector2.new(40, 40)
+		aspire.Rate = 4
+		aspire.Parent = bloc("SourceEtincelles", Vector3.new(1, 0.1, 1), CFrame.new(X_ASPI, Y_TAPIS + 0.4, TREMIE.Z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+		aspire.Parent.Transparency = 1
+		aspire.Parent.CanCollide = false
 	end
 	-- chemin du tube (dans le repère de la machine) : départ dans la bouche, montée, arche, descente dans le bac
 	local DIAMETRE_TUBE = 3
 	local HAUT_ARCHE = 18.5
 	local RAYON_ARCHE = (X_ASPI - TREMIE.X) / 2
-	local chemin = { Vector3.new(X_ASPI, Y_TAPIS + 1.2, TREMIE.Z), Vector3.new(X_ASPI, HAUT_ARCHE, TREMIE.Z) }
+	local chemin = { Vector3.new(X_ASPI, Y_TAPIS + 0.9, TREMIE.Z), Vector3.new(X_ASPI, HAUT_ARCHE, TREMIE.Z) }
 	for k = 1, 12 do
 		local th = k / 12 * math.pi
 		table.insert(chemin, Vector3.new(TREMIE.X + RAYON_ARCHE + math.cos(th) * RAYON_ARCHE, HAUT_ARCHE + math.sin(th) * RAYON_ARCHE, TREMIE.Z))
@@ -3116,7 +3194,7 @@ local function construireBase(i)
 		bloc("BagueTube", Vector3.new(epaisseur or 0.35, DIAMETRE_TUBE + 0.4, DIAMETRE_TUBE + 0.4),
 			CFrame.lookAt(position, position + direction) * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 	end
-	for y = Y_TAPIS + 4, HAUT_ARCHE - 0.5, 3.2 do
+	for y = Y_TAPIS + 5, HAUT_ARCHE - 0.5, 3.2 do
 		bague(Vector3.new(X_ASPI, y, TREMIE.Z), Vector3.yAxis)
 	end
 	for k = 3, 13, 5 do
@@ -3132,39 +3210,6 @@ local function construireBase(i)
 		bloc("BrasTube", Vector3.new(0.4, 0.4, X_ASPI - TREMIE.X - 1.2), CFrame.lookAt(Vector3.new((X_ASPI + TREMIE.X + 1.2) / 2, 9, TREMIE.Z), mi), CUIVRE_M,
 			Enum.Material.Metal)
 	end
-	-- bouche d'aspiration au bout du tapis : une hotte ronde, sombre dedans, avec un lisere qui luit doucement
-	do
-		local centre = Vector3.new(X_ASPI, Y_TAPIS + 1.9, TREMIE.Z)
-		local function disque(nom, diametre, hauteur, y, couleur, matiere)
-			return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(centre + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere,
-				Enum.PartType.Cylinder)
-		end
-		disque("Hotte", 4.8, 1.1, 0, VIOLET_C, Enum.Material.SmoothPlastic)
-		disque("HotteHaut", 3.9, 0.7, 0.85, VIOLET_M, Enum.Material.SmoothPlastic)
-		disque("BordHotte", 5.1, 0.35, -0.5, CUIVRE_M, Enum.Material.Metal)
-		disque("DedansHotte", 4.2, 0.08, -0.57, SOMBRE, Enum.Material.SmoothPlastic).CanCollide = false
-		local lisere = disque("LisereHotte", 4.4, 0.12, -0.72, Color3.fromRGB(170, 130, 255), Enum.Material.Neon)
-		lisere.Transparency = 0.45
-		lisere.CanCollide = false
-		-- deux montants qui tiennent la hotte au-dessus du tapis
-		for _, c in { -1, 1 } do
-			bloc("MontantHotte", Vector3.new(0.4, Y_TAPIS + 1.6, 0.4), CFrame.new(X_ASPI, (Y_TAPIS + 1.6) / 2 + 0.2, TREMIE.Z + c * 2.35), METAL_M, Enum.Material.Metal)
-		end
-		-- petites poussières aspirées vers le haut (discret)
-		local aspire = Instance.new("ParticleEmitter")
-		aspire.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		aspire.Color = ColorSequence.new(Color3.fromRGB(200, 180, 255))
-		aspire.LightEmission = 0.3
-		aspire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
-		aspire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
-		aspire.Lifetime = NumberRange.new(0.5, 0.8)
-		aspire.Speed = NumberRange.new(2, 3)
-		aspire.Acceleration = Vector3.new(0, 10, 0)
-		aspire.SpreadAngle = Vector2.new(60, 60)
-		aspire.EmissionDirection = Enum.NormalId.Right
-		aspire.Rate = 4
-		aspire.Parent = lisere
-	end
 	-- butée au début de la partie plate : c'est là que les pets posent
 	bloc("ButeeTapis", Vector3.new(0.5, 1.2, LARGEUR_TAPIS + 0.7), CFrame.new(debutCharge.X + 0.6, Y_TAPIS + 0.3, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
 	-- pour l'animation chez les joueurs : la partie plate, puis le chemin du tube (aspiré dedans jusqu'au bac)
@@ -3175,6 +3220,7 @@ local function construireBase(i)
 	end
 	machine:SetAttribute("DebutCharge", rm * debutCharge)
 	machine:SetAttribute("DebutTapis", rm * debutTapis)
+	machine:SetAttribute("LargeurTapis", LARGEUR_TAPIS)
 	machine:SetAttribute("FinTapis", rm * chemin[#chemin])
 	machine:SetAttribute("CheminTube", game:GetService("HttpService"):JSONEncode(cheminMonde))
 	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, HAUT_BAC - 0.2, 0)))
@@ -3337,7 +3383,7 @@ local function construireBase(i)
 		lueur.Color = cible.couleur
 		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
-		lumiereDome.Brightness = 0.5 + avance * 1.3
+		lumiereDome.Brightness = 1.4 + avance * 1.6
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1

@@ -381,7 +381,7 @@ do
 		local arbres = modelesPack({ "arbre", "tree" })
 		-- massifs de fleurs le long de la barrière et autour de la place
 		if #fleurs > 0 then
-			for k = 1, 90 do
+			for k = 1, 45 do -- (moitié moins de fleurs)
 				local a, r = hasardDeco:NextNumber(0, math.pi * 2), (k % 3 == 0) and hasardDeco:NextNumber(17, 22) or hasardDeco:NextNumber(46, 54)
 				if not surUnCheminIle(a, r) then
 					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ORIGINE * Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), hasardDeco:NextNumber(1, 1.6),
@@ -407,7 +407,7 @@ do
 					hasardDeco:NextNumber(10, 15), hasardDeco:NextNumber(0, 6.28)).Parent = ile.modele
 			end
 			if #fleurs > 0 then
-				for _ = 1, math.floor(ile.d / 3) do
+				for _ = 1, math.floor(ile.d / 6) do
 					local ang, rr = hasardDeco:NextNumber(0, 6.28), hasardDeco:NextNumber(2, ile.d * 0.42)
 					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ile.dessus.Position + Vector3.new(math.cos(ang) * rr, 0, math.sin(ang) * rr),
 						hasardDeco:NextNumber(0.9, 1.5), hasardDeco:NextNumber(0, 6.28), true).Parent = ile.modele
@@ -450,7 +450,7 @@ do
 			end
 		end
 		if #fleurs > 0 then
-			for _ = 1, 70 do
+			for _ = 1, 35 do
 				local a = hasardDeco:NextNumber(0, math.pi * 2)
 				if libre(a) then
 					local r = hasardDeco:NextNumber(80, 96)

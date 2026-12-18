@@ -136,30 +136,7 @@ end
 local decorerRangees
 -- ===== Les présentoirs ne sont plus posés seuls sur l'herbe =====
 -- Chaque rangée de 3 a sa terrasse de dalles toute plate, collée au chemin de la machine, avec une bordure,
--- des fleurs de ton pack entre les présentoirs (sinon de petits buissons ronds) sans lampadaire.
-local fleursPack = nil
-local function fleursDuPack()
-	if fleursPack then
-		return fleursPack
-	end
-	fleursPack = {}
-	for _, lieu in { ServerStorage, workspace } do
-		for _, pack in lieu:GetChildren() do
-			local nom = string.lower(pack.Name)
-			if nom:find("fleur", 1, true) or nom:find("flower", 1, true) then
-				for _, d in pack:GetDescendants() do
-					if d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) and (d.Parent == pack or not d:FindFirstAncestorWhichIsA("Model")) then
-						table.insert(fleursPack, d)
-					end
-				end
-				if #fleursPack == 0 and pack:IsA("Model") then
-					table.insert(fleursPack, pack)
-				end
-			end
-		end
-	end
-	return fleursPack
-end
+-- (sans fleurs ni lampadaires : demandé).
 local function piecePlate(props, parent)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -174,34 +151,6 @@ local function piecePlate(props, parent)
 	p.Parent = parent
 	return p
 end
-local function poserFleur(source, position, hauteur, rotation, parent)
-	local m = source:Clone()
-	for _, d in m:GetDescendants() do
-		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanTouch = false
-			d.CanQuery = false
-			d.CastShadow = false
-		end
-	end
-	if m:IsA("BasePart") then
-		local modele = Instance.new("Model")
-		m.Parent = modele
-		m = modele
-	end
-	local _, taille = m:GetBoundingBox()
-	pcall(function()
-		m:ScaleTo(m:GetScale() * hauteur / math.max(taille.X, taille.Y, taille.Z, 0.05))
-	end)
-	m:PivotTo(CFrame.new(m:GetPivot().Position) * CFrame.Angles(0, rotation, 0) * (m:GetPivot() - m:GetPivot().Position))
-	local boite, t2 = m:GetBoundingBox()
-	m:PivotTo(m:GetPivot() + (position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
-	m.Parent = parent
-end
-local hasardDeco = Random.new(7)
 decorerRangees = function(places, repere, dossier)
 	-- chemin de la machine : z de -71 à -61 (bordures comprises : -71.8 et -60.2)
 	local BORD_CHEMIN = { [-1] = -71.8, [1] = -60.2 }
@@ -232,25 +181,7 @@ decorerRangees = function(places, repere, dossier)
 			piecePlate({ Name = "BordTerrasse", Size = Vector3.new(0.6, 0.2, profondeur), CFrame = repere * CFrame.new(x, 0.06, zMilieu),
 				Material = Enum.Material.Slate, Color = BORDURE }, dossier)
 		end
-		-- fleurs au fond, entre les présentoirs et aux deux bouts
-		local fleurs = fleursDuPack()
-		local points = { x1 + 1.4, x2 - 1.4 }
-		for i = 1, #r.xs - 1 do
-			table.insert(points, (r.xs[i] + r.xs[i + 1]) / 2)
-		end
-		for _, x in points do
-			for k = -1, 1 do
-				local position = (repere * CFrame.new(x + k * 1.1, 0.1, zFond - cote * (1.3 + math.abs(k) * 0.5))).Position
-				if #fleurs > 0 then
-					poserFleur(fleurs[hasardDeco:NextInteger(1, #fleurs)], position, hasardDeco:NextNumber(1.3, 1.9), hasardDeco:NextNumber(0, 6.28), dossier)
-				else
-					local couleur = Color3.fromRGB(86, 150, 64):Lerp(Color3.fromRGB(120, 180, 80), hasardDeco:NextNumber())
-					local taille = hasardDeco:NextNumber(1.3, 1.8)
-					piecePlate({ Name = "Buisson", Shape = Enum.PartType.Ball, Size = Vector3.new(taille, taille, taille),
-						CFrame = CFrame.new(position + Vector3.new(0, taille * 0.35, 0)), Material = Enum.Material.Grass, Color = couleur }, dossier)
-				end
-			end
-		end
+		-- (plus de fleurs sur les terrasses : demandé)
 	end
 end
 
