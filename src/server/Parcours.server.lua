@@ -216,7 +216,12 @@ do
 	for k = 0, NOMBRE - 1 do
 		local a1, a2 = k / NOMBRE * math.pi * 2, (k + 1) / NOMBRE * math.pi * 2
 		local milieu = (a1 + a2) / 2
-		if not surUnCheminIle(milieu, RAYON_BARRIERE) and not surUnCheminIle(a1, RAYON_BARRIERE) and not surUnCheminIle(a2, RAYON_BARRIERE) then
+		local function ouvert(a)
+			-- seuls les trois parcours ouvrent la barrière ; derrière le portail de retour, elle reste fermée
+			local ecartRetour = math.abs((a - math.pi + math.pi) % (2 * math.pi) - math.pi)
+			return surUnCheminIle(a, RAYON_BARRIERE) and ecartRetour > math.pi / 4
+		end
+		if not ouvert(milieu) and not ouvert(a1) and not ouvert(a2) then
 			local p1 = ORIGINE * Vector3.new(math.cos(a1) * RAYON_BARRIERE, 0, math.sin(a1) * RAYON_BARRIERE)
 			local p2 = ORIGINE * Vector3.new(math.cos(a2) * RAYON_BARRIERE, 0, math.sin(a2) * RAYON_BARRIERE)
 			for _, pt in { p1, p2 } do
@@ -259,7 +264,7 @@ do
 		end
 		return liste
 	end
-	local function poser(source, position, hauteur, rotation)
+	local function poser(source, position, hauteur, rotation, parMax)
 		local m = source:Clone()
 		for _, d in m:GetDescendants() do
 			if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
@@ -273,7 +278,9 @@ do
 		end
 		local _, taille = m:GetBoundingBox()
 		pcall(function()
-			m:ScaleTo(m:GetScale() * hauteur / math.max(taille.Y, 0.05))
+			-- fleurs : on mesure la plus grande dimension (une fleur large et plate devenait énorme)
+			local reference = parMax and math.max(taille.X, taille.Y, taille.Z) or taille.Y
+			m:ScaleTo(m:GetScale() * hauteur / math.max(reference, 0.05))
 		end)
 		m:PivotTo(CFrame.new(m:GetPivot().Position) * CFrame.Angles(0, rotation or 0, 0) * (m:GetPivot() - m:GetPivot().Position))
 		local boite, t2 = m:GetBoundingBox()
@@ -282,8 +289,8 @@ do
 		return m
 	end
 	-- ===== Îles flottantes autour de l'île des parcours =====
-	-- Un dessus d'herbe bien rond (bord en boules d'herbe), un dessous en roches arrondies qui se resserrent
-	-- jusqu'à une pointe, des racines qui pendent ; chaque île monte et descend doucement.
+	-- Un dessus d'herbe rond avec un bord qui déborde, un dessous en blocs de terre et de roche (pas de boules)
+	-- qui se resserrent jusqu'à une pointe, des racines qui pendent ; chaque île monte et descend doucement.
 	local function ileFlottante(centre, d)
 		local modele = Instance.new("Model")
 		modele.Name = "IleFlottante"
@@ -299,33 +306,50 @@ do
 			CFrame = centre * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Grass, Color = Color3.fromRGB(104, 196, 86) })
 		morceau({ Name = "TerreIle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, d * 0.97, d * 0.97),
 			CFrame = centre * CFrame.new(0, -1.8, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Ground, Color = Color3.fromRGB(128, 92, 60) })
-		-- bord tout rond en boules d'herbe
-		local tour = math.max(10, math.floor(d * 0.9))
+		-- bord d'herbe qui déborde un peu, en blocs (plus de boules) : on dirait de l'herbe qui coule sur la terre
+		local tour = math.max(10, math.floor(d * 0.75))
 		for k = 0, tour - 1 do
-			local ang = k / tour * math.pi * 2
-			local t = hasardDeco:NextNumber(2.4, 3.4)
-			morceau({ Name = "BordIle", Shape = Enum.PartType.Ball, Size = Vector3.new(t, t * 0.8, t),
-				CFrame = centre * CFrame.new(math.cos(ang) * (d / 2 - t * 0.25), -0.2, math.sin(ang) * (d / 2 - t * 0.25)),
+			local ang = (k + 0.5) / tour * math.pi * 2
+			local longueur = math.pi * d / tour + 0.4
+			local chute = hasardDeco:NextNumber(1.2, 2.6)
+			morceau({ Name = "BordIle", Size = Vector3.new(longueur, chute, 1.2),
+				CFrame = centre * CFrame.Angles(0, -ang + math.pi / 2, 0) * CFrame.new(0, -0.2 - chute / 2 + 1, -(d / 2 - 0.3)),
 				Material = Enum.Material.Grass, Color = Color3.fromRGB(96, 186, 80):Lerp(Color3.fromRGB(120, 205, 95), hasardDeco:NextNumber()) })
 		end
-		-- dessous : couches de roches rondes de plus en plus petites
-		local couches = 5
+		-- dessous : des blocs de terre puis de roche, tournés au hasard, de plus en plus petits vers le bas (forme en pointe)
+		local couches = 6
+		local fondY = -3
 		for e = 1, couches do
-			local f = e / couches
-			local rayon = d / 2 * (1 - f * 0.85)
-			local nombre = math.max(3, math.floor(rayon * 0.9))
+			local f = (e - 1) / couches
+			local rayon = d / 2 * (1 - f) * 0.92
+			local hauteurCouche = d * 0.1 + 1
+			local roche = f >= 0.34
+			local nombre = math.max(3, math.floor(rayon * 0.55))
+			-- un bloc central plein (on ne voit jamais à travers)
+			morceau({ Name = "DessousIle", Size = Vector3.new(rayon * 1.25, hauteurCouche, rayon * 1.25),
+				CFrame = centre * CFrame.new(0, fondY - hauteurCouche / 2, 0) * CFrame.Angles(0, hasardDeco:NextNumber(0, 6.28), 0),
+				Material = roche and Enum.Material.Slate or Enum.Material.Ground,
+				Color = roche and Color3.fromRGB(128, 120, 114) or Color3.fromRGB(124, 88, 58) })
 			for k = 1, nombre do
-				local ang = (k + hasardDeco:NextNumber(-0.3, 0.3)) / nombre * math.pi * 2
-				local t = (d * 0.32) * (1 - f * 0.55) * hasardDeco:NextNumber(0.85, 1.15)
-				local roche = f > 0.35
-				morceau({ Name = "DessousIle", Shape = Enum.PartType.Ball, Size = Vector3.new(t, t * 0.9, t),
-					CFrame = centre * CFrame.new(math.cos(ang) * rayon * 0.7, -2.5 - e * d * 0.11, math.sin(ang) * rayon * 0.7),
+				local ang = (k + hasardDeco:NextNumber(-0.25, 0.25)) / nombre * math.pi * 2
+				local l = rayon * hasardDeco:NextNumber(0.55, 0.85)
+				local h = hauteurCouche * hasardDeco:NextNumber(0.9, 1.35)
+				morceau({ Name = "DessousIle", Size = Vector3.new(l, h, l * hasardDeco:NextNumber(0.7, 1)),
+					CFrame = centre * CFrame.new(math.cos(ang) * rayon * 0.55, fondY - h / 2 + hasardDeco:NextNumber(-0.4, 0.4), math.sin(ang) * rayon * 0.55)
+						* CFrame.Angles(0, hasardDeco:NextNumber(0, 6.28), 0),
 					Material = roche and Enum.Material.Slate or Enum.Material.Ground,
-					Color = roche and Color3.fromRGB(132, 124, 118):Lerp(Color3.fromRGB(110, 104, 100), hasardDeco:NextNumber()) or Color3.fromRGB(122, 88, 58) })
+					Color = roche and Color3.fromRGB(138, 130, 122):Lerp(Color3.fromRGB(108, 102, 98), hasardDeco:NextNumber())
+						or Color3.fromRGB(128, 92, 60):Lerp(Color3.fromRGB(112, 80, 52), hasardDeco:NextNumber()) })
 			end
+			fondY -= hauteurCouche * 0.85
 		end
-		morceau({ Name = "PointeIle", Shape = Enum.PartType.Ball, Size = Vector3.new(d * 0.18, d * 0.4, d * 0.18),
-			CFrame = centre * CFrame.new(0, -3 - couches * d * 0.11, 0), Material = Enum.Material.Slate, Color = Color3.fromRGB(116, 110, 104) })
+		-- pointe finale : des cubes de roche empilés qui rapetissent
+		for etage = 0, 3 do
+			local l = d * 0.16 * (1 - etage / 4.5)
+			morceau({ Name = "PointeIle", Size = Vector3.new(l, d * 0.07 + 0.6, l),
+				CFrame = centre * CFrame.new(0, fondY - etage * (d * 0.07 + 0.4), 0) * CFrame.Angles(0, math.rad(45 * etage + 10), 0),
+				Material = Enum.Material.Slate, Color = Color3.fromRGB(116, 110, 104) })
+		end
 		-- racines et lianes qui pendent
 		for _ = 1, math.floor(d / 3) do
 			local ang, rr = hasardDeco:NextNumber(0, 6.28), hasardDeco:NextNumber(d * 0.25, d * 0.45)
@@ -360,8 +384,8 @@ do
 			for k = 1, 90 do
 				local a, r = hasardDeco:NextNumber(0, math.pi * 2), (k % 3 == 0) and hasardDeco:NextNumber(17, 22) or hasardDeco:NextNumber(46, 54)
 				if not surUnCheminIle(a, r) then
-					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ORIGINE * Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), hasardDeco:NextNumber(1.3, 2.2),
-						hasardDeco:NextNumber(0, 6.28))
+					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ORIGINE * Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), hasardDeco:NextNumber(1, 1.6),
+						hasardDeco:NextNumber(0, 6.28), true)
 				end
 			end
 		end
@@ -386,7 +410,7 @@ do
 				for _ = 1, math.floor(ile.d / 3) do
 					local ang, rr = hasardDeco:NextNumber(0, 6.28), hasardDeco:NextNumber(2, ile.d * 0.42)
 					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], ile.dessus.Position + Vector3.new(math.cos(ang) * rr, 0, math.sin(ang) * rr),
-						hasardDeco:NextNumber(1.2, 2), hasardDeco:NextNumber(0, 6.28)).Parent = ile.modele
+						hasardDeco:NextNumber(0.9, 1.5), hasardDeco:NextNumber(0, 6.28), true).Parent = ile.modele
 				end
 			end
 			-- tout ce qui est posé sur l'île flotte avec elle
@@ -430,8 +454,8 @@ do
 				local a = hasardDeco:NextNumber(0, math.pi * 2)
 				if libre(a) then
 					local r = hasardDeco:NextNumber(80, 96)
-					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], centre + Vector3.new(math.cos(a) * r, -0.2, -math.sin(a) * r), hasardDeco:NextNumber(1.3, 2.2),
-						hasardDeco:NextNumber(0, 6.28))
+					poser(fleurs[hasardDeco:NextInteger(1, #fleurs)], centre + Vector3.new(math.cos(a) * r, -0.2, -math.sin(a) * r), hasardDeco:NextNumber(1, 1.6),
+						hasardDeco:NextNumber(0, 6.28), true)
 				end
 			end
 		end
@@ -610,8 +634,12 @@ for i, p in PARCOURS do
 		end
 		-- drapeau de reprise au milieu du parcours (sur une plateforme sans piège)
 		if k == milieu then
-			bloc({ Name = "Mat", Size = Vector3.new(0.4, 7, 0.4), CFrame = cf * CFrame.new(-taille / 2 + 1.2, 4.3, -taille / 2 + 1.2), Color = Color3.fromRGB(240, 240, 240), CanCollide = false })
-			bloc({ Name = "Drapeau", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(-taille / 2 + 2.9, 6.6, -taille / 2 + 1.2), Color = p.couleur, CanCollide = false })
+			-- drapeau bien au milieu de la plateforme, tourné pour qu'on le voie en arrivant
+			cylindre(1.6, 0.3, cf * CFrame.new(0, 0.95, 0), { Name = "PiedMat", Color = Color3.fromRGB(220, 220, 225), CanCollide = false })
+			bloc({ Name = "Mat", Size = Vector3.new(0.4, 7, 0.4), CFrame = cf * CFrame.new(0, 4.3, 0), Color = Color3.fromRGB(240, 240, 240), CanCollide = false })
+			bloc({ Name = "BouleMat", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.7, CFrame = cf * CFrame.new(0, 7.9, 0), Color = Color3.fromRGB(255, 215, 80),
+				Material = Enum.Material.Metal, CanCollide = false })
+			bloc({ Name = "Drapeau", Size = Vector3.new(0.2, 2, 3), CFrame = cf * CFrame.new(0, 6.6, 1.7), Color = p.couleur, CanCollide = false })
 			local zone = bloc({ Name = "Reprise", Size = Vector3.new(taille, 5, taille), CFrame = cf * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
 			zone.Touched:Connect(function(partie)
 				local joueur = personnageDe(partie)
@@ -629,6 +657,13 @@ for i, p in PARCOURS do
 	cylindre(14, 0.1, cfFin * CFrame.new(0, 0.82, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 210, 70), Material = Enum.Material.Neon,
 		CanCollide = false, CanQuery = false })
 	cylindre(12.6, 0.12, cfFin * CFrame.new(0, 0.83, 0), { Name = "CercleArrivee", Color = Color3.fromRGB(255, 235, 150), CanCollide = false, CanQuery = false })
+	-- drapeau d'arrivée au milieu : mât blanc, drapeau rouge
+	cylindre(2.2, 0.4, cfFin * CFrame.new(0, 1, 0), { Name = "PiedDrapeauArrivee", Color = Color3.fromRGB(245, 245, 245), CanCollide = false })
+	bloc({ Name = "MatArrivee", Size = Vector3.new(0.5, 10, 0.5), CFrame = cfFin * CFrame.new(0, 5.8, 0), Color = Color3.fromRGB(250, 250, 250), CanCollide = false })
+	bloc({ Name = "BouleArrivee", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, CFrame = cfFin * CFrame.new(0, 11.1, 0), Color = Color3.fromRGB(250, 250, 250),
+		CanCollide = false })
+	bloc({ Name = "DrapeauArrivee", Size = Vector3.new(0.2, 2.6, 4), CFrame = cfFin * CFrame.new(0, 9.3, 2.2), Color = Color3.fromRGB(225, 40, 45),
+		Material = Enum.Material.Fabric, CanCollide = false })
 	local zoneFin = bloc({ Name = "ZoneArrivee", Size = Vector3.new(14, 6, 14), CFrame = cfFin * CFrame.new(0, 3.5, 0), Transparency = 1, CanCollide = false })
 	local dejaTouche = {}
 	zoneFin.Touched:Connect(function(partie)
@@ -781,6 +816,27 @@ do
 		end
 		tombeArene[joueur] = nil
 	end)
+	-- barrière en bois derrière le portail de retour (au bord de l'île, on voit qu'on ne peut pas aller plus loin)
+	do
+		local BOIS = Color3.fromRGB(140, 98, 60)
+		local R = RAYON_ARENE + 20
+		local MORCEAUX = 12
+		for k = 0, MORCEAUX - 1 do
+			local a1 = math.rad(-32 + k * 64 / MORCEAUX)
+			local a2 = math.rad(-32 + (k + 1) * 64 / MORCEAUX)
+			local p1 = (ORIGINE_ARENE * CFrame.Angles(0, -a1, 0) * CFrame.new(R, 0, 0)).Position
+			local p2 = (ORIGINE_ARENE * CFrame.Angles(0, -a2, 0) * CFrame.new(R, 0, 0)).Position
+			for _, pt in { p1, p2 } do
+				morceau({ Name = "PoteauBarriere", Size = Vector3.new(0.8, 4.4, 0.8), CFrame = CFrame.new(pt + Vector3.new(0, 1.8, 0)), Material = Enum.Material.Wood, Color = BOIS })
+				morceau({ Name = "ChapeauBarriere", Size = Vector3.new(1, 0.35, 1), CFrame = CFrame.new(pt + Vector3.new(0, 4.15, 0)), Material = Enum.Material.Wood,
+					Color = BOIS:Lerp(Color3.new(0, 0, 0), 0.2) })
+			end
+			for _, y in { 1.5, 3.1 } do
+				morceau({ Name = "LisseBarriere", Size = Vector3.new(0.35, 0.5, (p2 - p1).Magnitude + 0.2),
+					CFrame = CFrame.lookAt((p1 + p2) / 2 + Vector3.new(0, y, 0), p2 + Vector3.new(0, y, 0)), Material = Enum.Material.Wood, Color = BOIS })
+			end
+		end
+	end
 	-- chemin pavé jusqu'au portail de retour
 	morceau({ Name = "CheminArene", Size = Vector3.new(18, 0.3, 9), CFrame = ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 7, 0.15, 0), Material = Enum.Material.Cobblestone,
 		Color = PIERRE })
