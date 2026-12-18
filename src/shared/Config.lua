@@ -1535,7 +1535,7 @@ Config.NIVEAUX_PIERRES = {
 	{ nom = "Flint", seuil = 80, chance = 4, couleur = Color3.fromRGB(110, 110, 120) },
 	{ nom = "Coal", seuil = 200, chance = 8, couleur = Color3.fromRGB(60, 58, 64) },
 	{ nom = "Copper", seuil = 500, chance = 15, couleur = Color3.fromRGB(215, 120, 70) },
-	{ nom = "Iron", seuil = 1200, chance = 30, couleur = Color3.fromRGB(190, 180, 170) },
+	{ nom = "Iron", seuil = 1200, chance = 30, couleur = Color3.fromRGB(140, 136, 140) }, -- (gris fer plus foncé : le gris clair éblouissait)
 	{ nom = "Quartz", seuil = 3000, chance = 60, couleur = Color3.fromRGB(240, 220, 235) },
 	{ nom = "Silver", seuil = 7000, chance = 120, couleur = Color3.fromRGB(205, 215, 230) },
 	{ nom = "Gold", seuil = 16000, chance = 250, couleur = Color3.fromRGB(255, 205, 60) },

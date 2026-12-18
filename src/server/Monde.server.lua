@@ -1292,7 +1292,10 @@ do
 					if d.Material == Enum.Material.Neon or d.Material == Enum.Material.ForceField or d.Material == Enum.Material.Glass then
 						d.Material = Enum.Material.Metal
 					end
-					d.Reflectance = math.min(d.Reflectance, 0.1)
+					d.Reflectance = 0
+					d.Transparency = math.min(d.Transparency, 0.05)
+					-- gris fer plus foncé : le blanc presque pur éblouissait sous la lumière de la machine
+					d.Color = d.Color:Lerp(Color3.fromRGB(105, 104, 112), 0.6)
 				elseif d:IsA("SurfaceAppearance") then
 					pcall(function()
 						(d :: any).EmissiveStrength = 0
@@ -1303,7 +1306,8 @@ do
 				if copie.Material == Enum.Material.Neon or copie.Material == Enum.Material.ForceField or copie.Material == Enum.Material.Glass then
 					copie.Material = Enum.Material.Metal
 				end
-				copie.Reflectance = math.min(copie.Reflectance, 0.1)
+				copie.Reflectance = 0
+				copie.Color = copie.Color:Lerp(Color3.fromRGB(105, 104, 112), 0.6)
 			end
 		end
 		copie:SetAttribute("NomPack", m.Name)
@@ -3474,16 +3478,25 @@ local function construireBase(i)
 		TweenServiceM:Create(barre, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(avance, 0.03), 1) }):Play()
 		barre.BackgroundColor3 = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.15)
 		suivantEcran.Text = niveau == 0 and "FIRST STONE: " .. (suivant and suivant.nom or "") or (suivant and ("NEXT TIER: " .. (niveau + 1)) or "MAX TIER!")
-		lueur.Color = cible.couleur
+		-- les couleurs très claires (Iron, Quartz, Silver...) deviennent blanches et éblouissantes en néon :
+		-- on les assombrit pour les néons et les lumières de la machine
+		local function sansEblouir(c)
+			local _, sat, v = c:ToHSV()
+			if v > 0.6 and sat < 0.35 then
+				return c:Lerp(Color3.fromRGB(60, 58, 70), 0.5)
+			end
+			return c
+		end
+		lueur.Color = sansEblouir(cible.couleur)
 		-- présentoir : il s'allume de la couleur de la pierre quand elle est prête
-		local couleurPrete = infos and infos.couleur or Color3.fromRGB(150, 145, 140)
+		local couleurPrete = sansEblouir(infos and infos.couleur or Color3.fromRGB(150, 145, 140))
 		anneauPlateau.Color = couleurPrete
 		coeurPlateau.Color = couleurPrete
 		coeurPlateau.Transparency = infos and 0.4 or 0.7
-		lumierePlateau.Color = couleurPrete:Lerp(Color3.new(1, 1, 1), 0.4)
+		lumierePlateau.Color = couleurPrete
 		lumierePlateau.Enabled = infos ~= nil
 		-- plus on approche du prochain palier, plus la machine s'illumine
-		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
+		lumiereDome.Color = sansEblouir(cible.couleur):Lerp(Color3.new(1, 1, 1), 0.3)
 		lumiereDome.Brightness = 0.7 + avance * 0.7 -- (beaucoup moins fort : demandé)
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
