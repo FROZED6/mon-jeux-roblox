@@ -1260,6 +1260,28 @@ do
 			break
 		end
 		local copie = m:Clone()
+		if Config.NIVEAUX_PIERRES[i].nom == "Dirt" then
+			-- niveau 1 (terre) : la pierre « argile » du pack est ROSE ; on la remplace par une vraie motte de terre brune
+			copie:Destroy()
+			copie = Instance.new("Model")
+			local TERRES_M = { Color3.fromRGB(112, 80, 52), Color3.fromRGB(94, 66, 44), Color3.fromRGB(130, 96, 64), Color3.fromRGB(104, 74, 50), Color3.fromRGB(86, 62, 42) }
+			local MORCEAUX = {
+				{ Vector3.new(0, 0, 0), 0.8 }, { Vector3.new(-0.3, -0.08, 0.12), 0.58 }, { Vector3.new(0.3, -0.05, -0.1), 0.6 },
+				{ Vector3.new(0.05, 0.22, 0.18), 0.48 }, { Vector3.new(-0.08, 0.12, -0.26), 0.42 },
+			}
+			for k, mo in MORCEAUX do
+				local boule = Instance.new("Part")
+				boule.Name = "Motte"
+				boule.Shape = Enum.PartType.Ball
+				boule.Material = Enum.Material.Ground
+				boule.Color = TERRES_M[k]
+				boule.Anchored = true
+				boule.CanCollide = false
+				boule.Size = Vector3.new(mo[2], mo[2] * 0.9, mo[2])
+				boule.CFrame = CFrame.new(mo[1])
+				boule.Parent = copie
+			end
+		end
 		copie.Name = string.format("%02d", i)
 		-- la pierre Iron du pack brillait beaucoup trop : on lui enlève toute lueur (néon, lumières, effets)
 		if Config.NIVEAUX_PIERRES[i].nom == "Iron" then
