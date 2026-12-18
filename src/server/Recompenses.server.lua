@@ -97,7 +97,7 @@ local ANGLE = 360 / SEGMENTS
 local sol = hauteurPlace()
 -- entre deux entrées, à côté du portail des parcours (les deux côte à côte), avancée vers la statue
 -- pour que l'estrade ne touche plus le muret
-local position = Vector3.new(math.sin(math.rad(282)) * 72.5, sol, math.cos(math.rad(282)) * 72.5) -- (collée au muret)
+local position = Vector3.new(math.sin(math.rad(247.5)) * 72.5, sol, math.cos(math.rad(247.5)) * 72.5) -- (à l'ancienne place du portail ARENA, collée au muret)
 local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
 local centreRoue = repere * CFrame.new(0, 10.2, 0)
 

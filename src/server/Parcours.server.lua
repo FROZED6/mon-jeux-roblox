@@ -856,52 +856,99 @@ local function creerPortail(cf, couleur, texte, parent)
 	modele.Name = "Portail"
 	local function morceau(props)
 		props.Parent = modele
-		return bloc(props)
+		local p = bloc(props)
+		-- les portails font de nouveau leur ombre (sauf les parties lumineuses ou transparentes)
+		p.CastShadow = p.Material ~= Enum.Material.Neon and p.Material ~= Enum.Material.Glass and p.Transparency < 0.5
+		return p
 	end
-	morceau({ Name = "Socle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 16, 16), CFrame = cf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Marble, Color = Color3.fromRGB(235, 230, 222) })
-	-- anneau bien rond : beaucoup de petits cylindres bout à bout (un vrai tube circulaire), un liseré lumineux
-	-- à l'intérieur, et des gemmes régulières tout autour
+	local MARBRE = Color3.fromRGB(238, 234, 246)
+	local OR = Color3.fromRGB(226, 186, 96)
+	local doux = couleur:Lerp(Color3.new(1, 1, 1), 0.35)
+	local function disque(nom, epaisseur, diametre, y, couleurD, matiere, props)
+		local p = { Name = nom, Shape = Enum.PartType.Cylinder, Size = Vector3.new(epaisseur, diametre, diametre),
+			CFrame = cf * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = matiere, Color = couleurD }
+		for k, v in props or {} do
+			p[k] = v
+		end
+		return morceau(p)
+	end
+	-- socle en deux étages : marbre, filet doré, et un fin trait lumineux de la couleur du portail
+	disque("Socle", 0.8, 16.4, 0.4, Color3.fromRGB(205, 200, 212), Enum.Material.Marble)
+	disque("FiletSocle", 0.2, 16.8, 0.75, OR, Enum.Material.Metal)
+	disque("Socle2", 0.7, 13.2, 1.15, MARBRE, Enum.Material.Marble)
+	disque("TraitSocle", 0.08, 13.5, 1.48, couleur, Enum.Material.Neon, { CanCollide = false, Transparency = 0.35 })
+	-- anneau bien rond : beaucoup de petits cylindres bout à bout, un fin anneau doré devant et derrière,
+	-- un liseré lumineux à l'intérieur, et des cristaux taillés réguliers tout autour
 	local segments = 72
 	local RAYON = 6.6
+	local Y0 = 8.4
 	for k = 0, segments - 1 do
 		local a = (k + 0.5) / segments * math.pi * 2
 		local longueur = 2 * math.pi * RAYON / segments + 0.12
-		local centre = cf * CFrame.new(math.cos(a) * RAYON, 8 + math.sin(a) * RAYON, 0)
-		morceau({ Name = "Anneau", Shape = Enum.PartType.Cylinder, Size = Vector3.new(longueur, 1.9, 1.9), CFrame = centre * CFrame.Angles(0, 0, a + math.pi / 2),
-			Material = Enum.Material.Marble, Color = Color3.fromRGB(236, 232, 245) })
-		local interieur = cf * CFrame.new(math.cos(a) * (RAYON - 1), 8 + math.sin(a) * (RAYON - 1), 0)
+		local centre = cf * CFrame.new(math.cos(a) * RAYON, Y0 + math.sin(a) * RAYON, 0)
+		local tourne = CFrame.Angles(0, 0, a + math.pi / 2)
+		morceau({ Name = "Anneau", Shape = Enum.PartType.Cylinder, Size = Vector3.new(longueur, 1.9, 1.9), CFrame = centre * tourne,
+			Material = Enum.Material.Marble, Color = MARBRE })
+		for _, cote in { -1, 1 } do
+			local bord = cf * CFrame.new(math.cos(a) * (RAYON + 0.55), Y0 + math.sin(a) * (RAYON + 0.55), cote * 0.85)
+			morceau({ Name = "FiletOr", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2 * math.pi * (RAYON + 0.55) / segments + 0.1, 0.32, 0.32),
+				CFrame = bord * tourne, Material = Enum.Material.Metal, Color = OR, CanCollide = false })
+		end
+		local interieur = cf * CFrame.new(math.cos(a) * (RAYON - 1), Y0 + math.sin(a) * (RAYON - 1), 0)
 		morceau({ Name = "Liseré", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2 * math.pi * (RAYON - 1) / segments + 0.1, 0.4, 0.4),
-			CFrame = interieur * CFrame.Angles(0, 0, a + math.pi / 2), Material = Enum.Material.Neon, Color = couleur, CanCollide = false })
-		if k % 9 == 0 then
-			morceau({ Name = "Gemme", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.1, CFrame = centre * CFrame.new(0, 0, -1),
-				Material = Enum.Material.Neon, Color = couleur:Lerp(Color3.new(1, 1, 1), 0.3), CanCollide = false })
-			morceau({ Name = "Gemme", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.1, CFrame = centre * CFrame.new(0, 0, 1),
-				Material = Enum.Material.Neon, Color = couleur:Lerp(Color3.new(1, 1, 1), 0.3), CanCollide = false })
+			CFrame = interieur * tourne, Material = Enum.Material.Neon, Color = couleur, CanCollide = false })
+		if k % 9 == 4 then
+			for _, cote in { -1, 1 } do
+				-- cristal taillé (un cube posé sur la pointe) dans un petit sertissage doré
+				morceau({ Name = "Sertissage", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 1.5, 1.5), CFrame = centre * CFrame.new(0, 0, cote * 0.98) * CFrame.Angles(0, math.rad(90), 0),
+					Material = Enum.Material.Metal, Color = OR, CanCollide = false })
+				morceau({ Name = "Cristal", Size = Vector3.one * 0.85, CFrame = centre * CFrame.new(0, 0, cote * 1.15) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+					Material = Enum.Material.Glass, Color = doux, Transparency = 0.15, CanCollide = false })
+			end
 		end
 	end
-	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 11.4, 11.4), CFrame = cf * CFrame.new(0, 8, 0) * CFrame.Angles(0, math.rad(90), 0),
-		Material = Enum.Material.Neon, Color = couleur, Transparency = 0.35, CanCollide = false })
+	-- deux pieds qui tiennent l'anneau sur le socle (marbre avec une bague dorée)
+	for _, cote in { -1, 1 } do
+		local x = cote * 4.3
+		morceau({ Name = "PiedAnneau", Size = Vector3.new(1.5, 3.2, 1.7), CFrame = cf * CFrame.new(x, 2.9, 0), Material = Enum.Material.Marble, Color = MARBRE })
+		morceau({ Name = "BaguePied", Size = Vector3.new(1.7, 0.35, 1.9), CFrame = cf * CFrame.new(x, 2.1, 0), Material = Enum.Material.Metal, Color = OR })
+	end
+	-- le passage : un fond profond de la couleur du portail, un voile lumineux devant qui tourne doucement,
+	-- et un cœur plus clair au milieu
+	local fond = morceau({ Name = "FondPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 11.6, 11.6), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
+		Material = Enum.Material.Glass, Color = couleur:Lerp(Color3.new(0, 0, 0), 0.55), Transparency = 0.25, CanCollide = false })
+	fond.CastShadow = false
+	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 11.4, 11.4), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
+		Material = Enum.Material.Neon, Color = couleur, Transparency = 0.55, CanCollide = false })
+	morceau({ Name = "CoeurPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 5.2, 5.2), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
+		Material = Enum.Material.Neon, Color = doux, Transparency = 0.6, CanCollide = false })
 	local particules = Instance.new("ParticleEmitter")
 	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	particules.Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.4))
-	particules.LightEmission = 1
-	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
-	particules.Lifetime = NumberRange.new(1, 1.8)
-	particules.Speed = NumberRange.new(1, 3)
-	particules.Rate = 18
-	particules.SpreadAngle = Vector2.new(60, 60)
+	particules.Color = ColorSequence.new(doux)
+	particules.LightEmission = 0.6
+	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+	particules.Lifetime = NumberRange.new(1, 1.6)
+	particules.Speed = NumberRange.new(0.6, 1.6)
+	particules.Rate = 10
+	particules.SpreadAngle = Vector2.new(70, 70)
 	particules.Parent = disque
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = couleur
-	lumiere.Range = 20
-	lumiere.Brightness = 2
+	lumiere.Range = 16
+	lumiere.Brightness = 1.2
+	lumiere.Shadows = false
 	lumiere.Parent = disque
-	TweenService:Create(disque, TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { CFrame = disque.CFrame * CFrame.Angles(math.rad(-179.9), 0, 0) }):Play()
-	local enseigne = morceau({ Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.6), CFrame = cf * CFrame.new(0, 16.5, 0), Color = Color3.fromRGB(60, 45, 90) })
-	panneau(enseigne, Enum.NormalId.Front, texte, couleur:Lerp(Color3.new(1, 1, 1), 0.3))
-	panneau(enseigne, Enum.NormalId.Back, texte, couleur:Lerp(Color3.new(1, 1, 1), 0.3))
-	local zone = morceau({ Name = "ZonePortail", Size = Vector3.new(10, 12, 3), CFrame = cf * CFrame.new(0, 8, 0), Transparency = 1, CanCollide = false })
+	TweenService:Create(disque, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { CFrame = disque.CFrame * CFrame.Angles(math.rad(-179.9), 0, 0) }):Play()
+	TweenService:Create(disque, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.38 }):Play()
+	-- enseigne avec un cadre doré, et une petite étoile en cristal au-dessus
+	local enseigne = morceau({ Name = "Enseigne", Size = Vector3.new(12, 2.6, 0.6), CFrame = cf * CFrame.new(0, 17, 0), Color = Color3.fromRGB(56, 44, 82) })
+	morceau({ Name = "CadreEnseigne", Size = Vector3.new(12.6, 3.2, 0.45), CFrame = cf * CFrame.new(0, 17, 0), Material = Enum.Material.Metal, Color = OR })
+	morceau({ Name = "AttacheEnseigne", Size = Vector3.new(0.5, 1.4, 0.5), CFrame = cf * CFrame.new(0, 15.5, 0), Material = Enum.Material.Metal, Color = OR })
+	morceau({ Name = "EtoilePortail", Size = Vector3.one * 1.2, CFrame = cf * CFrame.new(0, 19.3, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		Material = Enum.Material.Glass, Color = doux, Transparency = 0.1, CanCollide = false })
+	panneau(enseigne, Enum.NormalId.Front, texte, doux)
+	panneau(enseigne, Enum.NormalId.Back, texte, doux)
+	local zone = morceau({ Name = "ZonePortail", Size = Vector3.new(10, 12, 3), CFrame = cf * CFrame.new(0, Y0, 0), Transparency = 1, CanCollide = false })
 	modele.Parent = parent or dossier
 	return zone
 end
@@ -953,7 +1000,7 @@ task.spawn(function()
 	passage(zoneRetour, retourPlace, nil)
 
 	-- portail ARÈNE sur la place (entre les deux allées de 225° et 270°), et son retour dans l'arène
-	local angleArene = math.rad(247.5)
+	local angleArene = math.rad(282) -- (échangé avec la roue : à côté du portail OBBY)
 	local positionArene = Vector3.new(math.sin(angleArene) * 73.5, sol, math.cos(angleArene) * 73.5) -- (collé au muret)
 	local cfPlaceArene = CFrame.lookAt(positionArene, Vector3.new(0, sol, 0))
 	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARENA", workspace)

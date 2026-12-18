@@ -152,8 +152,8 @@ local function piecePlate(props, parent)
 	return p
 end
 decorerRangees = function(places, repere, dossier)
-	-- chemin de la machine : z de -71 à -61 (bordures comprises : -71.8 et -60.2)
-	local BORD_CHEMIN = { [-1] = -71.8, [1] = -60.2 }
+	-- chemin de la machine : z de -71 à -61
+	local BORD_CHEMIN = { [-1] = -71, [1] = -61 } -- (le chemin n'a plus de bordures : la terrasse le touche)
 	local rangees = {}
 	for _, p in places do
 		local cote = p.Z < -66 and -1 or 1

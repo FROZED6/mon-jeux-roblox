@@ -2572,11 +2572,14 @@ local function construireBase(i)
 	end
 	-- grande allée en pierre de l'entrée jusqu'au fond
 	local PAVE = Color3.fromRGB(175, 170, 160)
-	local function allee(x1, z1, x2, z2)
+	local function allee(x1, z1, x2, z2, sansBordure)
 		local bord = Color3.fromRGB(140, 134, 126)
 		part({ Name = "Allee", Size = Vector3.new(math.abs(x2 - x1), 0.2, math.abs(z2 - z1)), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.05, (z1 + z2) / 2),
 			Material = Enum.Material.Cobblestone, Color = PAVE, Parent = modele })
 		-- petite bordure plus foncée de chaque côté (un chemin propre)
+		if sansBordure then
+			return
+		end
 		if math.abs(x2 - x1) > math.abs(z2 - z1) then
 			for _, z in { math.min(z1, z2) - 0.4, math.max(z1, z2) + 0.4 } do
 				part({ Name = "BordAllee", Size = Vector3.new(math.abs(x2 - x1), 0.3, 0.8), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.08, z),
@@ -2945,7 +2948,7 @@ local function construireBase(i)
 	allee(-LX + 4, -44, -8, -30)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(8, -71, MACHINE_X - 9, -61)
+	allee(8, -71, MACHINE_X - 9, -61, true) -- (sans bordures : il touche directement les terrasses des présentoirs)
 	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
 	allee(-34, -99, -8, -91)
 
@@ -2961,15 +2964,16 @@ local function construireBase(i)
 	local function bloc(nom, taille, cf, couleur, matiere, forme)
 		return part({ Name = nom, Size = taille, CFrame = rm * cf, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, Parent = machine })
 	end
-	local METAL_M = Color3.fromRGB(64, 70, 96)
-	local CUIVRE_M = Color3.fromRGB(226, 164, 86)
+	-- couleurs plus douces (demandé : elles étaient trop fortes)
+	local METAL_M = Color3.fromRGB(78, 80, 94)
+	local CUIVRE_M = Color3.fromRGB(194, 158, 112)
 	local CLAIR_M = Color3.fromRGB(236, 232, 240)
 	local PIERRE_M = Color3.fromRGB(140, 134, 128)
 	-- Nouvelle machine : socle rond en pierre, grande cuve ronde à bandes dorées et rivets, cheminée,
 	-- dôme de verre où les minerais de ton pack flottent et tournent (animés chez chaque joueur),
 	-- trémie sur le côté, et un vrai tapis roulant qui monte depuis le bord de l'enclos jusqu'à la trémie.
-	local VIOLET_M = Color3.fromRGB(74, 58, 120)
-	local VIOLET_C = Color3.fromRGB(110, 88, 170)
+	local VIOLET_M = Color3.fromRGB(92, 84, 116)
+	local VIOLET_C = Color3.fromRGB(128, 118, 152)
 	local function rond(nom, hauteur, diametre, y, couleur, matiere, x, z)
 		return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(x or 0, y, z or 3) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 	end
@@ -3016,7 +3020,7 @@ local function construireBase(i)
 		if math.sin(a) > -0.9 then -- (pas derrière l'écran)
 			local cfH = CFrame.new(math.cos(a) * 6.55, 8.7, 3 + math.sin(a) * 6.55) * CFrame.Angles(0, -a, 0)
 			bloc("Hublot", Vector3.new(0.35, 2.1, 2.1), cfH * CFrame.Angles(0, 0, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
-			local vitre = bloc("VitreHublot", Vector3.new(0.4, 1.5, 1.5), cfH, Color3.fromRGB(170, 130, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+			local vitre = bloc("VitreHublot", Vector3.new(0.4, 1.5, 1.5), cfH, Color3.fromRGB(196, 186, 226), Enum.Material.Glass, Enum.PartType.Cylinder)
 			vitre.Transparency = 0.48 -- (hublots un peu moins lumineux)
 			vitre.CanCollide = false
 		end
@@ -3048,10 +3052,11 @@ local function construireBase(i)
 	dome.CastShadow = false
 	rond("BaseDome", 1, 12.4, 12.4, CUIVRE_M, Enum.Material.Metal)
 	local lueur = rond("LueurDome", 0.3, 10, 12.95, Color3.fromRGB(150, 145, 140), Enum.Material.Neon)
+	lueur.Transparency = 0.45 -- (lueur plus douce)
 	lueur.CanCollide = false
 	local lumiereDome = Instance.new("PointLight")
-	lumiereDome.Range = 20
-	lumiereDome.Brightness = 1.6
+	lumiereDome.Range = 16
+	lumiereDome.Brightness = 0.9
 	lumiereDome.Parent = lueur
 	bloc("PointeDome", Vector3.new(1.2, 1.2, 1.2), CENTRE_DOME * CFrame.new(0, 5.9, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Ball)
 	local centreDome = bloc("CentreDome", Vector3.new(0.2, 0.2, 0.2), CENTRE_DOME, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
@@ -3173,8 +3178,8 @@ local function construireBase(i)
 			Enum.Material.Neon)
 		lueurEntree.CanCollide = false
 		local lumiere = Instance.new("PointLight")
-		lumiere.Range = 9
-		lumiere.Brightness = 1.12
+		lumiere.Range = 8
+		lumiere.Brightness = 0.7
 		lumiere.Color = Color3.fromRGB(225, 210, 255)
 		lumiere.Parent = lueurEntree
 		-- petites étincelles aspirées vers le haut dans le tube (discret)
@@ -3266,14 +3271,15 @@ local function construireBase(i)
 	local anneauPlateau = bloc("AnneauPlateau", Vector3.new(0.12, 6.5, 6.5), CFrame.new(0, 3.62, -6.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
 		Enum.Material.Neon, Enum.PartType.Cylinder)
 	anneauPlateau.CanCollide = false
+	anneauPlateau.Transparency = 0.3
 	-- (le plateau clair est posé par-dessus : seul le bord de l'anneau dépasse et luit)
 	local coeurPlateau = bloc("CoeurPlateau", Vector3.new(0.05, 2.6, 2.6), CFrame.new(0, 3.82, -6.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 145, 140),
 		Enum.Material.Neon, Enum.PartType.Cylinder)
 	coeurPlateau.CanCollide = false
 	coeurPlateau.Transparency = 0.4
 	local lumierePlateau = Instance.new("PointLight")
-	lumierePlateau.Range = 9
-	lumierePlateau.Brightness = 1.2
+	lumierePlateau.Range = 8
+	lumierePlateau.Brightness = 0.7
 	lumierePlateau.Shadows = false
 	lumierePlateau.Parent = coeurPlateau
 	-- écran à l'avant : niveau, nom de la pierre, barre et pourcentage (tout est affiché sur la machine)
@@ -3434,12 +3440,12 @@ local function construireBase(i)
 		local couleurPrete = infos and infos.couleur or Color3.fromRGB(150, 145, 140)
 		anneauPlateau.Color = couleurPrete
 		coeurPlateau.Color = couleurPrete
-		coeurPlateau.Transparency = infos and 0.2 or 0.6
+		coeurPlateau.Transparency = infos and 0.4 or 0.7
 		lumierePlateau.Color = couleurPrete:Lerp(Color3.new(1, 1, 1), 0.4)
 		lumierePlateau.Enabled = infos ~= nil
 		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
-		lumiereDome.Brightness = 1.12 + avance * 1.28 -- (-20 % : demandé)
+		lumiereDome.Brightness = 0.7 + avance * 0.7 -- (beaucoup moins fort : demandé)
 		-- la pierre prête (le vrai minerai) et les pierres du dôme sont affichées chez chaque joueur
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1
