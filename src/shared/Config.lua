@@ -860,6 +860,23 @@ Config.MUSIQUES = {
 	1848359482, -- Sandcastles
 	9046284856, -- Fun Adventure A
 	83429068639499, -- Cozy Acoustic
+	93310229093873, -- Green Hill Cubes BGM
+	84770156902104, -- Mining Fun BGM
+	127582244484162, -- Sunny Mine Day BGM
+	87764582879259, -- Pixel Picnic BGM
+	95159768281123, -- Craft & Jump BGM
+	122467414248333, -- Cute Cartoon Rhythm BGM
+	105551676913353, -- Pixel Jumping Fun (Cute Game BGM)
+	132682706452650, -- Goofy Pets Soundtrack
+	72072925482649, -- Curious Creatures Theme
+	75835038991062, -- Lighthearted Pet Mood Music
+	90477356227841, -- Wholesome Animal Vibes
+	9046273838, -- Frolic Little Pets A
+	9046270977, -- Playful Penguins A
+	1848296128, -- Whimsical Reverie
+	9038657594, -- A Walk in the Park
+	1847773889, -- Cheerful Electro A
+	1842186397, -- Magical Tale
 }
 
 -- ===== Roulette de la place =====
