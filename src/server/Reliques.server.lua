@@ -152,8 +152,8 @@ local function piecePlate(props, parent)
 	return p
 end
 decorerRangees = function(places, repere, dossier)
-	-- chemin de la machine : z de -71 à -61
-	local BORD_CHEMIN = { [-1] = -71, [1] = -61 } -- (le chemin n'a plus de bordures : la terrasse le touche)
+	-- chemin de la machine (élargi) : z de -74 à -58
+	local BORD_CHEMIN = { [-1] = -74, [1] = -58 } -- (le chemin n'a plus de bordures : la terrasse le touche)
 	local rangees = {}
 	for _, p in places do
 		local cote = p.Z < -66 and -1 or 1
@@ -221,8 +221,9 @@ local function construireGalerie(base)
 	-- 3 entre l'enclos et le chemin, 3 de l'autre côté du chemin
 	local PLACES = {
 		-- (rapprochés du chemin de la machine : juste au bord de ses bordures)
-		Vector3.new(19, 0, -76.3), Vector3.new(16, 0, -55.7), Vector3.new(31, 0, -76.3),
-		Vector3.new(28, 0, -55.7), Vector3.new(43, 0, -76.3), Vector3.new(40, 0, -55.7),
+		-- (écartés vers les côtés : le chemin du milieu est plus large)
+		Vector3.new(19, 0, -79.8), Vector3.new(16, 0, -52.2), Vector3.new(31, 0, -79.8),
+		Vector3.new(28, 0, -52.2), Vector3.new(43, 0, -79.8), Vector3.new(40, 0, -52.2),
 	}
 	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}

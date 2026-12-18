@@ -2957,7 +2957,9 @@ local function construireBase(i)
 	allee(-LX + 4, -44, -8, -30)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(8, -71, MACHINE_X - 9, -61, true) -- (sans bordures : il touche directement les terrasses des présentoirs)
+	allee(8, -74, MACHINE_X - 9, -58, true) -- (plus large : demandé ; sans bordures, il touche directement les terrasses des présentoirs)
+	-- petite allée entre le chemin principal et l'entrée de l'enclos (ton schéma : des poteaux du portail jusqu'au chemin)
+	allee(8.8, -105.4, 26, -95.6)
 	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
 	allee(-34, -99, -8, -91)
 
@@ -3480,9 +3482,10 @@ local function construireBase(i)
 	end
 	local panneaux = {
 		-- (petits panneaux simples de chaque côté de l'entrée de l'enclos, contre la clôture, en V vers l'entrée : ton schéma)
-		coin = creerPanneauAmelioration(modele, face(22.6, -110.4, Vector3.new(-0.866, 0, 0.5)), Color3.fromRGB(255, 190, 80), "pets", 0.6),
-		vitesse = creerPanneauAmelioration(modele, face(23.4, -90.4, Vector3.new(-0.966, 0, -0.259)), Color3.fromRGB(90, 200, 255), "vitesse", 0.6),
-		machine = creerPanneauAmelioration(modele, face(49, -54.3, Vector3.new(-0.93, 0, -0.37).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.6), -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
+		-- (plus gros, droits devant la clôture, de chaque côté de l'entrée : ton schéma)
+		coin = creerPanneauAmelioration(modele, face(23, -112.2, Vector3.new(-1, 0, 0)), Color3.fromRGB(255, 190, 80), "pets", 0.85),
+		vitesse = creerPanneauAmelioration(modele, face(23, -88.8, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse", 0.85),
+		machine = creerPanneauAmelioration(modele, face(50.5, -54.5, Vector3.new(-0.97, 0, -0.24).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.85), -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
