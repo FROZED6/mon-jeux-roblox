@@ -49,6 +49,32 @@ local COULEURS_BASES = {
 local hasard = Random.new(2026) -- même carte à chaque fois
 local terrain = workspace.Terrain
 
+-- chantiers du décor construits en arrière-plan (falaises, forêt, fleurs...) : quand tout est fini,
+-- workspace reçoit « MondeComplet » et le nombre de pièces, et l'écran de chargement attend que tout soit arrivé
+local chantiers = 0
+local function chantierCommence()
+	chantiers += 1
+end
+local function chantierFini()
+	chantiers -= 1
+end
+task.spawn(function()
+	task.wait(2)
+	while chantiers > 0 do
+		task.wait(0.5)
+	end
+	task.wait(1)
+	local total = 0
+	for _, d in workspace:GetDescendants() do
+		local modele = d:IsA("BasePart") and d:FindFirstAncestorWhichIsA("Model")
+		if d:IsA("BasePart") and not (modele and modele:FindFirstChildOfClass("Humanoid")) then -- (sans les personnages)
+			total += 1
+		end
+	end
+	workspace:SetAttribute("PiecesMonde", total)
+	workspace:SetAttribute("MondeComplet", true)
+	print(("[Monde] décor fini : %d pièces"):format(total))
+end)
 local carte = Instance.new("Folder")
 carte.Name = "Carte"
 carte.Parent = workspace
@@ -561,6 +587,7 @@ terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 190, 140))
 -- De grosses colonnes de roche arrondies (gris-violet), serrées les unes contre les autres devant la paroi,
 -- avec un chapeau d'herbe bien vert qui déborde en boules : simple et mignon, pas réaliste.
 -- Une rangée haute (le bord du plateau) et une rangée plus basse devant, pour un effet en marches.
+chantierCommence()
 task.spawn(function()
 	local hasardF = Random.new(77) -- son propre hasard : le reste de la carte ne change pas
 	local falaises = Instance.new("Model")
@@ -622,6 +649,7 @@ task.spawn(function()
 		end
 	end
 	print(("[Falaises] %d colonnes cartoon autour de la carte"):format(nombre))
+	chantierFini()
 end)
 
 
@@ -1119,6 +1147,7 @@ end
 
 -- les arbres sont construits petit à petit en arrière-plan, une fois les montagnes finies
 -- (comme ça chaque arbre est posé sur le vrai sol, jamais à moitié dedans)
+chantierCommence()
 task.spawn(function()
 	task.wait(1)
 	local function pause(numero)
@@ -1456,6 +1485,7 @@ task.spawn(function()
 		end
 		print(("[Fleurs] %d fleurs plantées"):format(#fleurs:GetChildren()))
 	end
+	chantierFini()
 end)
 
 -- ===== Place centrale : un grand cercle en pierre et brique =====

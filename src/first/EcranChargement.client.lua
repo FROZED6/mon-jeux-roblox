@@ -9,7 +9,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local STUDIO = "FROZED"
 local SOUS_TITRE = "ENTERTAINMENT"
 local DUREE_MIN = 3 -- secondes au minimum (le temps de l'animation du logo)
-local DUREE_MAX = 45 -- on n'attend jamais plus longtemps
+local DUREE_MAX = 90 -- on n'attend jamais plus longtemps
 local SEUIL_CARTE = 0.9 -- part de la carte qui doit être chargée avant de pouvoir bouger
 
 local GLACE = Color3.fromRGB(150, 225, 255)
@@ -254,6 +254,7 @@ local debut = os.clock()
 local progression = 0
 local fini = false
 local avanceCarte = 0 -- part de la carte déjà arrivée (0 à 1)
+local avanceDecor = 0 -- part du décor (forêt, falaises, fleurs...) arrivée, et les images/modèles affichés
 local prechargesFaits, prechargesTotal = 0, 0
 local fileDepart = math.max(1, ContentProvider.RequestQueueSize)
 local connexion = RunService.RenderStepped:Connect(function(dt)
@@ -281,8 +282,8 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	local file = ContentProvider.RequestQueueSize
 	fileDepart = math.max(fileDepart, file)
 	local partJeu = game:IsLoaded() and 0.15 or 0.07
-	local partFichiers = 0.35 * (prechargesTotal > 0 and prechargesFaits / prechargesTotal or 0)
-	local partCarte = 0.4 * avanceCarte
+	local partFichiers = 0.3 * (prechargesTotal > 0 and prechargesFaits / prechargesTotal or 0)
+	local partCarte = 0.2 * avanceCarte + 0.25 * avanceDecor
 	local voulu = math.min(partJeu + partFichiers + partCarte, 0.9)
 	if fini then
 		voulu = 1
@@ -297,8 +298,10 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 		etat.Text = "Connexion au jeu" .. points
 	elseif prechargesTotal == 0 or prechargesFaits < prechargesTotal then
 		etat.Text = "Chargement des modèles et des sons" .. points
-	else
+	elseif avanceCarte < 1 then
 		etat.Text = "Chargement de la carte" .. points
+	else
+		etat.Text = "Chargement du décor" .. points
 	end
 	astuce.Text = ASTUCES[math.floor(t / 4) % #ASTUCES + 1]
 end)
@@ -381,6 +384,42 @@ while carte and os.clock() - debut < DUREE_MAX and not passe do
 	task.wait(0.4)
 end
 avanceCarte = 1
+-- le décor : le serveur dit quand il a fini de tout construire (forêt, falaises, fleurs) et combien de pièces
+-- il y a ; on attend d'en avoir reçu presque toutes, puis que les modèles et les images aient fini d'arriver
+-- (la file de téléchargement reste vide un moment)
+do
+	while not workspace:GetAttribute("MondeComplet") and os.clock() - debut < DUREE_MAX and not passe do
+		avanceDecor = math.min(avanceDecor + 0.004, 0.4)
+		task.wait(0.2)
+	end
+	local total = workspace:GetAttribute("PiecesMonde") or 0
+	while total > 0 and os.clock() - debut < DUREE_MAX and not passe do
+		local recu = 0
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("BasePart") then
+				recu += 1
+			end
+		end
+		local part = math.min(1, recu / (total * (workspace.StreamingEnabled and 0.6 or 0.95)))
+		avanceDecor = math.max(avanceDecor, 0.4 + 0.4 * part)
+		if part >= 1 then
+			break
+		end
+		task.wait(0.5)
+	end
+	avanceDecor = math.max(avanceDecor, 0.8)
+	local calme = 0
+	while calme < 1.5 and os.clock() - debut < DUREE_MAX and not passe do
+		if ContentProvider.RequestQueueSize == 0 then
+			calme += 0.1
+		else
+			calme = 0
+		end
+		avanceDecor = math.min(1, math.max(avanceDecor, 0.8 + calme / 1.5 * 0.2))
+		task.wait(0.1)
+	end
+	avanceDecor = 1
+end
 -- tout l'essentiel est là (90 %) : la barre file à 100 %, puis l'écran s'enlève tout seul
 while os.clock() - debut < DUREE_MIN do
 	task.wait(0.05)
