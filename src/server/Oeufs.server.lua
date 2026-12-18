@@ -781,9 +781,7 @@ local function creerStand(position)
 	bloc("Auvent", Vector3.new(26, 0.3, longueur), CFrame.lookAt(milieuAuvent, finAuvent), violet:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Fabric)
 	bloc("BordAuvent", Vector3.new(26, 0.5, 0.3), CFrame.new(finAuvent + Vector3.new(0, -0.2, 0)), Color3.fromRGB(230, 185, 70), Enum.Material.Metal)
 
-	-- socle en pierre sous le stand, avec une marche devant
-	bloc("Socle", Vector3.new(30, 0.8, 24), CFrame.new(0, 0.1, -2), Color3.fromRGB(150, 146, 140), Enum.Material.Slate)
-	bloc("Marche", Vector3.new(26, 0.4, 3), CFrame.new(0, -0.1, -15.2), Color3.fromRGB(150, 146, 140), Enum.Material.Slate)
+	-- (plus de socle en pierre : le stand est posé directement sur la place)
 	-- barrière invisible : on ne peut pas entrer derrière le comptoir
 	local barriere = bloc("Barriere", Vector3.new(24, 14, 16.5), CFrame.new(0, 7.5, -0.5), blanc, Enum.Material.SmoothPlastic)
 	barriere.Transparency = 1
@@ -1001,11 +999,11 @@ local function creerStand(position)
 	end
 	-- caisses d'œufs de chaque côté du comptoir
 	for _, x in { -14.2, 14.2 } do
-		bloc("Caisse", Vector3.new(3.4, 2.4, 3.4), CFrame.new(x, 1.7, -10.5) * CFrame.Angles(0, math.rad(x > 0 and 8 or -8), 0), boisFonce, Enum.Material.WoodPlanks)
-		bloc("Paille", Vector3.new(3, 0.3, 3), CFrame.new(x, 2.95, -10.5), Color3.fromRGB(220, 190, 110), Enum.Material.Fabric)
+		bloc("Caisse", Vector3.new(3.4, 2.4, 3.4), CFrame.new(x, 1.45, -10.5) * CFrame.Angles(0, math.rad(x > 0 and 8 or -8), 0), boisFonce, Enum.Material.WoodPlanks)
+		bloc("Paille", Vector3.new(3, 0.3, 3), CFrame.new(x, 2.7, -10.5), Color3.fromRGB(220, 190, 110), Enum.Material.Fabric)
 		for k = 0, 2 do
 			local cle = Config.LISTE_OEUFS[(x > 0 and 4 or 1) + k]
-			geodeDeco(CFrame.new(x - 0.9 + k * 0.9, 3.75, -10.5 + (k % 2) * 0.6), Config.OEUFS[cle].style, 1.3)
+			geodeDeco(CFrame.new(x - 0.9 + k * 0.9, 3.5, -10.5 + (k % 2) * 0.6), Config.OEUFS[cle].style, 1.3)
 		end
 	end
 	-- deux grands œufs rares qui tournent sur des colonnes, de chaque côté du stand

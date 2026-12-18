@@ -125,8 +125,8 @@ function ZoneLumineuse.creer(cfSol, diametre, couleur, titre, sousTitre, parent,
 	return zone
 end
 
--- Zone collée à la boutique, dans le même style que la zone ronde d'origine (disques lisses, anneau néon qui pulse,
--- pointillés, mur de lumière bas, étincelles), mais seulement la moitié avant se voit : le disque est centré
+-- Zone plate (2D) collée à la boutique : un disque lisse et un anneau néon qui pulse, rien qui monte en hauteur,
+-- mais seulement la moitié avant se voit : le disque est centré
 -- sur le bord du plancher, sa moitié arrière est cachée dans le plancher de la boutique.
 -- cfBord = milieu du bord avant de la boutique, le demi-cercle visible va vers l'avant (-Z de cfBord).
 -- Retourne la pièce de détection (attribut DemiCercle = true : seul le côté avant compte).
@@ -153,52 +153,20 @@ function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone
 	local MORCEAUX = 20
 	for k = 0, MORCEAUX - 1 do
 		local a = math.pi * (k + 0.5) / MORCEAUX
-		local p = piece(modele, { Name = "AnneauZone", Size = Vector3.new(math.pi * rayon / MORCEAUX + 0.08, 0.25, 0.5), CFrame = surArc(rayon, a, 0.2),
+		local p = piece(modele, { Name = "AnneauZone", Size = Vector3.new(math.pi * rayon / MORCEAUX + 0.08, 0.06, 0.5), CFrame = surArc(rayon, a, 0.2),
 			Color = clair, Material = Enum.Material.Neon })
 		table.insert(anneau, p)
 	end
-	-- petit arc intérieur en pointillés
-	for k = 0, 11 do
-		if k % 2 == 0 then
-			local r = rayon * 0.72
-			local a = math.pi * (k + 0.5) / 12
-			piece(modele, { Name = "PointilleZone", Size = Vector3.new(math.pi * r / 12, 0.18, 0.25), CFrame = surArc(r, a, 0.17),
-				Color = clair, Material = Enum.Material.Neon })
-		end
-	end
-	-- mur de lumière bas le long de l'arc (champ de force animé)
-	local murs = {}
-	for k = 0, MORCEAUX - 1 do
-		local a = math.pi * (k + 0.5) / MORCEAUX
-		local m = piece(modele, { Name = "MurLumiere", Size = Vector3.new(math.pi * rayon / MORCEAUX + 0.05, 2.2, 0.12), CFrame = surArc(rayon, a, 1.2),
-			Color = couleur, Material = Enum.Material.ForceField, Transparency = 0.2 })
-		table.insert(murs, m)
-	end
-	-- étincelles qui montent du demi-disque, et une lumière douce
-	local emetteur = piece(modele, { Name = "EtincellesZone", Size = Vector3.new(diametre * 0.8, 0.2, rayon * 0.8),
-		CFrame = cfBord * CFrame.new(0, 0.3, -rayon * 0.45), Transparency = 1 })
-	local particules = Instance.new("ParticleEmitter")
-	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	particules.Color = ColorSequence.new(clair, Color3.new(1, 1, 1))
-	particules.LightEmission = 1
-	particules.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-	particules.Transparency = NumberSequence.new(0.2, 1)
-	particules.Lifetime = NumberRange.new(1.2, 2)
-	particules.Speed = NumberRange.new(2.5, 4.5)
-	particules.SpreadAngle = Vector2.new(8, 8)
-	particules.EmissionDirection = Enum.NormalId.Top
-	particules.Rate = 14
-	particules.Parent = emetteur
+	-- (zone plate : pas de pointillés, pas de mur de lumière ni d'étincelles qui montent)
+	-- une lumière douce juste au-dessus du sol, pour que la zone brille un peu
+	local lueur = piece(modele, { Name = "LueurZone", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cfBord * CFrame.new(0, 0.4, -rayon * 0.45), Transparency = 1 })
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = couleur
 	lumiere.Range = diametre
-	lumiere.Brightness = 1.2
-	lumiere.Parent = emetteur
+	lumiere.Brightness = 1
+	lumiere.Parent = lueur
 	for _, p in anneau do
 		TweenService:Create(p, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.45 }):Play()
-	end
-	for _, m in murs do
-		TweenService:Create(m, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6 }):Play()
 	end
 	return zone
 end
