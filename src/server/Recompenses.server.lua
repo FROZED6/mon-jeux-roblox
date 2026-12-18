@@ -9,6 +9,7 @@ local Sons = require(Shared:WaitForChild("Sons"))
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Oeuf2D = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Oeuf2D"))
+local PieceArgent = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PieceArgent"))
 local evAnnonce = remotes:WaitForChild("Annonce")
 local evChat = remotes:WaitForChild("MessageChat")
 
@@ -234,61 +235,60 @@ for k = 0, SEGMENTS - 1 do
 	-- séparation dorée
 	local separation = bloc("Part", { Name = "Separation", Size = Vector3.new(0.2, RAYON, 0.7), Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), CanCollide = false })
 	morceau(separation, CFrame.Angles(0, 0, -(angle + demi)) * CFrame.new(0, RAYON / 2, 0))
-	-- étiquette du gain : une vraie icône (pièce, œuf ou boost) et un petit texte
-	local etiquette = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2, 3.6, 0.1), Transparency = 1, CanCollide = false })
-	morceau(etiquette, CFrame.Angles(0, 0, -angle) * CFrame.new(0, RAYON * 0.6, -0.36))
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
-	gui.LightInfluence = 0
-	gui.Parent = etiquette
+	-- icône du gain (pièce, œuf ou boost), grosse, près du bord, là où la case est la plus large
+	local porteIcone = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.4, 2.4, 0.1), Transparency = 1, CanCollide = false })
+	morceau(porteIcone, CFrame.Angles(0, 0, -angle) * CFrame.new(0, RAYON * 0.75, -0.36))
+	local guiIcone = Instance.new("SurfaceGui")
+	guiIcone.Face = Enum.NormalId.Front
+	guiIcone.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	guiIcone.PixelsPerStud = 60
+	guiIcone.LightInfluence = 0
+	guiIcone.Parent = porteIcone
 	local icone = Instance.new("Frame")
-	icone.AnchorPoint = Vector2.new(0.5, 0)
-	icone.Position = UDim2.fromScale(0.5, 0.06)
-	icone.Size = UDim2.fromScale(0.9, 0.5)
+	icone.AnchorPoint = Vector2.new(0.5, 0.5)
+	icone.Position = UDim2.fromScale(0.5, 0.5)
+	icone.Size = UDim2.fromScale(0.92, 0.92)
 	icone.BackgroundTransparency = 1
-	icone.Parent = gui
-	local carre = Instance.new("UIAspectRatioConstraint")
-	carre.Parent = icone
+	icone.Parent = guiIcone
 	if prix.geode then
 		Oeuf2D.dessiner(icone, prix.geode, 2)
+	elseif prix.boost then
+		PieceArgent.dessinerBoost(icone, 2, 5)
 	else
-		local rondIcone = Instance.new("Frame")
-		rondIcone.AnchorPoint = Vector2.new(0.5, 0.5)
-		rondIcone.Position = UDim2.fromScale(0.5, 0.5)
-		rondIcone.Size = UDim2.fromScale(0.9, 0.9)
-		rondIcone.BackgroundColor3 = prix.boost and Color3.fromRGB(80, 230, 140) or Color3.fromRGB(255, 205, 60)
-		rondIcone.Parent = icone
-		Instance.new("UICorner", rondIcone).CornerRadius = UDim.new(1, 0)
-		local bord = Instance.new("UIStroke")
-		bord.Thickness = 3
-		bord.Color = prix.boost and Color3.fromRGB(20, 110, 60) or Color3.fromRGB(150, 90, 10)
-		bord.Parent = rondIcone
-		local symbole = Instance.new("TextLabel")
-		symbole.Size = UDim2.fromScale(1, 1)
-		symbole.BackgroundTransparency = 1
-		symbole.Font = Enum.Font.LuckiestGuy
-		symbole.TextScaled = true
-		symbole.Text = prix.boost and "x2" or "$"
-		symbole.TextColor3 = Color3.new(1, 1, 1)
-		symbole.Parent = rondIcone
-		local trait = Instance.new("UIStroke")
-		trait.Thickness = 2
-		trait.Parent = symbole
+		PieceArgent.dessiner(icone, 2, 5)
 	end
+	-- texte court, écrit le long du rayon (du centre vers le bord) : il prend toute la longueur de la case
+	local texteCourt
+	if prix.argent then
+		texteCourt = prix.argent >= 1000 and (string.format("%g", prix.argent / 1000) .. "K") or tostring(prix.argent)
+	elseif prix.boost then
+		texteCourt = math.floor(prix.boost / 60) .. " MIN"
+	else
+		texteCourt = string.upper((string.gsub(prix.nom, " Egg$", "")))
+	end
+	local porteTexte = bloc("Part", { Name = "Etiquette", Size = Vector3.new(2.5, 0.95, 0.1), Transparency = 1, CanCollide = false })
+	morceau(porteTexte, CFrame.Angles(0, 0, -angle) * CFrame.new(0, RAYON * 0.42, -0.36) * CFrame.Angles(0, 0, math.rad(90)))
+	local guiTexte = Instance.new("SurfaceGui")
+	guiTexte.Face = Enum.NormalId.Front
+	guiTexte.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	guiTexte.PixelsPerStud = 60
+	guiTexte.LightInfluence = 0
+	guiTexte.Parent = porteTexte
 	local t = Instance.new("TextLabel")
-	t.Position = UDim2.fromScale(0, 0.6)
-	t.Size = UDim2.fromScale(1, 0.36)
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromScale(0.5, 0.5)
+	t.Size = UDim2.fromScale(0.96, 0.86)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.LuckiestGuy
+	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
-	t.Text = prix.argent and (string.gsub(prix.nom, " %$", "")) or (prix.boost and (math.floor(prix.boost / 60) .. " min") or string.gsub(prix.nom, " Egg$", ""))
+	t.Text = texteCourt
 	t.TextColor3 = Color3.new(1, 1, 1)
 	local trait = Instance.new("UIStroke")
-	trait.Thickness = 3
+	trait.Thickness = 4
+	trait.Color = prix.couleur:Lerp(Color3.new(0, 0, 0), 0.6)
+	trait.LineJoinMode = Enum.LineJoinMode.Round
 	trait.Parent = t
-	t.Parent = gui
+	t.Parent = guiTexte
 end
 -- jante et moyeu
 for k = 0, 47 do

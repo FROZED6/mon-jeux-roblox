@@ -12,6 +12,7 @@ local Effets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local Messages = require(Shared:WaitForChild("Messages"))
+local PieceArgent = require(Shared:WaitForChild("PieceArgent"))
 local joueur = Players.LocalPlayer
 
 local POLICE = Enum.Font.LuckiestGuy
@@ -66,10 +67,8 @@ end
 DESSINS["or"] = function(z, p)
 	for k, d in { { 0.32, 0.6 }, { 0.62, 0.42 } } do
 		local piece = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(d[1], d[2]), Size = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = Color3.fromRGB(255, 205, 60), ZIndex = p + k })
-		rond(piece)
-		ui("UIStroke", piece, { Color = Color3.fromRGB(160, 100, 10), Thickness = 2 })
-		texte(piece, "$", { Size = UDim2.fromScale(0.7, 0.7), Position = UDim2.fromScale(0.15, 0.15), ZIndex = p + k, TextColor3 = Color3.fromRGB(255, 245, 200) })
+			BackgroundTransparency = 1, ZIndex = p + k * 5 })
+		PieceArgent.dessiner(piece, p + k * 5, 2)
 	end
 end
 DESSINS.fouille = function(z, p)

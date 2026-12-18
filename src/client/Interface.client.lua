@@ -79,6 +79,7 @@ end
 local Oeuf2D = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Oeuf2D"))
 local Croix = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Croix"))
 local PieceP = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PieceP"))
+local PieceArgent = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PieceArgent"))
 -- style : la table « style » d'un œuf ou sa clé dans Config.OEUFS
 local function dessinerGeode(parent, style, z)
 	return Oeuf2D.dessiner(parent, style, z)
@@ -1440,15 +1441,8 @@ ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
 degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
 ui("UIStroke", barreArgent, { Color = Color3.fromRGB(255, 205, 70), Thickness = 2.5 })
 local piece = ui("Frame", barreArgent, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0),
-	Size = UDim2.fromOffset(36, 36), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 21 })
-rond(piece)
-degrade(piece, Color3.fromRGB(255, 240, 150), Color3.fromRGB(220, 140, 20), 45)
-ui("UIStroke", piece, { Color = Color3.fromRGB(150, 90, 10), Thickness = 2 })
-local centrePiece = ui("Frame", piece, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.66, 0.66), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
-rond(centrePiece)
-degrade(centrePiece, Color3.fromRGB(230, 160, 30), Color3.fromRGB(255, 230, 120), 45)
-texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.fromRGB(255, 250, 220), ZIndex = 23 })
+	Size = UDim2.fromOffset(36, 36), ZIndex = 21 })
+PieceArgent.dessiner(piece, 21, 2)
 -- le montant est centré dans la place qui reste à droite de la pièce
 local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.2, 0), Size = UDim2.new(1, -58, 0.66, 0),
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
@@ -1477,19 +1471,21 @@ end)
 local badgeBoost = ui("Frame", gauche, { Name = "Boost", Position = UDim2.new(1, 8, 0, 4), Size = UDim2.fromOffset(120, 36),
 	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 20 })
 ui("UICorner", badgeBoost, { CornerRadius = UDim.new(1, 0) })
-degrade(badgeBoost, Color3.fromRGB(110, 240, 160), Color3.fromRGB(30, 160, 90))
-ui("UIStroke", badgeBoost, { Color = Color3.fromRGB(15, 80, 45), Thickness = 2.5 })
-local texteBoost = texte(badgeBoost, "", { Position = UDim2.fromScale(0.06, 0.2), Size = UDim2.fromScale(0.88, 0.68), ZIndex = 21 })
+degrade(badgeBoost, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
+ui("UIStroke", badgeBoost, { Color = Color3.fromRGB(90, 220, 130), Thickness = 2.5 })
+local iconeBoost = ui("Frame", badgeBoost, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(30, 30), ZIndex = 21 })
+PieceArgent.dessinerBoost(iconeBoost, 21, 2)
+local texteBoost = texte(badgeBoost, "", { Position = UDim2.new(0, 38, 0.2, 0), Size = UDim2.new(1, -46, 0.62, 0), ZIndex = 21 })
 task.spawn(function()
 	while true do
 		local fin = joueur:GetAttribute("BoostArgent") or 0
 		local reste = fin - workspace:GetServerTimeNow()
 		if reste > 0 then
 			badgeBoost.Visible = true
-			texteBoost.Text = string.format("x2 $  %d:%02d", math.floor(reste / 60), math.floor(reste % 60))
+			texteBoost.Text = string.format("%d:%02d", math.floor(reste / 60), math.floor(reste % 60))
 		elseif joueur:GetAttribute("PassArgent") then
 			badgeBoost.Visible = true
-			texteBoost.Text = "x2 $  PASS"
+			texteBoost.Text = "PASS"
 		else
 			badgeBoost.Visible = false
 		end

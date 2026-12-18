@@ -9,6 +9,7 @@ local Messages = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local Croix = require(Shared:WaitForChild("Croix"))
+local PieceArgent = require(Shared:WaitForChild("PieceArgent"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local joueur = Players.LocalPlayer
 local POLICE = Enum.Font.LuckiestGuy
@@ -145,16 +146,9 @@ local function pileDePieces(parent, nombre)
 		end
 	end
 	-- la grosse pièce devant, avec le $
-	local grosse = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5),
-		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 10 })
+	local grosse = ui("Frame", zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.54, 0.54), ZIndex = 10 })
 	ui("UIAspectRatioConstraint", grosse, { AspectRatio = 1 })
-	ui("UICorner", grosse, { CornerRadius = UDim.new(1, 0) })
-	ui("UIStroke", grosse, { Color = Color3.fromRGB(150, 95, 10), Thickness = 3 })
-	ui("UIGradient", grosse, { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(240, 170, 40)) })
-	local creux = ui("Frame", grosse, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
-		BackgroundColor3 = Color3.fromRGB(245, 185, 50), ZIndex = 11 })
-	ui("UICorner", creux, { CornerRadius = UDim.new(1, 0) })
-	texte(creux, "$", { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.7, 0.8), ZIndex = 12, TextColor3 = Color3.fromRGB(255, 250, 220) })
+	PieceArgent.dessiner(grosse, 10, 3)
 	return zone
 end
 

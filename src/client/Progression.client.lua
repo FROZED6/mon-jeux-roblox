@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local Croix = require(Shared:WaitForChild("Croix"))
 local PieceP = require(Shared:WaitForChild("PieceP"))
+local PieceArgent = require(Shared:WaitForChild("PieceArgent"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local ApercuArme = require(Shared:WaitForChild("ApercuArme"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -548,9 +549,9 @@ function Style.fenetre(nom, titre, policeTitre, sousTitre, accent, theme)
 		TextXAlignment = Enum.TextXAlignment.Left })
 	local pastille = ui("Frame", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.86, 0.045), Size = UDim2.fromScale(0.22, 0.085), BackgroundColor3 = T.CREUX })
 	coin(pastille, UDim.new(1, 0))
-	local piece = Style.rond(pastille, Style.OR, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.7, 0.7),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY })
-	Style.etiquette(piece, "$", Style.INFOS_GRAS, Color3.fromRGB(120, 80, 10), { Size = UDim2.fromScale(1, 1) })
+	local piece = ui("Frame", pastille, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromScale(0.74, 0.74),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1 })
+	PieceArgent.dessiner(piece, piece.ZIndex, 1.5)
 	local texteArgent = Style.etiquette(pastille, "", Style.INFOS, T.CREME, { Position = UDim2.new(0.25, 0, 0.2, 0), Size = UDim2.fromScale(0.68, 0.6),
 		TextXAlignment = Enum.TextXAlignment.Right })
 	local fermer = ui("TextButton", corps, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.095, 0.095),
@@ -892,12 +893,13 @@ do
 	end)
 
 	-- icônes dessinées (pas d'emoji) : chaque pass a son petit dessin
-	local function piece(parent, x, y, t, texte2)
-		local p = Style.rond(parent, Color3.fromRGB(255, 214, 90), { Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(t, t) })
-		ui("UIStroke", p, { Color = Color3.fromRGB(150, 95, 20), Thickness = 3 })
-		Style.rond(p, Color3.fromRGB(255, 232, 150), { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72) })
-		Style.etiquette(p, texte2 or "$", Style.INFOS_GRAS, Color3.fromRGB(150, 95, 20), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-			Size = UDim2.fromScale(0.62, 0.62) })
+	local function piece(parent, x, y, t, boost)
+		local p = ui("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(t, t), BackgroundTransparency = 1 })
+		if boost then
+			PieceArgent.dessinerBoost(p, p.ZIndex, 3)
+		else
+			PieceArgent.dessiner(p, p.ZIndex, 3)
+		end
 		return p
 	end
 	-- forme arrondie (centrée) avec dégradé, contour foncé et arrondi au choix
@@ -947,7 +949,7 @@ do
 	local DESSINS = {
 		PassArgent = function(z)
 			piece(z, 0.36, 0.58, 0.58)
-			piece(z, 0.62, 0.42, 0.62, "x2")
+			piece(z, 0.62, 0.42, 0.62, true).ZIndex += 1
 		end,
 		PassChance = function(z)
 			local vert = Color3.fromRGB(70, 175, 90)
@@ -1027,10 +1029,13 @@ do
 			end
 		end,
 		Boost30 = function(z)
-			local cadran = Style.rond(z, Color3.new(1, 1, 1), { Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.78) })
-			ui("UIStroke", cadran, { Color = Color3.fromRGB(30, 90, 80), Thickness = 4 })
-			Style.etiquette(cadran, "x2", Style.ROND, Color3.fromRGB(30, 140, 110), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.6, 0.4) })
-			Style.etiquette(cadran, "30 min", Style.INFOS_GRAS, Color3.fromRGB(30, 90, 80), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromScale(0.6, 0.2) })
+			piece(z, 0.5, 0.44, 0.72, true)
+			local bandeau = ui("Frame", z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.86), Size = UDim2.fromScale(0.62, 0.2),
+				BackgroundColor3 = Color3.fromRGB(30, 26, 48), ZIndex = z.ZIndex + 8 })
+			coin(bandeau, UDim.new(1, 0))
+			ui("UIStroke", bandeau, { Color = Color3.fromRGB(90, 220, 130), Thickness = 2 })
+			Style.etiquette(bandeau, "30 MIN", Style.INFOS_GRAS, Color3.new(1, 1, 1), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.8, 0.72), ZIndex = z.ZIndex + 9 })
 		end,
 		Roue = function(z)
 			-- les enfants d'un cadre GUI ne tournent pas avec lui : chaque morceau est placé à son angle (cos / sin)
