@@ -338,7 +338,7 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 	local matiere = Enum.Material.SmoothPlastic
 	if mutation then
 		couleur = mutation.couleur
-		matiere = mutation.nom == "Diamant" and Enum.Material.Glass or Enum.Material.Foil
+		matiere = mutation.nom == "Diamond" and Enum.Material.Glass or Enum.Material.Foil
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "Relique"
@@ -350,7 +350,7 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 		construire(modele, couleur, matiere)
 	end
 	-- arc-en-ciel : chaque morceau prend une couleur de l'arc-en-ciel
-	if mutation and mutation.nom == "Arc-en-ciel" then
+	if mutation and mutation.nom == "Rainbow" then
 		local k = 0
 		for _, p in modele:GetDescendants() do
 			if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then

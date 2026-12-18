@@ -955,6 +955,71 @@ end
 -- Modèles 3D de packs insérés à la main : tous les enfants de ServerStorage ou Workspace dont le nom
 -- contient un des mots donnés. Les packs posés sur la carte sont rangés dans ServerStorage, sans leurs scripts.
 -- Renvoie la liste des modèles « du haut » (ou le pack lui-même s'il n'est qu'un seul modèle).
+-- les objets d'un pack, un par un (ex. Rock 1 à Rock 7) : jamais le pack entier d'un bloc
+local function objetsDuPack(pack)
+	local candidats = {}
+	local function aDesPieces(o)
+		return o:IsA("BasePart") or ((o:IsA("Model") or o:IsA("Folder")) and o:FindFirstChildWhichIsA("BasePart", true) ~= nil)
+	end
+	local function extraire(conteneur, profondeur)
+		local enfants = {}
+		for _, e in conteneur:GetChildren() do
+			if aDesPieces(e) then
+				table.insert(enfants, e)
+			end
+		end
+		-- simple emballage (un seul modèle ou dossier dedans) : on regarde à l'intérieur
+		if #enfants == 1 and not enfants[1]:IsA("BasePart") and profondeur < 5 then
+			extraire(enfants[1], profondeur + 1)
+			return
+		end
+		-- un modèle fait seulement de pièces : plusieurs objets numérotés (Rock1, Rock 2...) ou un seul objet en plusieurs morceaux ?
+		if conteneur:IsA("Model") then
+			local pieces, numerotees = 0, 0
+			for _, e in enfants do
+				if e:IsA("BasePart") then
+					pieces += 1
+					if e.Name:match("%d+%s*$") then
+						numerotees += 1
+					end
+				end
+			end
+			-- des morceaux qui se touchent (tronc + feuillage...) forment un seul objet ; des rochers rangés côte à côte, non
+			local touches, paires = 0, 0
+			if pieces == #enfants and pieces > 1 then
+				for i = 1, #enfants do
+					for k = i + 1, #enfants do
+						local p, q = enfants[i], enfants[k]
+						local ecart = (p.Position - q.Position)
+						local demi = (p.Size + q.Size) / 2
+						paires += 1
+						if math.abs(ecart.X) < demi.X and math.abs(ecart.Y) < demi.Y and math.abs(ecart.Z) < demi.Z then
+							touches += 1
+						end
+					end
+				end
+			end
+			if pieces == #enfants and pieces > 1 and (numerotees < pieces / 2 or touches > paires * 0.3) then
+				table.insert(candidats, conteneur) -- un seul objet en plusieurs morceaux
+				return
+			end
+		end
+		for _, e in enfants do
+			if e:IsA("Folder") then
+				extraire(e, profondeur + 1)
+			else
+				table.insert(candidats, e)
+			end
+		end
+	end
+	if pack:IsA("BasePart") then
+		table.insert(candidats, pack)
+	else
+		extraire(pack, 0)
+	end
+	return candidats
+end
+
 modelesDesPacks = function(mots, etiquette)
 	local SS = game:GetService("ServerStorage")
 	local liste = {}
@@ -974,27 +1039,8 @@ modelesDesPacks = function(mots, etiquette)
 						d:Destroy()
 					end
 				end
-				local candidats = {}
-				for _, d in pack:GetDescendants() do
-					local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
-					local estPiece = d:IsA("BasePart") and not d.Parent:IsA("Model")
-					if estModele or estPiece then
-						local parent, dedans = d.Parent, false
-						while parent and parent ~= pack do
-							if parent:IsA("Model") then
-								dedans = true
-								break
-							end
-							parent = parent.Parent
-						end
-						if not dedans then
-							table.insert(candidats, d)
-						end
-					end
-				end
-				if #candidats == 0 and (pack:IsA("Model") or pack:IsA("BasePart")) then
-					table.insert(candidats, pack)
-				end
+				-- on prend chaque objet DANS le pack (ex. Rock 1 à Rock 7), jamais le pack entier d'un bloc
+				local candidats = objetsDuPack(pack)
 				for _, c in candidats do
 					table.insert(liste, c)
 				end
@@ -1349,7 +1395,9 @@ task.spawn(function()
 	for _, d in decorProps and decorProps:GetChildren() or {} do
 		local n = string.lower(d.Name)
 		if n:find("rock", 1, true) or n:find("stone", 1, true) or n:find("boulder", 1, true) or n:find("roche", 1, true) or n:find("pierre", 1, true) then
-			table.insert(rochersDuPack, d)
+			for _, objet in objetsDuPack(d) do
+				table.insert(rochersDuPack, objet)
+			end
 		end
 	end
 	-- chaque rocher garde sa taille par rapport aux autres (les gros restent gros, les petits restent petits)

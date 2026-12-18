@@ -577,14 +577,14 @@ end
 local Effets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Effets"))
 local function themeBoss(choix)
 	local nom = string.lower(choix.nom)
-	if choix.forme == "slime" and not nom:find("lave") then
+	if choix.forme == "slime" and not nom:find("lava") then
 		return nil
 	end
-	if nom:find("lave") or nom:find("rubis") or nom:find("obsidienne") then
+	if nom:find("lava") or nom:find("ruby") or nom:find("obsidian") then
 		return "feu"
-	elseif nom:find("yeti") or nom:find("cristal") then
+	elseif nom:find("yeti") or nom:find("crystal") then
 		return "glace"
-	elseif nom:find("araign") then
+	elseif nom:find("spider") then
 		return "poison"
 	end
 	return "magie"

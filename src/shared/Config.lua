@@ -31,94 +31,94 @@ Config.LISTE_OEUFS = { "Prairie", "Topaze", "Emeraude", "Foret", "Volcan", "Obsi
 -- stock : combien chaque joueur peut en acheter pendant ces 5 minutes (min, max)
 -- style : l'apparence de l'œuf (couleur, matière, motifs) en 3D et en 2D
 local DEFINITIONS_OEUFS = {
-	{ cle = "Prairie", nom = "Œuf basique", prix = 50, apparition = 1, stock = { 3, 6 },
+	{ cle = "Prairie", nom = "Basic Egg", prix = 50, apparition = 1, stock = { 3, 6 },
 		style = { couleur = Color3.fromRGB(245, 236, 214), matiere = "SmoothPlastic", motifs = {"taches"}, couleur2 = Color3.fromRGB(170, 120, 80) },
 		pets = { { "Petite taupe", Color3.fromRGB(110, 85, 70) }, { "Lapin des champs", Color3.fromRGB(200, 170, 130) }, { "Hamster gris", Color3.fromRGB(150, 140, 135) }, { "Poussin", Color3.fromRGB(255, 220, 90) }, { "Chaton tigré", Color3.fromRGB(235, 150, 70) }, { "Ourson miel", Color3.fromRGB(200, 150, 70) }, { "Renardeau", Color3.fromRGB(230, 120, 50) } } },
-	{ cle = "Topaze", nom = "Œuf de bronze", prix = 500, apparition = 0.9, stock = { 2, 5 },
+	{ cle = "Topaze", nom = "Bronze Egg", prix = 500, apparition = 0.9, stock = { 2, 5 },
 		style = { couleur = Color3.fromRGB(190, 118, 60), matiere = "Metal", reflet = 0.1, motifs = {"bande"}, couleur2 = Color3.fromRGB(120, 70, 35) },
 		pets = { { "Écureuil roux", Color3.fromRGB(190, 95, 45) }, { "Raton laveur", Color3.fromRGB(150, 110, 80) }, { "Hibou brun", Color3.fromRGB(130, 95, 60) }, { "Ourson brun", Color3.fromRGB(120, 80, 50) }, { "Cerf des bois", Color3.fromRGB(170, 115, 70) }, { "Renard des bois", Color3.fromRGB(200, 110, 50) }, { "Loup gris", Color3.fromRGB(140, 140, 150) } } },
-	{ cle = "Emeraude", nom = "Œuf d'argent", prix = 3000, apparition = 0.8, stock = { 2, 4 },
+	{ cle = "Emeraude", nom = "Silver Egg", prix = 3000, apparition = 0.8, stock = { 2, 4 },
 		style = { couleur = Color3.fromRGB(205, 210, 218), matiere = "Metal", reflet = 0.25, motifs = {"bande", "rayures"}, couleur2 = Color3.fromRGB(140, 146, 156) },
 		pets = { { "Lapin des neiges", Color3.fromRGB(245, 245, 250) }, { "Renard polaire", Color3.fromRGB(235, 240, 245) }, { "Loup blanc", Color3.fromRGB(235, 235, 240) }, { "Pingouin", Color3.fromRGB(40, 45, 60) }, { "Hibou des neiges", Color3.fromRGB(240, 240, 235) }, { "Panda", Color3.fromRGB(230, 230, 235) }, { "Ours polaire", Color3.fromRGB(250, 250, 245) } } },
-	{ cle = "Foret", nom = "Œuf d'or", prix = 10000, apparition = 0.7, stock = { 2, 4 },
+	{ cle = "Foret", nom = "Gold Egg", prix = 10000, apparition = 0.7, stock = { 2, 4 },
 		style = { couleur = Color3.fromRGB(250, 196, 60), matiere = "Metal", reflet = 0.3, motifs = {"bande", "gemmes", "couronne"}, couleur2 = Color3.fromRGB(200, 140, 30), couleur3 = Color3.fromRGB(230, 40, 70) },
 		pets = { { "Hamster doré", Color3.fromRGB(240, 190, 90) }, { "Singe des sables", Color3.fromRGB(220, 190, 130) }, { "Lynx doré", Color3.fromRGB(230, 180, 90) }, { "Lionceau", Color3.fromRGB(225, 170, 80) }, { "Aigle royal", Color3.fromRGB(110, 80, 55) }, { "Scarabée solaire", Color3.fromRGB(255, 190, 40) }, { "Lion doré", Color3.fromRGB(240, 190, 60) } } },
-	{ cle = "Volcan", nom = "Œuf de diamant", prix = 25000, apparition = 0.6, stock = { 1, 3 },
+	{ cle = "Volcan", nom = "Diamond Egg", prix = 25000, apparition = 0.6, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(170, 235, 255), matiere = "Glass", transparence = 0.2, reflet = 0.35, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 255, 255), couleur3 = Color3.fromRGB(200, 245, 255) },
 		pets = { { "Chat de cristal", Color3.fromRGB(170, 230, 255) }, { "Lapin de diamant", Color3.fromRGB(200, 240, 255) }, { "Hibou de cristal", Color3.fromRGB(190, 230, 255) }, { "Crabe de quartz", Color3.fromRGB(230, 200, 255) }, { "Golem de cristal", Color3.fromRGB(130, 200, 255) }, { "Phénix de diamant", Color3.fromRGB(180, 240, 255) }, { "Licorne de diamant", Color3.fromRGB(220, 250, 255) } } },
-	{ cle = "Obsidienne", nom = "Œuf de jade", prix = 60000, apparition = 0.55, stock = { 1, 3 },
+	{ cle = "Obsidienne", nom = "Jade Egg", prix = 60000, apparition = 0.55, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(70, 170, 110), matiere = "Marble", motifs = {"vagues"}, couleur2 = Color3.fromRGB(40, 120, 75) },
 		pets = { { "Grenouille verte", Color3.fromRGB(90, 180, 70) }, { "Tortue des marais", Color3.fromRGB(90, 130, 70) }, { "Serpent de jade", Color3.fromRGB(60, 170, 100) }, { "Salamandre tachetée", Color3.fromRGB(240, 170, 40) }, { "Caméléon", Color3.fromRGB(120, 200, 90) }, { "Axolotl", Color3.fromRGB(100, 180, 80) }, { "Crocodile", Color3.fromRGB(70, 110, 60) } } },
-	{ cle = "Cosmique", nom = "Œuf de rubis", prix = 130000, apparition = 0.5, stock = { 1, 3 },
+	{ cle = "Cosmique", nom = "Ruby Egg", prix = 130000, apparition = 0.5, stock = { 1, 3 },
 		style = { couleur = Color3.fromRGB(220, 40, 70), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "coeur"}, couleur2 = Color3.fromRGB(255, 200, 210), couleur3 = Color3.fromRGB(255, 90, 90) },
 		pets = { { "Lézard de braise", Color3.fromRGB(220, 90, 40) }, { "Renard de feu", Color3.fromRGB(240, 100, 30) }, { "Golem de rubis", Color3.fromRGB(180, 40, 60) }, { "Crabe magma", Color3.fromRGB(200, 60, 40) }, { "Phénix de braise", Color3.fromRGB(255, 120, 40) }, { "Salamandre ardente", Color3.fromRGB(255, 90, 40) }, { "Dragon rouge", Color3.fromRGB(200, 40, 40) } } },
-	{ cle = "O8", nom = "Œuf de saphir", prix = 275000, apparition = 0.45, stock = { 1, 2 },
+	{ cle = "O8", nom = "Sapphire Egg", prix = 275000, apparition = 0.45, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(40, 90, 220), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "vagues"}, couleur2 = Color3.fromRGB(170, 210, 255) },
 		pets = { { "Crabe bleu", Color3.fromRGB(60, 120, 220) }, { "Tortue de mer", Color3.fromRGB(70, 150, 140) }, { "Pingouin des abysses", Color3.fromRGB(30, 50, 90) }, { "Grenouille des récifs", Color3.fromRGB(40, 170, 220) }, { "Serpent de mer", Color3.fromRGB(40, 100, 180) }, { "Hydre des mers", Color3.fromRGB(40, 90, 170) }, { "Dragon des mers", Color3.fromRGB(30, 80, 200) } } },
-	{ cle = "O9", nom = "Œuf d'émeraude", prix = 550000, apparition = 0.4, stock = { 1, 2 },
+	{ cle = "O9", nom = "Emerald Egg", prix = 550000, apparition = 0.4, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(30, 180, 100), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "etoiles"}, couleur2 = Color3.fromRGB(200, 255, 210) },
 		pets = { { "Champignon sauteur", Color3.fromRGB(220, 60, 60) }, { "Lapin trèfle", Color3.fromRGB(110, 200, 90) }, { "Hibou sacré", Color3.fromRGB(140, 180, 110) }, { "Cerf enchanté", Color3.fromRGB(150, 200, 120) }, { "Esprit de la forêt", Color3.fromRGB(120, 240, 150) }, { "Licorne sylvestre", Color3.fromRGB(170, 230, 160) }, { "Dryade", Color3.fromRGB(90, 200, 110) } } },
-	{ cle = "O10", nom = "Œuf d'améthyste", prix = 1100000, apparition = 0.36, stock = { 1, 2 },
+	{ cle = "O10", nom = "Amethyst Egg", prix = 1100000, apparition = 0.36, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(150, 80, 230), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = {"facettes", "etoiles"}, couleur2 = Color3.fromRGB(230, 200, 255) },
 		pets = { { "Chauve-souris", Color3.fromRGB(80, 60, 90) }, { "Hibou mauve", Color3.fromRGB(160, 110, 200) }, { "Renard d'améthyste", Color3.fromRGB(170, 100, 220) }, { "Chat nocturne", Color3.fromRGB(60, 50, 90) }, { "Loup lunaire", Color3.fromRGB(170, 170, 210) }, { "Phénix violet", Color3.fromRGB(190, 110, 255) }, { "Licorne mauve", Color3.fromRGB(200, 150, 255) } } },
-	{ cle = "O11", nom = "Œuf d'obsidienne", prix = 2200000, apparition = 0.32, stock = { 1, 2 },
+	{ cle = "O11", nom = "Obsidian Egg", prix = 2200000, apparition = 0.32, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(32, 24, 40), matiere = "Basalt", motifs = {"fissures"}, couleur2 = Color3.fromRGB(190, 80, 255) },
 		pets = { { "Chauve-souris d'ombre", Color3.fromRGB(40, 30, 50) }, { "Loup d'obsidienne", Color3.fromRGB(35, 30, 45) }, { "Corbeau d'onyx", Color3.fromRGB(30, 25, 40) }, { "Golem noir", Color3.fromRGB(45, 40, 50) }, { "Démon d'ombre", Color3.fromRGB(60, 20, 60) }, { "Golem d'ombre", Color3.fromRGB(40, 30, 55) }, { "Roi des ombres", Color3.fromRGB(30, 20, 40) } } },
-	{ cle = "O12", nom = "Œuf de lave", prix = 4500000, apparition = 0.3, stock = { 1, 2 },
+	{ cle = "O12", nom = "Lava Egg", prix = 4500000, apparition = 0.3, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(60, 35, 30), matiere = "Basalt", motifs = {"fissures", "coeur"}, couleur2 = Color3.fromRGB(255, 120, 30), couleur3 = Color3.fromRGB(255, 150, 50) },
 		pets = { { "Golem de lave", Color3.fromRGB(80, 40, 30) }, { "Tortue de lave", Color3.fromRGB(120, 50, 30) }, { "Crabe de lave", Color3.fromRGB(150, 50, 30) }, { "Salamandre de lave", Color3.fromRGB(255, 110, 30) }, { "Djinn de feu", Color3.fromRGB(255, 140, 40) }, { "Phénix de lave", Color3.fromRGB(255, 100, 30) }, { "Titan de cendre", Color3.fromRGB(70, 60, 60) } } },
-	{ cle = "O13", nom = "Œuf de glace", prix = 9000000, apparition = 0.27, stock = { 1, 2 },
+	{ cle = "O13", nom = "Ice Egg", prix = 9000000, apparition = 0.27, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(200, 235, 255), matiere = "Ice", transparence = 0.15, motifs = {"fissures", "etoiles"}, couleur2 = Color3.fromRGB(255, 255, 255) },
 		pets = { { "Hérisson givré", Color3.fromRGB(190, 220, 240) }, { "Renard de givre", Color3.fromRGB(210, 235, 255) }, { "Pingouin givré", Color3.fromRGB(170, 210, 240) }, { "Hibou de glace", Color3.fromRGB(180, 220, 250) }, { "Ours des glaces", Color3.fromRGB(220, 240, 255) }, { "Licorne des glaces", Color3.fromRGB(210, 240, 255) }, { "Dragon de givre", Color3.fromRGB(150, 210, 255) } } },
-	{ cle = "O14", nom = "Œuf de tempête", prix = 18000000, apparition = 0.25, stock = { 1, 2 },
+	{ cle = "O14", nom = "Storm Egg", prix = 18000000, apparition = 0.25, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(70, 80, 110), matiere = "Slate", motifs = {"eclairs"}, couleur2 = Color3.fromRGB(255, 240, 90) },
 		pets = { { "Corbeau orageux", Color3.fromRGB(50, 50, 70) }, { "Aigle tonnerre", Color3.fromRGB(90, 100, 140) }, { "Chauve-souris d'orage", Color3.fromRGB(60, 60, 90) }, { "Loup de foudre", Color3.fromRGB(80, 90, 130) }, { "Griffon de tempête", Color3.fromRGB(110, 120, 160) }, { "Golem de foudre", Color3.fromRGB(90, 90, 130) }, { "Oiseau-tonnerre", Color3.fromRGB(255, 220, 60) } } },
-	{ cle = "O15", nom = "Œuf du désert", prix = 36000000, apparition = 0.22, stock = { 1, 2 },
+	{ cle = "O15", nom = "Desert Egg", prix = 36000000, apparition = 0.22, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(225, 190, 120), matiere = "Sandstone", motifs = {"rayures", "gemmes"}, couleur2 = Color3.fromRGB(160, 110, 60), couleur3 = Color3.fromRGB(60, 160, 230) },
 		pets = { { "Scarabée doré", Color3.fromRGB(220, 170, 40) }, { "Serpent des sables", Color3.fromRGB(200, 160, 100) }, { "Crabe des dunes", Color3.fromRGB(210, 170, 110) }, { "Lynx du désert", Color3.fromRGB(210, 170, 110) }, { "Sphinx", Color3.fromRGB(230, 200, 130) }, { "Lion des sables", Color3.fromRGB(220, 180, 110) }, { "Phénix du désert", Color3.fromRGB(255, 170, 60) } } },
-	{ cle = "O16", nom = "Œuf fossile", prix = 75000000, apparition = 0.2, stock = { 1, 2 },
+	{ cle = "O16", nom = "Fossil Egg", prix = 75000000, apparition = 0.2, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(180, 165, 140), matiere = "Limestone", motifs = {"fossile"}, couleur2 = Color3.fromRGB(110, 95, 80) },
 		pets = { { "Taupe fossile", Color3.fromRGB(150, 135, 115) }, { "Tortue antique", Color3.fromRGB(130, 120, 100) }, { "Hérisson fossile", Color3.fromRGB(160, 145, 120) }, { "Crocodile ancien", Color3.fromRGB(110, 110, 90) }, { "Golem fossile", Color3.fromRGB(170, 155, 130) }, { "Crabe fossile", Color3.fromRGB(150, 140, 120) }, { "Dragon fossile", Color3.fromRGB(200, 190, 170) } } },
-	{ cle = "O17", nom = "Œuf de corail", prix = 150000000, apparition = 0.18, stock = { 1, 2 },
+	{ cle = "O17", nom = "Coral Egg", prix = 150000000, apparition = 0.18, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(255, 130, 120), matiere = "SmoothPlastic", motifs = {"pois", "vagues"}, couleur2 = Color3.fromRGB(255, 220, 200) },
 		pets = { { "Crabe corail", Color3.fromRGB(255, 110, 90) }, { "Grenouille corail", Color3.fromRGB(255, 140, 120) }, { "Pingouin corail", Color3.fromRGB(240, 120, 110) }, { "Tortue corail", Color3.fromRGB(240, 120, 110) }, { "Serpent corail", Color3.fromRGB(255, 90, 80) }, { "Dragon corail", Color3.fromRGB(255, 100, 100) }, { "Hydre corail", Color3.fromRGB(250, 80, 110) } } },
-	{ cle = "O18", nom = "Œuf de cerisier", prix = 300000000, apparition = 0.16, stock = { 1, 2 },
+	{ cle = "O18", nom = "Cherry Blossom Egg", prix = 300000000, apparition = 0.16, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(255, 200, 220), matiere = "SmoothPlastic", motifs = {"fleurs"}, couleur2 = Color3.fromRGB(255, 140, 180) },
 		pets = { { "Lapin cerisier", Color3.fromRGB(255, 210, 225) }, { "Kitsune sakura", Color3.fromRGB(255, 180, 205) }, { "Koala sakura", Color3.fromRGB(250, 190, 210) }, { "Renard sakura", Color3.fromRGB(250, 170, 200) }, { "Cerf sakura", Color3.fromRGB(240, 190, 210) }, { "Licorne sakura", Color3.fromRGB(255, 200, 225) }, { "Phénix sakura", Color3.fromRGB(255, 150, 190) } } },
-	{ cle = "O19", nom = "Œuf bonbon", prix = 600000000, apparition = 0.15, stock = { 1, 2 },
+	{ cle = "O19", nom = "Candy Egg", prix = 600000000, apparition = 0.15, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(255, 170, 220), matiere = "SmoothPlastic", motifs = {"rayures", "pois"}, couleur2 = Color3.fromRGB(120, 220, 255) },
 		pets = { { "Hamster bonbon", Color3.fromRGB(255, 180, 210) }, { "Vache fraise", Color3.fromRGB(255, 235, 240) }, { "Grenouille gélifiée", Color3.fromRGB(120, 230, 200) }, { "Cochon caramel", Color3.fromRGB(220, 150, 90) }, { "Licorne arc-en-ciel", Color3.fromRGB(255, 200, 255) }, { "Hibou réglisse", Color3.fromRGB(40, 30, 35) }, { "Dragon sucre d'orge", Color3.fromRGB(255, 90, 120) } } },
-	{ cle = "O20", nom = "Œuf mécanique", prix = 1200000000, apparition = 0.14, stock = { 1, 2 },
+	{ cle = "O20", nom = "Mechanical Egg", prix = 1200000000, apparition = 0.14, stock = { 1, 2 },
 		style = { couleur = Color3.fromRGB(150, 155, 165), matiere = "DiamondPlate", motifs = {"bande", "engrenage"}, couleur2 = Color3.fromRGB(205, 150, 60) },
 		pets = { { "Taupe mécanique", Color3.fromRGB(150, 150, 160) }, { "Hibou robot", Color3.fromRGB(170, 175, 185) }, { "Crabe mécanique", Color3.fromRGB(150, 150, 160) }, { "Chat robot", Color3.fromRGB(130, 140, 150) }, { "Golem d'acier", Color3.fromRGB(120, 125, 135) }, { "Lion d'acier", Color3.fromRGB(140, 145, 155) }, { "Dragon mécanique", Color3.fromRGB(180, 140, 80) } } },
-	{ cle = "O21", nom = "Œuf fantôme", prix = 2500000000, apparition = 0.13, stock = { 1, 1 },
+	{ cle = "O21", nom = "Ghost Egg", prix = 2500000000, apparition = 0.13, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(210, 230, 255), matiere = "Glass", transparence = 0.45, motifs = {"coeur", "etoiles"}, couleur2 = Color3.fromRGB(255, 255, 255), couleur3 = Color3.fromRGB(170, 220, 255) },
 		pets = { { "Lapin spectral", Color3.fromRGB(210, 230, 255) }, { "Chat fantôme", Color3.fromRGB(200, 220, 250) }, { "Chauve-souris spectrale", Color3.fromRGB(190, 210, 245) }, { "Hibou spectral", Color3.fromRGB(190, 210, 245) }, { "Loup spectral", Color3.fromRGB(180, 200, 240) }, { "Dragon spectral", Color3.fromRGB(170, 190, 240) }, { "Faucheur spectral", Color3.fromRGB(150, 170, 220) } } },
-	{ cle = "O22", nom = "Œuf runique", prix = 5000000000, apparition = 0.12, stock = { 1, 1 },
+	{ cle = "O22", nom = "Rune Egg", prix = 5000000000, apparition = 0.12, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(80, 90, 100), matiere = "Slate", motifs = {"runes"}, couleur2 = Color3.fromRGB(90, 220, 255) },
 		pets = { { "Golem runique", Color3.fromRGB(90, 100, 110) }, { "Cerf runique", Color3.fromRGB(110, 120, 130) }, { "Hibou runique", Color3.fromRGB(100, 120, 140) }, { "Renard runique", Color3.fromRGB(100, 110, 130) }, { "Gardien runique", Color3.fromRGB(80, 140, 170) }, { "Lion runique", Color3.fromRGB(90, 130, 160) }, { "Dragon runique", Color3.fromRGB(60, 90, 130) } } },
-	{ cle = "O23", nom = "Œuf de lumière", prix = 10000000000, apparition = 0.11, stock = { 1, 1 },
+	{ cle = "O23", nom = "Light Egg", prix = 10000000000, apparition = 0.11, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(255, 245, 200), matiere = "SmoothPlastic", motifs = {"coeur", "rayons"}, couleur2 = Color3.fromRGB(255, 230, 120), couleur3 = Color3.fromRGB(255, 250, 220) },
 		pets = { { "Fée lumineuse", Color3.fromRGB(255, 240, 180) }, { "Pégase de lumière", Color3.fromRGB(255, 250, 230) }, { "Hibou de lumière", Color3.fromRGB(255, 245, 200) }, { "Lion solaire", Color3.fromRGB(255, 210, 90) }, { "Phénix solaire", Color3.fromRGB(255, 200, 60) }, { "Dragon de lumière", Color3.fromRGB(255, 230, 150) }, { "Gardien solaire", Color3.fromRGB(255, 230, 140) } } },
-	{ cle = "O24", nom = "Œuf toxique", prix = 20000000000, apparition = 0.1, stock = { 1, 1 },
+	{ cle = "O24", nom = "Toxic Egg", prix = 20000000000, apparition = 0.1, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(120, 220, 60), matiere = "SmoothPlastic", motifs = {"pois", "coeur"}, couleur2 = Color3.fromRGB(60, 140, 30), couleur3 = Color3.fromRGB(180, 255, 90) },
 		pets = { { "Grenouille toxique", Color3.fromRGB(130, 230, 60) }, { "Champignon toxique", Color3.fromRGB(150, 60, 200) }, { "Crabe toxique", Color3.fromRGB(120, 200, 60) }, { "Serpent venimeux", Color3.fromRGB(90, 200, 60) }, { "Golem toxique", Color3.fromRGB(80, 150, 50) }, { "Chauve-souris toxique", Color3.fromRGB(110, 60, 150) }, { "Hydre toxique", Color3.fromRGB(110, 220, 80) } } },
-	{ cle = "O25", nom = "Œuf de plasma", prix = 40000000000, apparition = 0.09, stock = { 1, 1 },
+	{ cle = "O25", nom = "Plasma Egg", prix = 40000000000, apparition = 0.09, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(200, 80, 255), matiere = "ForceField", motifs = {"coeur", "anneau"}, couleur2 = Color3.fromRGB(120, 230, 255), couleur3 = Color3.fromRGB(255, 120, 230) },
 		pets = { { "Alien gluant", Color3.fromRGB(120, 240, 120) }, { "Chat plasma", Color3.fromRGB(220, 100, 255) }, { "Golem de plasma", Color3.fromRGB(170, 90, 255) }, { "Renard plasma", Color3.fromRGB(255, 110, 220) }, { "Dragon de plasma", Color3.fromRGB(180, 80, 255) }, { "Phénix de plasma", Color3.fromRGB(255, 120, 240) }, { "Esprit plasma", Color3.fromRGB(240, 140, 255) } } },
-	{ cle = "O26", nom = "Œuf stellaire", prix = 80000000000, apparition = 0.08, stock = { 1, 1 },
+	{ cle = "O26", nom = "Stellar Egg", prix = 80000000000, apparition = 0.08, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(25, 30, 70), matiere = "SmoothPlastic", motifs = {"etoiles", "anneau"}, couleur2 = Color3.fromRGB(255, 240, 160) },
 		pets = { { "Comète vivante", Color3.fromRGB(150, 200, 255) }, { "Chat astronaute", Color3.fromRGB(240, 240, 250) }, { "Hibou stellaire", Color3.fromRGB(60, 70, 160) }, { "Renard stellaire", Color3.fromRGB(80, 90, 180) }, { "Licorne galactique", Color3.fromRGB(150, 120, 255) }, { "Dragon stellaire", Color3.fromRGB(40, 50, 140) }, { "Gardien stellaire", Color3.fromRGB(255, 230, 150) } } },
-	{ cle = "O27", nom = "Œuf nébuleuse", prix = 160000000000, apparition = 0.07, stock = { 1, 1 },
+	{ cle = "O27", nom = "Nebula Egg", prix = 160000000000, apparition = 0.07, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(110, 50, 170), matiere = "Glass", transparence = 0.1, motifs = {"etoiles", "coeur", "vagues"}, couleur2 = Color3.fromRGB(255, 150, 230), couleur3 = Color3.fromRGB(120, 200, 255) },
 		pets = { { "Ourson galactique", Color3.fromRGB(90, 60, 160) }, { "Hibou cosmique", Color3.fromRGB(70, 80, 180) }, { "Licorne nébuleuse", Color3.fromRGB(200, 140, 255) }, { "Nébuleuse", Color3.fromRGB(200, 100, 220) }, { "Phénix cosmique", Color3.fromRGB(255, 120, 200) }, { "Golem astral", Color3.fromRGB(80, 70, 170) }, { "Dragon cosmique", Color3.fromRGB(100, 60, 200) } } },
-	{ cle = "O28", nom = "Œuf du vide", prix = 320000000000, apparition = 0.06, stock = { 1, 1 },
+	{ cle = "O28", nom = "Void Egg", prix = 320000000000, apparition = 0.06, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(10, 8, 16), matiere = "SmoothPlastic", motifs = {"fissures", "anneau"}, couleur2 = Color3.fromRGB(140, 60, 255) },
 		pets = { { "Ombre du vide", Color3.fromRGB(20, 15, 30) }, { "Chauve-souris du vide", Color3.fromRGB(30, 20, 45) }, { "Golem du vide", Color3.fromRGB(25, 20, 35) }, { "Loup du vide", Color3.fromRGB(25, 20, 40) }, { "Esprit du Néant", Color3.fromRGB(60, 30, 90) }, { "Dragon du vide", Color3.fromRGB(35, 15, 60) }, { "Faucheur du vide", Color3.fromRGB(15, 10, 25) } } },
-	{ cle = "O29", nom = "Œuf divin", prix = 640000000000, apparition = 0.05, stock = { 1, 1 },
+	{ cle = "O29", nom = "Divine Egg", prix = 640000000000, apparition = 0.05, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(255, 255, 250), matiere = "Marble", motifs = {"bande", "couronne", "rayons"}, couleur2 = Color3.fromRGB(240, 196, 80), couleur3 = Color3.fromRGB(255, 240, 180) },
 		pets = { { "Lion divin", Color3.fromRGB(255, 240, 200) }, { "Licorne divine", Color3.fromRGB(255, 250, 240) }, { "Cerf divin", Color3.fromRGB(255, 250, 235) }, { "Dryade divine", Color3.fromRGB(230, 255, 230) }, { "Phénix divin", Color3.fromRGB(255, 220, 150) }, { "Dragon divin", Color3.fromRGB(255, 235, 180) }, { "Gardien céleste", Color3.fromRGB(220, 240, 255) } } },
-	{ cle = "O30", nom = "Œuf primordial", prix = 1300000000000, apparition = 0.04, stock = { 1, 1 },
+	{ cle = "O30", nom = "Primordial Egg", prix = 1300000000000, apparition = 0.04, stock = { 1, 1 },
 		style = { couleur = Color3.fromRGB(20, 20, 25), matiere = "Glass", transparence = 0.05, reflet = 0.4, motifs = {"coeur", "fissures", "anneau", "couronne"}, couleur2 = Color3.fromRGB(255, 60, 90), couleur3 = Color3.fromRGB(255, 255, 255) },
 		pets = { { "Golem primordial", Color3.fromRGB(60, 50, 60) }, { "Hydre primordiale", Color3.fromRGB(120, 20, 60) }, { "Phénix primordial", Color3.fromRGB(200, 30, 60) }, { "Titan du chaos", Color3.fromRGB(90, 20, 30) }, { "Dragon primordial", Color3.fromRGB(30, 10, 20) }, { "Licorne du chaos", Color3.fromRGB(80, 10, 40) }, { "Le Néant", Color3.fromRGB(5, 5, 10) } } },
 }
@@ -161,13 +161,13 @@ Config.OEUFS_PREMIUM = {}
 Config.LISTE_OEUFS_PREMIUM = { "Aurore", "Galaxie", "Abysse" }
 do
 	local DEFS = {
-		{ cle = "Aurore", nom = "Œuf Aurore", robux = 99, id = 0, oeufs = { 11, 20 }, rareteMin = 5,
+		{ cle = "Aurore", nom = "Aurora Egg", robux = 99, id = 0, oeufs = { 11, 20 }, rareteMin = 5,
 			style = { couleur = Color3.fromRGB(255, 196, 120), matiere = "Glass", transparence = 0.1, reflet = 0.3, motifs = { "etoiles", "anneau" },
 				couleur2 = Color3.fromRGB(255, 120, 170), couleur3 = Color3.fromRGB(255, 245, 210) } },
-		{ cle = "Galaxie", nom = "Œuf Galaxie", robux = 249, id = 0, oeufs = { 16, 25 }, rareteMin = 6,
+		{ cle = "Galaxie", nom = "Galaxy Egg", robux = 249, id = 0, oeufs = { 16, 25 }, rareteMin = 6,
 			style = { couleur = Color3.fromRGB(70, 40, 150), matiere = "Glass", transparence = 0.08, reflet = 0.35, motifs = { "etoiles", "anneau", "fissures" },
 				couleur2 = Color3.fromRGB(120, 220, 255), couleur3 = Color3.fromRGB(255, 255, 255) } },
-		{ cle = "Abysse", nom = "Œuf des Abysses", robux = 499, id = 0, oeufs = { 21, 30 }, rareteMin = 7,
+		{ cle = "Abysse", nom = "Abyss Egg", robux = 499, id = 0, oeufs = { 21, 30 }, rareteMin = 7,
 			style = { couleur = Color3.fromRGB(16, 16, 24), matiere = "Glass", transparence = 0.05, reflet = 0.45, motifs = { "couronne", "fissures", "coeur" },
 				couleur2 = Color3.fromRGB(255, 60, 120), couleur3 = Color3.fromRGB(255, 230, 140) } },
 	}
@@ -272,14 +272,14 @@ for n = 1, 19 do
 end
 
 Config.TRESORS = {
-	{ nom = "Caillou", valeur = 1, poids = 60, couleur = Color3.fromRGB(150, 150, 150) },
-	{ nom = "Charbon", valeur = 3, poids = 25, couleur = Color3.fromRGB(60, 60, 60) },
-	{ nom = "Fer", valeur = 8, poids = 10, couleur = Color3.fromRGB(200, 170, 150) },
-	{ nom = "Argent", valeur = 20, poids = 4, couleur = Color3.fromRGB(220, 225, 235) },
-	{ nom = "Or", valeur = 60, poids = 1.2, couleur = Color3.fromRGB(255, 205, 50) },
-	{ nom = "Rubis", valeur = 200, poids = 0.3, couleur = Color3.fromRGB(240, 50, 80) },
-	{ nom = "Diamant", valeur = 800, poids = 0.06, couleur = Color3.fromRGB(140, 230, 255) },
-	{ nom = "Fragment d'étoile", valeur = 5000, poids = 0.005, couleur = Color3.fromRGB(255, 240, 140) },
+	{ nom = "Pebble", valeur = 1, poids = 60, couleur = Color3.fromRGB(150, 150, 150) },
+	{ nom = "Coal", valeur = 3, poids = 25, couleur = Color3.fromRGB(60, 60, 60) },
+	{ nom = "Iron", valeur = 8, poids = 10, couleur = Color3.fromRGB(200, 170, 150) },
+	{ nom = "Silver", valeur = 20, poids = 4, couleur = Color3.fromRGB(220, 225, 235) },
+	{ nom = "Gold", valeur = 60, poids = 1.2, couleur = Color3.fromRGB(255, 205, 50) },
+	{ nom = "Ruby", valeur = 200, poids = 0.3, couleur = Color3.fromRGB(240, 50, 80) },
+	{ nom = "Diamond", valeur = 800, poids = 0.06, couleur = Color3.fromRGB(140, 230, 255) },
+	{ nom = "Star Fragment", valeur = 5000, poids = 0.005, couleur = Color3.fromRGB(255, 240, 140) },
 }
 
 -- Chance de trouver un œuf à chaque fouille, et lequel (les 8 premiers œufs, du plus commun au plus rare)
@@ -561,18 +561,18 @@ Config.BOSS = {
 	position = Vector3.new(-6000, 600, 0), -- au centre de l'arène (une île dans le ciel, portail ARÈNE sur la place)
 	-- forme : golem (frappe le sol, lance des cristaux), araignee (toiles, charges en ligne), slime (sauts, pluie de gelée)
 	types = {
-		{ nom = "Golem de cristal", couleur = Color3.fromRGB(120, 200, 255), forme = "golem" },
-		{ nom = "Titan d'améthyste", couleur = Color3.fromRGB(190, 110, 255), forme = "golem" },
-		{ nom = "Colosse de rubis", couleur = Color3.fromRGB(255, 70, 90), forme = "golem" },
-		{ nom = "Gardien d'émeraude", couleur = Color3.fromRGB(60, 230, 130), forme = "golem" },
-		{ nom = "Reine araignée", couleur = Color3.fromRGB(160, 255, 90), forme = "araignee" },
-		{ nom = "Araignée d'obsidienne", couleur = Color3.fromRGB(255, 120, 40), forme = "araignee" },
-		{ nom = "Roi Slime", couleur = Color3.fromRGB(90, 230, 255), forme = "slime" },
-		{ nom = "Slime de lave", couleur = Color3.fromRGB(255, 100, 50), forme = "slime" },
+		{ nom = "Crystal Golem", couleur = Color3.fromRGB(120, 200, 255), forme = "golem" },
+		{ nom = "Amethyst Titan", couleur = Color3.fromRGB(190, 110, 255), forme = "golem" },
+		{ nom = "Ruby Colossus", couleur = Color3.fromRGB(255, 70, 90), forme = "golem" },
+		{ nom = "Emerald Guardian", couleur = Color3.fromRGB(60, 230, 130), forme = "golem" },
+		{ nom = "Spider Queen", couleur = Color3.fromRGB(160, 255, 90), forme = "araignee" },
+		{ nom = "Obsidian Spider", couleur = Color3.fromRGB(255, 120, 40), forme = "araignee" },
+		{ nom = "Slime King", couleur = Color3.fromRGB(90, 230, 255), forme = "slime" },
+		{ nom = "Lava Slime", couleur = Color3.fromRGB(255, 100, 50), forme = "slime" },
 		-- boss en vrais modèles 3D (packs insérés dans ServerStorage) : seulement si le modèle est là
 		-- modele : un mot du nom du modèle ; hauteur : sa taille en studs ; pv : multiplicateur de vie
-		{ nom = "Yeti géant", couleur = Color3.fromRGB(170, 225, 255), forme = "modele", modele = "yeti", hauteur = 52, pv = 1.6 },
-		{ nom = "Golem de lave", couleur = Color3.fromRGB(255, 110, 40), forme = "modele", modele = "golem", hauteur = 40, pv = 1.25 },
+		{ nom = "Giant Yeti", couleur = Color3.fromRGB(170, 225, 255), forme = "modele", modele = "yeti", hauteur = 52, pv = 1.6 },
+		{ nom = "Lava Golem", couleur = Color3.fromRGB(255, 110, 40), forme = "modele", modele = "golem", hauteur = 40, pv = 1.25 },
 	},
 }
 
@@ -630,16 +630,16 @@ Config.ROULETTE_DELAI = 4 * 3600 -- un tour gratuit toutes les 4 heures
 -- argent : multiplié par tes rebirths et bonus ; boost : x2 argent pendant tant de secondes
 Config.ROULETTE = {
 	{ nom = "2 500 $", argent = 2500, poids = 20, couleur = Color3.fromRGB(255, 70, 80) },
-	{ nom = "Œuf basique", geode = "Prairie", poids = 15, couleur = Color3.fromRGB(165, 80, 255) },
+	{ nom = "Basic Egg", geode = "Prairie", poids = 15, couleur = Color3.fromRGB(165, 80, 255) },
 	{ nom = "10 000 $", argent = 10000, poids = 15, couleur = Color3.fromRGB(255, 150, 30) },
-	{ nom = "Œuf bronze", geode = "Topaze", poids = 12, couleur = Color3.fromRGB(255, 215, 40) },
-	{ nom = "x2 argent 10 min", boost = 600, poids = 8, couleur = Color3.fromRGB(40, 200, 170) },
+	{ nom = "Bronze Egg", geode = "Topaze", poids = 12, couleur = Color3.fromRGB(255, 215, 40) },
+	{ nom = "x2 money 10 min", boost = 600, poids = 8, couleur = Color3.fromRGB(40, 200, 170) },
 	{ nom = "50 000 $", argent = 50000, poids = 9, couleur = Color3.fromRGB(60, 210, 80) },
-	{ nom = "Œuf argent", geode = "Emeraude", poids = 8, couleur = Color3.fromRGB(40, 190, 235) },
-	{ nom = "x2 argent 30 min", boost = 1800, poids = 3, couleur = Color3.fromRGB(255, 100, 190) },
+	{ nom = "Silver Egg", geode = "Emeraude", poids = 8, couleur = Color3.fromRGB(40, 190, 235) },
+	{ nom = "x2 money 30 min", boost = 1800, poids = 3, couleur = Color3.fromRGB(255, 100, 190) },
 	{ nom = "250K $", argent = 250000, poids = 4, couleur = Color3.fromRGB(70, 110, 255) },
-	{ nom = "Œuf d'or", geode = "Foret", poids = 4, couleur = Color3.fromRGB(230, 80, 230) },
-	{ nom = "Œuf diamant", geode = "Volcan", poids = 2, couleur = Color3.fromRGB(120, 220, 255) },
+	{ nom = "Gold Egg", geode = "Foret", poids = 4, couleur = Color3.fromRGB(230, 80, 230) },
+	{ nom = "Diamond Egg", geode = "Volcan", poids = 2, couleur = Color3.fromRGB(120, 220, 255) },
 	{ nom = "JACKPOT", geode = "Cosmique", poids = 0.6, couleur = Color3.fromRGB(255, 200, 40) },
 }
 
@@ -721,11 +721,11 @@ end
 -- « Plus d'argent » est le plus cher (c'est le plus fort), les gains hors ligne les moins chers.
 Config.POINTS_PAR_MINUTE = 1
 Config.BONUS = {
-	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 30, facteur = 1.22, max = 25, effet = 0.1 },
-	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 20, facteur = 1.25, max = 15, effet = 0.06 },
-	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 25, facteur = 1.3, max = 12, effet = 0.12 },
-	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus de reliques", prix = 15, facteur = 1.25, max = 15, effet = 0.15 },
-	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 8, facteur = 1.5, max = 6, effet = 3600 },
+	{ cle = "Gain", nom = "More Money", texte = "+10% money per level", prix = 30, facteur = 1.22, max = 25, effet = 0.1 },
+	{ cle = "Chance", nom = "Luck", texte = "Rare pets more often", prix = 20, facteur = 1.25, max = 15, effet = 0.06 },
+	{ cle = "Taille", nom = "Big Pets", texte = "Big sizes more often", prix = 25, facteur = 1.3, max = 12, effet = 0.12 },
+	{ cle = "Trouvailles", nom = "Nose for Treasure", texte = "Your pets find more relics", prix = 15, facteur = 1.25, max = 15, effet = 0.15 },
+	{ cle = "HorsLigne", nom = "Offline Earnings", texte = "+1 h of earnings while you're away (2 h base)", prix = 8, facteur = 1.5, max = 6, effet = 3600 },
 }
 Config.BONUS_PAR_CLE = {}
 for _, b in Config.BONUS do
@@ -815,17 +815,17 @@ Config.HORS_LIGNE_TAUX = 0.5 -- hors ligne, on gagne la moitié de son argent pa
 -- IMPORTANT : remplace les 0 par les numéros (ID) de tes pass et produits créés sur le Creator Hub.
 -- Tant qu'un ID vaut 0, le bouton affiche « Bientôt » et rien ne se passe.
 Config.PASS = {
-	{ cle = "PassArgent", id = 0, nom = "Argent x2", texte = "Tout l'argent gagné est doublé, pour toujours", robux = 299 },
-	{ cle = "PassChance", id = 0, nom = "Chance+", texte = "Pets rares bien plus fréquents dans tous les œufs", robux = 249 },
-	{ cle = "PassSac", id = 0, nom = "Grand sac", texte = "Place pour 2000 pets au lieu de 300", robux = 2999 },
-	{ cle = "PassHorsLigne", id = 0, nom = "Hors ligne illimité", texte = "Tes gains continuent sans limite quand tu n'es pas là", robux = 149 },
-	{ cle = "PassAutoCash", id = 0, nom = "Aimant à argent", texte = "Ton argent va directement dans ta poche, sans passer par la machine", robux = 199 },
-	{ cle = "PassTriple", id = 0, nom = "Triple œuf", texte = "Ouvre 3 œufs d'un coup quand tu en as 3", robux = 399 },
+	{ cle = "PassArgent", id = 0, nom = "Money x2", texte = "All money earned is doubled, forever", robux = 299 },
+	{ cle = "PassChance", id = 0, nom = "Luck+", texte = "Rare pets much more often in every egg", robux = 249 },
+	{ cle = "PassSac", id = 0, nom = "Big Bag", texte = "Room for 2000 pets instead of 300", robux = 2999 },
+	{ cle = "PassHorsLigne", id = 0, nom = "Unlimited Offline", texte = "Your earnings keep going with no limit while you're away", robux = 149 },
+	{ cle = "PassAutoCash", id = 0, nom = "Money Magnet", texte = "Your money goes straight into your pocket, skipping the machine", robux = 199 },
+	{ cle = "PassTriple", id = 0, nom = "Triple Egg", texte = "Open 3 eggs at once when you have 3", robux = 399 },
 }
 Config.PRODUITS = {
-	{ cle = "Boost30", id = 0, nom = "Argent x2 (30 min)", texte = "Double ton argent pendant 30 minutes", robux = 20 },
-	{ cle = "Roue", id = 0, nom = "Tour de roue", texte = "Un autre tour de roue tout de suite, sans attendre", robux = 10 },
-	{ cle = "Argent", id = 0, nom = "Sac d'argent", texte = "10 minutes de gains d'un coup", robux = 79 },
+	{ cle = "Boost30", id = 0, nom = "Money x2 (30 min)", texte = "Double your money for 30 minutes", robux = 20 },
+	{ cle = "Roue", id = 0, nom = "Wheel Spin", texte = "Another wheel spin right now, no waiting", robux = 10 },
+	{ cle = "Argent", id = 0, nom = "Bag of Money", texte = "10 minutes of earnings at once", robux = 79 },
 }
 
 -- ===== Machine à fusion =====
@@ -1059,29 +1059,29 @@ Config.RARETES_RELIQUES = {
 -- seuil = remplissage à atteindre, chance = multiplicateur de chance quand on l'ouvre.
 -- 15 niveaux : de la boule d'argile au minerai le plus rare (les modèles viennent du pack « Géode », dans l'ordre).
 Config.NIVEAUX_PIERRES = {
-	{ nom = "Terre", seuil = 10, chance = 1, couleur = Color3.fromRGB(196, 140, 100) },
-	{ nom = "Caillou", seuil = 30, chance = 2, couleur = Color3.fromRGB(150, 145, 140) },
-	{ nom = "Silex", seuil = 80, chance = 4, couleur = Color3.fromRGB(110, 110, 120) },
-	{ nom = "Charbon", seuil = 200, chance = 8, couleur = Color3.fromRGB(60, 58, 64) },
-	{ nom = "Cuivre", seuil = 500, chance = 15, couleur = Color3.fromRGB(215, 120, 70) },
-	{ nom = "Fer", seuil = 1200, chance = 30, couleur = Color3.fromRGB(190, 180, 170) },
+	{ nom = "Dirt", seuil = 10, chance = 1, couleur = Color3.fromRGB(196, 140, 100) },
+	{ nom = "Pebble", seuil = 30, chance = 2, couleur = Color3.fromRGB(150, 145, 140) },
+	{ nom = "Flint", seuil = 80, chance = 4, couleur = Color3.fromRGB(110, 110, 120) },
+	{ nom = "Coal", seuil = 200, chance = 8, couleur = Color3.fromRGB(60, 58, 64) },
+	{ nom = "Copper", seuil = 500, chance = 15, couleur = Color3.fromRGB(215, 120, 70) },
+	{ nom = "Iron", seuil = 1200, chance = 30, couleur = Color3.fromRGB(190, 180, 170) },
 	{ nom = "Quartz", seuil = 3000, chance = 60, couleur = Color3.fromRGB(240, 220, 235) },
-	{ nom = "Argent", seuil = 7000, chance = 120, couleur = Color3.fromRGB(205, 215, 230) },
-	{ nom = "Or", seuil = 16000, chance = 250, couleur = Color3.fromRGB(255, 205, 60) },
-	{ nom = "Améthyste", seuil = 35000, chance = 500, couleur = Color3.fromRGB(170, 100, 235) },
-	{ nom = "Saphir", seuil = 75000, chance = 1000, couleur = Color3.fromRGB(70, 120, 255) },
-	{ nom = "Émeraude", seuil = 160000, chance = 2000, couleur = Color3.fromRGB(60, 220, 120) },
-	{ nom = "Rubis", seuil = 350000, chance = 4000, couleur = Color3.fromRGB(240, 50, 80) },
-	{ nom = "Diamant", seuil = 750000, chance = 8000, couleur = Color3.fromRGB(150, 240, 255) },
-	{ nom = "Météorite", seuil = 1600000, chance = 15000, couleur = Color3.fromRGB(255, 110, 40) },
+	{ nom = "Silver", seuil = 7000, chance = 120, couleur = Color3.fromRGB(205, 215, 230) },
+	{ nom = "Gold", seuil = 16000, chance = 250, couleur = Color3.fromRGB(255, 205, 60) },
+	{ nom = "Amethyst", seuil = 35000, chance = 500, couleur = Color3.fromRGB(170, 100, 235) },
+	{ nom = "Sapphire", seuil = 75000, chance = 1000, couleur = Color3.fromRGB(70, 120, 255) },
+	{ nom = "Emerald", seuil = 160000, chance = 2000, couleur = Color3.fromRGB(60, 220, 120) },
+	{ nom = "Ruby", seuil = 350000, chance = 4000, couleur = Color3.fromRGB(240, 50, 80) },
+	{ nom = "Diamond", seuil = 750000, chance = 8000, couleur = Color3.fromRGB(150, 240, 255) },
+	{ nom = "Meteorite", seuil = 1600000, chance = 15000, couleur = Color3.fromRGB(255, 110, 40) },
 }
 -- Pierres spéciales : parfois, en récupérant la pierre de la machine, on tombe sur une pierre spéciale
 -- (modèles de tes packs : Gemstone, magnétite brute, pierre radioactive, Ninja Dead Gemstone).
 -- Elle garde le niveau de la machine mais sa chance est multipliée (bonus) : les objets rares sortent bien plus souvent.
 Config.PIERRES_SPECIALES = {
 	{ cle = "gemstone", nom = "Gemstone", mots = { "gemstone" }, sauf = "ninja", chance = 0.06, bonus = 3, couleur = Color3.fromRGB(120, 230, 255) },
-	{ cle = "magnetite", nom = "Magnétite brute", mots = { "magnetite", "magnétite" }, chance = 0.025, bonus = 6, couleur = Color3.fromRGB(90, 90, 120) },
-	{ cle = "radioactive", nom = "Pierre radioactive", mots = { "radioactive", "radioactif", "uranium" }, chance = 0.01, bonus = 15, couleur = Color3.fromRGB(120, 255, 80) },
+	{ cle = "magnetite", nom = "Raw Magnetite", mots = { "magnetite", "magnétite" }, chance = 0.025, bonus = 6, couleur = Color3.fromRGB(90, 90, 120) },
+	{ cle = "radioactive", nom = "Radioactive Stone", mots = { "radioactive", "radioactif", "uranium" }, chance = 0.01, bonus = 15, couleur = Color3.fromRGB(120, 255, 80) },
 	{ cle = "ninja", nom = "Ninja Dead Gemstone", mots = { "ninja" }, chance = 0.003, bonus = 40, couleur = Color3.fromRGB(200, 60, 255) },
 }
 Config.PIERRES_SPECIALES_PAR_CLE = {}
@@ -1188,18 +1188,18 @@ function Config.formaterChance(n)
 end
 -- taille d'après le poids (rapport entre le poids tiré et le poids de base de l'objet)
 Config.TAILLES_RELIQUES = {
-	{ nom = "Petite", jusqua = 0.9 },
-	{ nom = "Normale", jusqua = 1.8 },
-	{ nom = "Grande", jusqua = 4 },
-	{ nom = "Énorme", jusqua = 10 },
-	{ nom = "Colossale", jusqua = math.huge },
+	{ nom = "Small", jusqua = 0.9 },
+	{ nom = "Normal", jusqua = 1.8 },
+	{ nom = "Big", jusqua = 4 },
+	{ nom = "Huge", jusqua = 10 },
+	{ nom = "Colossal", jusqua = math.huge },
 }
 Config.POIDS_MAX_RELIQUE = 40 -- au maximum 40 fois le poids de base
 -- mutations : un effet rare qui multiplie ce que rapporte la relique
 Config.MUTATIONS_RELIQUES = {
-	{ nom = "Dorée", chance = 0.05, bonus = 3, couleur = Color3.fromRGB(255, 200, 50) },
-	{ nom = "Diamant", chance = 0.01, bonus = 10, couleur = Color3.fromRGB(150, 235, 255) },
-	{ nom = "Arc-en-ciel", chance = 0.0015, bonus = 40, couleur = Color3.fromRGB(255, 120, 220) },
+	{ nom = "Golden", chance = 0.05, bonus = 3, couleur = Color3.fromRGB(255, 200, 50) },
+	{ nom = "Diamond", chance = 0.01, bonus = 10, couleur = Color3.fromRGB(150, 235, 255) },
+	{ nom = "Rainbow", chance = 0.0015, bonus = 40, couleur = Color3.fromRGB(255, 120, 220) },
 }
 Config.CHANCE_RELIQUE = 0.3 -- par fouille (les pets ne rapportent rien eux-mêmes : seulement ce qu'ils trouvent)
 Config.SECONDES_VENTE = 60 -- une relique vendue rapporte 60 secondes de ses gains
@@ -1224,14 +1224,14 @@ Config.DUREE_EVENEMENT = 600
 -- bonus possibles : argent (multiplie l'argent), reliques (plus de reliques trouvées), chance (meilleures raretés),
 -- mutations = { [numéro de mutation] = multiplicateur de chance }
 Config.EVENEMENTS = {
-	{ cle = "neige", nom = "Tempête de neige", poids = 40, couleur = Color3.fromRGB(190, 230, 255), rarete = "Commun",
-		texte = "Mutation Diamant x3 sur les reliques", mutations = { [2] = 3 } },
-	{ cle = "or", nom = "Pluie d'or", poids = 30, couleur = Color3.fromRGB(255, 205, 60), rarete = "Peu commun",
-		texte = "Mutation Dorée x4 et argent x1.5", mutations = { [1] = 4 }, argent = 1.5 },
-	{ cle = "cosmos", nom = "Nuit cosmique", poids = 12, couleur = Color3.fromRGB(160, 110, 255), rarete = "Rare",
-		texte = "Chance x2 pour les reliques et +30 % de chance aux œufs", chance = 2, chanceOeufs = 0.3 },
-	{ cle = "arcenciel", nom = "Arc-en-ciel", poids = 4, couleur = Color3.fromRGB(255, 120, 220), rarete = "Légendaire",
-		texte = "Mutation Arc-en-ciel x6, toutes mutations x2, argent x2", mutations = { [1] = 2, [2] = 2, [3] = 6 }, argent = 2 },
+	{ cle = "neige", nom = "Snowstorm", poids = 40, couleur = Color3.fromRGB(190, 230, 255), rarete = "Commun",
+		texte = "Diamond mutation x3 on relics", mutations = { [2] = 3 } },
+	{ cle = "or", nom = "Gold Rain", poids = 30, couleur = Color3.fromRGB(255, 205, 60), rarete = "Peu commun",
+		texte = "Golden mutation x4 and money x1.5", mutations = { [1] = 4 }, argent = 1.5 },
+	{ cle = "cosmos", nom = "Cosmic Night", poids = 12, couleur = Color3.fromRGB(160, 110, 255), rarete = "Rare",
+		texte = "Luck x2 for relics and +30% egg luck", chance = 2, chanceOeufs = 0.3 },
+	{ cle = "arcenciel", nom = "Rainbow", poids = 4, couleur = Color3.fromRGB(255, 120, 220), rarete = "Légendaire",
+		texte = "Rainbow mutation x6, all mutations x2, money x2", mutations = { [1] = 2, [2] = 2, [3] = 6 }, argent = 2 },
 }
 
 -- l'événement en cours (ou nil) et l'heure de sa fin ; temps = workspace:GetServerTimeNow()
@@ -1473,11 +1473,8 @@ function Config.nomRelique(rel)
 	local taille = Config.TAILLES_RELIQUES[rel.s] or Config.TAILLES_RELIQUES[2]
 	local mutation = Config.MUTATIONS_RELIQUES[rel.m or 0]
 	local nomBase = Config.nomObjet(rel.t)
-	local nom = mutation and (nomBase .. " " .. string.lower(mutation.nom)) or nomBase
-	if mutation and mutation.nom == "Diamant" then
-		nom = nomBase .. " de diamant"
-	end
-	if taille.nom == "Normale" then
+	local nom = mutation and (mutation.nom .. " " .. nomBase) or nomBase
+	if taille.nom == "Normal" then
 		return nom
 	end
 	return nom .. " (" .. taille.nom .. ")"
@@ -1689,11 +1686,11 @@ end
 -- À 100 % des dégâts, le coffre mythique monte à 1 % (son maximum).
 -- chance : la chance du tirage d'aura dans ce coffre (x1, x2, x5...)
 Config.COFFRES_BOSS = {
-	{ nom = "Coffre commun", rarete = "Commun", chance = 1, couleur = Color3.fromRGB(170, 115, 70), metal = Color3.fromRGB(120, 120, 130) },
-	{ nom = "Coffre rare", rarete = "Rare", chance = 2, couleur = Color3.fromRGB(80, 160, 255), metal = Color3.fromRGB(200, 210, 225) },
-	{ nom = "Coffre épique", rarete = "Épique", chance = 5, couleur = Color3.fromRGB(170, 90, 255), metal = Color3.fromRGB(255, 200, 70) },
-	{ nom = "Coffre légendaire", rarete = "Légendaire", chance = 20, couleur = Color3.fromRGB(255, 190, 40), metal = Color3.fromRGB(255, 245, 200) },
-	{ nom = "Coffre mythique", rarete = "Mythique", chance = 100, couleur = Color3.fromRGB(255, 60, 90), metal = Color3.fromRGB(255, 220, 120) },
+	{ nom = "Common Chest", rarete = "Commun", chance = 1, couleur = Color3.fromRGB(170, 115, 70), metal = Color3.fromRGB(120, 120, 130) },
+	{ nom = "Rare Chest", rarete = "Rare", chance = 2, couleur = Color3.fromRGB(80, 160, 255), metal = Color3.fromRGB(200, 210, 225) },
+	{ nom = "Epic Chest", rarete = "Épique", chance = 5, couleur = Color3.fromRGB(170, 90, 255), metal = Color3.fromRGB(255, 200, 70) },
+	{ nom = "Legendary Chest", rarete = "Légendaire", chance = 20, couleur = Color3.fromRGB(255, 190, 40), metal = Color3.fromRGB(255, 245, 200) },
+	{ nom = "Mythic Chest", rarete = "Mythique", chance = 100, couleur = Color3.fromRGB(255, 60, 90), metal = Color3.fromRGB(255, 220, 120) },
 }
 -- pourcentages (rare, épique, légendaire, mythique) à 0 %, 10 % et 100 % des dégâts ; le commun prend le reste
 local PALIERS_COFFRES = {
