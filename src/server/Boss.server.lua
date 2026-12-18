@@ -34,6 +34,36 @@ etat.Parent = ReplicatedStorage
 
 local BOSS = Config.BOSS
 
+-- ===== Limites de l'arène : les attaques ne sortent JAMAIS du sol de combat =====
+-- (mêmes valeurs que Parcours.server.lua : sol de 76 studs de rayon, arrivée du portail à 64 studs du centre)
+local RAYON_ARENE = 76
+local ARRIVEE_ARENE = BOSS.position + Vector3.new(RAYON_ARENE - 12, 0, 0)
+local RAYON_ABRI = 12 -- autour de l'arrivée : on ne peut ni être touché ni frapper
+local function dansArene(position)
+	local ecart = Vector3.new(position.X - BOSS.position.X, 0, position.Z - BOSS.position.Z)
+	return ecart.Magnitude < RAYON_ARENE + 4 and math.abs(position.Y - BOSS.position.Y) < 60
+end
+local function dansAbri(position)
+	return Vector3.new(position.X - ARRIVEE_ARENE.X, 0, position.Z - ARRIVEE_ARENE.Z).Magnitude < RAYON_ABRI
+end
+-- l'abri se voit : un disque vert tout plat posé sur le sol de l'arène
+do
+	local abri = Instance.new("Part")
+	abri.Name = "AbriArene"
+	abri.Shape = Enum.PartType.Cylinder
+	abri.Size = Vector3.new(0.05, RAYON_ABRI * 2, RAYON_ABRI * 2)
+	abri.CFrame = CFrame.new(ARRIVEE_ARENE + Vector3.new(0, 0.16, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	abri.Material = Enum.Material.Neon
+	abri.Color = Color3.fromRGB(120, 255, 150)
+	abri.Transparency = 0.7
+	abri.Anchored = true
+	abri.CanCollide = false
+	abri.CanQuery = false
+	abri.CanTouch = false
+	abri.CastShadow = false
+	abri.Parent = workspace
+end
+
 -- ===== Outils =====
 local function argentDe(joueur)
 	local stats = joueur:FindFirstChild("leaderstats")
@@ -740,6 +770,9 @@ local function lancerCombat()
 		if not racine or (racine.Position - c.cf.Position).Magnitude > (depuisArme and 45 or 100) then
 			return
 		end
+		if dansAbri(racine.Position) then
+			return -- à l'abri de l'arrivée : on ne peut pas frapper d'ici
+		end
 		local meilleure = joueur:GetAttribute("Arme") or 1
 		local arme = Config.ARMES[math.clamp(joueur:GetAttribute("ArmeEquipee") or meilleure, 1, meilleure)] or Config.ARMES[1]
 		-- dégâts de l'arme (3 à 30) ; un clic sans arme fait 1
@@ -886,7 +919,7 @@ local function lancerCombat()
 		for _, joueur in Players:GetPlayers() do
 			local perso = joueur.Character
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-			if racine and test(racine.Position) then
+			if racine and dansArene(racine.Position) and not dansAbri(racine.Position) and test(racine.Position) then
 				c.sonne[joueur] = os.clock() + 2
 				local ecart = Vector3.new(racine.Position.X - centreCoup.X, 0, racine.Position.Z - centreCoup.Z)
 				evCoup:FireClient(joueur, ecart.Magnitude > 0.1 and ecart.Unit or Vector3.new(1, 0, 0))
@@ -898,7 +931,7 @@ local function lancerCombat()
 		for _, joueur in Players:GetPlayers() do
 			local perso = joueur.Character
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-			if racine and (racine.Position - c.cf.Position).Magnitude < distance then
+			if racine and (racine.Position - c.cf.Position).Magnitude < distance and dansArene(racine.Position) and not dansAbri(racine.Position) then
 				table.insert(liste, racine.Position)
 			end
 		end
@@ -972,6 +1005,13 @@ local function lancerCombat()
 		direction = direction.Magnitude > 0.1 and direction.Unit or c.cf.LookVector
 		c.tourne = 0
 		local largeur, longueur = 10, 90
+		-- le laser s'arrête au bord du sol de combat (il ne traverse plus toute la carte)
+		local depart = Vector3.new(c.cf.Position.X - BOSS.position.X, 0, c.cf.Position.Z - BOSS.position.Z)
+		local b = depart:Dot(direction)
+		local reste = b * b - (depart:Dot(depart) - RAYON_ARENE * RAYON_ARENE)
+		if reste > 0 then
+			longueur = math.clamp(-b + math.sqrt(reste), 20, 90)
+		end
 		local zone, cf = zoneRectangle(c.cf.Position, direction, largeur, longueur, 1.3)
 		evEffet:FireAllClients("charge", modele, choix.couleur, 1.3)
 		task.wait(1.3)

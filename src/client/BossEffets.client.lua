@@ -10,6 +10,7 @@ local Debris = game:GetService("Debris")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Sons = require(Shared:WaitForChild("Sons"))
 local Effets = require(Shared:WaitForChild("Effets"))
+local Config = require(Shared:WaitForChild("Config"))
 local joueur = Players.LocalPlayer
 
 local BLANC = Color3.new(1, 1, 1)
@@ -566,6 +567,11 @@ end
 
 ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BossEffet").OnClientEvent:Connect(function(nom, ...)
 	local effet = EFFETS[nom]
+	-- loin de l'arène (sur la place, dans ta base...) : rien n'est dessiné, aucune secousse
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - Config.BOSS.position).Magnitude > 400 then
+		return
+	end
 	if effet then
 		local ok, erreur = pcall(effet, ...)
 		if not ok then
