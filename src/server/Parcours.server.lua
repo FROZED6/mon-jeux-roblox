@@ -926,12 +926,12 @@ local function creerPortail(cf, couleur, texte, parent, couleur2)
 	local voile = bloc({ Name = "VoilePortail", Size = Vector3.new(11.4, 11.4, 0.5), CFrame = cf * CFrame.new(0, Y0, 0), Transparency = 1, CanCollide = false,
 		CanQuery = false, Parent = modele })
 	local COUCHES = {
-		-- (anneaux alternés foncé / clair + un liseré à chaque bord : on distingue bien chaque cercle)
-		{ taille = 1, vitesse = 40, transparence = 0.08, blanc = 0 },
-		{ taille = 0.78, vitesse = -65, transparence = 0.12, blanc = 0.38 },
-		{ taille = 0.56, vitesse = 95, transparence = 0.12, blanc = 0.05 },
-		{ taille = 0.34, vitesse = -140, transparence = 0.15, blanc = 0.55 },
-		{ taille = 0.14, vitesse = 0, transparence = 0.1, blanc = 0.92 },
+		-- (style d'avant, juste un peu plus d'écart de couleur entre deux anneaux ; pas de liseré)
+		{ taille = 1, vitesse = 40, transparence = 0.12, blanc = 0 },
+		{ taille = 0.78, vitesse = -65, transparence = 0.2, blanc = 0.17 },
+		{ taille = 0.56, vitesse = 95, transparence = 0.25, blanc = 0.36 },
+		{ taille = 0.34, vitesse = -140, transparence = 0.3, blanc = 0.6 },
+		{ taille = 0.14, vitesse = 0, transparence = 0.15, blanc = 0.9 },
 	}
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
@@ -953,11 +953,6 @@ local function creerPortail(cf, couleur, texte, parent, couleur2)
 			local coin = Instance.new("UICorner")
 			coin.CornerRadius = UDim.new(0.5, 0)
 			coin.Parent = rond
-			local lisere = Instance.new("UIStroke")
-			lisere.Color = couleur:Lerp(Color3.new(0, 0, 0), 0.35)
-			lisere.Thickness = 5
-			lisere.Transparency = 0.15
-			lisere.Parent = rond
 			local a1 = couleur:Lerp(Color3.new(1, 1, 1), c.blanc)
 			local a2 = couleur2:Lerp(Color3.new(1, 1, 1), c.blanc)
 			local degrade = Instance.new("UIGradient")
