@@ -1572,8 +1572,9 @@ local function enOutil(objet)
 			soudure.C0 = repereMain:Inverse() * p.CFrame
 			soudure.Parent = manche
 		end
-		for _, enfant in modele:GetChildren() do
-			enfant.Parent = outil
+		-- toutes les pièces directement dans l'outil (l'armurerie et les aperçus ne prennent que celles-là)
+		for _, p in pieces do
+			p.Parent = outil
 		end
 		modele:Destroy()
 		outil.Grip = CFrame.new()
@@ -1959,7 +1960,7 @@ end)
 local Lanterne = require(Shared:WaitForChild("Lanterne"))
 
 -- pose une vraie arme du jeu (même modèle que dans la main) à un endroit, ancrée
-local function exposerArme(numero, cf, parent)
+local function exposerArmeBrut(numero, cf, parent)
 	local outil = creerArme(nil, numero)
 	local modele = Instance.new("Model")
 	modele.Name = "ArmeExposee"
@@ -1982,6 +1983,19 @@ local function exposerArme(numero, cf, parent)
 	end
 	modele.Parent = parent
 	return modele
+end
+-- une arme qui ne se construit pas (modèle bizarre dans un pack) ne doit jamais empêcher l'armurerie d'apparaître
+local function exposerArme(numero, cf, parent)
+	local ok, modele = pcall(exposerArmeBrut, numero, cf, parent)
+	if ok and modele then
+		return modele
+	end
+	warn("[Armurerie] arme " .. tostring(numero) .. " pas exposée :", modele)
+	local vide = Instance.new("Model")
+	vide.Name = "ArmeExposee"
+	vide.WorldPivot = cf
+	vide.Parent = parent
+	return vide
 end
 
 task.spawn(function()
