@@ -168,16 +168,17 @@ local function construireGalerie(base)
 	-- ton schéma (carrés blancs) : les 6 présentoirs de chaque côté du chemin de la machine à pierres,
 	-- 3 entre l'enclos et le chemin, 3 de l'autre côté du chemin
 	local PLACES = {
-		Vector3.new(19, 0, -78.5), Vector3.new(16, 0, -52.5), Vector3.new(31, 0, -78.5),
-		Vector3.new(28, 0, -52.5), Vector3.new(43, 0, -78.5), Vector3.new(40, 0, -52.5),
+		-- (rapprochés du chemin de la machine : juste au bord de ses bordures)
+		Vector3.new(19, 0, -76.3), Vector3.new(16, 0, -55.7), Vector3.new(31, 0, -76.3),
+		Vector3.new(28, 0, -55.7), Vector3.new(43, 0, -76.3), Vector3.new(40, 0, -55.7),
 	}
 	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do
 		local cf = CFrame.new(PLACES[k] or PLACES[1])
-		-- présentoir plus petit (65 %) : l'objet posé dessus se voit mieux
+		-- présentoir plus petit (75 %) : l'objet posé dessus se voit mieux
 		-- dalle ronde sombre avec un contour doré, marche, colonne en marbre cannelée, plateau rond
-		local S = 0.65
+		local S = 0.75
 		local function b(nom, taille, y, couleur, matiere, cylindre, x, z)
 			return bloc(nom, taille * S, cf * CFrame.new((x or 0) * S, y * S, (z or 0) * S), couleur, matiere, cylindre)
 		end
@@ -201,7 +202,7 @@ local function construireGalerie(base)
 		lumiere.Range = 10
 		lumiere.Brightness = 1.2
 		lumiere.Parent = halo
-		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7, 0))
+		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7.8, 0))
 		emplacements[k] = { cf = repere * cf * CFrame.new(0, 5.1 * S, 0), halo = halo, lumiere = lumiere, dessus = dessus, nom = nom, gain = gain, modele = nil, cle = nil }
 	end
 	dossier.Parent = base
@@ -277,8 +278,8 @@ local function afficher(joueur)
 				-- un objet large a un plateau plus large, un objet haut reste haut
 				local _, taille = modele:GetBoundingBox()
 				local plusGrand = math.max(taille.X, taille.Y, taille.Z, 0.05)
-				-- l'objet fait toujours entre 3,4 et 4,4 de grand : jamais minuscule, bien visible sur le petit présentoir
-				local cible = math.clamp(plusGrand, 3.4, 4.4)
+				-- l'objet fait toujours entre 3,9 et 5 de grand : jamais minuscule, bien visible sur le présentoir
+				local cible = math.clamp(plusGrand, 3.9, 5)
 				if math.abs(cible - plusGrand) > 0.01 then
 					pcall(function()
 						modele:ScaleTo(modele:GetScale() * cible / plusGrand)
@@ -287,7 +288,7 @@ local function afficher(joueur)
 				modele:PivotTo(e.cf * (modele:GetPivot() - modele:GetPivot().Position))
 				local boite, tailleFinale = modele:GetBoundingBox()
 				modele:PivotTo(modele:GetPivot() + (e.cf.Position - (boite.Position - Vector3.new(0, tailleFinale.Y / 2, 0))))
-				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) * 0.8, 2.4, 3.4)
+				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) * 0.8, 2.8, 3.9)
 				e.dessus.Size = Vector3.new(e.dessus.Size.X, largeur, largeur)
 				e.halo.Size = Vector3.new(e.halo.Size.X, largeur + 0.3, largeur + 0.3)
 				-- il flotte un peu au-dessus du plateau et tourne sur lui-même (animé chez chaque joueur : Flottants.client)

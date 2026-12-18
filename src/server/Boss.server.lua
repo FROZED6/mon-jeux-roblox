@@ -1625,10 +1625,16 @@ do
 					end
 					-- pas d'outils dans le pack : chaque épée est un simple modèle 3D, on en fait une arme qu'on tient
 					if #candidats == 0 then
-						for _, objet in objetsArme(enfant) do
+						for numeroObjet, objet in objetsArme(enfant) do
+							if numeroObjet > 80 then
+								break -- (pas plus de 80 épées par pack)
+							end
 							local outil = enOutil(objet)
 							if outil then
 								table.insert(candidats, outil)
+							end
+							if numeroObjet % 10 == 0 then
+								task.wait() -- on laisse respirer le serveur
 							end
 						end
 					end
@@ -1673,9 +1679,11 @@ do
 				end
 				local nom = nomPropre(outil.Name)
 				local essai, numero = nom, 1
+				-- même nom qu'une autre arme : II, III... puis 11, 12... (avant, au-delà de X, la boucle ne finissait jamais)
 				while noms[essai] do
 					numero += 1
-					essai = nom .. " " .. ({ "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[math.min(numero - 1, 9)]
+					local romain = ({ "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[numero - 1]
+					essai = nom .. " " .. (romain or tostring(numero))
 				end
 				noms[essai] = true
 				local cle = "Sword" .. k
