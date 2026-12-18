@@ -58,7 +58,7 @@ local function demarrer()
 	contour(fenetre, 4)
 	ui("UIGradient", fenetre, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 185, 215)) })
 	local echelle = ui("UIScale", fenetre)
-	texte(fenetre, "PANNEAU ADMIN", { Position = UDim2.new(0, 18, 0, 10), Size = UDim2.new(1, -90, 0, 38), TextXAlignment = Enum.TextXAlignment.Left,
+	texte(fenetre, "ADMIN PANEL", { Position = UDim2.new(0, 18, 0, 10), Size = UDim2.new(1, -90, 0, 38), TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Color3.fromRGB(255, 220, 120) })
 	local fermer = ui("TextButton", fenetre, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(38, 38),
 		BackgroundColor3 = Color3.fromRGB(255, 80, 90), Text = "" })
@@ -101,44 +101,44 @@ local function demarrer()
 	end
 
 	-- Événements
-	local g = section("ÉVÉNEMENTS (10 minutes, tous les joueurs du serveur)")
+	local g = section("EVENTS (10 minutes, everyone in the server)")
 	for _, e in Config.EVENEMENTS do
 		action(g, e.nom, e.couleur, "evenement", e.cle)
 	end
-	action(g, "Arrêter", Color3.fromRGB(150, 150, 165), "evenementStop")
+	action(g, "Stop", Color3.fromRGB(150, 150, 165), "evenementStop")
 
 	-- Boss
 	g = section("BOSS")
-	action(g, "Boss au hasard", Color3.fromRGB(255, 90, 90), "boss")
-	action(g, "Presque mort", Color3.fromRGB(255, 160, 60), "bossPresque")
-	action(g, "Arrêter le boss", Color3.fromRGB(150, 150, 165), "bossStop")
+	action(g, "Random boss", Color3.fromRGB(255, 90, 90), "boss")
+	action(g, "Almost dead", Color3.fromRGB(255, 160, 60), "bossPresque")
+	action(g, "Stop the boss", Color3.fromRGB(150, 150, 165), "bossStop")
 	for i, t in Config.BOSS.types do
 		action(g, t.nom, t.couleur, "boss", i)
 	end
 
 	-- Coffres d'aura
-	g = section("COFFRES D'AURA (comme après un boss)")
+	g = section("AURA CHESTS (like after a boss)")
 	for i, c in Config.COFFRES_BOSS do
 		action(g, c.nom, c.couleur, "coffre", i)
 	end
 
 	-- Argent
-	g = section("ARGENT")
+	g = section("MONEY")
 	for _, m in { 1e3, 1e6, 1e9, 1e12 } do
 		action(g, "+" .. Config.abreger(m), Color3.fromRGB(255, 205, 60), "argent", m)
 	end
 
 	-- Tout débloquer (pour tester)
-	g = section("TOUT DÉBLOQUER")
-	action(g, "Index complet", Color3.fromRGB(80, 175, 245), "indexComplet")
-	action(g, "Toutes les auras", Color3.fromRGB(200, 110, 255), "toutesAuras")
-	action(g, "Aimant (test)", Color3.fromRGB(255, 200, 50), "aimant")
+	g = section("UNLOCK ALL")
+	action(g, "Full index", Color3.fromRGB(80, 175, 245), "indexComplet")
+	action(g, "All auras", Color3.fromRGB(200, 110, 255), "toutesAuras")
+	action(g, "Magnet (test)", Color3.fromRGB(255, 200, 50), "aimant")
 
 	-- Divers
-	g = section("CIEL ET PERSO")
-	action(g, "Jour", Color3.fromRGB(120, 200, 255), "ciel", "jour")
-	action(g, "Nuit", Color3.fromRGB(90, 70, 170), "ciel", "nuit")
-	action(g, "Super vitesse", Color3.fromRGB(90, 230, 140), "vitesse")
+	g = section("SKY AND PLAYER")
+	action(g, "Day", Color3.fromRGB(120, 200, 255), "ciel", "jour")
+	action(g, "Night", Color3.fromRGB(90, 70, 170), "ciel", "nuit")
+	action(g, "Super speed", Color3.fromRGB(90, 230, 140), "vitesse")
 
 	local function basculer()
 		if fenetre.Visible then

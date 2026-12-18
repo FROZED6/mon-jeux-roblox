@@ -569,7 +569,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	local echelleBloc = ui("UIScale", bloc, { Scale = 0.5 })
 	tween(echelleBloc, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 	local titre = ui("TextLabel", bloc, { Size = UDim2.fromScale(1, 0.34 + math.min(rang, 11) * 0.006), BackgroundTransparency = 1, Font = TITRE, TextScaled = true,
-		Text = string.upper(rarete.rarete), TextColor3 = arcEnCiel and Color3.new(1, 1, 1) or couleur })
+		Text = string.upper(Config.en(rarete.rarete)), TextColor3 = arcEnCiel and Color3.new(1, 1, 1) or couleur })
 	ui("UIStroke", titre, { Color = Color3.fromRGB(20, 16, 30), Thickness = 3 })
 	if arcEnCiel then
 		local degrade = ui("UIGradient", titre, { Color = ColorSequence.new({
@@ -584,12 +584,12 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		end)
 	end
 	local chance = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.37), Size = UDim2.fromScale(1, 0.15), BackgroundTransparency = 1, FontFace = INFOS, TextScaled = true,
-		Text = "1 sur " .. Config.formaterChance(un or rarete.un), TextColor3 = Color3.fromRGB(235, 235, 245) })
+		Text = "1 in " .. Config.formaterChance(un or rarete.un), TextColor3 = Color3.fromRGB(235, 235, 245) })
 	local nom = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.54), Size = UDim2.fromScale(1, 0.2), BackgroundTransparency = 1, FontFace = ROND, TextScaled = true,
 		Text = Config.nomRelique(rel), TextColor3 = Color3.fromRGB(255, 240, 215) })
 	ui("UIStroke", nom, { Color = Color3.fromRGB(20, 16, 30), Thickness = 2 })
-	local detail = vendue and ("Vendue tout de suite (en dessous de ta rareté gardée)")
-		or (Config.formaterKilos(rel.p) .. "   ·   +" .. court(gain or 0) .. " $/s sur un présentoir")
+	local detail = vendue and ("Sold right away (below your kept rarity)")
+		or (Config.formaterKilos(rel.p) .. "   ·   +" .. court(gain or 0) .. " $/s on a stand")
 	local infos = ui("TextLabel", bloc, { Position = UDim2.fromScale(0, 0.77), Size = UDim2.fromScale(1, 0.13), BackgroundTransparency = 1, FontFace = INFOS, TextScaled = true,
 		Text = detail, TextColor3 = vendue and Color3.fromRGB(150, 230, 150) or Color3.fromRGB(255, 215, 110) })
 	local _ = { chance, infos }

@@ -78,8 +78,8 @@ local ruban = ui("Frame", fenetre, { AnchorPoint = Vector2.new(0.5, 0), Position
 ui("UICorner", ruban, { CornerRadius = UDim.new(1, 0) })
 ui("UIStroke", ruban, { Color = Color3.fromRGB(70, 30, 110), Thickness = 3 })
 ui("UIGradient", ruban, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(200, 140, 255), Color3.fromRGB(140, 80, 230)) })
-texte(ruban, "CADEAU DU JOUR", { Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.88, 0.76) })
-local sousTitre = texte(fenetre, "Reviens chaque jour pour des cadeaux de plus en plus gros !", {
+texte(ruban, "DAILY GIFT", { Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.88, 0.76) })
+local sousTitre = texte(fenetre, "Come back every day for bigger and bigger gifts!", {
 	Position = UDim2.fromScale(0.1, 0.18), Size = UDim2.fromScale(0.8, 0.07), TextColor3 = Color3.fromRGB(220, 210, 230) })
 local fermer = ui("TextButton", fenetre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.97, 0.05), Size = UDim2.fromScale(0.07, 0.15),
 	BackgroundColor3 = Color3.fromRGB(220, 60, 60), Text = "X", Font = POLICE, TextScaled = true, TextColor3 = Color3.new(1, 1, 1) })
@@ -171,7 +171,7 @@ for jour, cadeau in Config.CADEAUX do
 	local bandeau = ui("Frame", case, { Position = UDim2.fromScale(0.08, 0.035), Size = UDim2.fromScale(0.84, 0.16),
 		BackgroundColor3 = dernier and Color3.fromRGB(255, 190, 60) or Color3.fromRGB(150, 90, 235) })
 	ui("UICorner", bandeau, { CornerRadius = UDim.new(1, 0) })
-	texte(bandeau, "Jour " .. jour, { Position = UDim2.fromScale(0.08, 0.12), Size = UDim2.fromScale(0.84, 0.76) })
+	texte(bandeau, "Day " .. jour, { Position = UDim2.fromScale(0.08, 0.12), Size = UDim2.fromScale(0.84, 0.76) })
 	-- halo doux derrière le cadeau
 	local halo = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.8, 0.8),
 		BackgroundColor3 = couleur:Lerp(Color3.new(1, 1, 1), 0.4), BackgroundTransparency = 0.78 })
@@ -198,7 +198,7 @@ for jour, cadeau in Config.CADEAUX do
 		table.insert(description, Config.abreger(cadeau.argent) .. " $")
 	end
 	if cadeau.geode then
-		table.insert(description, (string.gsub(Config.OEUFS[cadeau.geode].nom, "Œuf d[e']%s?", "")))
+		table.insert(description, (string.gsub(Config.OEUFS[cadeau.geode].nom, "%s*Egg$", "")))
 	end
 	local etiquette = texte(case, table.concat(description, " + "), { Position = UDim2.fromScale(0.06, 0.78), Size = UDim2.fromScale(0.88, 0.17),
 		TextColor3 = couleur:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = 4 })
@@ -235,7 +235,7 @@ local boutonReclamer = ui("TextButton", fenetre, { AnchorPoint = Vector2.new(0.5
 	BackgroundColor3 = Color3.fromRGB(80, 200, 100), Text = "", AutoButtonColor = true })
 ui("UICorner", boutonReclamer, { CornerRadius = UDim.new(0.4, 0) })
 ui("UIStroke", boutonReclamer, { Color = Color3.fromRGB(20, 90, 40), Thickness = 3 })
-local texteBouton = texte(boutonReclamer, "Réclamer !", { Position = UDim2.fromScale(0.05, 0.12), Size = UDim2.fromScale(0.9, 0.76) })
+local texteBouton = texte(boutonReclamer, "Claim!", { Position = UDim2.fromScale(0.05, 0.12), Size = UDim2.fromScale(0.9, 0.76) })
 
 local function etat()
 	local dernier = joueur:GetAttribute("CadeauDernier") or 0
@@ -264,10 +264,10 @@ local function rafraichir()
 	end
 	if pret then
 		boutonReclamer.BackgroundColor3 = Color3.fromRGB(80, 200, 100)
-		texteBouton.Text = "Réclamer le jour " .. jourActuel .. " !"
+		texteBouton.Text = "Claim day " .. jourActuel .. " !"
 	else
 		boutonReclamer.BackgroundColor3 = Color3.fromRGB(90, 90, 105)
-		texteBouton.Text = "Prochain cadeau dans " .. duree(reste)
+		texteBouton.Text = "Next gift in " .. duree(reste)
 	end
 end
 
@@ -339,10 +339,10 @@ task.spawn(function()
 		local prochaine = joueur:GetAttribute("RouletteProchaine") or 0
 		local reste = prochaine - maintenant()
 		if reste <= 0 then
-			t.Text = "Tour gratuit prêt !"
+			t.Text = "Free spin ready!"
 			t.TextColor3 = Color3.fromRGB(150, 255, 140)
 		else
-			t.Text = "Prochain tour : " .. duree(reste)
+			t.Text = "Next spin: " .. duree(reste)
 			t.TextColor3 = Color3.fromRGB(255, 220, 150)
 		end
 		task.wait(1)

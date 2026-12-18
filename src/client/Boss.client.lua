@@ -75,7 +75,7 @@ local pastille = ui("Frame", ecran, {
 })
 arrondir(pastille, UDim.new(1, 0))
 ui("UIStroke", pastille, { Color = Color3.fromRGB(255, 90, 90), Thickness = 2, Transparency = 0.3 })
-local textePastille = texte(pastille, "Boss dans 0:00", {
+local textePastille = texte(pastille, "Boss in 0:00", {
 	Size = UDim2.new(1, -20, 0.7, 0),
 	Position = UDim2.new(0, 10, 0.15, 0),
 })
@@ -153,14 +153,14 @@ RunService.RenderStepped:Connect(function()
 		tempsBoss.Text = "" .. horloge((etat:GetAttribute("Fin") or maintenant) - maintenant)
 		local mesDegats = joueur:GetAttribute("DegatsBoss") or 0
 		local chances = Config.chancesCoffres(mesDegats / math.max(1, pvMax))
-		maPart.Text = mesDegats > 0 and string.format("Tes dégâts : %s (%d%%)  -  coffre légendaire %.1f %%, mythique %.2f %%", formater(mesDegats),
+		maPart.Text = mesDegats > 0 and string.format("Your damage: %s (%d%%)  -  legendary chest %.1f%%, mythic %.2f%%", formater(mesDegats),
 			math.floor(mesDegats / math.max(1, pvMax) * 100 + 0.5), chances[4], chances[5])
-			or "Frappe le boss ! Plus tu fais de dégâts, meilleur sera ton coffre."
+			or "Hit the boss! The more damage you do, the better your chest."
 	else
 		montrerBarre(false)
 		pvAffiche = 1
 		local reste = (etat:GetAttribute("Prochain") or maintenant) - maintenant
-		textePastille.Text = "Boss dans " .. horloge(reste)
+		textePastille.Text = "Boss in " .. horloge(reste)
 		textePastille.TextColor3 = reste < 60 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
 	end
 end)
@@ -182,7 +182,7 @@ remotes:WaitForChild("BossTouche").OnClientEvent:Connect(function(degats, critiq
 		AlwaysOnTop = true,
 		Adornee = support,
 	})
-	local t = texte(panneau, (critique and "CRITIQUE ! -" or "-") .. formater(degats), {
+	local t = texte(panneau, (critique and "CRITICAL! -" or "-") .. formater(degats), {
 		Size = UDim2.new(1, 0, 1, 0),
 		TextColor3 = critique and Color3.fromRGB(255, 220, 60) or Color3.fromRGB(255, 255, 255),
 	})
@@ -239,16 +239,16 @@ end)
 remotes:WaitForChild("BossResultat").OnClientEvent:Connect(function(gagne, part, rang, gain, geodes)
 	Sons.jouer(gagne and "Revelation" or "Refus")
 	-- mêmes messages simples que le reste du jeu, au milieu de l'écran
-	Messages.afficher(gagne and "Boss vaincu !" or "Le boss s'est enfui...", gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230), 5)
-	Messages.afficher(string.format("Rang %d  -  %d%% des dégâts  -  +%s $", rang, math.floor(part * 100 + 0.5), formater(gain)), Color3.fromRGB(150, 255, 130), 5)
+	Messages.afficher(gagne and "Boss defeated!" or "The boss got away...", gagne and Color3.fromRGB(255, 215, 70) or Color3.fromRGB(220, 220, 230), 5)
+	Messages.afficher(string.format("Rank %d  -  %d%% of damage  -  +%s $", rang, math.floor(part * 100 + 0.5), formater(gain)), Color3.fromRGB(150, 255, 130), 5)
 	if #geodes > 0 then
 		local noms = {}
 		for _, cle in geodes do
 			table.insert(noms, Config.OEUFS[cle] and Config.OEUFS[cle].nom or cle)
 		end
-		Messages.afficher(table.concat(noms, " + ") .. " dans tes mains !", Config.OEUFS[geodes[#geodes]].couleur, 5)
+		Messages.afficher(table.concat(noms, " + ") .. " in your hands!", Config.OEUFS[geodes[#geodes]].couleur, 5)
 	elseif gagne then
-		Messages.afficher("Fais au moins 1% des dégâts pour gagner un œuf", Color3.fromRGB(220, 220, 230), 5)
+		Messages.afficher("Do at least 1% of the damage to win an egg", Color3.fromRGB(220, 220, 230), 5)
 	end
 end)
 
@@ -264,7 +264,7 @@ remotes:WaitForChild("BossCoup").OnClientEvent:Connect(function(direction)
 	local voile = ui("Frame", ecran, { Position = UDim2.fromOffset(0, -60), Size = UDim2.new(1, 0, 1, 160), BackgroundColor3 = Color3.fromRGB(255, 40, 40), BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 45 })
 	tween(voile, 0.6, { BackgroundTransparency = 1 })
 	Debris:AddItem(voile, 0.7)
-	local t = texte(ecran, "SONNÉ !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.3, 0.08),
+	local t = texte(ecran, "STUNNED!", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.3, 0.08),
 		TextColor3 = Color3.fromRGB(255, 90, 90), ZIndex = 46 })
 	task.delay(2, function()
 		tween(t, 0.3, { TextTransparency = 1 })

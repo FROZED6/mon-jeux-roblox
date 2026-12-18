@@ -858,7 +858,7 @@ while true do
 			end
 			titreBulle.Text = string.upper(e.nom)
 			titreBulle.TextColor3 = e.couleur
-			rareteBulle.Text = "Événement " .. e.rarete
+			rareteBulle.Text = "" .. Config.en(e.rarete) .. " Event"
 			rareteBulle.TextColor3 = (Config.RARETES[e.rarete] and Config.RARETES[e.rarete].couleur) or Color3.new(1, 1, 1)
 			bonusBulle.Text = e.texte
 			-- arrivée du logo avec un petit rebond
@@ -878,25 +878,25 @@ while true do
 				BackgroundColor3 = CONTOUR, BorderSizePixel = 0, ZIndex = 13 })
 			ui("Frame", cadran, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.48, 0.5), Size = UDim2.fromScale(0.28, 0.1),
 				BackgroundColor3 = CONTOUR, BorderSizePixel = 0, ZIndex = 13 })
-			titreBulle.Text = "PROCHAIN ÉVÉNEMENT"
+			titreBulle.Text = "NEXT EVENT"
 			titreBulle.TextColor3 = Color3.fromRGB(120, 100, 200)
-			rareteBulle.Text = "Toutes les 30 minutes, pendant 10 minutes"
+			rareteBulle.Text = "Every 30 minutes, for 10 minutes"
 			rareteBulle.TextColor3 = Color3.fromRGB(150, 140, 180)
-			bonusBulle.Text = "Neige, pluie d'or, grande fouille, nuit cosmique ou arc-en-ciel !"
+			bonusBulle.Text = "Snow, gold rain, big dig, cosmic night or rainbow!"
 			arreterEffets()
 		end
 		if e and Messages then
-			Messages.afficher("Événement : " .. e.nom .. " ! " .. e.texte, e.couleur, 5)
+			Messages.afficher("Event: " .. e.nom .. " ! " .. e.texte, e.couleur, 5)
 		end
 	end
 	if e then
 		minuteur.Text = format(fin - maintenant)
-		tempsBulle.Text = "Se termine dans " .. format(fin - maintenant) .. " (tous les serveurs)"
+		tempsBulle.Text = "Ends in " .. format(fin - maintenant) .. " (all servers)"
 		-- le logo respire doucement
 		logo.Rotation = math.sin(os.clock() * 2) * 6
 	else
-		minuteur.Text = "Dans " .. format(fin - maintenant)
-		tempsBulle.Text = "Commence dans " .. format(fin - maintenant) .. " (tous les serveurs)"
+		minuteur.Text = "In " .. format(fin - maintenant)
+		tempsBulle.Text = "Starts in " .. format(fin - maintenant) .. " (all servers)"
 		logo.Rotation = 0
 	end
 	task.wait(0.25)

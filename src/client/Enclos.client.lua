@@ -252,7 +252,7 @@ local function afficher(valeur, zone, fouille)
 	local joueur = game:GetService("Players").LocalPlayer
 	if fouille and zone.Name == joueur:GetAttribute("Base") and modele.PrimaryPart then
 		local invite = Instance.new("ProximityPrompt")
-		invite.ActionText = "Reprendre"
+		invite.ActionText = "Pick up"
 		invite.ObjectText = Config.nomAffiche(pet.nom)
 		invite.HoldDuration = 0.4
 		invite.MaxActivationDistance = 10

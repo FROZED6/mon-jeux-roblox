@@ -169,7 +169,7 @@ local function creerAffichage(source)
 	ui("UIListLayout", liste, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 
 	local aide = ui("TextLabel", fond, { Position = UDim2.fromScale(0.03, 0.93), Size = UDim2.fromScale(0.94, 0.05),
-		BackgroundTransparency = 1, Text = "Molette pour défiler · mis à jour chaque minute", Font = Enum.Font.GothamMedium,
+		BackgroundTransparency = 1, Text = "Scroll to see more · updated every minute", Font = Enum.Font.GothamMedium,
 		TextScaled = true, TextColor3 = Color3.fromRGB(160, 155, 190) })
 
 	local lignes = {}
@@ -189,7 +189,7 @@ local function creerAffichage(source)
 		for rang = #top + 1, #lignes do
 			lignes[rang].Visible = false
 		end
-		aide.Text = #top == 0 and "Personne pour le moment… à toi de jouer !" or "Molette pour défiler · mis à jour chaque minute"
+		aide.Text = #top == 0 and "Nobody yet… your turn to play!" or "Scroll to see more · updated every minute"
 	end
 	afficher()
 	source.Changed:Connect(afficher)

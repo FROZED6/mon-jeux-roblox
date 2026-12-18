@@ -240,11 +240,11 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	local traitAura = ui("UIStroke", nomAura, { Color = Color3.fromRGB(20, 14, 30), Thickness = 5 })
 	local echelleNom = ui("UIScale", nomAura, { Scale = 1 })
 	local chiffre = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.6, 0.075),
-		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "1 sur 2", TextColor3 = Color3.fromRGB(235, 235, 245), ZIndex = 10 })
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "1 in 2", TextColor3 = Color3.fromRGB(235, 235, 245), ZIndex = 10 })
 	ui("UIStroke", chiffre, { Color = Color3.fromRGB(20, 14, 30), Thickness = 3 })
 	local echelleChiffre = ui("UIScale", chiffre, { Scale = 1 })
 	local sousTexte = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.63), Size = UDim2.fromScale(0.5, 0.04),
-		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "Chance x" .. coffre.chance, TextColor3 = coffre.couleur:Lerp(Color3.new(1, 1, 1), 0.3),
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "Luck x" .. coffre.chance, TextColor3 = coffre.couleur:Lerp(Color3.new(1, 1, 1), 0.3),
 		ZIndex = 10 })
 	ui("UIStroke", sousTexte, { Color = Color3.fromRGB(20, 14, 30), Thickness = 2 })
 
@@ -285,12 +285,12 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 		while os.clock() - debut < pause do
 			local t = (os.clock() - debut) / pause
 			local v = math.exp(math.log(depart) + (math.log(arrivee) - math.log(depart)) * math.min(1, t * 1.6))
-			chiffre.Text = "1 sur " .. espaces(v)
+			chiffre.Text = "1 in " .. espaces(v)
 			chiffre.TextColor3 = couleurRarete({ un = v })
 			RunService.RenderStepped:Wait()
 		end
 		valeurAffichee = arrivee
-		chiffre.Text = "1 sur " .. espaces(arrivee)
+		chiffre.Text = "1 in " .. espaces(arrivee)
 		echelleChiffre.Scale = 1.15
 		tween(echelleChiffre, 0.15, { Scale = 1 })
 	end
@@ -316,7 +316,7 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 		r.BackgroundColor3 = aura.couleur:Lerp(Color3.new(1, 1, 1), 0.3)
 		tween(r, 0.3, { BackgroundTransparency = 0.3, Size = UDim2.fromScale(0.11, 1.8) })
 	end
-	sousTexte.Text = string.upper(rarete) .. (nouvelle and "  -  NOUVELLE AURA !" or "  -  déjà obtenue")
+	sousTexte.Text = string.upper(Config.en(rarete)) .. (nouvelle and "  -  NEW AURA!" or "  -  already owned")
 	sousTexte.TextColor3 = couleurR
 	-- tes sons : légendaire, mythique, secret ; sinon nos sons
 	local ordre = (Config.RARETES[rarete] or Config.RARETES.Commun).ordre or 1
@@ -346,10 +346,10 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	end
 	local info = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.7), Size = UDim2.fromScale(0.6, 0.035),
 		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, TextColor3 = Color3.fromRGB(220, 220, 235), ZIndex = 10,
-		Text = "Tes auras sont dans ton sac (onglet AURAS). Elles sont à toi pour toujours !" })
+		Text = "Your auras are in your bag (AURAS tab). They are yours forever!" })
 	ui("UIStroke", info, { Color = Color3.fromRGB(20, 14, 30), Thickness = 2 })
 	local ok = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.14, 0.07),
-		BackgroundColor3 = Color3.fromRGB(90, 205, 120), Font = TITRE, TextScaled = true, Text = "SUPER !", TextColor3 = Color3.new(1, 1, 1), ZIndex = 12 })
+		BackgroundColor3 = Color3.fromRGB(90, 205, 120), Font = TITRE, TextScaled = true, Text = "AWESOME!", TextColor3 = Color3.new(1, 1, 1), ZIndex = 12 })
 	ui("UICorner", ok, { CornerRadius = UDim.new(0.35, 0) })
 	ui("UIStroke", ok, { Color = Color3.fromRGB(20, 70, 35), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	ui("UIPadding", ok, { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) })
@@ -391,7 +391,7 @@ remotes:WaitForChild("AuraObtenue").OnClientEvent:Connect(function(indice, indic
 		local suivant = table.remove(file, 1)
 		local ok, erreur = pcall(ouvrir, suivant[1], suivant[2], suivant[3])
 		if not ok then
-			warn("Ouverture du coffre :", erreur)
+			warn("Opening chest:", erreur)
 		end
 	end
 	enCours = false

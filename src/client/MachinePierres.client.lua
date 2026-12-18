@@ -466,7 +466,7 @@ do
 				local niveau = Config.NIVEAUX_PIERRES[nouveauPalier]
 				local couleurPalier = niveau and niveau.couleur or Color3.fromRGB(255, 220, 140)
 				local centre = (machine:GetPivot()).Position + Vector3.new(0, 12, 0)
-				texteFlottant(centre + Vector3.new(0, 4, 0), "PALIER " .. nouveauPalier .. " !", couleurPalier:Lerp(Color3.new(1, 1, 1), 0.3), 4.5, 2.4)
+				texteFlottant(centre + Vector3.new(0, 4, 0), "TIER " .. nouveauPalier .. " !", couleurPalier:Lerp(Color3.new(1, 1, 1), 0.3), 4.5, 2.4)
 				if niveau then
 					texteFlottant(centre + Vector3.new(0, 1.5, 0), string.upper(niveau.nom), Color3.new(1, 1, 1), 2.4, 2.4)
 				end

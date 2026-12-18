@@ -210,15 +210,15 @@ contourPourcent.Thickness = 2
 contourPourcent.Transparency = 1
 contourPourcent.Parent = pourcent
 local etat = texte({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.new(0.5, 0, 0, 20),
-	Text = "Chargement", Font = Enum.Font.GothamMedium, TextScaled = true, TextColor3 = GLACE_CLAIRE, TextTransparency = 1 }, fond)
+	Text = "Loading", Font = Enum.Font.GothamMedium, TextScaled = true, TextColor3 = GLACE_CLAIRE, TextTransparency = 1 }, fond)
 local astuce = texte({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.new(0.6, 0, 0, 18),
 	Text = "", Font = Enum.Font.Gotham, TextScaled = true, TextColor3 = Color3.fromRGB(170, 200, 235), TextTransparency = 1 }, fond)
 local ASTUCES = {
-	"Astuce : tes pets creusent dans l'enclos et remplissent la machine à pierres.",
-	"Astuce : plus un pet est rare, plus il remplit vite la machine.",
-	"Astuce : achète des piliers pour exposer plus d'objets.",
-	"Astuce : le boss arrive toutes les 30 minutes au centre de la carte.",
-	"Astuce : saute pour éviter l'onde de choc du boss !",
+	"Tip: your pets dig in the pen and fill up the stone machine.",
+	"Tip: the rarer a pet, the faster it fills the machine.",
+	"Tip: buy pillars to display more items.",
+	"Tip: the boss shows up every 30 minutes in the arena.",
+	"Tip: jump to dodge the boss shockwave!",
 }
 
 -- animation d'entrée
@@ -293,15 +293,15 @@ local connexion = RunService.RenderStepped:Connect(function(dt)
 	pourcent.Text = math.floor(progression * 100 + 0.5) .. " %"
 	local points = string.rep(".", math.floor(t * 2) % 4)
 	if fini then
-		etat.Text = "C'est parti !"
+		etat.Text = "Let's go!"
 	elseif not game:IsLoaded() then
-		etat.Text = "Connexion au jeu" .. points
+		etat.Text = "Connecting to the game" .. points
 	elseif prechargesTotal == 0 or prechargesFaits < prechargesTotal then
-		etat.Text = "Chargement des modèles et des sons" .. points
+		etat.Text = "Loading models and sounds" .. points
 	elseif avanceCarte < 1 then
-		etat.Text = "Chargement de la carte" .. points
+		etat.Text = "Loading the map" .. points
 	else
-		etat.Text = "Chargement du décor" .. points
+		etat.Text = "Loading the scenery" .. points
 	end
 	astuce.Text = ASTUCES[math.floor(t / 4) % #ASTUCES + 1]
 end)
