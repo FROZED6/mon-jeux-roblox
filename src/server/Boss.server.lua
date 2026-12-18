@@ -1910,7 +1910,7 @@ task.spawn(function()
 	local ACIER = Color3.fromRGB(70, 72, 80)
 
 	-- socle en pierre avec une marche devant
-	bloc("Socle", Vector3.new(25, 0.8, 17), CFrame.new(0, 0.1, 0), PIERRE, Enum.Material.Slate) -- juste sous l'armurerie
+	-- (plus de socle en pierre : l'armurerie est posée directement sur la place)
 	bloc("Plancher", Vector3.new(24, 1, 16), CFrame.new(0, 0.5, 0), PIERRE_FONCEE, Enum.Material.Cobblestone)
 
 	-- murs à colombages : crépi clair avec des poutres en bois apparentes
@@ -2105,12 +2105,23 @@ task.spawn(function()
 				m:ScaleTo(m:GetScale() * 3.4 / math.max(t.Y, 0.05))
 			end)
 			local boite, t2 = m:GetBoundingBox()
-			m:PivotTo(m:GetPivot() + ((repere * CFrame.new(x, 0.5, z)).Position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
-			m.Parent = modele
-			return
+			-- un vrai tonneau : visible, à peu près 3,4 de haut et pas plus large que haut (sinon, tonneau construit)
+			local visible = false
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 0.9 then
+					visible = true
+					break
+				end
+			end
+			if visible and t2.Y > 2 and t2.Y < 5 and math.max(t2.X, t2.Z) < 5 then
+				m:PivotTo(m:GetPivot() + ((repere * CFrame.new(x, 0.25, z)).Position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
+				m.Parent = modele
+				return
+			end
+			m:Destroy()
 		end
 		local function rondelle(nom, h, d, y, couleur, matiere)
-			bloc(nom, Vector3.new(h, d, d), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
+			bloc(nom, Vector3.new(h, d, d), CFrame.new(x, y - 0.25, z) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 		end
 		-- ventre bombé : plus large au milieu
 		rondelle("TonneauBas", 1.05, 2.7, 1.05, BOIS_CLAIR, Enum.Material.WoodPlanks)
@@ -2119,7 +2130,7 @@ task.spawn(function()
 		-- douelles : fines lignes sombres verticales tout autour
 		for k = 0, 11 do
 			local a = k / 12 * math.pi * 2
-			bloc("Douelle", Vector3.new(0.08, 3.2, 0.12), CFrame.new(x + math.cos(a) * 1.45, 2.1, z + math.sin(a) * 1.45) * CFrame.Angles(0, -a, 0),
+			bloc("Douelle", Vector3.new(0.08, 3.2, 0.12), CFrame.new(x + math.cos(a) * 1.45, 1.85, z + math.sin(a) * 1.45) * CFrame.Angles(0, -a, 0),
 				BOIS, Enum.Material.Wood)
 		end
 		-- cerclages en fer
@@ -2129,16 +2140,16 @@ task.spawn(function()
 		-- couvercle en planches, un peu enfoncé
 		rondelle("Couvercle", 0.15, 2.45, 3.62, BOIS, Enum.Material.WoodPlanks)
 		for k = -1, 1 do
-			bloc("PlancheCouvercle", Vector3.new(0.06, 0.05, 2.2), CFrame.new(x + k * 0.6, 3.71, z), BOIS:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Wood)
+			bloc("PlancheCouvercle", Vector3.new(0.06, 0.05, 2.2), CFrame.new(x + k * 0.6, 3.46, z), BOIS:Lerp(Color3.new(0, 0, 0), 0.3), Enum.Material.Wood)
 		end
 	end
 	for _, x in { -14.2, 14.2 } do
 		tonneau(x, -10.5)
 		for k = 0, 2 do
-			exposerArme(2 + k, repere * CFrame.new(x - 0.6 + k * 0.6, 4.9, -10.5 + (k - 1) * 0.5) * CFrame.Angles(math.rad((k - 1) * 12), 0, math.rad((k - 1) * -10)), modele)
+			exposerArme(2 + k, repere * CFrame.new(x - 0.6 + k * 0.6, 4.65, -10.5 + (k - 1) * 0.5) * CFrame.Angles(math.rad((k - 1) * 12), 0, math.rad((k - 1) * -10)), modele)
 		end
-		bloc("Caisse", Vector3.new(2.6, 2.2, 2.6), CFrame.new(x, 1.6, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS, Enum.Material.WoodPlanks)
-		bloc("CadreCaisse", Vector3.new(2.7, 0.3, 2.7), CFrame.new(x, 2.55, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Wood)
+		bloc("Caisse", Vector3.new(2.6, 2.2, 2.6), CFrame.new(x, 1.35, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS, Enum.Material.WoodPlanks)
+		bloc("CadreCaisse", Vector3.new(2.7, 0.3, 2.7), CFrame.new(x, 2.3, -6.4) * CFrame.Angles(0, math.rad(x > 0 and 10 or -10), 0), BOIS:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Wood)
 	end
 	-- deux armes légendaires qui tournent sur des colonnes, de chaque côté
 	local tournantes = {}

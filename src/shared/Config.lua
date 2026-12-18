@@ -1776,7 +1776,15 @@ Config.ARMES = {
 Config.ANCIENNES_ARMES = { "Iron Sword", "Katana", "Golden Sword", "Battle Axe", "War Hammer", "Ice Sword", "Fire Sword", "Void Scythe", "Diamond Saber" }
 -- les boucliers ne sont plus des armes (on n'attaque pas avec un bouclier) : on garde l'arme juste avant
 Config.ARMES_RETIREES = { ["Bouclier en bois"] = "Wooden Mallet", ["Bouclier de chevalier"] = "Golden Sword", ["Bouclier royal"] = "Ice Sword" }
+-- noms français des armes (sauvegardes faites avant le passage du jeu en anglais)
+Config.ARMES_FRANCAIS = {
+	["Épée de fer"] = "Iron Sword", ["Dague"] = "Dagger", ["Maillet en bois"] = "Wooden Mallet", ["Lance"] = "Spear",
+	["Épée dorée"] = "Golden Sword", ["Hache de guerre"] = "Battle Axe", ["Grande épée"] = "Greatsword", ["Double hache"] = "Double Axe",
+	["Marteau de guerre"] = "War Hammer", ["Hallebarde"] = "Halberd", ["Épée de glace"] = "Ice Sword", ["Bâton magique"] = "Magic Staff",
+	["Épée de feu"] = "Fire Sword", ["Baguette de cristal"] = "Crystal Wand", ["Faux du vide"] = "Void Scythe", ["Sabre de diamant"] = "Diamond Saber",
+}
 function Config.numeroArme(nom)
+	nom = Config.ARMES_FRANCAIS[nom] or nom
 	nom = Config.ARMES_RETIREES[nom] or nom
 	for i, arme in Config.ARMES do
 		if arme.nom == nom then

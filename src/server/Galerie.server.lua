@@ -25,6 +25,9 @@ end
 local angle = math.rad(G.angle)
 local dehors = Vector3.new(math.sin(angle), 0, math.cos(angle)) -- vers l'extérieur de la place
 local cote = Vector3.new(dehors.Z, 0, -dehors.X)
+-- l'estrade est un peu plus basse que la place (sinon elle dépasse par-dessus les pavés) : tout ce qui est posé dessus suit
+local H_PLACE = H
+H -= 0.15
 local C = dehors * G.centre + Vector3.new(0, H, 0) -- centre du demi-cercle, sur le mur
 local RG = G.rayon
 
@@ -66,7 +69,7 @@ end
 -- ===== Sol : une estrade en marbre (dehors, à la hauteur de la place), avec un liseré doré =====
 local EPAISSEUR = H + 2
 piece({ Name = "Estrade", Shape = Enum.PartType.Cylinder, Size = Vector3.new(EPAISSEUR, RG * 2, RG * 2), Material = Enum.Material.Marble, Color = MARBRE,
-	CFrame = CFrame.new(C.X, H - 0.05 - EPAISSEUR / 2, C.Z) * DEBOUT })
+	CFrame = CFrame.new(C.X, H - 0.05 - EPAISSEUR / 2, C.Z) * DEBOUT }) -- sous les pavés de la place (sinon une plateforme grise dépasse sous les boutiques)
 piece({ Name = "BordEstrade", Shape = Enum.PartType.Cylinder, Size = Vector3.new(EPAISSEUR - 0.3, RG * 2 + 1.6, RG * 2 + 1.6), Material = Enum.Material.Slate,
 	Color = Color3.fromRGB(110, 104, 100), CFrame = CFrame.new(C.X, H - 0.2 - EPAISSEUR / 2, C.Z) * DEBOUT })
 galerie.Parent = workspace -- (déjà là pour que les dalles se posent sur l'estrade)
@@ -75,7 +78,7 @@ local rayonSol = RaycastParams.new()
 rayonSol.FilterType = Enum.RaycastFilterType.Exclude
 local function hauteurSol(p)
 	rayonSol.FilterDescendantsInstances = { galerie:FindFirstChild("Decor") or galerie }
-	local t = workspace:Raycast(Vector3.new(p.X, H + 6, p.Z), Vector3.new(0, -12, 0), rayonSol)
+	local t = workspace:Raycast(Vector3.new(p.X, H_PLACE + 6, p.Z), Vector3.new(0, -12, 0), rayonSol)
 	return t and t.Position.Y or H
 end
 local decor = Instance.new("Model")

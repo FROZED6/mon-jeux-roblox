@@ -418,7 +418,7 @@ do
 		end)
 	end)
 	-- animation quand une fusion réussit
-	remotes:WaitForChild("Fuse").OnClientEvent:Connect(function(ancien, nouveau)
+	remotes:WaitForChild("Fusionner").OnClientEvent:Connect(function(ancien, nouveau)
 		Sons.jouer("Fusion")
 		Sons.jouer("Pop")
 		local infos = Config.PETS_PAR_NOM[nouveau]
