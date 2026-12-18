@@ -91,9 +91,16 @@ local function motteDeTerre(taille)
 		local d = Vector3.new(math.random() - 0.5, math.random() * 0.4 - 0.1, math.random() - 0.5).Unit * taille * 0.45
 		morceau(Enum.PartType.Ball, Vector3.one * t, d, base:Lerp(Color3.new(0, 0, 0), 0.15), Enum.Material.Ground)
 	end
+	-- de tout petits morceaux de pierre pris dans la terre (presque toujours)
+	for _ = 1, math.random(1, 4) do
+		local t = taille * math.random(7, 12) / 100
+		local d = Vector3.new(math.random() - 0.5, math.random() * 0.5 - 0.05, math.random() - 0.5).Unit * taille * 0.36
+		morceau(Enum.PartType.Block, Vector3.new(t * 1.2, t * 0.8, t), d, CAILLOUX[math.random(#CAILLOUX)], Enum.Material.Slate,
+			CFrame.Angles(math.random() * 3, math.random() * 3, math.random() * 3))
+	end
 	if variante == 2 then
-		-- un petit caillou gris pris dans la terre
-		local t = taille * math.random(26, 36) / 100
+		-- un caillou un peu plus visible (mais petit) pris dans la terre
+		local t = taille * math.random(15, 20) / 100
 		morceau(Enum.PartType.Block, Vector3.new(t * 1.2, t * 0.8, t), Vector3.new(taille * 0.22, taille * 0.2, -taille * 0.18),
 			CAILLOUX[math.random(#CAILLOUX)], Enum.Material.Slate, CFrame.Angles(math.random() * 2, math.random() * 3, math.random()))
 	elseif variante == 4 then
