@@ -136,11 +136,11 @@ function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone
 	modele.Name = "ZoneLumineuse"
 	modele.Parent = parent
 	local diametre = rayon * 2
-	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.55)
+	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.3) -- rebord moins blanc, moins éblouissant
 	local couche = CFrame.Angles(0, 0, math.rad(90)) -- un cylindre couché devient un disque posé à plat
 	-- léger voile de couleur (très transparent) + voile holographique animé (c'est la pièce de détection)
 	piece(modele, { Name = "TeinteZone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.06, diametre, diametre),
-		CFrame = cfBord * CFrame.new(0, 0.08, 0) * couche, Color = couleur, Material = Enum.Material.Glass, Transparency = 0.8 })
+		CFrame = cfBord * CFrame.new(0, 0.08, 0) * couche, Color = couleur, Material = Enum.Material.Neon, Transparency = 0.72 }) -- couleur vive mais on voit le sol à travers
 	local zone = piece(modele, { Name = nomZone, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, diametre, diametre),
 		CFrame = cfBord * CFrame.new(0, 0.12, 0) * couche, Color = couleur, Material = Enum.Material.ForceField, Transparency = 0.2 })
 	zone:SetAttribute("DemiCercle", true)
@@ -154,11 +154,11 @@ function ZoneLumineuse.creerDemi(cfBord, rayon, couleur, _titre, parent, nomZone
 	for k = 0, MORCEAUX - 1 do
 		local a = math.pi * (k + 0.5) / MORCEAUX
 		local p = piece(modele, { Name = "AnneauZone", Size = Vector3.new(math.pi * rayon / MORCEAUX + 0.08, 0.06, 0.5), CFrame = surArc(rayon, a, 0.2),
-			Color = clair, Material = Enum.Material.Neon })
+			Color = clair, Material = Enum.Material.Neon, Transparency = 0.25 })
 		table.insert(anneau, p)
 	end
 	for _, p in anneau do
-		TweenService:Create(p, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.45 }):Play()
+		TweenService:Create(p, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6 }):Play()
 	end
 	-- une lumière douce juste au-dessus du sol, pour que la zone brille un peu
 	local lueur = piece(modele, { Name = "LueurZone", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cfBord * CFrame.new(0, 0.4, -rayon * 0.45), Transparency = 1 })

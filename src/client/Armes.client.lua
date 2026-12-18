@@ -106,7 +106,6 @@ local function trainee(outil, allumee)
 end
 
 -- arc lumineux du coup (un croissant qui balaie devant le personnage et s'efface), visible chez tout le monde.
--- Pour son propre personnage : la caméra tremble un peu (plus de poussée vers l'avant).
 local COURBES = {
 	{ debut = Vector3.new(2.3, 2.6, -1.6), fin = Vector3.new(-2.3, 0.4, -1.6) }, -- diagonale droite -> gauche
 	{ debut = Vector3.new(-2.3, 2.5, -1.6), fin = Vector3.new(2.3, 0.5, -1.6) }, -- revers gauche -> droite
@@ -166,29 +165,7 @@ local function effetCoup(perso, outil, numero)
 			NumberSequenceKeypoint.new(1, math.clamp(1.4 - t * 2.2, 0, 1)),
 		})
 	end)
-	-- son propre personnage : petit élan et secousse de caméra
-	if perso == Players.LocalPlayer.Character then
-		-- petit pas en avant au moment du coup (seulement au sol)
-		local humanoide = perso:FindFirstChildOfClass("Humanoid")
-		task.delay(DUREE_ELAN, function()
-			if racine.Parent and humanoide and humanoide.FloorMaterial ~= Enum.Material.Air then
-				local devant = racine.CFrame.LookVector * Vector3.new(1, 0, 1)
-				if devant.Magnitude > 0.01 then
-					racine.AssemblyLinearVelocity += devant.Unit * 14
-				end
-			end
-		end)
-		local camera = workspace.CurrentCamera
-		if camera and Players.LocalPlayer:GetAttribute("ReglageSecousses") ~= false then
-			task.spawn(function()
-				for k = 1, 5 do
-					local force = (6 - k) * 0.035
-					camera.CFrame *= CFrame.Angles((math.random() - 0.5) * force * 0.1, (math.random() - 0.5) * force * 0.1, 0)
-					RunService.RenderStepped:Wait()
-				end
-			end)
-		end
-	end
+	-- (plus de pas en avant ni de secousse de caméra au coup : demandé)
 end
 
 local function suivreOutil(perso, outil)

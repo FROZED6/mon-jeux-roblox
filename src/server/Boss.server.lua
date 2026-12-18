@@ -1535,11 +1535,36 @@ local function objetsArme(pack)
 	return liste
 end
 
--- sens d'une épée : renvoie l'axe qui va de la poignée vers la pointe, et la position de la garde le long de cet axe
--- (depuis le centre de la boîte), ou nil si on ne la trouve pas
-local function sensEpee(pieces, boite, L, axe)
-	-- la garde : la pièce courte (pas la lame) la plus large en travers. La poignée est du côté de la garde
-	-- le plus proche d'un bout ; la main tient entre la garde et ce bout.
+-- armes dont la grosse pièce est la TÊTE, au bout opposé à la main (hache, marteau, lance...) :
+-- pour elles, la pièce large n'est pas une garde, on tient à l'autre bout
+local MOTS_TETE = { "axe", "hammer", "mace", "club", "spear", "halberd", "staff", "trident", "scythe", "naginata", "yari", "pick", "maul", "flail",
+	"glaive", "lance", "pike", "polearm", "rake", "shovel" }
+local function aTeteAuBout(nom)
+	nom = string.lower(nom)
+	for _, mot in MOTS_TETE do
+		if nom:find(mot, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- sens d'une épée : renvoie l'axe qui va de la poignée vers la pointe, et où la main tient le long de cet axe
+-- (depuis le centre de la boîte). pivot = point de prise venu du fichier 3D (les packs low poly le mettent à la poignée), ou nil.
+local function sensEpee(pieces, boite, L, axe, pivot, teteAuBout)
+	local finPoignee = -(L / 2 - L * 0.12) -- prise par défaut : à 12 % de la longueur depuis le bout de la poignée
+	-- 1) le point de prise du fichier 3D, s'il est bien d'un côté de l'arme (pas au centre, pas en dehors)
+	if pivot then
+		local d = pivot - boite.Position
+		local le_long = d:Dot(axe)
+		if d.Magnitude < L * 0.6 and math.abs(le_long) > L * 0.14 then
+			if le_long > 0 then
+				axe = -axe -- la poignée est du côté « + » : la pointe part vers « - »
+			end
+			return axe, math.clamp(-math.abs(le_long), -L / 2 + L * 0.08, -L / 2 + L * 0.35)
+		end
+	end
+	-- 2) la pièce large et courte : garde d'une épée (près de la main) ou tête d'une hache (loin de la main)
 	local garde, largeurGarde = nil, 0
 	for _, p in pieces do
 		local a = p.CFrame:VectorToObjectSpace(axe)
@@ -1551,18 +1576,24 @@ local function sensEpee(pieces, boite, L, axe)
 	end
 	local positionGarde = garde and (garde.Position - boite.Position):Dot(axe) or nil
 	if positionGarde and math.abs(positionGarde) > L * 0.08 then
+		if teteAuBout then
+			-- c'est la tête : la pointe va de son côté, on tient à l'autre bout
+			if positionGarde < 0 then
+				axe = -axe
+			end
+			return axe, finPoignee
+		end
 		if positionGarde > 0 then
 			axe = -axe -- la garde est du côté « + » : la lame part vers « - »
 			positionGarde = -positionGarde
 		end
-	else
-		positionGarde = nil
-		-- une seule pièce (ou garde au milieu) : la plupart des épées sont modelées pointe vers le haut
-		if axe:Dot(boite.UpVector) < -0.5 or (math.abs(axe:Dot(boite.UpVector)) > 0.5 and axe.Y < 0) then
-			axe = -axe
-		end
+		return axe, (positionGarde + (-L / 2)) / 2 -- entre la garde et le bout de la poignée
 	end
-	return axe, positionGarde
+	-- 3) une seule pièce (ou garde au milieu) : la plupart des armes sont modelées pointe vers le haut
+	if axe:Dot(boite.UpVector) < -0.5 or (math.abs(axe:Dot(boite.UpVector)) > 0.5 and axe.Y < 0) then
+		axe = -axe
+	end
+	return axe, finPoignee
 end
 
 -- transforme un modèle 3D d'épée en outil qu'on tient en main : taille ramenée à environ 4,5 de long,
@@ -1582,6 +1613,9 @@ local function enOutil(objet)
 		if longueur < 0.05 then
 			return nil
 		end
+		-- point de prise du fichier 3D, gardé en proportion de la boîte (il suit la mise à l'échelle)
+		local boite0 = modele:GetBoundingBox()
+		local pivotRelatif = boite0:PointToObjectSpace(copie:GetPivot().Position) / longueur
 		modele:ScaleTo(modele:GetScale() * 4.5 / longueur)
 		local boite, t = modele:GetBoundingBox()
 		-- axe le plus long = axe de l'épée
@@ -1603,10 +1637,9 @@ local function enOutil(objet)
 		if #pieces == 0 then
 			return nil
 		end
-		local positionGarde
-		axe, positionGarde = sensEpee(pieces, boite, L, axe)
-		-- la main tient entre la garde et le bout de la poignée (sinon à 12 % de la longueur depuis ce bout)
-		local depuisCentre = positionGarde and (positionGarde + (-L / 2)) / 2 or -(L / 2 - L * 0.12)
+		local pivot = boite:PointToWorldSpace(pivotRelatif * L)
+		local depuisCentre
+		axe, depuisCentre = sensEpee(pieces, boite, L, axe, pivot, aTeteAuBout(objet.Name))
 		local prise = boite.Position + axe * depuisCentre
 		local cote = math.abs(axe:Dot(Vector3.yAxis)) < 0.9 and Vector3.yAxis or Vector3.xAxis
 		local droite = axe:Cross(cote).Unit
@@ -2568,7 +2601,7 @@ task.spawn(function()
 
 	-- zone au sol, plus grande et lumineuse : on entre, l'armurerie s'ouvre (côté joueur)
 	local ZoneLumineuse = require(Shared:WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.25, -8.1), 9, Color3.fromRGB(90, 150, 255), nil, modele, "ZoneArmes")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.25, -8.1), 9, Color3.fromRGB(30, 120, 255), nil, modele, "ZoneArmes")
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false
