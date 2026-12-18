@@ -1409,6 +1409,7 @@ Config.LUCK_PET_DORE = 1.5 -- un pet doré donne 1,5 fois plus de Luck
 Config.COUTS_PALIERS = { 100, 300, 700, 1500, 3100, 6300, 12700, 25500, 51100, 102300, 204700, 409500, 819100, 1638300, 3276700 }
 -- réglage possible selon le Rebirth : +X % de coût par rebirth (0 = les rebirths ne changent rien)
 Config.LUCK_COUT_PAR_REBIRTH = 0
+Config.ATTENTE_PIERRE_TIER1 = 60 -- secondes entre deux pierres du tier 1 (toujours prête dans la machine)
 function Config.coutPalier(palier, rebirths)
 	local cout = Config.COUTS_PALIERS[palier] or (Config.COUTS_PALIERS[#Config.COUTS_PALIERS] * 2 ^ (palier - #Config.COUTS_PALIERS))
 	return math.floor(cout * (1 + Config.LUCK_COUT_PAR_REBIRTH * (rebirths or 0)))

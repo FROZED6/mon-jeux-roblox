@@ -689,6 +689,11 @@ function ouvrirPierre(joueur, niveau, special)
 	synchroniserPierres(joueur)
 end
 
+local prochaineGratuite = {} -- [joueur] = moment où la prochaine pierre du tier 1 peut être prise
+game:GetService("Players").PlayerRemoving:Connect(function(joueur)
+	prochaineGratuite[joueur] = nil
+end)
+
 -- le bouton « Récupérer » de chaque machine (seul le propriétaire de la base peut le faire)
 local function brancherMachine(base)
 	local machine = base:WaitForChild("MachinePierres", 20)
@@ -706,12 +711,18 @@ local function brancherMachine(base)
 		if not d then
 			return
 		end
-		local niveau = math.clamp(joueur:GetAttribute("PalierMachine") or 0, 0, #Config.NIVEAUX_PIERRES)
-		if niveau <= 0 then
-			return
+		local niveau = math.clamp(joueur:GetAttribute("PalierMachine") or 1, 1, #Config.NIVEAUX_PIERRES)
+		-- une pierre du tier 1 est toujours prête, mais une seule par minute (sinon on pourrait en prendre sans fin)
+		if niveau == 1 then
+			local reste = (prochaineGratuite[joueur] or 0) - os.clock()
+			if reste > 0 then
+				evNotif:FireClient(joueur, "Next tier 1 stone in " .. math.ceil(reste) .. " s. Fill the machine to get a better one!")
+				return
+			end
+			prochaineGratuite[joueur] = os.clock() + Config.ATTENTE_PIERRE_TIER1
 		end
-		-- on récupère la pierre du palier atteint : la machine repart de zéro
-		joueur:SetAttribute("PalierMachine", 0)
+		-- on récupère la pierre du palier atteint : la machine repart au tier 1
+		joueur:SetAttribute("PalierMachine", 1)
 		joueur:SetAttribute("LuckMachine", 0)
 		-- parfois une pierre spéciale (Gemstone, magnétite, radioactive, Ninja) : sa chance est multipliée
 		local special = Config.tirerSpeciale()

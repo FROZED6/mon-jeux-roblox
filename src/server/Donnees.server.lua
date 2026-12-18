@@ -299,7 +299,7 @@ local function chargerJoueur(joueur)
 	joueur:SetAttribute("VersementsCash", math.max(0, math.floor(tonumber(donnees.Versements) or 0))) -- hauteur de la pile de billets
 	-- machine à pierres : Luck vers le prochain palier et palier atteint (gardés à la déconnexion)
 	joueur:SetAttribute("LuckMachine", math.max(0, math.floor(tonumber(donnees.LuckMachine) or 0)))
-	joueur:SetAttribute("PalierMachine", math.clamp(math.floor(tonumber(donnees.PalierMachine) or 0), 0, #Config.NIVEAUX_PIERRES))
+	joueur:SetAttribute("PalierMachine", math.clamp(math.floor(tonumber(donnees.PalierMachine) or 1), 1, #Config.NIVEAUX_PIERRES)) -- une pierre du tier 1 est toujours prête
 	if typeof(donnees.Reglages) == "string" and #donnees.Reglages < 500 then
 		joueur:SetAttribute("Reglages", donnees.Reglages)
 	end

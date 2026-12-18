@@ -3766,7 +3766,7 @@ local function synchroniserMachine(base)
 	if not machine then
 		return
 	end
-	local palier = joueur and joueur:GetAttribute("PalierMachine") or 0
+	local palier = math.max(1, joueur and joueur:GetAttribute("PalierMachine") or 1) -- le tier 1 est toujours prêt
 	machine:SetAttribute("CoutPalier", Config.coutPalier(palier + 1, joueur and Config.rebirthsDe(joueur) or 0))
 	machine:SetAttribute("Palier", palier)
 	machine:SetAttribute("Luck", joueur and joueur:GetAttribute("LuckMachine") or 0)
@@ -3779,7 +3779,7 @@ local function ajouterLuck(base, gain, rarete)
 		return
 	end
 	local luck = (joueur:GetAttribute("LuckMachine") or 0) + gain
-	local palier = joueur:GetAttribute("PalierMachine") or 0
+	local palier = math.max(1, joueur:GetAttribute("PalierMachine") or 1)
 	local rebirths = Config.rebirthsDe(joueur)
 	local nouveau = nil
 	while palier < #Config.NIVEAUX_PIERRES do
