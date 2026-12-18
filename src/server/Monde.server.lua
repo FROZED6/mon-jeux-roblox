@@ -3511,8 +3511,9 @@ local function construireBase(i)
 	local panneaux = {
 		-- (petits panneaux simples de chaque côté de l'entrée de l'enclos, contre la clôture, en V vers l'entrée : ton schéma)
 		-- (plus gros, droits devant la clôture, de chaque côté de l'entrée : ton schéma)
-		coin = creerPanneauAmelioration(modele, face(23, -111.5, Vector3.new(-1, 0, 0)), Color3.fromRGB(255, 190, 80), "pets", 0.8),
-		vitesse = creerPanneauAmelioration(modele, face(23, -90, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
+		-- (en V de chaque côté de l'allée de l'enclos : le bord intérieur près de l'allée, le bord extérieur vers l'avant ; tes traits orange)
+		coin = creerPanneauAmelioration(modele, face(21, -110.6, Vector3.new(-0.94, 0, 0.34).Unit), Color3.fromRGB(255, 190, 80), "pets", 0.8),
+		vitesse = creerPanneauAmelioration(modele, face(21, -90.4, Vector3.new(-0.94, 0, -0.34).Unit), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
 		machine = creerPanneauAmelioration(modele, face(41, -49.5, Vector3.new(-0.8, 0, -0.6).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (descendu à droite, sur l'herbe juste après le coin de la terrace, tourné vers le chemin : ta flèche) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
