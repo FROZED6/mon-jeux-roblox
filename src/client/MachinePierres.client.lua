@@ -150,7 +150,26 @@ local function suivre(machine)
 	if debutCharge and debutTapis then
 		etat.charge = lattes(debutCharge, debutTapis)
 	end
-	if debutTapis and finTapis and not debutCharge then
+	-- nouveau tube qui aspire : la terre suit le chemin du tube (montée, arche, descente dans le bac), sans tapis dedans
+	local cheminTexte = machine:GetAttribute("CheminTube")
+	local okChemin, chemin = false, nil
+	if typeof(cheminTexte) == "string" then
+		okChemin, chemin = pcall(function()
+			return game:GetService("HttpService"):JSONDecode(cheminTexte)
+		end)
+	end
+	if okChemin and type(chemin) == "table" and #chemin >= 2 and debutTapis then
+		local points, cumul = {}, { 0 }
+		for k, c in chemin do
+			points[k] = Vector3.new(c[1], c[2], c[3])
+			if k > 1 then
+				cumul[k] = cumul[k - 1] + (points[k] - points[k - 1]).Magnitude
+			end
+		end
+		etat.chemin = { points = points, cumul = cumul }
+		etat.longueur = cumul[#cumul]
+		etat.cfTapis = CFrame.new(debutTapis) -- bout de la partie plate (la bouche d'aspiration)
+	elseif debutTapis and finTapis and not debutCharge then
 		local longueur = (finTapis - debutTapis).Magnitude
 		etat.cfTapis = CFrame.lookAt(debutTapis, finTapis)
 		etat.longueur = longueur
@@ -316,8 +335,16 @@ RunService.RenderStepped:Connect(function(dt)
 					local a = p.dureePlat > 0 and 1 + p.t / p.dureePlat or 1
 					partie.CFrame = CFrame.new(p.surTapis:Lerp((etat.cfTapis * CFrame.new(0, 0.6, 0)).Position, a))
 				else
-					local d = p.t * VITESSE_TAPIS
-					if d < etat.longueur then
+					local d = etat.chemin and (p.t * 5 + p.t * p.t * 14) or p.t * VITESSE_TAPIS -- aspirée : elle accélère
+					if d < etat.longueur and etat.chemin then
+						local pts, cumul = etat.chemin.points, etat.chemin.cumul
+						local k = 1
+						while k < #pts - 1 and cumul[k + 1] < d do
+							k += 1
+						end
+						local a = math.clamp((d - cumul[k]) / math.max(cumul[k + 1] - cumul[k], 0.01), 0, 1)
+						partie.CFrame = CFrame.new(pts[k]:Lerp(pts[k + 1], a)) * CFrame.Angles(d * 0.7, d, 0)
+					elseif d < etat.longueur then
 						partie.CFrame = etat.cfTapis * CFrame.new(0, 0.6, -d) * CFrame.Angles(0, d, 0)
 					elseif not p.tombe then
 						-- en haut : elle tombe dans la trémie et disparaît, la lueur du dôme s'allume

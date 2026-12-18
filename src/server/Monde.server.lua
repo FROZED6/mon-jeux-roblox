@@ -2488,7 +2488,7 @@ local function construireBase(i)
 			lueur.Parent = pierre
 		end
 	end
-	-- liseré lumineux à l'intérieur de l'arc
+	-- lisere lumineux à l'intérieur de l'arc
 	for k = 0, 17 do
 		local t1, t2 = k / 18 * math.pi, (k + 1) / 18 * math.pi
 		local r = RAYON_ARC - 2.35
@@ -2784,7 +2784,7 @@ local function construireBase(i)
 	local function rond(nom, hauteur, diametre, y, couleur, matiere, x, z)
 		return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(x or 0, y, z or 3) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 	end
-	-- socle : deux disques de pierre, un liseré doré
+	-- socle : deux disques de pierre, un lisere doré
 	rond("Socle", 1, 21, 1.5, PIERRE_M, Enum.Material.Slate)
 	rond("BordSocle", 0.5, 22, 1.1, PIERRE_M:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
 	rond("LisereSocle", 0.25, 21.3, 2.05, CUIVRE_M, Enum.Material.Metal)
@@ -2819,6 +2819,39 @@ local function construireBase(i)
 		vapeur.Rate = 3
 		vapeur.EmissionDirection = Enum.NormalId.Right -- le haut d'un cylindre couché redressé
 		vapeur.Parent = machine:FindFirstChild("BordCheminee")
+	end
+	-- détails : hublots qui luisent tout autour de la cuve, manomètre à l'avant, couronne de gemmes au pied du dôme,
+	-- marche en demi-lune devant, et deux lanternes sur le socle
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2 + math.pi / 6
+		if math.sin(a) > -0.9 then -- (pas derrière l'écran)
+			local cfH = CFrame.new(math.cos(a) * 6.55, 8.7, 3 + math.sin(a) * 6.55) * CFrame.Angles(0, -a, 0)
+			bloc("Hublot", Vector3.new(0.35, 2.1, 2.1), cfH * CFrame.Angles(0, 0, 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+			local vitre = bloc("VitreHublot", Vector3.new(0.4, 1.5, 1.5), cfH, Color3.fromRGB(170, 130, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+			vitre.Transparency = 0.35
+			vitre.CanCollide = false
+		end
+	end
+	do
+		local aM = math.rad(232)
+		local posM = Vector3.new(math.cos(aM) * 6.65, 5.4, 3 + math.sin(aM) * 6.65)
+		local cfM = CFrame.lookAt(posM, posM + Vector3.new(math.cos(aM), 0, math.sin(aM)))
+		bloc("Manometre", Vector3.new(0.4, 2.2, 2.2), cfM * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+		bloc("CadranManometre", Vector3.new(0.42, 1.8, 1.8), cfM * CFrame.new(0, 0, -0.03) * CFrame.Angles(0, math.rad(90), 0), CLAIR_M, Enum.Material.SmoothPlastic,
+			Enum.PartType.Cylinder)
+		bloc("AiguilleManometre", Vector3.new(0.12, 0.75, 0.05), cfM * CFrame.new(0.15, 0.2, -0.27) * CFrame.Angles(0, 0, math.rad(-35)), Color3.fromRGB(200, 40, 50),
+			Enum.Material.SmoothPlastic).CanCollide = false
+	end
+	for k = 0, 11 do
+		local a = k / 12 * math.pi * 2
+		local g = bloc("GemmeCouronne", Vector3.new(0.7, 0.7, 0.7), CFrame.new(math.cos(a) * 6.3, 12.95, 3 + math.sin(a) * 6.3) * CFrame.Angles(0, a, math.rad(45)),
+			k % 2 == 0 and Color3.fromRGB(190, 140, 255) or Color3.fromRGB(120, 210, 255), Enum.Material.Glass)
+		g.CanCollide = false
+	end
+	bloc("Marche", Vector3.new(0.8, 9, 9), CFrame.new(0, 0.4, -9.2) * CFrame.Angles(0, 0, math.rad(90)), PIERRE_M, Enum.Material.Slate, Enum.PartType.Cylinder)
+	for _, x in { -8.6, 8.6 } do
+		bloc("PiedLanterne", Vector3.new(0.5, 4, 0.5), CFrame.new(x, 4, -5.5), METAL_M, Enum.Material.Metal)
+		Lanterne.creer(rm * CFrame.new(x, 6.9, -5.5), machine, 1.1)
 	end
 	-- dôme de verre : les minerais y flottent et tournent (ajoutés chez chaque joueur)
 	local CENTRE_DOME = CFrame.new(0, 17.4, 3)
@@ -2870,14 +2903,17 @@ local function construireBase(i)
 	local lueurTrou = bloc("LueurTrou", Vector3.new(1.6, 0.05, 2.2), CFrame.new(TREMIE.X, TREMIE.Y + 0.22, TREMIE.Z), Color3.fromRGB(120, 80, 200), Enum.Material.Neon)
 	lueurTrou.Transparency = 0.55
 	lueurTrou.CanCollide = false
-	-- tapis roulant : une partie plate dans l'enclos (les pets y posent la terre), puis il monte jusqu'au-dessus du trou
+	-- tapis roulant tout plat au ras du sol (les pets y posent la terre), jusqu'à une bouche d'aspiration.
+	-- De là, un vrai TUBE en verre (sans tapis dedans) aspire la terre : il monte tout droit, fait une arche
+	-- au-dessus et redescend dans le bac de la machine.
 	local entree = rm:PointToObjectSpace(pointTapis)
 	local Y_TAPIS = 1.6
+	local X_ASPI = 16.5 -- la bouche d'aspiration, au bout du tapis
 	local debutCharge = Vector3.new(entree.X + 2.5, Y_TAPIS, TREMIE.Z)
-	local debutTapis = Vector3.new(entree.X - 4, Y_TAPIS, TREMIE.Z)
-	local finTapis = Vector3.new(TREMIE.X + 1.2, TREMIE.Y + HAUT_BAC + 1.1, TREMIE.Z)
+	local debutTapis = Vector3.new(X_ASPI, Y_TAPIS, TREMIE.Z)
 	local LARGEUR_TAPIS = 3.2
-	local function tronconTapis(de, a, piedsDe)
+	do
+		local de, a = debutCharge, debutTapis
 		local axe = a - de
 		local longueur = axe.Magnitude
 		local cf = CFrame.lookAt((de + a) / 2, a)
@@ -2885,69 +2921,108 @@ local function construireBase(i)
 		bloc("ChassisTapis", Vector3.new(LARGEUR_TAPIS + 0.2, 0.5, longueur), cf * CFrame.new(0, -0.4, 0), METAL_M, Enum.Material.Metal)
 		for _, c in { -1, 1 } do
 			bloc("BordTapis", Vector3.new(0.35, 0.8, longueur + 0.4), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.17), 0.2, 0), CUIVRE_M, Enum.Material.Metal)
+			for _, t in { -0.35, 0.35 } do
+				bloc("PiedTapis", Vector3.new(0.5, 1.1, 0.5), cf * CFrame.new(c * (LARGEUR_TAPIS / 2 + 0.2), -0.9, t * longueur), METAL_M, Enum.Material.Metal)
+			end
 		end
 		for _, t in { -0.5, 0.5 } do
 			bloc("Rouleau", Vector3.new(LARGEUR_TAPIS + 0.6, 0.8, 0.8), cf * CFrame.new(0, -0.15, t * longueur), CLAIR_M, Enum.Material.Metal, Enum.PartType.Cylinder)
 		end
-		local nombre = math.max(1, math.floor(longueur / 5))
-		for k = piedsDe, nombre do
-			local point = de + axe * (k / (nombre + 1))
-			local hauteurPied = point.Y - 1.2
-			if hauteurPied > 0.3 then
-				for _, c in { -1, 1 } do
-					bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.25, point.Z + c * (LARGEUR_TAPIS / 2 + 0.2)), METAL_M,
-						Enum.Material.Metal)
-				end
-			end
-		end
 	end
-	-- montée en TUBE fermé (verre teinté avec des bagues de cuivre) : on voit la terre monter dedans jusqu'au trou
-	local function tronconTube(de, a)
-		local axe = a - de
-		local longueur = axe.Magnitude
+	-- chemin du tube (dans le repère de la machine) : départ dans la bouche, montée, arche, descente dans le bac
+	local DIAMETRE_TUBE = 3
+	local HAUT_ARCHE = 18.5
+	local RAYON_ARCHE = (X_ASPI - TREMIE.X) / 2
+	local chemin = { Vector3.new(X_ASPI, Y_TAPIS + 1.2, TREMIE.Z), Vector3.new(X_ASPI, HAUT_ARCHE, TREMIE.Z) }
+	for k = 1, 12 do
+		local th = k / 12 * math.pi
+		table.insert(chemin, Vector3.new(TREMIE.X + RAYON_ARCHE + math.cos(th) * RAYON_ARCHE, HAUT_ARCHE + math.sin(th) * RAYON_ARCHE, TREMIE.Z))
+	end
+	table.insert(chemin, Vector3.new(TREMIE.X, TREMIE.Y + HAUT_BAC + 0.6, TREMIE.Z))
+	local VERRE = Color3.fromRGB(196, 228, 255)
+	for k = 1, #chemin - 1 do
+		local de, a = chemin[k], chemin[k + 1]
+		local longueur = (a - de).Magnitude
 		local cf = CFrame.lookAt((de + a) / 2, a)
-		local DIAMETRE = 3.6
-		local tube = bloc("Tube", Vector3.new(longueur, DIAMETRE, DIAMETRE), cf * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(190, 225, 255),
-			Enum.Material.Glass, Enum.PartType.Cylinder)
-		tube.Transparency = 0.55
+		local tube = bloc("Tube", Vector3.new(longueur + 0.08, DIAMETRE_TUBE, DIAMETRE_TUBE), cf * CFrame.Angles(0, math.rad(90), 0), VERRE, Enum.Material.Glass,
+			Enum.PartType.Cylinder)
+		tube.Transparency = 0.6
 		tube.CastShadow = false
 		tube.CanCollide = false
-		-- fond du tube (tapis sombre dedans) pour que la terre ait l'air de glisser sur quelque chose
-		bloc("FondTube", Vector3.new(DIAMETRE * 0.6, 0.15, longueur), cf * CFrame.new(0, -DIAMETRE * 0.38, 0), Color3.fromRGB(45, 45, 52), Enum.Material.Rubber)
-		local nombre = math.max(2, math.floor(longueur / 2.6))
-		for k = 0, nombre do
-			local t = k / nombre - 0.5
-			bloc("BagueTube", Vector3.new(0.35, DIAMETRE + 0.35, DIAMETRE + 0.35), cf * CFrame.new(0, 0, t * longueur) * CFrame.Angles(0, math.rad(90), 0),
-				(k == 0 or k == nombre) and CLAIR_M or CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
-		end
-		-- pieds sous le tube
-		local piedsNombre = math.max(1, math.floor(longueur / 5))
-		for k = 1, piedsNombre do
-			local point = de + axe * (k / (piedsNombre + 1))
-			local hauteurPied = point.Y - DIAMETRE / 2 - 1
-			if hauteurPied > 0.3 then
-				for _, c in { -1, 1 } do
-					bloc("PiedTapis", Vector3.new(0.5, hauteurPied, 0.5), CFrame.new(point.X, 1 + hauteurPied / 2 - 0.25, point.Z + c * (DIAMETRE / 2 + 0.1)), METAL_M,
-						Enum.Material.Metal)
-				end
-			end
+		-- joint rond aux coudes de l'arche (le tube a l'air d'un seul morceau bien courbé)
+		if k > 1 then
+			local joint = bloc("JointTube", Vector3.one * DIAMETRE_TUBE, CFrame.new(de), VERRE, Enum.Material.Glass, Enum.PartType.Ball)
+			joint.Transparency = 0.6
+			joint.CastShadow = false
+			joint.CanCollide = false
 		end
 	end
-	tronconTapis(debutCharge, debutTapis, 1)
-	tronconTube(debutTapis, finTapis)
-	-- petit coude qui descend du bout du tube dans le trou de la trémie
-	local basCoude = Vector3.new(finTapis.X, TREMIE.Y + HAUT_BAC + 0.2, finTapis.Z)
-	local coude = bloc("CoudeTube", Vector3.new(math.max(0.6, (finTapis - basCoude).Magnitude + 1.6), 3.6, 3.6),
-		CFrame.new((finTapis + basCoude) / 2 + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(190, 225, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
-	coude.Transparency = 0.55
-	coude.CanCollide = false
-	bloc("BagueCoude", Vector3.new(0.4, 4, 4), CFrame.new(basCoude + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
-	-- butée au bout de la partie plate et petit panneau « TERRE ICI » : c'est là que les pets posent
+	-- bagues de cuivre régulières sur la montée, et aux deux bouts
+	local function bague(position, direction, epaisseur)
+		bloc("BagueTube", Vector3.new(epaisseur or 0.35, DIAMETRE_TUBE + 0.4, DIAMETRE_TUBE + 0.4),
+			CFrame.lookAt(position, position + direction) * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M, Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	for y = Y_TAPIS + 4, HAUT_ARCHE - 0.5, 3.2 do
+		bague(Vector3.new(X_ASPI, y, TREMIE.Z), Vector3.yAxis)
+	end
+	for k = 3, 13, 5 do
+		bague(chemin[k], chemin[k + 1] - chemin[k - 1])
+	end
+	bague(chemin[#chemin] + Vector3.new(0, 0.6, 0), Vector3.yAxis, 0.6)
+	-- collier qui tient le tube contre la machine (bras en cuivre jusqu'au bord du dôme)
+	do
+		local haut = Vector3.new(TREMIE.X + RAYON_ARCHE, HAUT_ARCHE + RAYON_ARCHE - DIAMETRE_TUBE / 2, TREMIE.Z)
+		local bas = Vector3.new(6.4, 12.6, TREMIE.Z)
+		bloc("BrasTube", Vector3.new(0.4, 0.4, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, haut), CUIVRE_M, Enum.Material.Metal)
+		local mi = Vector3.new(X_ASPI, 9, TREMIE.Z)
+		bloc("BrasTube", Vector3.new(0.4, 0.4, X_ASPI - TREMIE.X - 1.2), CFrame.lookAt(Vector3.new((X_ASPI + TREMIE.X + 1.2) / 2, 9, TREMIE.Z), mi), CUIVRE_M,
+			Enum.Material.Metal)
+	end
+	-- bouche d'aspiration au bout du tapis : une hotte ronde, sombre dedans, avec un lisere qui luit doucement
+	do
+		local centre = Vector3.new(X_ASPI, Y_TAPIS + 1.9, TREMIE.Z)
+		local function disque(nom, diametre, hauteur, y, couleur, matiere)
+			return bloc(nom, Vector3.new(hauteur, diametre, diametre), CFrame.new(centre + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere,
+				Enum.PartType.Cylinder)
+		end
+		disque("Hotte", 4.8, 1.1, 0, VIOLET_C, Enum.Material.SmoothPlastic)
+		disque("HotteHaut", 3.9, 0.7, 0.85, VIOLET_M, Enum.Material.SmoothPlastic)
+		disque("BordHotte", 5.1, 0.35, -0.5, CUIVRE_M, Enum.Material.Metal)
+		disque("DedansHotte", 4.2, 0.08, -0.57, SOMBRE, Enum.Material.SmoothPlastic).CanCollide = false
+		local lisere = disque("LisereHotte", 4.4, 0.12, -0.72, Color3.fromRGB(170, 130, 255), Enum.Material.Neon)
+		lisere.Transparency = 0.45
+		lisere.CanCollide = false
+		-- deux montants qui tiennent la hotte au-dessus du tapis
+		for _, c in { -1, 1 } do
+			bloc("MontantHotte", Vector3.new(0.4, Y_TAPIS + 1.6, 0.4), CFrame.new(X_ASPI, (Y_TAPIS + 1.6) / 2 + 0.2, TREMIE.Z + c * 2.35), METAL_M, Enum.Material.Metal)
+		end
+		-- petites poussières aspirées vers le haut (discret)
+		local aspire = Instance.new("ParticleEmitter")
+		aspire.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		aspire.Color = ColorSequence.new(Color3.fromRGB(200, 180, 255))
+		aspire.LightEmission = 0.3
+		aspire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		aspire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
+		aspire.Lifetime = NumberRange.new(0.5, 0.8)
+		aspire.Speed = NumberRange.new(2, 3)
+		aspire.Acceleration = Vector3.new(0, 10, 0)
+		aspire.SpreadAngle = Vector2.new(60, 60)
+		aspire.EmissionDirection = Enum.NormalId.Right
+		aspire.Rate = 4
+		aspire.Parent = lisere
+	end
+	-- butée au début de la partie plate : c'est là que les pets posent
 	bloc("ButeeTapis", Vector3.new(0.5, 1.2, LARGEUR_TAPIS + 0.7), CFrame.new(debutCharge.X + 0.6, Y_TAPIS + 0.3, TREMIE.Z), CUIVRE_M, Enum.Material.Metal)
-	-- pour l'animation chez les joueurs : début de la partie plate, coude, haut du tapis, trou de la trémie
+	-- pour l'animation chez les joueurs : la partie plate, puis le chemin du tube (aspiré dedans jusqu'au bac)
+	local cheminMonde = {}
+	for _, point in chemin do
+		local p = rm * point
+		table.insert(cheminMonde, { math.floor(p.X * 100) / 100, math.floor(p.Y * 100) / 100, math.floor(p.Z * 100) / 100 })
+	end
 	machine:SetAttribute("DebutCharge", rm * debutCharge)
 	machine:SetAttribute("DebutTapis", rm * debutTapis)
-	machine:SetAttribute("FinTapis", rm * finTapis)
+	machine:SetAttribute("FinTapis", rm * chemin[#chemin])
+	machine:SetAttribute("CheminTube", game:GetService("HttpService"):JSONEncode(cheminMonde))
 	machine:SetAttribute("Tremie", rm * (TREMIE + Vector3.new(0, HAUT_BAC - 0.2, 0)))
 	-- sortie à l'avant : plateau où apparaît la pierre prête
 	bloc("Plateau", Vector3.new(0.8, 7, 7), CFrame.new(0, 2.4, -6.5) * CFrame.Angles(0, 0, math.rad(90)), CLAIR_M, Enum.Material.Marble, Enum.PartType.Cylinder)
@@ -3019,29 +3094,62 @@ local function construireBase(i)
 	contourBarre.Parent = fondBarre
 	local suivantEcran = texteEcran(0.8, 0.13, "", Color3.fromRGB(200, 200, 215))
 	suivantEcran.ZIndex = 2
-	-- grande enseigne en haut
-	local enseigneM = bloc("EnseigneMachine", Vector3.new(15, 2.8, 0.5), CFrame.new(0, 25.9, 3), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0
-		gui.Parent = enseigneM
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.LuckiestGuy
-		t.TextScaled = true
-		t.Text = "MACHINE À PIERRES"
-		t.TextColor3 = Color3.fromRGB(255, 215, 120)
-		t.Parent = gui
-		local trait = Instance.new("UIStroke")
-		trait.Thickness = 3
-		trait.Color = Color3.fromRGB(70, 40, 10)
-		trait.Parent = t
+	-- grande enseigne en haut : planche violette encadrée de cuivre, bouts arrondis avec une gemme,
+	-- tenue par deux mâts de cuivre plantés sur le haut de la cuve (de chaque côté du dôme)
+	do
+		local Y_E, L_E, H_E = 26, 14, 3.2
+		local planche = bloc("EnseigneMachine", Vector3.new(L_E, H_E, 0.5), CFrame.new(0, Y_E, 3), Color3.fromRGB(58, 44, 100), Enum.Material.SmoothPlastic)
+		for _, y in { -1, 1 } do
+			bloc("CadreEnseigne", Vector3.new(L_E + 0.2, 0.32, 0.75), CFrame.new(0, Y_E + y * (H_E / 2 + 0.05), 3), CUIVRE_M, Enum.Material.Metal)
+		end
+		for _, x in { -1, 1 } do
+			bloc("BoutEnseigne", Vector3.new(0.8, H_E + 0.5, H_E + 0.5), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, math.rad(90), 0), CUIVRE_M,
+				Enum.Material.Metal, Enum.PartType.Cylinder)
+			bloc("BoutEnseigneDedans", Vector3.new(0.9, H_E - 0.4, H_E - 0.4), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, math.rad(90), 0),
+				Color3.fromRGB(58, 44, 100), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+			local gemme = bloc("GemmeEnseigne", Vector3.new(1.1, 1.1, 1.1), CFrame.new(x * L_E / 2, Y_E, 3) * CFrame.Angles(0, 0, math.rad(45)),
+				Color3.fromRGB(190, 140, 255), Enum.Material.Glass)
+			gemme.Size = Vector3.new(1.2, 1.2, 1.2)
+			gemme.CanCollide = false
+			-- mâts
+			bloc("MatEnseigne", Vector3.new(0.45, Y_E - H_E / 2 - 12.2, 0.45), CFrame.new(x * 6.6, (Y_E - H_E / 2 + 12.2) / 2, 3), CUIVRE_M, Enum.Material.Metal)
+			bloc("PiedMat", Vector3.new(1, 0.5, 1), CFrame.new(x * 6.6, 12.25, 3), CUIVRE_M, Enum.Material.Metal)
+		end
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 40
+			gui.LightInfluence = 0
+			gui.Parent = planche
+			local fond = Instance.new("Frame")
+			fond.Size = UDim2.fromScale(1, 1)
+			fond.BorderSizePixel = 0
+			fond.BackgroundColor3 = Color3.new(1, 1, 1)
+			fond.Parent = gui
+			local degrade = Instance.new("UIGradient")
+			degrade.Rotation = 90
+			degrade.Color = ColorSequence.new(Color3.fromRGB(122, 92, 200), Color3.fromRGB(64, 46, 120))
+			degrade.Parent = fond
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(0.92, 0.8)
+			t.Position = UDim2.fromScale(0.04, 0.1)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.LuckiestGuy
+			t.TextScaled = true
+			t.Text = "MACHINE À PIERRES"
+			t.TextColor3 = Color3.fromRGB(255, 236, 180)
+			t.Parent = fond
+			local reflet = Instance.new("UIGradient")
+			reflet.Rotation = 90
+			reflet.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 200, 110))
+			reflet.Parent = t
+			local trait = Instance.new("UIStroke")
+			trait.Thickness = 4
+			trait.Color = Color3.fromRGB(40, 24, 70)
+			trait.Parent = t
+		end
 	end
-	bloc("TigeEnseigne", Vector3.new(0.5, 1.4, 0.5), CFrame.new(0, 24, 3), CUIVRE_M, Enum.Material.Metal)
 	-- la pierre prête, posée sur le plateau, et le bouton pour la récupérer
 	local apercu = bloc("PierrePrete", Vector3.new(2.6, 2.2, 2.4), CFrame.new(0, 4.1, -6.5), Color3.fromRGB(150, 145, 140), Enum.Material.Slate, Enum.PartType.Ball)
 	apercu.CanCollide = false

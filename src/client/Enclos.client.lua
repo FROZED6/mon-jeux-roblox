@@ -49,86 +49,36 @@ local function motteDeTerre(taille)
 	poignee.Shape = Enum.PartType.Ball
 	poignee.Material = Enum.Material.Ground
 	poignee.Color = TERRES[math.random(#TERRES)]
-	local dossier = ReplicatedStorage:FindFirstChild("Minerais")
-	local sources = dossier and dossier:GetChildren() or {}
-	if #sources == 0 then
-		return poignee
-	end
-	table.sort(sources, function(a, b)
-		return a.Name < b.Name
-	end)
-	local copie = sources[1]:Clone()
-	if copie:IsA("BasePart") then
-		local m = Instance.new("Model")
-		copie.Parent = m
-		copie = m
-	end
-	for _, d in copie:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-			d.Massless = true
-			d.Material = Enum.Material.Ground
-			d.Color = TERRES[math.random(#TERRES)]
-			d.Reflectance = 0
-			if d:IsA("MeshPart") then
-				pcall(function()
-					d.TextureID = ""
-				end)
-			end
-		elseif d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Light")
-			or d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Sparkles") then
-			d:Destroy()
-		end
-	end
-	-- si la texture rose du minerai ne peut pas être enlevée, on garde une vraie motte brune (3 boules de terre)
-	for _, d in copie:GetDescendants() do
-		if d:IsA("MeshPart") and d.TextureID ~= "" then
-			copie:Destroy()
-			poignee.Transparency = 1
-			for k = 1, 3 do
-				local boule = Instance.new("Part")
-				boule.Name = "Motte"
-				boule.Shape = Enum.PartType.Ball
-				boule.Material = Enum.Material.Ground
-				boule.Color = TERRES[k]
-				boule.CanCollide = false
-				boule.CanQuery = false
-				boule.CanTouch = false
-				boule.CastShadow = false
-				boule.Massless = true
-				local t = taille * (k == 1 and 0.85 or 0.6)
-				boule.Size = Vector3.new(t, t, t)
-				boule.CFrame = poignee.CFrame * CFrame.new((k - 2) * taille * 0.25, (k == 2 and 0.15 or -0.05) * taille, (k == 3 and 0.15 or -0.1) * taille)
-				local soudure = Instance.new("WeldConstraint")
-				soudure.Part0 = poignee
-				soudure.Part1 = boule
-				soudure.Parent = boule
-				boule.Parent = poignee
-			end
-			return poignee
-		end
-	end
-	local boite, dims = copie:GetBoundingBox()
-	copie.WorldPivot = boite
-	pcall(function()
-		copie:ScaleTo(copie:GetScale() * taille / math.max(dims.X, dims.Y, dims.Z, 0.05))
-	end)
-	copie.WorldPivot = copie:GetBoundingBox()
-	copie:PivotTo(poignee.CFrame * CFrame.Angles(math.random() * 6, math.random() * 6, 0))
-	for _, d in copie:GetDescendants() do
-		if d:IsA("BasePart") then
-			local soudure = Instance.new("WeldConstraint")
-			soudure.Part0 = poignee
-			soudure.Part1 = d
-			soudure.Parent = d
-		end
-	end
-	copie.Parent = poignee
+	-- (plus de pierre du pack « Géode » repeinte : son maillage gardait une couleur rose. La motte est maintenant
+	-- toujours faite de quelques boules de terre brune bien rondes, de tailles différentes)
 	poignee.Transparency = 1
+	local MORCEAUX = {
+		{ Vector3.new(0, 0, 0), 0.8 },
+		{ Vector3.new(-0.3, -0.08, 0.12), 0.58 },
+		{ Vector3.new(0.3, -0.05, -0.1), 0.6 },
+		{ Vector3.new(0.05, 0.22, 0.18), 0.48 },
+		{ Vector3.new(-0.08, 0.12, -0.26), 0.42 },
+	}
+	for k, m in MORCEAUX do
+		local boule = Instance.new("Part")
+		boule.Name = "Motte"
+		boule.Shape = Enum.PartType.Ball
+		boule.Material = Enum.Material.Ground
+		boule.Color = TERRES[(k - 1) % #TERRES + 1]
+		boule.CanCollide = false
+		boule.CanQuery = false
+		boule.CanTouch = false
+		boule.CastShadow = false
+		boule.Massless = true
+		local t = taille * m[2]
+		boule.Size = Vector3.new(t, t * 0.9, t)
+		boule.CFrame = poignee.CFrame * CFrame.new(m[1] * taille)
+		local soudure = Instance.new("WeldConstraint")
+		soudure.Part0 = poignee
+		soudure.Part1 = boule
+		soudure.Parent = boule
+		boule.Parent = poignee
+	end
 	return poignee
 end
 
