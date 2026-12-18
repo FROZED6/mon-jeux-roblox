@@ -1644,7 +1644,46 @@ local function enOutil(objet)
 end
 
 local Noms = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Noms"))
+-- noms des armes des packs low poly (« Meshes/weps2_SM_Wep_Goblin_Shiv_Stone_01 ») : on garde les vrais mots
+-- et on met le type d'arme à la fin -> « Goblin Stone Shiv » (avant : « Stone III », « Wood », « Metal »...)
+local TYPES_ARMES = { "greatsword", "straightsword", "sword", "greataxe", "handaxe", "axe", "hammer", "mace", "spear", "halberd", "staff", "club",
+	"machete", "shiv", "dagger", "naginata", "ninjato", "katana", "odachi", "tanto", "kunai", "shuriken", "sai", "tonfa", "yari", "cutlass", "scythe",
+	"blade", "saber", "trident", "spikes" }
+local MOTS_VIDES = { meshes = true, weps = true, weps1 = true, weps2 = true, weapons = true, sm = true, wep = true, props = true }
+local function nomArmeLowPoly(nom)
+	local texte = nom:gsub("^Meshes/", ""):gsub("(%l)(%u)", "%1 %2"):gsub("[_%-/]+", " ")
+	local mots, typeArme = {}, nil
+	for mot in texte:gmatch("%S+") do
+		local m = string.lower(mot)
+		if not MOTS_VIDES[m] and not m:match("^%d+$") then
+			local estType = false
+			if not typeArme then
+				for _, t in TYPES_ARMES do
+					if m == t then
+						estType = true
+						break
+					end
+				end
+			end
+			if estType then
+				typeArme = string.upper(m:sub(1, 1)) .. m:sub(2)
+			else
+				table.insert(mots, string.upper(m:sub(1, 1)) .. m:sub(2))
+			end
+		end
+	end
+	if typeArme then
+		table.insert(mots, typeArme)
+	end
+	return #mots > 0 and table.concat(mots, " ") or nil
+end
 local function nomPropre(nom)
+	if nom:find("SM_Wep", 1, true) then
+		local lowPoly = nomArmeLowPoly(nom)
+		if lowPoly then
+			return lowPoly
+		end
+	end
 	local anglais = Noms.anglais(nom)
 	if anglais and anglais ~= "" then
 		return (anglais:gsub("^%l", string.upper))
@@ -1700,6 +1739,15 @@ do
 						if nomOutil:find("nunchak") or nomOutil:find("nunchuck") or nomOutil:find("nunchuk") or nomOutil:find("nunchuc") then
 							continue -- (pas de nunchaku dans l'armurerie)
 						end
+						-- pas des armes : un manche seul, une bannière, une boule
+						if nomOutil:find("handle") or nomOutil:find("banner") or nomOutil:find("sphere") then
+							continue
+						end
+						-- le même modèle en double (packs « Color 1 » et « Color 2 ») : une seule fois
+						if vus[nomOutil] then
+							continue
+						end
+						vus[nomOutil] = true
 						if not vus[outil] then
 							vus[outil] = true
 							table.insert(outilsSword, outil)
@@ -1743,7 +1791,7 @@ do
 				-- même nom qu'une autre arme : II, III... puis 11, 12... (avant, au-delà de X, la boucle ne finissait jamais)
 				while noms[essai] do
 					numero += 1
-					local romain = ({ "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[numero - 1]
+					local romain = ({ "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX" })[numero - 1]
 					essai = nom .. " " .. (romain or tostring(numero))
 				end
 				noms[essai] = true

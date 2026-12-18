@@ -173,7 +173,8 @@ end
 
 -- un « pet » qui n'en est pas un : un coffre, une caisse, un effet sans corps, ou une pièce sans forme (« Part »)
 local MOTS_PAS_PET = { "chest", "coffre", "crate", "caisse", "treasure", "tresor", "trésor", "box", "loot", "effect", "effet", "vfx",
-	"aura", "slash", "particle", "beam", "trail", "egg", "oeuf", "hatch", "podium", "stand", "platform", "base" }
+	"aura", "slash", "particle", "beam", "trail", "egg", "oeuf", "hatch", "podium", "stand", "platform", "base",
+	"present", "pinata", "piñata", "book", "trophy", "trophee", "trophée", "gift" }
 local function raisonRefusPet(modele)
 	local n = minuscule(modele.Name)
 	for _, mot in MOTS_PAS_PET do
