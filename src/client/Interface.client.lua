@@ -1433,7 +1433,7 @@ local function teleporter(cible)
 end
 
 -- ----- Argent : en haut de la colonne de gauche, petit et bien centré -----
-local barreArgent = ui("Frame", gauche, { Name = "Argent", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 44),
+local barreArgent = ui("Frame", gauche, { Name = "Argent", Position = UDim2.fromOffset(0, -22), Size = UDim2.new(1, 0, 0, 44), -- (remonté : la pastille $/s ne touche plus les boutons)
 	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
 ui("UICorner", barreArgent, { CornerRadius = UDim.new(1, 0) })
 degrade(barreArgent, Color3.fromRGB(60, 52, 90), Color3.fromRGB(30, 26, 48))
@@ -1453,7 +1453,7 @@ local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.2, 0), S
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 
 -- tes points P (pièce violette) juste au-dessus de l'argent : 1 par minute de jeu, pour les bonus permanents
-local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(0, 4, 0, -38), Size = UDim2.fromOffset(96, 30),
+local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(0, 4, 0, -60), Size = UDim2.fromOffset(96, 30),
 	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
 ui("UICorner", badgePoints, { CornerRadius = UDim.new(1, 0) })
 degrade(badgePoints, Color3.fromRGB(70, 50, 110), Color3.fromRGB(40, 28, 66))
@@ -1518,12 +1518,19 @@ task.spawn(function()
 end)
 
 -- argent par seconde : petite pastille verte sous l'argent
-local pastilleRevenu = ui("Frame", gauche, { Name = "Revenu", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 36),
-	Size = UDim2.fromOffset(130, 20), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
+local pastilleRevenu = ui("Frame", gauche, { Name = "Revenu", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 25),
+	Size = UDim2.fromOffset(150, 27), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
 ui("UICorner", pastilleRevenu, { CornerRadius = UDim.new(1, 0) })
 degrade(pastilleRevenu, Color3.fromRGB(130, 240, 140), Color3.fromRGB(50, 170, 80))
-ui("UIStroke", pastilleRevenu, { Color = Color3.fromRGB(20, 80, 35), Thickness = 2 })
-local texteRevenu = texte(pastilleRevenu, "+0 $/s", { Position = UDim2.fromScale(0.05, 0.08), Size = UDim2.fromScale(0.9, 0.84), ZIndex = 23 })
+ui("UIStroke", pastilleRevenu, { Color = Color3.fromRGB(20, 80, 35), Thickness = 2.5 })
+-- texte bien centré, gros et blanc avec un contour vert foncé : lisible sur n'importe quel fond
+local texteRevenu = texte(pastilleRevenu, "+0 $/s", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.86, 0.8),
+	TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, TextColor3 = Color3.new(1, 1, 1), ZIndex = 23 })
+do
+	local contour = texteRevenu:FindFirstChildOfClass("UIStroke") or ui("UIStroke", texteRevenu, {})
+	contour.Color = Color3.fromRGB(15, 70, 30)
+	contour.Thickness = 2
+end
 local function majRevenu()
 	texteRevenu.Text = "+" .. formaterArgent(joueur:GetAttribute("ArgentParSeconde") or 0) .. " $/s"
 end
