@@ -38,9 +38,8 @@ end
 -- « Géode » repeinte en brun terre, sans ses textures. S'il n'y a pas de pierres, une simple boule de terre.
 local TERRES = { Color3.fromRGB(116, 80, 52), Color3.fromRGB(98, 66, 42), Color3.fromRGB(128, 90, 58), Color3.fromRGB(106, 74, 48), Color3.fromRGB(88, 62, 40) }
 local CAILLOUX = { Color3.fromRGB(150, 146, 140), Color3.fromRGB(128, 124, 120), Color3.fromRGB(170, 162, 150) }
-local HERBES = { Color3.fromRGB(96, 170, 70), Color3.fromRGB(80, 150, 60), Color3.fromRGB(120, 185, 80) }
 -- une motte de terre que le pet ramasse : jamais deux pareilles (forme, couleur et petit détail au hasard)
--- variantes : motte simple, motte avec un caillou, avec une touffe d'herbe, avec une racine, ou boue plus sombre et luisante
+-- variantes : motte simple, motte avec un caillou, avec une racine, ou boue plus sombre et luisante
 local function motteDeTerre(taille)
 	local poignee = Instance.new("Part")
 	poignee.Name = "Terre"
@@ -71,7 +70,7 @@ local function motteDeTerre(taille)
 		p.Parent = poignee
 		return p
 	end
-	local variante = math.random(1, 5)
+	local variante = ({ 1, 2, 4, 5 })[math.random(1, 4)] -- (pas d'herbe sur la terre : demandé)
 	local boue = variante == 5
 	local base = TERRES[math.random(#TERRES)]
 	if boue then
@@ -97,14 +96,6 @@ local function motteDeTerre(taille)
 		local t = taille * math.random(26, 36) / 100
 		morceau(Enum.PartType.Block, Vector3.new(t * 1.2, t * 0.8, t), Vector3.new(taille * 0.22, taille * 0.2, -taille * 0.18),
 			CAILLOUX[math.random(#CAILLOUX)], Enum.Material.Slate, CFrame.Angles(math.random() * 2, math.random() * 3, math.random()))
-	elseif variante == 3 then
-		-- une touffe d'herbe sur le dessus
-		local couleur = HERBES[math.random(#HERBES)]
-		for k = 1, math.random(3, 5) do
-			local h = taille * math.random(26, 40) / 100
-			morceau(Enum.PartType.Block, Vector3.new(taille * 0.05, h, taille * 0.05), Vector3.new((math.random() - 0.5) * taille * 0.25, taille * 0.3 + h / 2, (math.random() - 0.5) * taille * 0.25),
-				couleur:Lerp(Color3.new(1, 1, 1), k * 0.04), Enum.Material.Grass, CFrame.Angles((math.random() - 0.5) * 0.7, k, (math.random() - 0.5) * 0.7))
-		end
 	elseif variante == 4 then
 		-- une petite racine qui sort de la motte
 		local couleur = Color3.fromRGB(150, 110, 70)
