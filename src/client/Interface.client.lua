@@ -77,6 +77,7 @@ end
 
 -- ===== Image 2D d'un œuf (même forme et mêmes motifs que l'œuf 3D) =====
 local Oeuf2D = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Oeuf2D"))
+local Croix = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Croix"))
 -- style : la table « style » d'un œuf ou sa clé dans Config.OEUFS
 local function dessinerGeode(parent, style, z)
 	return Oeuf2D.dessiner(parent, style, z)
@@ -278,6 +279,7 @@ do
 	local carre = Instance.new("UIAspectRatioConstraint")
 	carre.Parent = fermer
 end
+Croix.poser(fermer)
 fermer.Activated:Connect(function()
 	Sons.jouer("FermerMenu")
 	boutique.Visible = false
@@ -319,7 +321,34 @@ detail.BackgroundTransparency = 0.2
 detail.ZIndex = 21
 detail.Parent = boutique
 arrondir(detail, 18)
-local traitDetail = contour(detail, Color3.fromRGB(255, 205, 90), 2)
+local traitDetail = contour(detail, Color3.fromRGB(255, 205, 90), 3)
+-- fond du panneau teinté par la couleur de l'œuf choisi
+detail.BackgroundColor3 = Color3.new(1, 1, 1)
+detail.BackgroundTransparency = 0
+local degradeDetail = Instance.new("UIGradient")
+degradeDetail.Rotation = 90
+degradeDetail.Color = ColorSequence.new(Color3.fromRGB(60, 46, 96), Color3.fromRGB(22, 18, 36))
+degradeDetail.Parent = detail
+-- petites étoiles qui scintillent derrière l'œuf
+for k = 1, 7 do
+	local etoile = Instance.new("Frame")
+	etoile.AnchorPoint = Vector2.new(0.5, 0.5)
+	etoile.Position = UDim2.fromScale(0.12 + ((k * 0.37) % 0.76), 0.05 + ((k * 0.53) % 0.34))
+	etoile.Size = UDim2.fromScale(0.035, 0.035)
+	etoile.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	etoile.Rotation = 45
+	etoile.BackgroundColor3 = Color3.new(1, 1, 1)
+	etoile.BorderSizePixel = 0
+	etoile.ZIndex = 22
+	etoile.Parent = detail
+	arrondir(etoile, 3)
+	task.spawn(function()
+		while true do
+			etoile.BackgroundTransparency = 0.35 + 0.6 * (0.5 + 0.5 * math.sin(os.clock() * 2.2 + k * 1.7))
+			task.wait(0.05)
+		end
+	end)
+end
 
 local halo = Instance.new("Frame")
 halo.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -396,6 +425,16 @@ local traitAcheter = contour(acheterDetail, Color3.fromRGB(20, 90, 30), 3)
 local degradeAcheter = Instance.new("UIGradient")
 degradeAcheter.Rotation = 90
 degradeAcheter.Parent = acheterDetail
+do
+	local refletAcheter = Instance.new("Frame")
+	refletAcheter.Position = UDim2.fromScale(0.04, 0.1)
+	refletAcheter.Size = UDim2.fromScale(0.92, 0.3)
+	refletAcheter.BackgroundColor3 = Color3.new(1, 1, 1)
+	refletAcheter.BackgroundTransparency = 0.7
+	refletAcheter.ZIndex = 24
+	refletAcheter.Parent = acheterDetail
+	arrondir(refletAcheter, 99)
+end
 local texteAcheter = texte(acheterDetail, "", { Position = UDim2.fromScale(0.05, 0.12), Size = UDim2.fromScale(0.9, 0.76), ZIndex = 24 })
 
 local lignes = {}
@@ -421,6 +460,7 @@ local function montrerDetail(cle)
 	end
 	Oeuf2D.dessiner(zoneGrandOeuf, oeuf.style, 24)
 	halo.BackgroundColor3 = oeuf.couleur:Lerp(Color3.new(1, 1, 1), 0.3)
+	degradeDetail.Color = ColorSequence.new(oeuf.couleur:Lerp(Color3.fromRGB(30, 22, 50), 0.55), Color3.fromRGB(22, 18, 36))
 	traitDetail.Color = oeuf.couleur:Lerp(Color3.new(1, 1, 1), 0.3)
 	nomDetail.Text = oeuf.nom
 	numeroDetail.Text = "Œuf n°" .. oeuf.numero .. " sur " .. #Config.LISTE_OEUFS .. "  ·  7 pets"
@@ -438,10 +478,11 @@ local function montrerDetail(cle)
 		local ligne = Instance.new("Frame")
 		ligne.LayoutOrder = i
 		ligne.Size = UDim2.fromScale(1, 0.133)
-		ligne.BackgroundColor3 = couleurRarete:Lerp(Color3.fromRGB(20, 16, 32), 0.75)
+		ligne.BackgroundColor3 = couleurRarete:Lerp(Color3.fromRGB(20, 16, 32), 0.72)
 		ligne.ZIndex = 24
 		ligne.Parent = listePets
 		arrondir(ligne, 8)
+		contour(ligne, couleurRarete:Lerp(Color3.fromRGB(20, 16, 32), 0.35), 1.5)
 		local pastille = Instance.new("Frame")
 		pastille.AnchorPoint = Vector2.new(0, 0.5)
 		pastille.Position = UDim2.fromScale(0.02, 0.5)
@@ -529,6 +570,35 @@ for i, cle in Config.LISTE_OEUFS do
 	zone.ZIndex = 24
 	zone.Parent = case
 	Oeuf2D.dessiner(zone, oeuf.style, 24)
+	-- ombre douce sous l'œuf
+	local ombreOeuf = Instance.new("Frame")
+	ombreOeuf.AnchorPoint = Vector2.new(0.5, 0.5)
+	ombreOeuf.Position = UDim2.fromScale(0.5, 0.66)
+	ombreOeuf.Size = UDim2.fromScale(0.46, 0.05)
+	ombreOeuf.BackgroundColor3 = Color3.new(0, 0, 0)
+	ombreOeuf.BackgroundTransparency = 0.6
+	ombreOeuf.ZIndex = 23
+	ombreOeuf.Parent = case
+	arrondir(ombreOeuf, 999)
+	-- reflet brillant en haut de la carte
+	local refletCarte = Instance.new("Frame")
+	refletCarte.Position = UDim2.fromScale(0.06, 0.025)
+	refletCarte.Size = UDim2.fromScale(0.88, 0.16)
+	refletCarte.BackgroundColor3 = Color3.new(1, 1, 1)
+	refletCarte.BackgroundTransparency = 0.88
+	refletCarte.ZIndex = 23
+	refletCarte.Parent = case
+	arrondir(refletCarte, 12)
+	-- bandeau du nom aux couleurs de l'œuf
+	local bandeNom = Instance.new("Frame")
+	bandeNom.AnchorPoint = Vector2.new(0.5, 0)
+	bandeNom.Position = UDim2.fromScale(0.5, 0.675)
+	bandeNom.Size = UDim2.fromScale(0.94, 0.155)
+	bandeNom.BackgroundColor3 = oeuf.couleur
+	bandeNom.BackgroundTransparency = 0.55
+	bandeNom.ZIndex = 29
+	bandeNom.Parent = case
+	arrondir(bandeNom, 10)
 
 	texte(case, "n°" .. i, { Position = UDim2.fromScale(0.09, 0.055), Size = UDim2.fromScale(0.24, 0.09), ZIndex = 30, -- (bien dans le cadre)
 		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 210, 240) })
@@ -540,6 +610,8 @@ for i, cle in Config.LISTE_OEUFS do
 	badge.ZIndex = 30
 	badge.Parent = case
 	arrondir(badge, 99)
+	badge.Visible = false
+	contour(badge, Color3.fromRGB(30, 20, 40), 2)
 	local stockTexte = texte(badge, "", { Position = UDim2.fromScale(0.08, 0.1), Size = UDim2.fromScale(0.84, 0.8), ZIndex = 31 })
 
 	texte(case, oeuf.nom, { Position = UDim2.fromScale(0.05, 0.69), Size = UDim2.fromScale(0.9, 0.13), ZIndex = 30 })
@@ -601,12 +673,14 @@ local function rafraichirBoutique()
 			ligne.stock.Text = "R" .. requis
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
 		elseif reste > 0 then
-			ligne.stock.Text = reste == math.huge and "DISPO" or ("x" .. reste)
+			-- en vente : pas de pastille (plus propre), sauf si le stock est limité
+			ligne.stock.Text = reste == math.huge and "" or ("x" .. reste)
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 		else
 			ligne.stock.Text = "ÉPUISÉ"
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(170, 60, 70)
 		end
+		ligne.badge.Visible = ligne.stock.Text ~= ""
 	end
 	majBoutonAcheter()
 end
@@ -660,6 +734,10 @@ task.spawn(function()
 			-- la zone est un cylindre couché : son axe est X (la hauteur)
 			local distance = Vector2.new(relatif.Y, relatif.Z).Magnitude
 			estDedans = distance < zone.Size.Y / 2 + 0.5 and relatif.X > -2 and relatif.X < 6
+			-- demi-cercle collé à la boutique : seul le côté avant compte
+			if zone:GetAttribute("DemiCercle") and relatif.Z > 0.5 then
+				estDedans = false
+			end
 		end
 		if estDedans and not dedans then
 			ouvrirBoutique()
@@ -1687,6 +1765,7 @@ texte(enteteSac, "MON SAC", { Position = UDim2.fromScale(0.22, 0.12), Size = UDi
 local fermerSac = boutonCartoon(sac, "X", Color3.fromRGB(240, 80, 90), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.985, 0.02),
 	Size = UDim2.fromScale(0.075, 0.11), ZIndex = 30 })
 ui("UIAspectRatioConstraint", fermerSac, { AspectRatio = 1 })
+Croix.poser(fermerSac)
 fermerSac.Activated:Connect(function()
 	Sons.jouer("FermerMenu")
 	sac.Visible = false
@@ -2538,6 +2617,7 @@ local fermerIndex = ui("TextButton", enteteIndex, { AnchorPoint = Vector2.new(1,
 	TextColor3 = Color3.new(1, 1, 1), ZIndex = 22 })
 ui("UIAspectRatioConstraint", fermerIndex, { AspectRatio = 1 })
 ui("UICorner", fermerIndex, { CornerRadius = UDim.new(0.3, 0) })
+Croix.poser(fermerIndex)
 fermerIndex.Activated:Connect(function()
 	Sons.jouer("FermerMenu")
 	index.Visible = false
@@ -2885,6 +2965,7 @@ do
 	texte(bandeau, "RÉGLAGES", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.56, 0.6), Font = Enum.Font.FredokaOne, ZIndex = 43 })
 	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
 		Size = UDim2.fromScale(0.68, 0.68), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 44 })
+	Croix.poser(fermer)
 	fermer.Activated:Connect(function()
 		fermerReglages()
 	end)
@@ -2892,8 +2973,15 @@ do
 	local liste = ui("ScrollingFrame", fenetreReglages, { Position = UDim2.fromScale(0.04, 0.16), Size = UDim2.fromScale(0.92, 0.82), BackgroundTransparency = 1,
 		BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = VIOLET, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ZIndex = 41 })
-	ui("UIListLayout", liste, { Padding = UDim.new(0.012, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	-- hauteur de défilement calculée à la main : la taille auto se trompait et coupait le bas (section JEU)
+	liste.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local dispositionReglages = ui("UIListLayout", liste, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	ui("UIPadding", liste, { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) })
+	local function hauteurReglages()
+		liste.CanvasSize = UDim2.fromOffset(0, dispositionReglages.AbsoluteContentSize.Y + 24)
+	end
+	dispositionReglages:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(hauteurReglages)
+	hauteurReglages()
 
 	local HttpService = game:GetService("HttpService")
 	local UserInputService = game:GetService("UserInputService")
@@ -3050,7 +3138,7 @@ local animReglages = 0
 ouvrirReglages = function()
 	animReglages += 1
 	fenetreReglages.Visible = true
-	ombreReglages.Visible = true
+	ombreReglages.Visible = false -- (l'ombre faisait un gros rectangle noir derrière la fenêtre : retirée)
 	Sons.jouer("OuvrirMenu")
 	fenetreReglages.Position = UDim2.fromScale(0.5, -0.45)
 	ombreReglages.Position = UDim2.new(0.5, 6, -0.45, 10)

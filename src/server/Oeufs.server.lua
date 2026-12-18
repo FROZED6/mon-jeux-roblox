@@ -982,7 +982,7 @@ local function creerStand(position)
 
 	-- zone au sol devant le comptoir, grande et lumineuse : on marche dedans et la boutique s'ouvre (géré côté joueur)
 	local ZoneLumineuse = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creer(repere * CFrame.new(0, 0.5, -15.5), 11, Color3.fromRGB(255, 190, 60), "BOUTIQUE", "Entre dans le cercle", stand, "ZoneBoutique")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(255, 190, 60), "BOUTIQUE", stand, "ZoneBoutique")
 
 	-- guirlande de fanions colorés sous l'auvent
 	local FANIONS = { Color3.fromRGB(240, 80, 90), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 200, 120), Color3.fromRGB(80, 160, 240), Color3.fromRGB(190, 110, 240) }

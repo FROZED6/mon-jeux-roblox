@@ -7,6 +7,7 @@ local Debris = game:GetService("Debris")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
+local Croix = require(Shared:WaitForChild("Croix"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local ApercuArme = require(Shared:WaitForChild("ApercuArme"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -138,6 +139,7 @@ local function fenetre(nom, titre, couleur)
 			d.ZIndex = 23
 		end
 	end
+	Croix.poser(fermer)
 	local contenu = ui("Frame", cadre, { Position = UDim2.fromScale(0.03, 0.16), Size = UDim2.fromScale(0.94, 0.81), BackgroundTransparency = 1, ZIndex = 21 })
 	local infos = { cadre = cadre, contenu = contenu, entete = entete }
 	fermer.Activated:Connect(function()
@@ -1477,6 +1479,10 @@ local function surveillerZone(nomModele, nomZone, nomFenetre)
 			if racine then
 				local relatif = zone.CFrame:PointToObjectSpace(racine.Position)
 				estDedans = Vector2.new(relatif.Y, relatif.Z).Magnitude < zone.Size.Y / 2 + 0.5 and relatif.X > -2 and relatif.X < 6
+				-- demi-cercle collé à la boutique : seul le côté avant compte
+				if zone:GetAttribute("DemiCercle") and relatif.Z > 0.5 then
+					estDedans = false
+				end
 			end
 			if estDedans and not dedans then
 				fenetres[nomFenetre].ouvrir()

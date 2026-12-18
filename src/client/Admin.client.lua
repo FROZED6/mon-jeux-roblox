@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Croix = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Croix"))
 local joueur = Players.LocalPlayer
 
 local POLICE = Enum.Font.LuckiestGuy
@@ -63,7 +64,7 @@ local function demarrer()
 		BackgroundColor3 = Color3.fromRGB(255, 80, 90), Text = "" })
 	arrondi(fermer, UDim.new(1, 0))
 	contour(fermer)
-	texte(fermer, "X", { Size = UDim2.fromScale(0.6, 0.6), Position = UDim2.fromScale(0.2, 0.2) })
+	Croix.poser(fermer)
 
 	local liste = ui("ScrollingFrame", fenetre, { Position = UDim2.new(0, 14, 0, 58), Size = UDim2.new(1, -28, 1, -72), BackgroundTransparency = 1,
 		BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = Color3.fromRGB(255, 220, 120), CanvasSize = UDim2.new(),
