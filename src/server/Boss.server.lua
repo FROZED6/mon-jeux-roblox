@@ -1857,7 +1857,7 @@ task.spawn(function()
 	end
 	local sol = workspace:GetAttribute("HauteurPlace")
 	local angle = math.rad(22.5)
-	local position = Vector3.new(math.sin(angle) * 102, sol - 0.25, math.cos(angle) * 102)
+	local position = Vector3.new(math.sin(angle) * 82, sol - 0.25, math.cos(angle) * 82)
 	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0)) -- l'avant (-Z) regarde la statue
 	local modele = Instance.new("Model")
 	modele.Name = "Armurerie"

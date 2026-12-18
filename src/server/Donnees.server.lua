@@ -44,8 +44,8 @@ local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 
 -- les 3 classements sont regroupés côte à côte, entre deux entrées de la place (en face du point d'apparition),
 -- plus petits qu'avant, avec un liseré néon discret
-local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 99
-local ECART_CLASSEMENTS = 8.9 -- degrés entre deux panneaux (les cadres se touchent)
+local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 80
+local ECART_CLASSEMENTS = 11 -- degrés entre deux panneaux (les cadres se touchent)
 local CLASSEMENTS = {
 	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), cote = -1 },
 	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), cote = 0 },

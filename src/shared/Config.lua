@@ -155,8 +155,8 @@ end
 -- chances affichées en toute transparence. Ce sont des Developer Products (achetables plusieurs fois) :
 -- mets leur numéro (ID) dans « id ». Tant que l'ID vaut 0, l'achat est désactivé (« Bientôt »),
 -- sauf pour l'admin dans Studio qui peut l'ouvrir gratuitement pour tester l'animation.
-Config.VITRINE_OEUFS = { angle = 72, rayon = 150, largeur = 66, profondeur = 24 } -- gradins des œufs sur socles, dehors, près de la boutique
-Config.GALERIE = { angle = 45, rayon = 50, centre = 119 } -- demi-cercle centré sur le mur de la place, devant l'entrée à 45°
+Config.VITRINE_OEUFS = { angle = 68, rayon = 136, largeur = 66, profondeur = 24 } -- gradins des œufs sur socles, dehors, près de la boutique
+Config.GALERIE = { angle = 45, rayon = 40, centre = 96 } -- demi-cercle centré sur le mur de la place, devant l'entrée à 45°
 Config.OEUFS_PREMIUM = {}
 Config.LISTE_OEUFS_PREMIUM = { "Aurore", "Galaxie", "Abysse" }
 do

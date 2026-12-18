@@ -10,7 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
 local Lanterne = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lanterne"))
 
-local RAYON_PLACE = 119 -- place du centre (25 % plus grande)
+local RAYON_PLACE = 96 -- place du centre (rapetissée : elle était trop grande)
 local RAYON_BASES = 340 -- bases rapprochées du centre (carte beaucoup plus petite)
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240

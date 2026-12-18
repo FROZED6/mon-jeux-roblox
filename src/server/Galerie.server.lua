@@ -60,7 +60,7 @@ local function autour(phi, r, y)
 	return C + d * r + Vector3.new(0, y or 0, 0)
 end
 local function dansLaPlace(p)
-	return Vector3.new(p.X, 0, p.Z).Magnitude < 120
+	return Vector3.new(p.X, 0, p.Z).Magnitude < G.centre + 1
 end
 
 -- ===== Sol : une estrade en marbre (dehors, à la hauteur de la place), avec un liseré doré =====
@@ -199,7 +199,7 @@ local function estAdmin(joueur)
 	return RunService:IsStudio() or joueur:GetAttribute("Admin") == true
 end
 local PLACES = { -math.rad(52), math.rad(52), 0 } -- Aurore à gauche, Galaxie à droite, Abysses au milieu (le plus rare)
-local RAYONS = { 31, 31, 20 }
+local RAYONS = { RG * 0.62, RG * 0.62, RG * 0.4 }
 for i, cle in Config.LISTE_OEUFS_PREMIUM do
 	local oeuf = Config.OEUFS_PREMIUM[cle]
 	local base = autour(PLACES[i], RAYONS[i])

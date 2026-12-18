@@ -1047,7 +1047,7 @@ local function hauteurPlace()
 	return workspace:GetAttribute("HauteurPlace")
 end
 -- entre deux entrées de la place (angle 67,5°), pour ne pas boucher un chemin
-creerStand(Vector3.new(math.sin(math.rad(67.5)) * 102, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 102))
+creerStand(Vector3.new(math.sin(math.rad(67.5)) * 82, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 82))
 
 -- ===== Gradins des œufs =====
 -- Dehors, juste à côté de la boutique : trois marches en pierre sombre, et sur chaque marche dix socles

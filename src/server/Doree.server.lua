@@ -68,7 +68,7 @@ end
 local function construire()
 	local sol = hauteurPlace()
 	local angle = math.rad(337.5) -- entre deux entrées de la place
-	local position = Vector3.new(math.sin(angle) * 102, sol, math.cos(angle) * 102)
+	local position = Vector3.new(math.sin(angle) * 82, sol, math.cos(angle) * 82)
 	local repere = CFrame.lookAt(position, Vector3.new(0, sol, 0)) -- l'avant (-Z) regarde la statue
 
 	local modele = Instance.new("Model")

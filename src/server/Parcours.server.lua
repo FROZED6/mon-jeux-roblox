@@ -855,7 +855,7 @@ task.spawn(function()
 	-- côte à côte avec la roue, bien au milieu entre les deux allées (270° et 315°), assez loin du muret
 	-- et des arches pour que rien ne rentre dedans
 	local angle = math.rad(303)
-	local position = Vector3.new(math.sin(angle) * 97, sol, math.cos(angle) * 97)
+	local position = Vector3.new(math.sin(angle) * 78, sol, math.cos(angle) * 78)
 	local cfPlace = CFrame.lookAt(position, Vector3.new(0, sol, 0))
 	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "PARCOURS", workspace)
 	local retourPlace = cfPlace * CFrame.new(0, 1, -8)
@@ -898,7 +898,7 @@ task.spawn(function()
 
 	-- portail ARÈNE sur la place (entre les deux allées de 225° et 270°), et son retour dans l'arène
 	local angleArene = math.rad(247.5)
-	local positionArene = Vector3.new(math.sin(angleArene) * 97, sol, math.cos(angleArene) * 97)
+	local positionArene = Vector3.new(math.sin(angleArene) * 78, sol, math.cos(angleArene) * 78)
 	local cfPlaceArene = CFrame.lookAt(positionArene, Vector3.new(0, sol, 0))
 	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARÈNE", workspace)
 	local zoneRetourArene = creerPortail(ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 15, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255),
