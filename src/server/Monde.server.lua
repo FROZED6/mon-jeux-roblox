@@ -2371,11 +2371,11 @@ local function creerPanneauAmelioration(modele, cf, couleur, genre, echelle)
 	end
 	-- repère de la planche : le petit panneau est penché vers l'arrière (comme un pupitre) : on lit bien dessus, même de haut
 	local cfPlanche = ici(0, 7.2, 0)
+	local NOIR_P = Color3.fromRGB(28, 28, 32)
 	if simple then
-		cfPlanche = ici(0, 6.6, 0.3) * CFrame.Angles(math.rad(18), 0, 0)
+		-- panneau tout simple et droit : deux poteaux noirs fins, une planche sombre, un fin cadre noir
 		for _, x in { -5.4, 5.4 } do
-			part({ Name = "PiedPanneau", Size = Vector3.new(0.8, 6.8, 0.8) * e, CFrame = ici(x, 3.4, 0.85), Material = Enum.Material.Wood, Color = bois, Parent = groupe })
-			part({ Name = "ChapeauPied", Size = Vector3.new(1, 0.3, 1) * e, CFrame = ici(x, 6.95, 0.85), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+			part({ Name = "PiedPanneau", Size = Vector3.new(0.5, 10.8, 0.5) * e, CFrame = ici(x, 5.4, 0.45), Material = Enum.Material.SmoothPlastic, Color = NOIR_P, Parent = groupe })
 		end
 	else
 		-- socle : dalle de pierre et deux blocs sous les poteaux
@@ -2391,13 +2391,15 @@ local function creerPanneauAmelioration(modele, cf, couleur, genre, echelle)
 		end
 	end
 	-- planche et cadre doré (quatre baguettes qui se touchent)
-	local planche = part({ Name = "Panneau", Size = Vector3.new(10.4, 7.2, 0.5) * e, CFrame = cfPlanche, Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(140, 98, 62), Parent = groupe })
+	local planche = part({ Name = "Panneau", Size = Vector3.new(10.4, 7.2, 0.5) * e, CFrame = cfPlanche, Material = simple and Enum.Material.SmoothPlastic or Enum.Material.WoodPlanks,
+		Color = simple and Color3.fromRGB(32, 26, 44) or Color3.fromRGB(140, 98, 62), Parent = groupe })
+	local couleurCadre = simple and NOIR_P or OR
+	local matiereCadre = simple and Enum.Material.SmoothPlastic or Enum.Material.Metal
 	for _, y in { -3.75, 3.75 } do
-		part({ Name = "Cadre", Size = Vector3.new(11.2, 0.4, 0.7) * e, CFrame = cfPlanche * CFrame.new(0, y * e, 0), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+		part({ Name = "Cadre", Size = Vector3.new(11.2, 0.4, 0.7) * e, CFrame = cfPlanche * CFrame.new(0, y * e, 0), Material = matiereCadre, Color = couleurCadre, Parent = groupe })
 	end
 	for _, x in { -5.4, 5.4 } do
-		part({ Name = "Cadre", Size = Vector3.new(0.4, 7.9, 0.7) * e, CFrame = cfPlanche * CFrame.new(x * e, 0, 0), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
+		part({ Name = "Cadre", Size = Vector3.new(0.4, 7.9, 0.7) * e, CFrame = cfPlanche * CFrame.new(x * e, 0, 0), Material = matiereCadre, Color = couleurCadre, Parent = groupe })
 	end
 	-- (plus de petit toit ni d'emblème rond au-dessus : panneau simple comme avant, demandé)
 	-- point invisible en haut de la planche : étincelles quand on achète, petite lueur quand on peut acheter
@@ -3509,9 +3511,9 @@ local function construireBase(i)
 	local panneaux = {
 		-- (petits panneaux simples de chaque côté de l'entrée de l'enclos, contre la clôture, en V vers l'entrée : ton schéma)
 		-- (plus gros, droits devant la clôture, de chaque côté de l'entrée : ton schéma)
-		coin = creerPanneauAmelioration(modele, face(23, -112.2, Vector3.new(-1, 0, 0)), Color3.fromRGB(255, 190, 80), "pets", 0.85),
-		vitesse = creerPanneauAmelioration(modele, face(23, -88.8, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse", 0.85),
-		machine = creerPanneauAmelioration(modele, face(47.5, -56.5, Vector3.new(-0.94, 0, -0.34).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.85), -- (à droite du plateau, tourné vers le chemin, devant les présentoirs) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
+		coin = creerPanneauAmelioration(modele, face(23, -111.5, Vector3.new(-1, 0, 0)), Color3.fromRGB(255, 190, 80), "pets", 0.8),
+		vitesse = creerPanneauAmelioration(modele, face(23, -90, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
+		machine = creerPanneauAmelioration(modele, face(45, -52.5, Vector3.new(-1, 0, 0)), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (au bout du chemin, à droite, après les présentoirs : rien ne le cache) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 

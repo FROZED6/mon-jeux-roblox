@@ -223,8 +223,9 @@ local function construireGalerie(base)
 		-- (rapprochés du chemin de la machine : juste au bord de ses bordures)
 		-- (écartés vers les côtés : le chemin du milieu est plus large)
 		-- (plus serrés le long de chaque rangée : demandé)
-		Vector3.new(21, 0, -79.8), Vector3.new(19, 0, -52.2), Vector3.new(30.5, 0, -79.8),
-		Vector3.new(28.5, 0, -52.2), Vector3.new(40, 0, -79.8), Vector3.new(38, 0, -52.2),
+		-- (descendus de 5 vers l'entrée de la base, loin de la machine : ton schéma)
+		Vector3.new(16, 0, -79.8), Vector3.new(14, 0, -52.2), Vector3.new(25.5, 0, -79.8),
+		Vector3.new(23.5, 0, -52.2), Vector3.new(35, 0, -79.8), Vector3.new(33, 0, -52.2),
 	}
 	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}
