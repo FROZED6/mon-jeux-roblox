@@ -165,17 +165,12 @@ local function construireGalerie(base)
 	end
 	local MARBRE = Color3.fromRGB(238, 232, 222)
 	local OR = Color3.fromRGB(240, 190, 60)
-	-- 6 piliers à droite de l'allée, collés au chemin (nouveau schéma) : 2 rangées de 3
+	-- ton schéma (carrés blancs) : les 6 présentoirs de chaque côté du chemin de la machine à pierres,
+	-- 3 entre l'enclos et le chemin, 3 de l'autre côté du chemin
 	local PLACES = {
-		Vector3.new(-21, 0, -59), Vector3.new(-34, 0, -59), Vector3.new(-47, 0, -59),
-		Vector3.new(-21, 0, -76), Vector3.new(-34, 0, -76), Vector3.new(-47, 0, -76),
+		Vector3.new(19, 0, -78.5), Vector3.new(16, 0, -52.5), Vector3.new(31, 0, -78.5),
+		Vector3.new(28, 0, -52.5), Vector3.new(43, 0, -78.5), Vector3.new(40, 0, -52.5),
 	}
-	-- dallage de marbre sous les piliers, avec des joints sombres
-	bloc("DallageGalerie", Vector3.new(42, 0.14, 34), CFrame.new(-34, 0.07, -67.5), Color3.fromRGB(242, 240, 236), Enum.Material.Marble)
-	for _, x in { -27.5, -40.5 } do
-		bloc("Joint", Vector3.new(0.3, 0.16, 34), CFrame.new(x, 0.08, -67.5), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
-	end
-	bloc("Joint", Vector3.new(42, 0.16, 0.3), CFrame.new(-34, 0.08, -67.5), Color3.fromRGB(60, 58, 64), Enum.Material.SmoothPlastic)
 	local GRIS = Color3.fromRGB(64, 62, 72)
 	local emplacements = {}
 	for k = 1, Config.PRESENTOIRS do

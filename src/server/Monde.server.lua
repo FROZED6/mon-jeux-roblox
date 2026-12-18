@@ -3259,24 +3259,21 @@ local function construireBase(i)
 	local function tourne(a)
 		return CFrame.Angles(0, math.rad(a), 0)
 	end
-	-- ton schéma : deux rangées de panneaux le long du chemin de la machine à pierres.
-	-- À gauche (entre l'enclos et le chemin), tournés vers le chemin : pets, vitesse, piliers.
-	-- À droite (entre le chemin et l'allée), tournés vers le chemin : machine, puis COMING SOON.
-	local Z_GAUCHE, Z_DROITE = -79, -52
-	local function face(x, z, versZ)
+	-- ton schéma (traits orange) : panneau des pets au coin de l'enclos, vitesse devant l'entrée de l'enclos,
+	-- machine juste à côté de la machine à pierres ; piliers à sa place habituelle
+	local function face(x, z, direction)
 		local position = Vector3.new(x, 1, z)
-		return repere * CFrame.lookAt(position, position + Vector3.new(0, 0, versZ))
+		return repere * CFrame.lookAt(position, position + direction)
 	end
-	local _ = tourne
 	local panneaux = {
-		coin = creerPanneauAmelioration(modele, face(45, Z_GAUCHE, 1), Color3.fromRGB(255, 190, 80), "pets"),
-		vitesse = creerPanneauAmelioration(modele, face(31.5, Z_GAUCHE, 1), Color3.fromRGB(90, 200, 255), "vitesse"),
-		piliers = creerPanneauAmelioration(modele, face(18, Z_GAUCHE, 1), Color3.fromRGB(255, 225, 120), "piliers"),
-		machine = creerPanneauAmelioration(modele, face(44, Z_DROITE, -1), Color3.fromRGB(190, 120, 255), "machine"),
+		coin = creerPanneauAmelioration(modele, repere * CFrame.new(19, 1, -110) * tourne(60), Color3.fromRGB(255, 190, 80), "pets"),
+		vitesse = creerPanneauAmelioration(modele, face(15, -93, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse"),
+		machine = creerPanneauAmelioration(modele, face(53, -49, Vector3.new(-0.5, 0, -1).Unit), Color3.fromRGB(190, 120, 255), "machine"),
+		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
 	do
-		local bientot = creerPanneauAmelioration(modele, face(30.5, Z_DROITE, -1), Color3.fromRGB(150, 150, 170), "bientot")
+		local bientot = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(150, 150, 170), "bientot")
 		bientot.afficher("COMING SOON", "Nouvelle amélioration", "Bientôt disponible !", nil)
 		bientot.activer(false)
 		bientot.prix.Text = "BIENTÔT"
@@ -3300,11 +3297,12 @@ local function construireBase(i)
 	local function rondCash(nom, hauteur, diametre, cf, couleur, matiere)
 		return blocCash(nom, Vector3.new(hauteur, diametre, diametre), cf * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere, Enum.PartType.Cylinder)
 	end
-	-- Machine à cash : un coffre-fort de banque sur un socle rond, réservoir de verre plein de pièces au-dessus,
-	-- roue de coffre sur le côté, écran encadré d'or, plateau doré où les billets s'empilent devant.
-	rondCash("SocleCash", 0.8, 15, CFrame.new(0, 1.4, 0), Color3.fromRGB(120, 116, 112), Enum.Material.Slate)
-	rondCash("BordSocleCash", 0.3, 15.4, CFrame.new(0, 1.85, 0), OR_C, Enum.Material.Metal)
-	rondCash("DalleCash", 0.12, 13.4, CFrame.new(0, 1.86, 0), VERT_CLAIR, Enum.Material.Marble)
+	-- Machine à cash simple et clean : un coffre vert au dessus arrondi sur un socle carré, deux bandes dorées,
+	-- un écran encadré d'or et le plateau doré où les billets s'empilent devant.
+	-- socle carré tout simple (dalle claire et liseré doré)
+	blocCash("SocleCash", Vector3.new(13, 0.8, 13), CFrame.new(0, 1.4, 0), Color3.fromRGB(120, 116, 112), Enum.Material.Slate)
+	blocCash("BordSocleCash", Vector3.new(13.4, 0.3, 13.4), CFrame.new(0, 1.85, 0), OR_C, Enum.Material.Metal)
+	blocCash("DalleCash", Vector3.new(12, 0.12, 12), CFrame.new(0, 1.9, 0), VERT_CLAIR, Enum.Material.Marble)
 	blocCash("MarcheCash", Vector3.new(6, 0.5, 2), CFrame.new(0, 1.25, -7.6), Color3.fromRGB(130, 126, 120), Enum.Material.Slate)
 	blocCash("NezMarcheCash", Vector3.new(6.2, 0.15, 0.3), CFrame.new(0, 1.55, -8.55), OR_C, Enum.Material.Metal)
 	-- corps du coffre et dessus arrondi
@@ -3312,16 +3310,6 @@ local function construireBase(i)
 	blocCash("DessusCash", Vector3.new(9, 6, 6), CFrame.new(0, 8.3, 1), VERT_C, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 	for _, y in { 2.3, 8.25 } do
 		blocCash("BandeOrCash", Vector3.new(9.4, 0.4, 6.4), CFrame.new(0, y, 1), OR_C, Enum.Material.Metal)
-	end
-	for _, x in { -4.55, 4.55 } do
-		for _, z in { -2.05, 4.05 } do
-			blocCash("CoinOrCash", Vector3.new(0.5, 6.4, 0.5), CFrame.new(x, 5.1, z), OR_C, Enum.Material.Metal)
-		end
-	end
-	for k = 0, 6 do
-		for _, y in { 2.3, 8.25 } do
-			blocCash("RivetCash", Vector3.new(0.35, 0.35, 0.35), CFrame.new(-3.6 + k * 1.2, y, -2.25), Color3.fromRGB(255, 226, 130), Enum.Material.Metal, Enum.PartType.Ball)
-		end
 	end
 	-- écran encadré d'or
 	blocCash("CadreEcranCash", Vector3.new(6.6, 3.6, 0.2), CFrame.new(0, 6.2, -2.02), OR_C, Enum.Material.Metal)
@@ -3391,77 +3379,7 @@ local function construireBase(i)
 		end
 		pileCash.Transparency = 1
 	end
-	-- roue de coffre-fort sur le côté droit
-	blocCash("PlaqueRoueCash", Vector3.new(0.2, 3.8, 3.8), CFrame.new(4.85, 5.2, 1), Color3.fromRGB(24, 80, 54), Enum.Material.Metal, Enum.PartType.Cylinder)
-	for k = 0, 11 do
-		local a = k / 12 * math.pi * 2
-		blocCash("JanteRoueCash", Vector3.new(0.4, 0.4, 0.4), CFrame.new(5.05, 5.2 + math.sin(a) * 1.5, 1 + math.cos(a) * 1.5), OR_C, Enum.Material.Metal, Enum.PartType.Ball)
-	end
-	for k = 0, 2 do
-		blocCash("RayonRoueCash", Vector3.new(0.25, 3, 0.25), CFrame.new(5.05, 5.2, 1) * CFrame.Angles(k * math.pi / 3, 0, 0), OR_C, Enum.Material.Metal)
-	end
-	blocCash("MoyeuRoueCash", Vector3.new(0.8, 0.8, 0.8), CFrame.new(5.15, 5.2, 1), Color3.fromRGB(255, 226, 130), Enum.Material.Metal, Enum.PartType.Ball)
-	-- réservoir de verre rempli de pièces, avec tuyaux dorés et grosse pièce « $ » lumineuse au sommet
-	rondCash("BaseReservoir", 0.6, 5, CFrame.new(0, 11.2, 1), OR_C, Enum.Material.Metal)
-	local reservoir = rondCash("Reservoir", 4, 4.4, CFrame.new(0, 13.5, 1), Color3.fromRGB(220, 250, 235), Enum.Material.Glass)
-	reservoir.Transparency = 0.55
-	local hasardCash = Random.new(i * 7)
-	for k = 1, 16 do
-		local r = hasardCash:NextNumber(0, 1.5)
-		local a = hasardCash:NextNumber(0, math.pi * 2)
-		rondCash("PieceReservoir", 0.22, 1.1, CFrame.new(math.cos(a) * r, 11.7 + k * 0.13, 1 + math.sin(a) * r)
-			* CFrame.Angles(hasardCash:NextNumber(-0.5, 0.5), 0, hasardCash:NextNumber(-0.5, 0.5)), OR_C, Enum.Material.Metal)
-	end
-	rondCash("CouvercleReservoir", 0.5, 5, CFrame.new(0, 15.75, 1), OR_C, Enum.Material.Metal)
-	local embleme = blocCash("EmblemeCash", Vector3.new(0.5, 3, 3), CFrame.new(0, 17.8, 1) * CFrame.Angles(0, math.rad(90), 0), VERT_CLAIR, Enum.Material.Neon, Enum.PartType.Cylinder)
-	blocCash("BordEmblemeCash", Vector3.new(0.3, 3.4, 3.4), CFrame.new(0, 17.8, 1) * CFrame.Angles(0, math.rad(90), 0), OR_C, Enum.Material.Metal, Enum.PartType.Cylinder)
-	blocCash("TigeEmblemeCash", Vector3.new(0.4, 1.2, 0.4), CFrame.new(0, 16.4, 1), OR_C, Enum.Material.Metal)
-	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
-		local g = Instance.new("SurfaceGui")
-		g.Face = face
-		g.LightInfluence = 0
-		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		g.PixelsPerStud = 40
-		g.Parent = embleme
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.LuckiestGuy
-		t.TextScaled = true
-		t.Text = "$"
-		t.TextColor3 = Color3.fromRGB(255, 236, 150)
-		t.Parent = g
-	end
-	local lueurCash = Instance.new("PointLight")
-	lueurCash.Color = VERT_CLAIR
-	lueurCash.Range = 18
-	lueurCash.Brightness = 1.4
-	lueurCash.Parent = embleme
-	local brillant = Instance.new("ParticleEmitter")
-	brillant.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	brillant.Color = ColorSequence.new(OR_C)
-	brillant.LightEmission = 1
-	brillant.Size = NumberSequence.new(0.5, 0)
-	brillant.Lifetime = NumberRange.new(1, 1.6)
-	brillant.Speed = NumberRange.new(1, 2)
-	brillant.Rate = 4
-	brillant.Parent = reservoir
-	for _, x in { -3.4, 3.4 } do
-		blocCash("TuyauCash", Vector3.new(3.6, 0.6, 0.6), CFrame.new(x, 10.6, 3.2) * CFrame.Angles(0, 0, math.rad(90)), OR_C, Enum.Material.Metal, Enum.PartType.Cylinder)
-		blocCash("CoudeTuyauCash", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x, 12.4, 3.2), OR_C, Enum.Material.Metal, Enum.PartType.Ball)
-		blocCash("TuyauHautCash", Vector3.new(math.abs(x) - 1.8, 0.6, 0.6), CFrame.new(x / 2 + (x > 0 and 0.9 or -0.9), 12.4, 3.2), OR_C, Enum.Material.Metal)
-	end
-	-- deux petites lampes vertes sur poteau aux coins avant
-	for _, x in { -5.6, 5.6 } do
-		blocCash("PoteauLampeCash", Vector3.new(0.4, 6.5, 0.4), CFrame.new(x, 5.1, -4.6), Color3.fromRGB(40, 44, 48), Enum.Material.Metal)
-		local boule = blocCash("LampeCash", Vector3.new(1.1, 1.1, 1.1), CFrame.new(x, 8.7, -4.6), VERT_CLAIR, Enum.Material.Neon, Enum.PartType.Ball)
-		local l = Instance.new("PointLight")
-		l.Color = VERT_CLAIR
-		l.Range = 9
-		l.Brightness = 0.8
-		l.Parent = boule
-		blocCash("ChapeauLampeCash", Vector3.new(1.4, 0.3, 1.4), CFrame.new(x, 9.35, -4.6), OR_C, Enum.Material.Metal)
-	end
+	-- (plus de roue, de réservoir, de tuyaux, d'emblème ni de lampes : machine simple et clean, demandé)
 	local guiCash = Instance.new("SurfaceGui")
 	guiCash.Face = Enum.NormalId.Front
 	guiCash.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
