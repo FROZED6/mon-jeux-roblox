@@ -2,28 +2,26 @@
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
--- ===== Tourbillons des portails (OBBY, ARENA, BACK) : les deux bras en spirale tournent sans arrêt =====
-local spirales = {}
-local function ajouterSpirale(m)
-	if m:IsA("Model") then
-		spirales[m] = m:GetPivot()
+-- ===== Tourbillons des portails (OBBY, ARENA, BACK) : les disques en dégradé tournent (lisse, aucune pièce visible) =====
+local degrades = {}
+local function ajouterDegrade(g)
+	if g:IsA("UIGradient") then
+		degrades[g] = g:GetAttribute("Vitesse") or 40
 	end
 end
-for _, m in CollectionService:GetTagged("SpiralePortail") do
-	ajouterSpirale(m)
+for _, g in CollectionService:GetTagged("DegradePortail") do
+	ajouterDegrade(g)
 end
-CollectionService:GetInstanceAddedSignal("SpiralePortail"):Connect(ajouterSpirale)
-CollectionService:GetInstanceRemovedSignal("SpiralePortail"):Connect(function(m)
-	spirales[m] = nil
+CollectionService:GetInstanceAddedSignal("DegradePortail"):Connect(ajouterDegrade)
+CollectionService:GetInstanceRemovedSignal("DegradePortail"):Connect(function(g)
+	degrades[g] = nil
 end)
-RunService.RenderStepped:Connect(function()
-	local camera = workspace.CurrentCamera
-	local t = os.clock()
-	for m, depart in spirales do
-		if not m.Parent then
-			spirales[m] = nil
-		elseif not camera or (camera.CFrame.Position - depart.Position).Magnitude < 250 then
-			m:PivotTo(depart * CFrame.Angles(0, 0, -t * (m:GetAttribute("Vitesse") or 1.5)))
+RunService.RenderStepped:Connect(function(dt)
+	for g, vitesse in degrades do
+		if not g.Parent then
+			degrades[g] = nil
+		elseif vitesse ~= 0 then
+			g.Rotation = (g.Rotation + vitesse * dt) % 360
 		end
 	end
 end)

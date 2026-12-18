@@ -914,45 +914,60 @@ local function creerPortail(cf, couleur, texte, parent, couleur2)
 		morceau({ Name = "PiedAnneau", Size = Vector3.new(1.6, 1.3, 1.6), CFrame = cf * CFrame.new(x, 2.15, 0), Material = Enum.Material.Marble, Color = MARBRE })
 		morceau({ Name = "BaguePied", Size = Vector3.new(1.8, 0.3, 1.8), CFrame = cf * CFrame.new(x, 1.65, 0), Material = Enum.Material.Metal, Color = OR })
 	end
-	-- le passage : un VRAI tourbillon. Un fond sombre, une lueur, et deux bras en spirale de deux couleurs
-	-- (rouge et bleu pour l'OBBY) qui tournent sans arrêt (animés chez chaque joueur : ZonesHolo.client).
+	-- le passage : un fond sombre et un tourbillon lisse de deux couleurs (rouge et bleu pour l'OBBY)
 	couleur2 = couleur2 or couleur:Lerp(Color3.new(1, 1, 1), 0.4)
 	local fond = morceau({ Name = "FondPortail", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 11.6, 11.6), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
 		Material = Enum.Material.Glass, Color = couleur:Lerp(couleur2, 0.5):Lerp(Color3.new(0, 0, 0), 0.7), Transparency = 0.15, CanCollide = false })
 	fond.CastShadow = false
 	local disque = morceau({ Name = "Tourbillon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 11.4, 11.4), CFrame = cf * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.rad(90), 0),
-		Material = Enum.Material.Neon, Color = couleur:Lerp(couleur2, 0.5), Transparency = 0.82, CanCollide = false })
-	local spirale = Instance.new("Model")
-	spirale.Name = "Spirale"
-	spirale.Parent = modele
-	local BRAS, PAS = 26, 0.42
-	for bras = 0, 1 do
-		local couleurBras = bras == 0 and couleur or couleur2
-		for k = 1, BRAS do
-			local r = 0.35 + k / BRAS * 5.1
-			local a = k * PAS + bras * math.pi
-			local suivantA = (k + 1) * PAS + bras * math.pi
-			local suivantR = 0.35 + (k + 1) / BRAS * 5.1
-			local p1 = Vector3.new(math.cos(a) * r, math.sin(a) * r, 0)
-			local p2 = Vector3.new(math.cos(suivantA) * suivantR, math.sin(suivantA) * suivantR, 0)
-			local milieu = (p1 + p2) / 2
-			local angle = math.atan2(p2.Y - p1.Y, p2.X - p1.X)
-			for _, cote in { -1, 1 } do
-				local p = bloc({ Name = "BrasSpirale", Size = Vector3.new((p2 - p1).Magnitude + 0.12, 0.35 + k / BRAS * 0.9, 0.06),
-					CFrame = cf * CFrame.new(milieu.X, Y0 + milieu.Y, cote * 0.2) * CFrame.Angles(0, 0, angle), Material = Enum.Material.Neon,
-					Color = couleurBras:Lerp(Color3.new(1, 1, 1), (1 - k / BRAS) * 0.6), Transparency = 0.05 + (1 - k / BRAS) * 0.35, CanCollide = false, Parent = spirale })
-				p.CastShadow = false
-			end
+		Material = Enum.Material.Neon, Color = couleur:Lerp(couleur2, 0.5), Transparency = 0.9, CanCollide = false })
+	-- tourbillon LISSE (aucune pièce visible) : des disques dessinés en dégradé de deux couleurs, les uns dans les autres,
+	-- qui tournent en sens inverse (animés chez chaque joueur : ZonesHolo.client), de plus en plus clairs vers le centre
+	local voile = bloc({ Name = "VoilePortail", Size = Vector3.new(11.4, 11.4, 0.5), CFrame = cf * CFrame.new(0, Y0, 0), Transparency = 1, CanCollide = false,
+		CanQuery = false, Parent = modele })
+	local COUCHES = {
+		{ taille = 1, vitesse = 40, transparence = 0.12, blanc = 0 },
+		{ taille = 0.78, vitesse = -65, transparence = 0.2, blanc = 0.12 },
+		{ taille = 0.56, vitesse = 95, transparence = 0.25, blanc = 0.3 },
+		{ taille = 0.34, vitesse = -140, transparence = 0.3, blanc = 0.55 },
+		{ taille = 0.14, vitesse = 0, transparence = 0.15, blanc = 0.9 },
+	}
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(512, 512)
+		gui.LightInfluence = 0
+		gui.Brightness = 1.6
+		gui.MaxDistance = 300
+		gui.Parent = voile
+		for _, c in COUCHES do
+			local rond = Instance.new("Frame")
+			rond.AnchorPoint = Vector2.new(0.5, 0.5)
+			rond.Position = UDim2.fromScale(0.5, 0.5)
+			rond.Size = UDim2.fromScale(c.taille, c.taille)
+			rond.BackgroundColor3 = Color3.new(1, 1, 1)
+			rond.BorderSizePixel = 0
+			rond.Parent = gui
+			local coin = Instance.new("UICorner")
+			coin.CornerRadius = UDim.new(0.5, 0)
+			coin.Parent = rond
+			local a1 = couleur:Lerp(Color3.new(1, 1, 1), c.blanc)
+			local a2 = couleur2:Lerp(Color3.new(1, 1, 1), c.blanc)
+			local degrade = Instance.new("UIGradient")
+			degrade.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, a1), ColorSequenceKeypoint.new(0.25, a1:Lerp(a2, 0.5)), ColorSequenceKeypoint.new(0.5, a2),
+				ColorSequenceKeypoint.new(0.75, a1:Lerp(a2, 0.5)), ColorSequenceKeypoint.new(1, a1),
+			})
+			degrade.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, c.transparence), NumberSequenceKeypoint.new(0.5, math.min(1, c.transparence + 0.25)), NumberSequenceKeypoint.new(1, c.transparence),
+			})
+			degrade.Rotation = math.random(0, 359)
+			degrade:SetAttribute("Vitesse", face == Enum.NormalId.Front and c.vitesse or -c.vitesse)
+			degrade.Parent = rond
+			game:GetService("CollectionService"):AddTag(degrade, "DegradePortail")
 		end
 	end
-	-- petit cœur blanc lumineux au centre (petit : plus de grand cercle pâle)
-	for _, cote in { -1, 1 } do
-		bloc({ Name = "CoeurSpirale", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, 1.1, 1.1), CFrame = cf * CFrame.new(0, Y0, cote * 0.22) * CFrame.Angles(0, math.rad(90), 0),
-			Material = Enum.Material.Neon, Color = Color3.new(1, 1, 1), Transparency = 0.1, CanCollide = false, Parent = spirale })
-	end
-	spirale.WorldPivot = cf * CFrame.new(0, Y0, 0)
-	spirale:SetAttribute("Vitesse", 1.6)
-	game:GetService("CollectionService"):AddTag(spirale, "SpiralePortail")
 	local particules = Instance.new("ParticleEmitter")
 	particules.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	particules.Color = ColorSequence.new(couleur:Lerp(Color3.new(1, 1, 1), 0.3), couleur2:Lerp(Color3.new(1, 1, 1), 0.3))
