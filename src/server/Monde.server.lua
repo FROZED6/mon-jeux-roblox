@@ -2159,7 +2159,7 @@ local function formaterPrix(n)
 end
 
 -- panneau d'amélioration : socle en pierre, deux poteaux en bois avec boules dorées, grande planche encadrée d'or,
--- petit toit aux couleurs de l'amélioration et un emblème rond qui tourne au-dessus.
+-- (plus de toit ni d'emblème au-dessus : design simple d'avant).
 -- L'écran montre le titre, le niveau avec une barre, l'effet, et un gros bouton prix (vert, ou doré quand c'est MAX).
 local function creerPanneauAmelioration(modele, cf, couleur, genre)
 	local bois = Color3.fromRGB(96, 64, 40)
@@ -2188,21 +2188,10 @@ local function creerPanneauAmelioration(modele, cf, couleur, genre)
 	for _, x in { -5.4, 5.4 } do
 		part({ Name = "Cadre", Size = Vector3.new(0.4, 7.9, 0.7), CFrame = cf * CFrame.new(x, 7.2, 0), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
 	end
-	-- petit toit en deux pentes, de la couleur de l'amélioration
-	for _, cote in { -1, 1 } do
-		part({ Name = "Toit", Size = Vector3.new(6.4, 0.45, 2.2), CFrame = cf * CFrame.new(cote * 2.85, 11.85, 0.2) * CFrame.Angles(0, 0, math.rad(-cote * 18)),
-			Material = Enum.Material.SmoothPlastic, Color = couleur, Parent = groupe })
-	end
-	part({ Name = "Faitage", Size = Vector3.new(0.8, 0.5, 2.3), CFrame = cf * CFrame.new(0, 12.75, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
-	-- emblème : un disque coloré qui tourne doucement au-dessus du toit (lumineux quand on peut acheter)
-	-- emblème : un médaillon planté sur le faîtage par un pied doré (il ne flotte plus), il brille un peu
-	-- quand on peut acheter l'amélioration
-	part({ Name = "PiedEmbleme", Size = Vector3.new(0.7, 1.1, 0.7), CFrame = cf * CFrame.new(0, 13.4, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
-	part({ Name = "BaseEmbleme", Size = Vector3.new(1.4, 0.3, 1.1), CFrame = cf * CFrame.new(0, 13.05, 0.2), Material = Enum.Material.Metal, Color = OR, Parent = groupe })
-	local embleme = part({ Name = "Embleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.3, 2.3),
-		CFrame = cf * CFrame.new(0, 15.2, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Neon, Color = couleur, CanCollide = false, Parent = groupe })
-	part({ Name = "BordEmbleme", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.8, 2.8),
-		CFrame = cf * CFrame.new(0, 15.2, 0.2) * CFrame.Angles(0, math.rad(90), 0), Material = Enum.Material.Metal, Color = OR, CanCollide = false, Parent = groupe })
+	-- (plus de petit toit ni d'emblème rond au-dessus : panneau simple comme avant, demandé)
+	-- point invisible en haut de la planche : étincelles quand on achète, petite lueur quand on peut acheter
+	local embleme = part({ Name = "PointEtincelles", Size = Vector3.new(1, 1, 1), CFrame = cf * CFrame.new(0, 11.2, 0.6), Transparency = 1, CanCollide = false,
+		CanQuery = false, CanTouch = false, Parent = groupe })
 	local lueur = Instance.new("PointLight")
 	lueur.Color = couleur
 	lueur.Range = 7
