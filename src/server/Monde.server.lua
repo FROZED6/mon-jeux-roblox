@@ -2137,8 +2137,8 @@ local chemins = Instance.new("Model")
 chemins.Name = "Chemins"
 chemins.Parent = carte
 do
-	local PIERRE_CHEMIN = Color3.fromRGB(168, 163, 155)
-	local BORDURE = Color3.fromRGB(105, 100, 96)
+	local PIERRE_CHEMIN = Color3.fromRGB(134, 130, 124) -- (20 % plus foncé)
+	local BORDURE = Color3.fromRGB(84, 80, 77)
 	local hauteurMarches = HAUT_PLACE - SOL
 	for _, e in ENTREES do
 		local a = math.rad(e)
@@ -2151,13 +2151,13 @@ do
 		local largeurMarches = 2 * math.sin(math.rad(ECART_PILIER)) * (RAYON_PLACE + 1.5) - 3.4
 		local debutPalier = RAYON_PLACE - 3
 		part({ Name = "Palier", Size = Vector3.new(largeurMarches, hauteurMarches + 1, 8.5), CFrame = repereA(debutPalier + 4.25, SOL + (hauteurMarches - 1) / 2 + 0.02),
-			Material = Enum.Material.Slate, Color = Color3.fromRGB(150, 145, 140), Parent = chemins })
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(120, 116, 112), Parent = chemins })
 		local debut = debutPalier + 8.5
 		for m = 1, 3 do
 			local haut = SOL + hauteurMarches * (4 - m) / 4
 			local epaisseur = haut - SOL + 1
 			part({ Name = "Marche", Size = Vector3.new(largeurMarches + m * 1.2, epaisseur, 2.4), CFrame = repereA(debut + (m - 0.5) * 2.4 - 0.05, haut - epaisseur / 2),
-				Material = Enum.Material.Slate, Color = m % 2 == 0 and Color3.fromRGB(135, 130, 126) or Color3.fromRGB(125, 120, 116), Parent = chemins })
+				Material = Enum.Material.Slate, Color = m % 2 == 0 and Color3.fromRGB(108, 104, 101) or Color3.fromRGB(100, 96, 93), Parent = chemins })
 		end
 		debut += 7.2 - 6.4
 		-- le chemin lui-même, de la dernière marche jusqu'au bord de la route
@@ -2321,12 +2321,12 @@ for i = 0, SEGMENTS - 1 do
 	local repereRoute = CFrame.lookAt(centre, centre + Vector3.new(math.cos(a), 0, -math.sin(a)))
 	-- chemin de pierre comme les autres allées : pavés au milieu, bandes de terre battue, bordures en pierre plate
 	part({ Name = "Route", Size = Vector3.new(LARGEUR_ROUTE - 7, 1, longueur), CFrame = repereRoute + Vector3.new(0, -0.35, 0),
-		Material = Enum.Material.Cobblestone, Color = (i % 3 == 0) and Color3.fromRGB(184, 178, 168) or Color3.fromRGB(178, 172, 162), Parent = route })
+		Material = Enum.Material.Cobblestone, Color = (i % 3 == 0) and Color3.fromRGB(147, 142, 134) or Color3.fromRGB(142, 138, 130), Parent = route })
 	for _, cote in { -1, 1 } do
 		part({ Name = "Route", Size = Vector3.new(3.5, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 - 1.75), -0.37, 0),
 			Material = Enum.Material.Ground, Color = Color3.fromRGB(150, 118, 82), Parent = route })
 		part({ Name = "BordureRoute", Size = Vector3.new(1.2, 1, longueur), CFrame = repereRoute * CFrame.new(cote * (LARGEUR_ROUTE / 2 + 0.6), -0.3, 0),
-			Material = Enum.Material.Slate, Color = Color3.fromRGB(140, 134, 128), Parent = route })
+			Material = Enum.Material.Slate, Color = Color3.fromRGB(112, 107, 102), Parent = route })
 	end
 end
 
