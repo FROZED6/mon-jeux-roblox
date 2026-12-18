@@ -360,7 +360,9 @@ dossierOeufs.Parent = ReplicatedStorage
 local MOTS_DECOR = { "wall", "mur", "floor", "sol", "door", "porte", "window", "fenetre", "fenêtre", "stair", "escalier", "roof", "toit",
 	"fence", "cloture", "clôture", "table", "chair", "chaise", "bed", "lit", "shelf", "etagere", "étagère", "cabinet", "sofa", "couch",
 	"beam", "poutre", "pillar", "pilier", "plank", "planche", "tile", "brick", "brique", "rock", "roche", "tree", "arbre", "bush", "grass",
-	"house", "maison", "building", "bench", "banc", "desk", "bureau", "counter", "comptoir", "wardrobe", "armoire", "big" }
+	"house", "maison", "building", "bench", "banc", "desk", "bureau", "counter", "comptoir", "wardrobe", "armoire", "big",
+	-- les pierres et cailloux ne sont pas des objets de pilier (ce sont les pierres qu'on ouvre) : décor seulement
+	"stone", "pierre", "pebble", "boulder", "rocher", "caillou", "minerai", "geode", "géode", "cliff", "falaise" }
 local function estDecor(nom)
 	local n = minuscule(nom)
 	for _, mot in MOTS_DECOR do
@@ -472,7 +474,9 @@ for _, pack in packsObjets do
 			nbEffets += 1
 			continue
 		end
-		if estDecor(objet.Name) or estDecor(pack.Name) and #objets == 1 then
+		local nPack = minuscule(pack.Name)
+		local packDePierres = nPack:find("rock", 1, true) or nPack:find("stone", 1, true) or nPack:find("pierre", 1, true) or nPack:find("roche", 1, true)
+		if estDecor(objet.Name) or (estDecor(pack.Name) and #objets == 1) or packDePierres then
 			local copieDecor = copier(objet)
 			copieDecor.Parent = dossierDecor
 			decor += 1

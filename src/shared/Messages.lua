@@ -9,6 +9,7 @@ local Messages = {}
 local ecran = nil
 local affiches = {}
 local MAX = 4
+local placer -- défini plus bas
 
 local function obtenirEcran()
 	if ecran and ecran.Parent then
@@ -52,15 +53,23 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+local ECART = 0.06
+placer = function()
+	local n = #affiches
+	for i, l in affiches do
+		if l.Parent then
+			local base = l:GetAttribute("Base") or 0.4
+			-- en haut de l'écran (pendant l'apparition d'un pet) les anciens descendent, sinon ils montent
+			local sens = base < 0.2 and 1 or -1
+			tween(l, 0.2, { Position = UDim2.fromScale(0.5, base + sens * (n - i) * ECART) })
+		end
+	end
+end
+
 -- afficherMorceaux({ { texte = "...", couleur = c, couleur2 = c2?, contour = c3?, arcenciel = bool? }, ... }, duree)
 -- Chaque morceau a sa propre couleur et son propre contour (nom du pet, taille, rareté...).
 function Messages.afficherMorceaux(morceaux, duree)
 	local parent = obtenirEcran()
-	for _, ancien in affiches do
-		if ancien.Parent then
-			tween(ancien, 0.2, { Position = ancien.Position - UDim2.fromScale(0, 0.055) })
-		end
-	end
 	while #affiches >= MAX do
 		local plusVieux = table.remove(affiches, 1)
 		plusVieux:Destroy()
@@ -75,6 +84,7 @@ function Messages.afficherMorceaux(morceaux, duree)
 	local guiJoueur = joueurLocal and joueurLocal:FindFirstChild("PlayerGui")
 	local revelation = guiJoueur and guiJoueur:FindFirstChild("RevelationPet", true)
 	ligne.Position = UDim2.fromScale(0.5, revelation and 0.09 or 0.4)
+	ligne:SetAttribute("Base", revelation and 0.09 or 0.4)
 	ligne.Size = UDim2.new(0.9, 0, 0, tailleTexte + 8)
 	ligne.BackgroundTransparency = 1
 	ligne.ZIndex = 50
@@ -120,6 +130,9 @@ function Messages.afficherMorceaux(morceaux, duree)
 	echelle.Parent = ligne
 	ligne.Parent = parent
 	table.insert(affiches, ligne)
+	-- chaque message a sa propre ligne, calculée depuis sa place dans la liste (le plus récent en bas) :
+	-- deux messages qui arrivent en même temps ne se superposent plus
+	placer()
 	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(duree or 3.2, function()
 		if not ligne.Parent then
@@ -134,6 +147,7 @@ function Messages.afficherMorceaux(morceaux, duree)
 			table.remove(affiches, i)
 		end
 		ligne:Destroy()
+		placer()
 	end)
 end
 

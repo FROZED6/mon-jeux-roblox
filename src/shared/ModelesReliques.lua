@@ -306,7 +306,10 @@ local function construire3D(modele, source, mutation, couleur, matiere, options)
 	local bas = cadre.Position - Vector3.new(0, nouvelle.Y / 2, 0)
 	visuel:PivotTo(CFrame.new(-bas) * visuel:GetPivot())
 	for _, d in visuel:GetDescendants() do
-		if recouvrir and (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then
+		if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") or d:IsA("Light") then
+			-- pas d'effets du pack sur les objets (le feu énorme qui cachait le pilier) : juste nos petites étincelles
+			d:Destroy()
+		elseif recouvrir and (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
@@ -387,7 +390,21 @@ function ModelesReliques.creer(rel, echelleEnPlus)
 			etincelles.SpreadAngle = Vector2.new(180, 180)
 		end
 		etincelles.Color = ColorSequence.new(mutation and mutation.couleur or Config.RARETES[Config.RARETES_RELIQUES[ordre].rarete].couleur)
-		etincelles.Rate = 3 + ordre
+		etincelles.Rate = 1 + ordre * 0.5
+		-- étincelles discrètes : petites, peu lumineuses, qui restent près de l'objet
+		local points = {}
+		local plusGrande = 0
+		for _, k in etincelles.Size.Keypoints do
+			plusGrande = math.max(plusGrande, k.Value)
+		end
+		local f = plusGrande > 0.35 and 0.35 / plusGrande or 1
+		for _, k in etincelles.Size.Keypoints do
+			table.insert(points, NumberSequenceKeypoint.new(k.Time, k.Value * f, k.Envelope * f))
+		end
+		etincelles.Size = NumberSequence.new(points)
+		etincelles.Brightness = math.min(etincelles.Brightness, 0.8)
+		etincelles.LightEmission = math.min(etincelles.LightEmission, 0.4)
+		etincelles.Speed = NumberRange.new(math.min(etincelles.Speed.Min, 1), math.min(etincelles.Speed.Max, 1.5))
 		local centre = modele:FindFirstChildWhichIsA("BasePart")
 		etincelles.Parent = centre
 	end

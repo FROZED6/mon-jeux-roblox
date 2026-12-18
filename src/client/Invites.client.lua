@@ -64,11 +64,13 @@ local function texteTouche(prompt, entree)
 	return string.upper(touche)
 end
 
+-- la carte est 25 % plus petite et posée SOUS l'objet (elle ne le cache plus)
+local K = 0.75
 local function creer(prompt, entree)
-	local gui = ui("BillboardGui", ecran, { Name = "Invite", AlwaysOnTop = true, Size = UDim2.fromOffset(250, 74), SizeOffset = Vector2.new(0, 0.2),
+	local gui = ui("BillboardGui", ecran, { Name = "Invite", AlwaysOnTop = true, Size = UDim2.fromOffset(250, 74), SizeOffset = Vector2.new(0, -1.1),
 		LightInfluence = 0, Active = true, ResetOnSpawn = false })
 	gui.Adornee = prompt.Parent
-	local echelle = ui("UIScale", gui, { Scale = 0.5 })
+	local echelle = ui("UIScale", gui, { Scale = 0.5 * K })
 
 	-- carte : fond sombre en dégradé, bord clair, ombre douce
 	local ombre = ui("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), Size = UDim2.new(1, -6, 1, -6),
@@ -133,21 +135,21 @@ local function creer(prompt, entree)
 			remplie.Size = UDim2.fromScale(0, 1)
 			remplissage = tween(remplie, prompt.HoldDuration, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Linear)
 		end
-		tween(echelle, 0.1, { Scale = 0.94 })
+		tween(echelle, 0.1, { Scale = 0.94 * K })
 	end))
 	table.insert(liens, prompt.PromptButtonHoldEnded:Connect(function()
 		if remplissage then
 			remplissage:Cancel()
 		end
 		tween(remplie, 0.15, { Size = UDim2.fromScale(0, 1) })
-		tween(echelle, 0.15, { Scale = 1 }, Enum.EasingStyle.Back)
+		tween(echelle, 0.15, { Scale = K }, Enum.EasingStyle.Back)
 	end))
 	table.insert(liens, prompt.Triggered:Connect(function()
 		-- petit éclat de lumière sur la carte
 		bord.Color = Color3.new(1, 1, 1)
 		tween(bord, 0.35, { Color = Color3.fromRGB(150, 130, 230) })
-		echelle.Scale = 1.08
-		tween(echelle, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		echelle.Scale = 1.08 * K
+		tween(echelle, 0.25, { Scale = K }, Enum.EasingStyle.Back)
 	end))
 	-- toucher / clic directement sur la carte
 	local appuye = false
@@ -165,7 +167,7 @@ local function creer(prompt, entree)
 	end))
 
 	-- apparition qui rebondit
-	tween(echelle, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(echelle, 0.3, { Scale = K }, Enum.EasingStyle.Back)
 	return function()
 		for _, l in liens do
 			l:Disconnect()
@@ -173,7 +175,7 @@ local function creer(prompt, entree)
 		if appuye then
 			prompt:InputHoldEnd()
 		end
-		tween(echelle, 0.12, { Scale = 0.5 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(echelle, 0.12, { Scale = 0.5 * K }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(0.13, function()
 			gui:Destroy()
 		end)

@@ -2949,12 +2949,14 @@ local function construireBase(i)
 		local suivant = Config.NIVEAUX_PIERRES[niveau + 1]
 		local cible = suivant or infos or Config.NIVEAUX_PIERRES[1]
 		local avance = suivant and math.clamp(luck / math.max(cout, 1), 0, 1) or 1
-		niveauEcran.Text = "PALIER " .. niveau .. (infos and ("  ·  " .. string.upper(infos.nom)) or "")
+		-- il n'y a pas de « palier 0 » à l'écran : au début (et après avoir récupéré une pierre), on montre
+		-- le palier 1 en train de se remplir ; dès qu'une pierre est prête, son palier et son nom
+		niveauEcran.Text = niveau == 0 and "PALIER 1  ·  EN COURS" or ("PALIER " .. niveau .. (infos and ("  ·  " .. string.upper(infos.nom)) or ""))
 		niveauEcran.TextColor3 = infos and infos.couleur:Lerp(Color3.new(1, 1, 1), 0.45) or Color3.fromRGB(255, 220, 140)
 		nomEcran.Text = suivant and (Config.abreger(luck) .. " / " .. Config.abreger(cout)) or "MAX"
 		TweenServiceM:Create(barre, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(avance, 0.03), 1) }):Play()
 		barre.BackgroundColor3 = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.15)
-		suivantEcran.Text = suivant and ("PROCHAIN PALIER : " .. (niveau + 1)) or "PALIER MAXIMUM !"
+		suivantEcran.Text = niveau == 0 and "PREMIÈRE PIERRE : " .. (suivant and suivant.nom or "") or (suivant and ("PROCHAIN PALIER : " .. (niveau + 1)) or "PALIER MAXIMUM !")
 		lueur.Color = cible.couleur
 		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)

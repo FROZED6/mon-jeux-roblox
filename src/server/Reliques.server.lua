@@ -289,6 +289,10 @@ local function afficher(joueur)
 				local largeur = math.clamp(math.max(tailleFinale.X, tailleFinale.Z) + 0.8, 3.2, 4.6)
 				e.dessus.Size = Vector3.new(e.dessus.Size.X, largeur, largeur)
 				e.halo.Size = Vector3.new(e.halo.Size.X, largeur + 0.3, largeur + 0.3)
+				-- il flotte un peu au-dessus du plateau et tourne sur lui-même (animé chez chaque joueur : Flottants.client)
+				modele:PivotTo(modele:GetPivot() + Vector3.new(0, 0.9, 0))
+				modele:SetAttribute("Phase", k * 1.3)
+				game:GetService("CollectionService"):AddTag(modele, "ObjetFlottant")
 				modele.Parent = e.halo.Parent
 				e.modele = modele
 				local couleur = Config.RARETES[Config.RARETES_RELIQUES[rel.r].rarete].couleur
