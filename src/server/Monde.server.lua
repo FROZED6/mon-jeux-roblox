@@ -3513,7 +3513,7 @@ local function construireBase(i)
 		-- (plus gros, droits devant la clôture, de chaque côté de l'entrée : ton schéma)
 		coin = creerPanneauAmelioration(modele, face(23, -111.5, Vector3.new(-1, 0, 0)), Color3.fromRGB(255, 190, 80), "pets", 0.8),
 		vitesse = creerPanneauAmelioration(modele, face(23, -90, Vector3.new(-1, 0, 0)), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
-		machine = creerPanneauAmelioration(modele, face(45, -52.5, Vector3.new(-1, 0, 0)), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (au bout du chemin, à droite, après les présentoirs : rien ne le cache) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
+		machine = creerPanneauAmelioration(modele, face(41, -49.5, Vector3.new(-0.8, 0, -0.6).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (descendu à droite, sur l'herbe juste après le coin de la terrace, tourné vers le chemin : ta flèche) -- (petit et simple, en diagonale à droite du plateau de la machine : ton trait orange)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
