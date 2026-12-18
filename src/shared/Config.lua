@@ -393,7 +393,7 @@ end
 -- chances affichées en toute transparence. Ce sont des Developer Products (achetables plusieurs fois) :
 -- mets leur numéro (ID) dans « id ». Tant que l'ID vaut 0, l'achat est désactivé (« Bientôt »),
 -- sauf pour l'admin dans Studio qui peut l'ouvrir gratuitement pour tester l'animation.
-Config.GALERIE = { angle = 45, rayon = 40, centre = 96 } -- demi-cercle centré sur le mur de la place, devant l'entrée à 45°
+Config.GALERIE = { angle = 45, rayon = 34, centre = 82 } -- demi-cercle centré sur le mur de la place, devant l'entrée à 45°
 Config.OEUFS_PREMIUM = {}
 Config.LISTE_OEUFS_PREMIUM = { "Aurore", "Galaxie", "Abysse" }
 do

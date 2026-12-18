@@ -2140,7 +2140,7 @@ task.spawn(function()
 	end
 	local sol = workspace:GetAttribute("HauteurPlace")
 	local angle = math.rad(22.5)
-	local position = Vector3.new(math.sin(angle) * 82, sol - 0.25, math.cos(angle) * 82)
+	local position = Vector3.new(math.sin(angle) * 70, sol - 0.25, math.cos(angle) * 70)
 	local repere = CFrame.lookAt(position, Vector3.new(0, position.Y, 0)) -- l'avant (-Z) regarde la statue
 	local modele = Instance.new("Model")
 	modele.Name = "Armurerie"
@@ -2528,7 +2528,7 @@ task.spawn(function()
 	-- tout est 30 % plus grand, comme la boutique d'œufs (l'armurerie du milieu de la place reste à la même taille)
 	modele.WorldPivot = repere
 	pcall(function()
-		modele:ScaleTo(1.3)
+		modele:ScaleTo(1.15) -- (un peu plus petite qu'avant : 1.3)
 	end)
 	for _, t in tournantes do
 		t[2] = t[1]:GetPivot()

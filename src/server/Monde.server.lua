@@ -10,7 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Sons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sons"))
 local Lanterne = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lanterne"))
 
-local RAYON_PLACE = 96 -- place du centre (rapetissée : elle était trop grande)
+local RAYON_PLACE = 82 -- place du centre (rapetissée encore de 15 % : demandé)
 local RAYON_BASES = 340 -- bases rapprochées du centre (carte beaucoup plus petite)
 local NOMBRE_BASES = 8
 local TAILLE_BASE = 240
@@ -191,7 +191,7 @@ end
 local spawn = Instance.new("SpawnLocation")
 spawn.Anchored = true
 spawn.Size = Vector3.new(10, 1, 10)
-spawn.Position = Vector3.new(0, 0, 80)
+spawn.Position = Vector3.new(0, 0, 66)
 spawn.Transparency = 1
 spawn.CanCollide = false -- invisible : on ne doit pas buter dessus
 spawn.CanQuery = false
@@ -2284,7 +2284,7 @@ task.spawn(function()
 		end
 	end
 end)
-spawn.Position = Vector3.new(0, HAUT_PLACE - 0.4, 80) -- à fleur du sol
+spawn.Position = Vector3.new(0, HAUT_PLACE - 0.4, 66) -- à fleur du sol
 workspace:SetAttribute("HauteurPlace", HAUT_PLACE)
 
 -- ===== Route en cercle qui relie toutes les bases =====

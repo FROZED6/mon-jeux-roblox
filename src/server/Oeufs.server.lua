@@ -1020,7 +1020,7 @@ local function creerStand(position)
 	-- tout le stand est 30 % plus grand (il faisait petit et vide sur la grande place)
 	stand.WorldPivot = repere
 	pcall(function()
-		stand:ScaleTo(1.3)
+		stand:ScaleTo(1.15) -- (un peu plus petite qu'avant : 1.3)
 	end)
 	task.spawn(function()
 		local bases = {}
@@ -1045,5 +1045,5 @@ local function hauteurPlace()
 	return workspace:GetAttribute("HauteurPlace")
 end
 -- entre deux entrées de la place (angle 67,5°), pour ne pas boucher un chemin
-creerStand(Vector3.new(math.sin(math.rad(67.5)) * 82, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 82))
+creerStand(Vector3.new(math.sin(math.rad(67.5)) * 70, hauteurPlace() - 0.25, math.cos(math.rad(67.5)) * 70))
 
