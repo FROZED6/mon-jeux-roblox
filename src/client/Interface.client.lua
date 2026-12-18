@@ -78,6 +78,7 @@ end
 -- ===== Image 2D d'un œuf (même forme et mêmes motifs que l'œuf 3D) =====
 local Oeuf2D = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Oeuf2D"))
 local Croix = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Croix"))
+local PieceP = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PieceP"))
 -- style : la table « style » d'un œuf ou sa clé dans Config.OEUFS
 local function dessinerGeode(parent, style, z)
 	return Oeuf2D.dessiner(parent, style, z)
@@ -1458,11 +1459,9 @@ local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(
 ui("UICorner", badgePoints, { CornerRadius = UDim.new(1, 0) })
 degrade(badgePoints, Color3.fromRGB(70, 50, 110), Color3.fromRGB(40, 28, 66))
 ui("UIStroke", badgePoints, { Color = Color3.fromRGB(170, 110, 255), Thickness = 2 })
-local pieceP = ui("Frame", badgePoints, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(24, 24),
-	BackgroundColor3 = Color3.fromRGB(155, 95, 240), ZIndex = 21 })
-rond(pieceP)
-ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 1.5 })
-texte(pieceP, "P", { Size = UDim2.fromScale(1, 1), ZIndex = 22 })
+-- logo des P : pièce-chronomètre violette (les P viennent du temps de jeu)
+local pieceP = ui("Frame", badgePoints, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.55, 0), Size = UDim2.fromOffset(25, 25), ZIndex = 21 })
+PieceP.dessiner(pieceP, 21)
 local textePoints = texte(badgePoints, "0", { Position = UDim2.new(0, 30, 0.24, 0), Size = UDim2.new(1, -38, 0.62, 0), ZIndex = 21 }) -- (un peu plus bas : le chiffre était trop haut)
 task.spawn(function()
 	local p = joueur:WaitForChild("Points", 60)

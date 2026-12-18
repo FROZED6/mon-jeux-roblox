@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(Shared:WaitForChild("Sons"))
 local Croix = require(Shared:WaitForChild("Croix"))
+local PieceP = require(Shared:WaitForChild("PieceP"))
 local ModelesPets = require(Shared:WaitForChild("ModelesPets"))
 local ApercuArme = require(Shared:WaitForChild("ApercuArme"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -290,9 +291,7 @@ do
 		TextColor3 = Color3.fromRGB(225, 200, 255) })
 	local pieceP = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.85, 0.85),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = MAUVE, ZIndex = 23 })
-	coin(pieceP, UDim.new(1, 0))
-	ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 2 })
-	texte(pieceP, "P", { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.7, 0.8), ZIndex = 24 })
+	PieceP.dessiner(pieceP, 23) -- logo des P : pièce-chronomètre violette (les P viennent du temps de jeu)
 	-- la pièce se colle juste à gauche du texte (quelle que soit sa longueur) : le tout reste au milieu
 	local function placerPiece()
 		local largeur = soldePoints.AbsoluteSize.X
