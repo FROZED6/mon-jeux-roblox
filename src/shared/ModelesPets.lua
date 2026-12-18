@@ -1019,42 +1019,43 @@ function ModelesPets.modeleParRang(dossier, nomPet)
 		if #modeles == 0 then
 			return nil
 		end
-		-- les pets, du plus basique au plus prestigieux
-		local pets = {}
+		-- CHAQUE MODÈLE N'EST UTILISÉ QU'UNE SEULE FOIS (plus de « II », « III ») et seulement sa version normale.
+		-- On part de l'œuf basique et on monte : l'œuf 1 reçoit les 7 modèles les plus simples, l'œuf 2 les 7 suivants...
+		-- Dans un œuf, le pet le plus rare reçoit le modèle le plus impressionnant de son groupe.
+		-- Quand il n'y a plus de modèles, les pets des œufs suivants gardent leur pet fait à la main (en attendant d'autres packs).
+		local oeufsTries = {}
 		for _, oeuf in Config.OEUFS do
-			for _, p in oeuf.pets do
-				local ordre = Config.RARETES[p.rarete] and Config.RARETES[p.rarete].ordre or 1
-				table.insert(pets, { nom = p.nom, oeuf = oeuf.numero, prestige = ordre * 3 + oeuf.numero * 0.4, indice = p.indice or 0 })
-			end
+			table.insert(oeufsTries, oeuf)
 		end
-		table.sort(pets, function(a, b)
-			if a.prestige ~= b.prestige then
-				return a.prestige < b.prestige
-			end
-			return a.indice < b.indice
+		table.sort(oeufsTries, function(a, b)
+			return a.numero < b.numero
 		end)
-		local parOeuf = {}
-		for r, p in pets do
-			local voulu = math.clamp(math.floor((r - 1) / #pets * #modeles) + 1, 1, #modeles)
-			parOeuf[p.oeuf] = parOeuf[p.oeuf] or {}
-			local pris = parOeuf[p.oeuf]
-			-- déjà dans cet œuf : on prend le plus proche au-dessus (puis en dessous) qui n'y est pas encore
-			local choix = voulu
-			for ecart = 0, #modeles do
-				local haut, bas = voulu + ecart, voulu - ecart
-				if haut <= #modeles and not pris[haut] then
-					choix = haut
-					break
-				elseif bas >= 1 and not pris[bas] then
-					choix = bas
-					break
-				end
+		local suivant, dernierOeuf = 1, 0
+		for _, oeuf in oeufsTries do
+			local liste = {}
+			for _, p in oeuf.pets do
+				table.insert(liste, p)
 			end
-			pris[choix] = true
-			cacheRang[p.nom] = modeles[choix].nom
-			local nomM = modeles[choix].nom
-			cacheTours[nomM] = (cacheTours[nomM] or -1) + 1
-			cacheTourPet[p.nom] = cacheTours[nomM]
+			table.sort(liste, function(a, b)
+				local ra = Config.RARETES[a.rarete] and Config.RARETES[a.rarete].ordre or 1
+				local rb = Config.RARETES[b.rarete] and Config.RARETES[b.rarete].ordre or 1
+				if ra ~= rb then
+					return ra < rb
+				end
+				return (a.indice or 0) < (b.indice or 0)
+			end)
+			if suivant + #liste - 1 > #modeles then
+				break -- pas assez de modèles pour tout l'œuf : on ne le remplit pas à moitié
+			end
+			for _, p in liste do
+				cacheRang[p.nom] = modeles[suivant].nom
+				cacheTourPet[p.nom] = 0
+				suivant += 1
+			end
+			dernierOeuf = oeuf.numero
+		end
+		if game:GetService("RunService"):IsServer() then
+			print(("[Pets] %d modèles (version normale seulement) : œufs 1 à %d en modèles 3D, chacun une seule fois"):format(#modeles, dernierOeuf))
 		end
 	end
 	return cacheRang[nomPet]
@@ -1067,7 +1068,8 @@ function ModelesPets.versionPourTaille(nomModele, taille)
 	if not variantes then
 		return nomModele
 	end
-	local voulu = (taille or 1) >= 3.8 and 3 or ((taille or 1) >= 2.4 and 2 or 1)
+	-- seulement la version normale (Géant et Titan = la même, en plus gros)
+	local voulu = 1
 	for k = voulu, 1, -1 do
 		if variantes[k] then
 			return variantes[k]
@@ -1112,7 +1114,7 @@ local function trouver3D(pet, echelle)
 	if not nomModele then
 		return nil
 	end
-	-- Géant et Titan : la version 2 ou 3 de ce pet dans ton pack (si elle existe)
+	-- toujours la version normale du pet (les versions 2 et 3 du pack ne servent plus)
 	nomModele = ModelesPets.versionPourTaille(nomModele, taille)
 	for _, nomDossier in ordre do
 		local trouve = dossier:FindFirstChild(nomDossier) and dossier[nomDossier]:FindFirstChild(nomModele)

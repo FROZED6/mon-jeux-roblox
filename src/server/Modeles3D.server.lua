@@ -184,6 +184,11 @@ local function raisonRefusPet(modele)
 	if n == "part" or n == "model" or n == "meshpart" or n == "union" then
 		return "pas de nom"
 	end
+	-- PAS DE RATS (demandé) : le mot « rat » seul, aussi dans « BabyRat » ou « rat_2 »
+	local mots = " " .. string.lower((modele.Name:gsub("(%l)(%u)", "%1 %2"):gsub("[%p%d_]", " "))) .. " "
+	if mots:find(" rats? ") or mots:find(" rata ") then
+		return "rat"
+	end
 	-- des morceaux d'effets rangés à part dans certains packs (lueurs, yeux, boules de feu, lumières...)
 	local base = n:gsub("%s%d+$", "")
 	local MORCEAUX = { sa = true, extra = true, transparent = true, _prop = true, eyes = true, pupil = true, runes = true, glow = true, neon = true,
