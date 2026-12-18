@@ -59,12 +59,56 @@ end
 local function chantierFini()
 	chantiers -= 1
 end
+-- ===== Ma carte : le décor que tu as figé dans Studio =====
+-- Pendant un test (F5), copie un groupe du décor (ex. Workspace > Carte > Foret), arrête le test et colle-le
+-- dans un dossier « MaCarte » de Workspace. Ensuite tu peux bouger, enlever ou ajouter ce que tu veux dedans
+-- en mode édition : au lancement, le jeu garde TA version et jette celle qu'il vient de générer.
+-- (seulement le décor : la place, les bases, les boutiques et les machines restent faites par les scripts)
+local DECOR_FIGEABLE = {
+	Foret = true, -- arbres, buissons, rochers et fleurs de la prairie
+	ForetMontagne = true, -- arbres sur les montagnes
+	DetailsMontagne = true, -- rochers et buissons sur les montagnes
+	FalaisesCartoon = true, -- falaises
+	Montagnes = true, -- montagnes
+	Chemins = true, -- chemins, marches et lampadaires
+	Route = true, -- route autour de la place
+}
+local function appliquerMaCarte()
+	local maCarte = workspace:FindFirstChild("MaCarte")
+	if not maCarte then
+		return
+	end
+	local carte = workspace:FindFirstChild("Carte")
+	for _, fige in maCarte:GetChildren() do
+		if not DECOR_FIGEABLE[fige.Name] then
+			continue -- un objet que tu as ajouté toi-même : il reste tel quel dans MaCarte
+		end
+		-- la version générée (dans Carte, ou directement dans Workspace) est remplacée par la tienne
+		local genere = carte and carte:FindFirstChild(fige.Name)
+		if not genere and fige.Name ~= "Foret" then
+			genere = workspace:FindFirstChild(fige.Name)
+		end
+		local parent = genere and genere.Parent or carte or workspace
+		if genere then
+			genere:Destroy()
+		end
+		for _, d in fige:GetDescendants() do
+			if d:IsA("LuaSourceContainer") then
+				d:Destroy() -- pas de script caché dans le décor
+			end
+		end
+		fige.Parent = parent
+		print(("[MaCarte] %s : ta version remplace celle du script"):format(fige.Name))
+	end
+end
+
 task.spawn(function()
 	task.wait(2)
 	while chantiers > 0 do
 		task.wait(0.5)
 	end
 	task.wait(1)
+	appliquerMaCarte()
 	local total = 0
 	for _, d in workspace:GetDescendants() do
 		local modele = d:IsA("BasePart") and d:FindFirstAncestorWhichIsA("Model")
@@ -201,7 +245,13 @@ Lighting.GeographicLatitude = 35
 terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(104, 160, 70))
 terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(165, 155, 140))
 terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(240, 245, 250))
-terrain:FillCylinder(CFrame.new(0, -6, 0), 12, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
+-- sol plat et rond : un disque d'herbe, puis on vide tout ce qui dépasse au-dessus de la hauteur voulue
+-- (le disque seul laissait une couche d'herbe plus haute : tout était à moitié enterré)
+local function solPlat(haut)
+	terrain:FillCylinder(CFrame.new(0, haut - 6, 0), 16, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
+	terrain:FillBlock(CFrame.new(0, haut + 60, 0), Vector3.new((RAYON_CARTE + 40) * 2, 120, (RAYON_CARTE + 40) * 2), Enum.Material.Air)
+end
+solPlat(0)
 
 -- vraie hauteur du sol, mesurée avec un rayon (pour ne rien poser à moitié dans la terre)
 local rayonTerrain = RaycastParams.new()
@@ -227,7 +277,7 @@ local SOL = mesurerSol()
 -- S'il est plus haut, on refait le sol un peu plus bas.
 if math.abs(SOL) > 0.1 then
 	terrain:Clear()
-	terrain:FillCylinder(CFrame.new(0, -6 - SOL, 0), 12, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
+	solPlat(-SOL)
 	task.wait(0.1)
 	SOL = mesurerSol()
 end
@@ -905,16 +955,6 @@ local function endroitLibre(position, marge)
 		and loinDuLac(position) and loinDesBases(position, marge)
 		and (Vector3.new(position.X, 0, position.Z) - Vector3.new(math.sin(math.rad(Config.GALERIE.angle)), 0, math.cos(math.rad(Config.GALERIE.angle))) * Config.GALERIE.centre).Magnitude
 			> Config.GALERIE.rayon + 10 -- galerie des boutiques
-		and (function()
-			-- gradins des œufs
-			local V = Config.VITRINE_OEUFS
-			local a = math.rad(V.angle)
-			local dehors = Vector3.new(math.sin(a), 0, math.cos(a))
-			local d = Vector3.new(position.X, 0, position.Z) - dehors * V.rayon
-			local enLong = d:Dot(Vector3.new(dehors.Z, 0, -dehors.X))
-			local enProfondeur = d:Dot(dehors)
-			return math.abs(enLong) > V.largeur / 2 + 8 or enProfondeur < -8 or enProfondeur > V.profondeur + 8
-		end)()
 end
 
 -- pose un point exactement sur le sol, mesuré avec un rayon. Renvoie aussi si le sol est assez plat.
@@ -960,6 +1000,22 @@ local function objetsDuPack(pack)
 	local candidats = {}
 	local function aDesPieces(o)
 		return o:IsA("BasePart") or ((o:IsA("Model") or o:IsA("Folder")) and o:FindFirstChildWhichIsA("BasePart", true) ~= nil)
+	end
+	-- une pièce seule sans forme (bloc ou poteau tout simple, boîte de collision invisible) n'est pas un rocher
+	local function pieceNue(e)
+		if not e:IsA("BasePart") then
+			return false
+		end
+		if e.Transparency >= 0.9 then
+			return true
+		end
+		if e:IsA("MeshPart") then
+			return e.MeshId == ""
+		end
+		if e:IsA("Part") then
+			return e:FindFirstChildWhichIsA("DataModelMesh") == nil
+		end
+		return false
 	end
 	local function extraire(conteneur, profondeur)
 		local enfants = {}
@@ -1007,7 +1063,7 @@ local function objetsDuPack(pack)
 		for _, e in enfants do
 			if e:IsA("Folder") then
 				extraire(e, profondeur + 1)
-			else
+			elseif not pieceNue(e) then
 				table.insert(candidats, e)
 			end
 		end
@@ -1020,7 +1076,7 @@ local function objetsDuPack(pack)
 	return candidats
 end
 
-modelesDesPacks = function(mots, etiquette)
+modelesDesPacks = function(mots, etiquette, unParUn)
 	local SS = game:GetService("ServerStorage")
 	local liste = {}
 	for _, lieu in { SS, workspace } do
@@ -1039,8 +1095,33 @@ modelesDesPacks = function(mots, etiquette)
 						d:Destroy()
 					end
 				end
-				-- on prend chaque objet DANS le pack (ex. Rock 1 à Rock 7), jamais le pack entier d'un bloc
-				local candidats = objetsDuPack(pack)
+				local candidats = {}
+				if unParUn then
+					-- rochers : chaque objet DANS le pack (ex. Rock 1 à Rock 7), jamais le pack entier d'un bloc
+					candidats = objetsDuPack(pack)
+				else
+					-- lampadaires, arbres, fleurs... : chaque modèle reste entier (sinon le poteau et la lanterne partent chacun de leur côté)
+					for _, d in pack:GetDescendants() do
+						local estModele = d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) ~= nil
+						local estPiece = d:IsA("BasePart") and not d.Parent:IsA("Model")
+						if estModele or estPiece then
+							local parent, dedans = d.Parent, false
+							while parent and parent ~= pack do
+								if parent:IsA("Model") then
+									dedans = true
+									break
+								end
+								parent = parent.Parent
+							end
+							if not dedans then
+								table.insert(candidats, d)
+							end
+						end
+					end
+					if #candidats == 0 and (pack:IsA("Model") or pack:IsA("BasePart")) then
+						table.insert(candidats, pack)
+					end
+				end
 				for _, c in candidats do
 					table.insert(liste, c)
 				end
@@ -1389,7 +1470,7 @@ task.spawn(function()
 	end
 	-- rochers solides : beaucoup au pied des montagnes, quelques-uns dans la forêt et la prairie
 	-- rochers des packs (nom avec « rock » ou « roche ») : ils remplacent nos rochers faits à la main
-	local rochersDuPack = modelesDesPacks({ "rock", "roche", "boulder" }, "Rochers")
+	local rochersDuPack = modelesDesPacks({ "rock", "roche", "boulder" }, "Rochers", true)
 	-- + les rochers et pierres trouvés dans tes autres packs (rangés dans DecorProps)
 	local decorProps = game:GetService("ServerStorage"):FindFirstChild("DecorProps")
 	for _, d in decorProps and decorProps:GetChildren() or {} do
@@ -2041,7 +2122,9 @@ hautSocle += DECALAGE
 local HAUT_PLACE = hautPave + DECALAGE -- dessus des pavés
 -- un socle de pierre sous la place pour qu'elle ne flotte pas
 do
-	local cfs, tailles = debout(DECALAGE + 3, (RAYON_PLACE + 4) * 2, Vector3.new(0, SOL + (DECALAGE - 3) / 2 - 0.45, 0))
+	-- de 3 sous le sol jusqu'à juste sous les pavés (avant, il dépassait au-dessus de la place si le sol n'était pas à 0)
+	local bas, haut = SOL - 3, DECALAGE - 0.45
+	local cfs, tailles = debout(haut - bas, (RAYON_PLACE + 4) * 2, Vector3.new(0, (bas + haut) / 2, 0))
 	part({ Name = "Soubassement", CFrame = cfs, Size = tailles, Material = Enum.Material.Slate, Color = Color3.fromRGB(95, 90, 88), Parent = place })
 end
 
