@@ -54,7 +54,40 @@ local ADJ = {
 	ninja = { "ninja", "ninja" }, samurai = { "de samouraï", "de samouraï" }, japanese = { "japonais", "japonaise" }, egyptian = { "égyptien", "égyptienne" },
 	low = { "", "" }, poly = { "", "" }, stylized = { "", "" }, model = { "", "" }, mesh = { "", "" }, prop = { "", "" }, props = { "", "" },
 }
-local VIDES = { the = true, a = true, an = true, ["of"] = true, ["and"] = true, part = true, union = true, meshpart = true }
+-- noms d'objets courants en plus (accessoires de décor, nourriture, nature...)
+for cle, valeur in {
+	bamboo = { "Bambou" }, banana = { "Banane", "f" }, grape = { "Raisin" }, grapes = { "Raisins" }, pear = { "Poire", "f" }, cherry = { "Cerise", "f" },
+	strawberry = { "Fraise", "f" }, watermelon = { "Pastèque", "f" }, melon = { "Melon" }, lemon = { "Citron" }, pineapple = { "Ananas" },
+	coconut = { "Noix de coco", "f" }, peach = { "Pêche", "f" }, carrot = { "Carotte", "f" }, tomato = { "Tomate", "f" }, corn = { "Maïs" },
+	pumpkin = { "Citrouille", "f" }, potato = { "Patate", "f" }, egg_ = { "Œuf" }, icecream = { "Glace", "f" }, lollipop = { "Sucette", "f" },
+	tree = { "Arbre" }, bush = { "Buisson" }, plant = { "Plante", "f" }, leaf = { "Feuille", "f" }, cactus = { "Cactus" }, log = { "Bûche", "f" },
+	branch = { "Branche", "f" }, flowerpot = { "Pot de fleurs" }, chair = { "Chaise", "f" }, table = { "Table", "f" }, bench = { "Banc" },
+	sign = { "Panneau" }, fence = { "Barrière", "f" }, bucket = { "Seau" }, shovel = { "Pelle", "f" }, pickaxe = { "Pioche", "f" },
+	rope = { "Corde", "f" }, basket = { "Panier" }, plate = { "Assiette", "f" }, bowl = { "Bol" }, mug = { "Tasse", "f" }, teapot = { "Théière", "f" },
+	kettle = { "Bouilloire", "f" }, pan = { "Poêle", "f" }, knife = { "Couteau" }, fork = { "Fourchette", "f" }, spoon = { "Cuillère", "f" },
+	sushi = { "Sushi" }, ramen = { "Ramen" }, onigiri = { "Onigiri" }, lantern_ = { "Lanterne", "f" }, fan_ = { "Éventail" }, kite = { "Cerf-volant" },
+	balloon = { "Ballon" }, present = { "Cadeau" }, gift = { "Cadeau" }, card = { "Carte", "f" }, dice = { "Dé" }, puzzle = { "Puzzle" },
+	pillow = { "Coussin" }, blanket = { "Couverture", "f" }, carpet = { "Tapis" }, rug = { "Tapis" }, painting = { "Tableau" }, frame = { "Cadre" },
+	piano = { "Piano" }, violin = { "Violon" }, trumpet = { "Trompette", "f" }, microphone = { "Micro" }, radio = { "Radio", "f" },
+	car = { "Voiture", "f" }, boat = { "Bateau" }, plane = { "Avion" }, rocket = { "Fusée", "f" }, train = { "Train" }, bike = { "Vélo" },
+	snowman = { "Bonhomme de neige" }, pinecone = { "Pomme de pin", "f" }, acorn = { "Gland" }, nut = { "Noix", "f" }, seed = { "Graine", "f" },
+	honey = { "Miel" }, jam = { "Confiture", "f" }, milk = { "Lait" }, juice = { "Jus" }, soda = { "Soda" }, coffee = { "Café" }, tea = { "Thé" },
+	meat = { "Viande", "f" }, steak = { "Steak" }, chicken = { "Poulet" }, sausage = { "Saucisse", "f" }, egg2 = { "Œuf" }, croissant = { "Croissant" },
+	cupcake = { "Cupcake" }, pie = { "Tarte", "f" }, chocolate = { "Chocolat" }, gem_ = { "Gemme", "f" }, crystals = { "Cristaux" }, trunk = { "Malle", "f" },
+} do
+	if not NOMS[cle] and not cle:find("_", 1, true) and not cle:find("%d") then
+		NOMS[cle] = valeur
+	end
+end
+-- mots qui ne décrivent pas l'objet (préfixes de pack, catégories, tailles...) : on les enlève
+local VIDES = { the = true, a = true, an = true, ["of"] = true, ["and"] = true, part = true, union = true, meshpart = true,
+	sm = true, sk = true, prop = true, props = true, mesh = true, model = true, models = true, low = true, poly = true, lowpoly = true, stylized = true,
+	cartoon = true, asset = true, assets = true, pack = true, set = true, kit = true, collection = true, obj = true, fbx = true, lod = true, geo = true,
+	final = true, new = true, var = true, variant = true, version = true, v = true, item = true, items = true, object = true, objects = true,
+	fruits = true, fruit = true, food = true, foods = true, nature = true, deco = true, decor = true, decoration = true, decorations = true,
+	furniture = true, misc = true, environment = true, env = true, building = true, interior = true, exterior = true, accessory = true, accessories = true,
+	big = true, small = true, tiny = true, large = true, medium = true, mini = true, giant = true, huge = true, free = true, ready = true, game = true,
+	objet = true, objets = true, deco_ = true, nourriture = true, meuble = true, meubles = true, divers = true }
 
 local cache = {}
 function Noms.francais(nom)
@@ -68,7 +101,9 @@ function Noms.francais(nom)
 	propre = propre:gsub("^%s+", ""):gsub("%s+$", "")
 	local mots = {}
 	for mot in propre:gmatch("%S+") do
-		table.insert(mots, mot)
+		if not VIDES[string.lower(mot)] and not mot:match("^%d+$") then
+			table.insert(mots, mot)
+		end
 	end
 	-- le nom principal : le dernier mot connu comme nom
 	local indiceNom, infosNom = nil, nil
@@ -80,26 +115,23 @@ function Noms.francais(nom)
 		end
 	end
 	if not indiceNom then
-		-- aucun mot connu : on garde le nom (nettoyé), Roblox le traduira si besoin
-		cache[nom] = propre ~= "" and propre or nom
-		return cache[nom]
+		-- aucun mot connu (souvent déjà en français, ex. « SM_Fruits_Pomme ») : on garde seulement le dernier mot
+		local dernier = mots[#mots]
+		local resultatSimple = dernier and (string.upper(dernier:sub(1, 1)) .. dernier:sub(2)) or (propre ~= "" and propre or nom)
+		cache[nom] = resultatSimple
+		return resultatSimple
 	end
+	-- seulement ce qui décrit l'objet : le nom, et sa couleur / sa matière s'il y en a une
 	local feminin = infosNom[2] == "f"
 	local morceaux = { infosNom[1] }
 	for i, mot in mots do
 		if i ~= indiceNom then
-			local m = string.lower(mot)
-			local a = ADJ[m]
+			local a = ADJ[string.lower(mot)]
 			if a then
 				local texte = feminin and a[2] or a[1]
-				if texte ~= "" then
+				if texte ~= "" and #morceaux < 2 then
 					table.insert(morceaux, texte)
 				end
-			elseif NOMS[m] then
-				-- un 2e nom -> « de ... » (« Treasure Chest » -> « Coffre de trésor »)
-				table.insert(morceaux, "de " .. string.lower(NOMS[m][1]))
-			elseif not VIDES[m] then
-				table.insert(morceaux, mot)
 			end
 		end
 	end
