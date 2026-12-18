@@ -1,6 +1,6 @@
--- Ouverture d'un coffre du boss : le coffre arrive, tremble, s'ouvre, puis la roulette RNG passe d'une aura
--- à la suivante, de la plus commune vers ton résultat ; le chiffre « 1 sur N » monte avec elle et ralentit
--- avant de s'arrêter. Plus l'aura est rare, plus c'est long et plus ça brille.
+-- Ouverture d'un coffre du boss : le coffre arrive, tremble, s'ouvre ; puis écran noir où « 1 IN ... » grimpe par
+-- bonds jusqu'à la rareté de ton aura (il change de couleur et ralentit), un instant de noir, un éclair, et la
+-- révélation : cercle lumineux avec le nom de l'aura, rayons et cadres qui tournent, étoiles, plaque de rareté.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -30,12 +30,6 @@ local function ui(classe, parent, props)
 	end
 	o.Parent = parent
 	return o
-end
--- « 5 000 000 000 » : le nombre entier, avec des espaces (plus impressionnant qu'une abréviation)
-local function espaces(n)
-	local s = tostring(math.floor(n + 0.5))
-	local r = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
-	return (r:gsub("^ ", ""))
 end
 local function couleurRarete(aura)
 	local r = Config.RARETES[Config.rareteAura(aura)]
@@ -234,92 +228,168 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	tween(nomCoffre, 0.3, { TextTransparency = 1 })
 	tween(traitNom, 0.3, { Transparency = 1 })
 
-	-- ===== la roulette RNG =====
-	local nomAura = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.7, 0.13),
-		BackgroundTransparency = 1, Font = TITRE, TextScaled = true, Text = "", TextColor3 = Color3.new(1, 1, 1), ZIndex = 10 })
-	local traitAura = ui("UIStroke", nomAura, { Color = Color3.fromRGB(20, 14, 30), Thickness = 5 })
-	local echelleNom = ui("UIScale", nomAura, { Scale = 1 })
-	local chiffre = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.6, 0.075),
-		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "1 in 2", TextColor3 = Color3.fromRGB(235, 235, 245), ZIndex = 10 })
-	ui("UIStroke", chiffre, { Color = Color3.fromRGB(20, 14, 30), Thickness = 3 })
-	local echelleChiffre = ui("UIScale", chiffre, { Scale = 1 })
-	local sousTexte = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.63), Size = UDim2.fromScale(0.5, 0.04),
-		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "Luck x" .. coffre.chance, TextColor3 = coffre.couleur:Lerp(Color3.new(1, 1, 1), 0.3),
-		ZIndex = 10 })
-	ui("UIStroke", sousTexte, { Color = Color3.fromRGB(20, 14, 30), Thickness = 2 })
+	-- ===== le compteur « 1 IN ... » sur écran noir =====
+	-- l'écran devient tout noir, puis le chiffre grimpe par bonds (1 IN 1, 1 IN 12, 1 IN 70...) jusqu'à la rareté
+	-- de ton aura ; il change de couleur en montant et ralentit à la fin. Ensuite : écran noir, éclair, et la révélation.
+	for _, r in rayons do
+		tween(r, 0.25, { BackgroundTransparency = 1 })
+	end
+	tween(fond, 0.3, { BackgroundTransparency = 0 })
+	task.wait(0.35)
+	local compteur = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.6, 0.1),
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = "", TextColor3 = Color3.new(1, 1, 1), ZIndex = 10 })
+	local traitCompteur = ui("UIStroke", compteur, { Color = Color3.fromRGB(10, 8, 18), Thickness = 3 })
+	local echelleCompteur = ui("UIScale", compteur, { Scale = 1 })
+	local function abrege(n)
+		n = math.max(1, math.floor(n + 0.5))
+		if n < 1000 then
+			return tostring(n)
+		end
+		for _, u in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+			if n >= u[1] then
+				return math.floor(n / u[1]) .. u[2]
+			end
+		end
+		return tostring(n)
+	end
+	local un = math.max(1, aura.un)
+	local bonds = math.clamp(math.floor(math.log10(un) * 1.7) + 3, 4, 15)
+	for k = 0, bonds do
+		local avance = k / bonds
+		local v = k == bonds and un or un ^ avance
+		compteur.Text = "1 IN " .. abrege(v)
+		local c = couleurRarete({ un = v })
+		compteur.TextColor3 = Color3.new(1, 1, 1):Lerp(c, math.clamp(avance * 1.3, 0, 1))
+		traitCompteur.Color = c:Lerp(Color3.new(0, 0, 0), 0.75)
+		echelleCompteur.Scale = 1.22
+		tween(echelleCompteur, 0.12, { Scale = 1 })
+		Sons.jouer("Roulette", 0.8 + avance * 0.9)
+		task.wait(0.13 + avance ^ 3 * 0.32)
+	end
+	task.wait(0.35)
+	tween(compteur, 0.15, { TextTransparency = 1 })
+	tween(traitCompteur, 0.15, { Transparency = 1 })
+	task.wait(0.35) -- un court instant tout noir (suspense)
+	compteur:Destroy()
 
-	-- les étapes : de l'aura la plus commune jusqu'à la tienne, de plus en plus lentement
-	local etapes = {}
-	local nombre = math.clamp(indice + 4, 8, 26)
-	for k = 1, nombre do
-		local t = (k / nombre) ^ 1.5
-		local i = math.clamp(math.floor(1 + (indice - 1) * t + 0.5), 1, indice)
-		if #etapes == 0 or etapes[#etapes] ~= i then
-			table.insert(etapes, i)
-		end
-	end
-	if etapes[#etapes] ~= indice then
-		table.insert(etapes, indice)
-	end
-	-- (un petit suspense : sur les grosses auras, on passe juste après, puis ça revient)
-	local valeurAffichee = 2
-	for k, i in etapes do
-		local a = Config.AURAS[i]
-		local avance = k / #etapes
-		local pause = 0.07 + avance ^ 2.2 * 0.45
-		local couleur = a.style == "arcenciel" and Color3.fromHSV((os.clock() * 0.5) % 1, 0.5, 1) or a.couleur
-		nomAura.Text = string.upper(Config.en(a.nom))
-		nomAura.TextColor3 = couleur
-		echelleNom.Scale = 1.18
-		tween(echelleNom, pause * 0.8, { Scale = 1 })
-		Sons.jouer("Roulette", 0.8 + avance * 0.8)
-		-- les auras rares teintent l'écran de leur couleur
-		if a.un >= 10000 then
-			teinte.BackgroundColor3 = couleurRarete(a)
-			teinte.BackgroundTransparency = 0.8
-			tween(teinte, pause, { BackgroundTransparency = 0.93 })
-		end
-		-- le chiffre monte jusqu'à celui de l'aura (en douceur, même entre deux auras)
-		local depart, arrivee = valeurAffichee, a.un
-		local debut = os.clock()
-		while os.clock() - debut < pause do
-			local t = (os.clock() - debut) / pause
-			local v = math.exp(math.log(depart) + (math.log(arrivee) - math.log(depart)) * math.min(1, t * 1.6))
-			chiffre.Text = "1 in " .. espaces(v)
-			chiffre.TextColor3 = couleurRarete({ un = v })
-			RunService.RenderStepped:Wait()
-		end
-		valeurAffichee = arrivee
-		chiffre.Text = "1 in " .. espaces(arrivee)
-		echelleChiffre.Scale = 1.15
-		tween(echelleChiffre, 0.15, { Scale = 1 })
-	end
-
-	-- ===== résultat =====
+	-- ===== révélation =====
 	local rarete = Config.rareteAura(aura)
 	local couleurR = couleurRarete(aura)
-	local flash2 = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, ZIndex = 50 })
-	tween(flash2, 0.6, { BackgroundTransparency = 1 })
-	nomAura.TextColor3 = aura.couleur
+	local couleurA = aura.style == "arcenciel" and Color3.fromRGB(255, 160, 230) or aura.couleur
+	local ordre = (Config.RARETES[rarete] or Config.RARETES.Commun).ordre or 1
+	-- fond : dégradé de la couleur de l'aura (sombre en bas)
+	fond.BackgroundColor3 = Color3.new(1, 1, 1)
+	ui("UIGradient", fond, { Rotation = 90, Color = ColorSequence.new(couleurA:Lerp(Color3.fromRGB(20, 20, 50), 0.45), couleurA:Lerp(Color3.fromRGB(6, 6, 20), 0.82)) })
+	local flash2 = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, ZIndex = 50 })
+	tween(flash2, 0.7, { BackgroundTransparency = 1 })
+	local centre = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 2 })
+	local echelleCentre = ui("UIScale", centre, { Scale = 0.6 })
+	tween(echelleCentre, 0.55, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- grands rayons qui tournent
+	local rayons2 = {}
+	for k = 1, 16 do
+		local bras = ui("Frame", centre, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.1, 1.5),
+			Rotation = k / 16 * 360, BackgroundColor3 = couleurA:Lerp(Color3.new(1, 1, 1), 0.45), BackgroundTransparency = 0.55, ZIndex = 2 })
+		ui("UIGradient", bras, { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.35), NumberSequenceKeypoint.new(1, 0.9) }) })
+		table.insert(rayons2, bras)
+	end
+	-- cadres carrés lumineux qui tournent en spirale autour du cercle
+	local carres = {}
+	for k = 1, 5 do
+		local c = ui("Frame", centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95 + k * 0.22, 0.95 + k * 0.22),
+			BackgroundTransparency = 1, Rotation = k * 11, ZIndex = 3 })
+		ui("UIStroke", c, { Color = couleurA:Lerp(Color3.new(1, 1, 1), 0.3), Thickness = 6, Transparency = 0.35 + k * 0.1 })
+		ui("UICorner", c, { CornerRadius = UDim.new(0.08, 0) })
+		table.insert(carres, { cadre = c, vitesse = (k % 2 == 0 and -1 or 1) * (14 + k * 5) })
+	end
+	-- le cercle lumineux au milieu
+	local halo = ui("Frame", centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86),
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 })
+	ui("UICorner", halo, { CornerRadius = UDim.new(1, 0) })
+	ui("UIGradient", halo, { Rotation = 90, Color = ColorSequence.new(couleurA:Lerp(Color3.new(1, 1, 1), 0.35), couleurA:Lerp(Color3.new(0, 0, 0), 0.35)),
+		Transparency = NumberSequence.new(0.25) })
+	local anneau = ui("UIStroke", halo, { Color = couleurA:Lerp(Color3.new(1, 1, 1), 0.6), Thickness = 10 })
+	local anneauOr = ui("Frame", centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.94),
+		BackgroundTransparency = 1, ZIndex = 5 })
+	ui("UICorner", anneauOr, { CornerRadius = UDim.new(1, 0) })
+	ui("UIStroke", anneauOr, { Color = Color3.fromRGB(255, 214, 110), Thickness = 4 })
+	-- le nom de l'aura dans le cercle
+	local nomAura = ui("TextLabel", centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.3),
+		BackgroundTransparency = 1, Font = TITRE, TextScaled = true, Text = string.upper(Config.en(aura.nom)), TextColor3 = Color3.new(1, 1, 1), ZIndex = 8 })
+	ui("UIStroke", nomAura, { Color = couleurA:Lerp(Color3.new(0, 0, 0), 0.65), Thickness = 5 })
 	if aura.style == "arcenciel" then
-		nomAura.TextColor3 = Color3.new(1, 1, 1)
 		local points = {}
 		for k = 0, 6 do
 			table.insert(points, ColorSequenceKeypoint.new(k / 6, Color3.fromHSV(k / 6, 0.55, 1)))
 		end
 		ui("UIGradient", nomAura, { Color = ColorSequence.new(points) })
 	end
-	traitAura.Color = couleurR:Lerp(Color3.new(0, 0, 0), 0.6)
-	echelleNom.Scale = 1.6
-	tween(echelleNom, 0.5, { Scale = 1.15 }, Enum.EasingStyle.Back)
-	for _, r in rayons do
-		r.BackgroundColor3 = aura.couleur:Lerp(Color3.new(1, 1, 1), 0.3)
-		tween(r, 0.3, { BackgroundTransparency = 0.3, Size = UDim2.fromScale(0.11, 1.8) })
+	-- petites étoiles qui scintillent tout autour
+	local etoiles = {}
+	for k = 1, 18 do
+		local a = math.random() * math.pi * 2
+		local d = 0.5 + math.random() * 0.45
+		local taille = 0.05 + math.random() * 0.06
+		local e = ui("ImageLabel", centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(a) * d, 0.5 + math.sin(a) * d),
+			Size = UDim2.fromScale(taille, taille), BackgroundTransparency = 1, Image = "rbxasset://textures/particles/sparkles_main.dds",
+			ImageColor3 = Color3.new(1, 1, 1):Lerp(couleurA, 0.25), ZIndex = 6 })
+		table.insert(etoiles, { image = e, phase = math.random() * 6, vitesse = 2 + math.random() * 3 })
 	end
-	sousTexte.Text = string.upper(Config.en(rarete)) .. (nouvelle and "  -  NEW AURA!" or "  -  already owned")
-	sousTexte.TextColor3 = couleurR
+	-- la plaque en bas : rareté et « 1 IN ... » en gros, qui finit de monter
+	local plaque = ui("Frame", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.36, 0.12),
+		BackgroundColor3 = Color3.fromRGB(26, 22, 44), BackgroundTransparency = 0.1, ZIndex = 9 })
+	ui("UICorner", plaque, { CornerRadius = UDim.new(0.3, 0) })
+	ui("UIStroke", plaque, { Color = couleurR, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	local pastille = ui("Frame", plaque, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.46, 0.36),
+		BackgroundColor3 = couleurR, ZIndex = 10 })
+	ui("UICorner", pastille, { CornerRadius = UDim.new(1, 0) })
+	ui("UIStroke", pastille, { Color = couleurR:Lerp(Color3.new(0, 0, 0), 0.5), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	local texteRarete = ui("TextLabel", pastille, { Position = UDim2.fromScale(0.08, 0.12), Size = UDim2.fromScale(0.84, 0.76), BackgroundTransparency = 1, Font = TITRE,
+		TextScaled = true, Text = string.upper(Config.en(rarete)), TextColor3 = Color3.new(1, 1, 1), ZIndex = 11 })
+	ui("UIStroke", texteRarete, { Color = couleurR:Lerp(Color3.new(0, 0, 0), 0.6), Thickness = 2 })
+	local chiffre = ui("TextLabel", plaque, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromScale(0.9, 0.62),
+		BackgroundTransparency = 1, Font = TITRE, TextScaled = true, Text = "", TextColor3 = Color3.new(1, 1, 1), ZIndex = 10 })
+	ui("UIGradient", chiffre, { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), couleurR:Lerp(Color3.new(1, 1, 1), 0.35)) })
+	ui("UIStroke", chiffre, { Color = couleurR:Lerp(Color3.new(0, 0, 0), 0.7), Thickness = 4 })
+	local echellePlaque = ui("UIScale", plaque, { Scale = 0.5 })
+	tween(echellePlaque, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	local sousTexte = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.885), Size = UDim2.fromScale(0.4, 0.032),
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, Text = nouvelle and "NEW AURA!" or "Already owned", ZIndex = 10,
+		TextColor3 = nouvelle and Color3.fromRGB(140, 255, 160) or Color3.fromRGB(210, 210, 225) })
+	ui("UIStroke", sousTexte, { Color = Color3.fromRGB(10, 8, 18), Thickness = 2 })
+	-- animation continue : rayons, carrés, anneau qui respire, étoiles qui scintillent
+	local debutAnim = os.clock()
+	local anime = RunService.RenderStepped:Connect(function(dt)
+		local t = os.clock() - debutAnim
+		for _, r in rayons2 do
+			r.Rotation += dt * 18
+		end
+		for _, c in carres do
+			c.cadre.Rotation += dt * c.vitesse
+		end
+		anneau.Thickness = 9 + math.sin(t * 3) * 3
+		for _, e in etoiles do
+			local v = (math.sin(t * e.vitesse + e.phase) + 1) / 2
+			e.image.ImageTransparency = 0.15 + (1 - v) * 0.8
+			e.image.Rotation = t * 40 + e.phase * 50
+		end
+	end)
+	-- le gros chiffre finit de grimper (de 1/40 à la vraie valeur), puis claque
+	task.spawn(function()
+		local depart = math.max(1, un / 40)
+		local debut = os.clock()
+		while os.clock() - debut < 0.8 and chiffre.Parent do
+			local t = (os.clock() - debut) / 0.8
+			local e = 1 - (1 - t) ^ 3
+			chiffre.Text = "1 IN " .. abrege(math.exp(math.log(depart) + (math.log(un) - math.log(depart)) * e))
+			RunService.RenderStepped:Wait()
+		end
+		chiffre.Text = "1 IN " .. abrege(un)
+		echellePlaque.Scale = 1.12
+		tween(echellePlaque, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	end)
 	-- tes sons : légendaire, mythique, secret ; sinon nos sons
-	local ordre = (Config.RARETES[rarete] or Config.RARETES.Commun).ordre or 1
 	if ordre >= 9 then
 		Sons.jouer("Secret")
 	elseif ordre >= 6 then
@@ -331,24 +401,11 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 	else
 		Sons.jouer("Revelation")
 	end
-	if ordre >= 5 then
-		teinte.BackgroundColor3 = couleurR
-		teinte.BackgroundTransparency = 0.6
-		tween(teinte, 1.2, { BackgroundTransparency = 0.88 })
-		-- l'écran tremble pour les très rares
-		task.spawn(function()
-			for k = 1, 14 do
-				nomAura.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.01 * (15 - k) / 14, 0.42 + (math.random() - 0.5) * 0.01 * (15 - k) / 14)
-				task.wait(0.03)
-			end
-			nomAura.Position = UDim2.fromScale(0.5, 0.42)
-		end)
-	end
-	local info = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.7), Size = UDim2.fromScale(0.6, 0.035),
-		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, TextColor3 = Color3.fromRGB(220, 220, 235), ZIndex = 10,
+	local info = ui("TextLabel", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.6, 0.032),
+		BackgroundTransparency = 1, FontFace = ROND, TextScaled = true, TextColor3 = Color3.fromRGB(230, 230, 245), ZIndex = 10,
 		Text = "Your auras are in your bag (AURAS tab). They are yours forever!" })
-	ui("UIStroke", info, { Color = Color3.fromRGB(20, 14, 30), Thickness = 2 })
-	local ok = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.14, 0.07),
+	ui("UIStroke", info, { Color = Color3.fromRGB(10, 8, 18), Thickness = 2 })
+	local ok = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.95), Size = UDim2.fromScale(0.13, 0.06),
 		BackgroundColor3 = Color3.fromRGB(90, 205, 120), Font = TITRE, TextScaled = true, Text = "AWESOME!", TextColor3 = Color3.new(1, 1, 1), ZIndex = 12 })
 	ui("UICorner", ok, { CornerRadius = UDim.new(0.35, 0) })
 	ui("UIStroke", ok, { Color = Color3.fromRGB(20, 70, 35), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
@@ -367,9 +424,12 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 				tween(d, 0.3, { BackgroundTransparency = 1 })
 			elseif d:IsA("UIStroke") then
 				tween(d, 0.3, { Transparency = 1 })
+			elseif d:IsA("ImageLabel") then
+				tween(d, 0.3, { ImageTransparency = 1 })
 			end
 		end
 		task.wait(0.35)
+		anime:Disconnect()
 		tourne:Disconnect()
 		ecran:Destroy()
 	end
