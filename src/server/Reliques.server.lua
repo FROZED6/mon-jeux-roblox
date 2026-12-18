@@ -133,6 +133,137 @@ local function texteFlottant(partie, decalage)
 	return nom, gain
 end
 
+local decorerRangees
+-- ===== Les présentoirs ne sont plus posés seuls sur l'herbe =====
+-- Chaque rangée de 3 a sa terrasse de dalles toute plate, collée au chemin de la machine, avec une bordure,
+-- des fleurs de ton pack entre les présentoirs (sinon de petits buissons ronds) et deux lampadaires au fond.
+local Lanterne = require(Shared:WaitForChild("Lanterne"))
+local fleursPack = nil
+local function fleursDuPack()
+	if fleursPack then
+		return fleursPack
+	end
+	fleursPack = {}
+	for _, lieu in { ServerStorage, workspace } do
+		for _, pack in lieu:GetChildren() do
+			local nom = string.lower(pack.Name)
+			if nom:find("fleur", 1, true) or nom:find("flower", 1, true) then
+				for _, d in pack:GetDescendants() do
+					if d:IsA("Model") and d:FindFirstChildWhichIsA("BasePart", true) and (d.Parent == pack or not d:FindFirstAncestorWhichIsA("Model")) then
+						table.insert(fleursPack, d)
+					end
+				end
+				if #fleursPack == 0 and pack:IsA("Model") then
+					table.insert(fleursPack, pack)
+				end
+			end
+		end
+	end
+	return fleursPack
+end
+local function piecePlate(props, parent)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		p[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+local function poserFleur(source, position, hauteur, rotation, parent)
+	local m = source:Clone()
+	for _, d in m:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = false
+		end
+	end
+	if m:IsA("BasePart") then
+		local modele = Instance.new("Model")
+		m.Parent = modele
+		m = modele
+	end
+	local _, taille = m:GetBoundingBox()
+	pcall(function()
+		m:ScaleTo(m:GetScale() * hauteur / math.max(taille.X, taille.Y, taille.Z, 0.05))
+	end)
+	m:PivotTo(CFrame.new(m:GetPivot().Position) * CFrame.Angles(0, rotation, 0) * (m:GetPivot() - m:GetPivot().Position))
+	local boite, t2 = m:GetBoundingBox()
+	m:PivotTo(m:GetPivot() + (position - (boite.Position - Vector3.new(0, t2.Y / 2, 0))))
+	m.Parent = parent
+end
+local hasardDeco = Random.new(7)
+decorerRangees = function(places, repere, dossier)
+	-- chemin de la machine : z de -71 à -61 (bordures comprises : -71.8 et -60.2)
+	local BORD_CHEMIN = { [-1] = -71.8, [1] = -60.2 }
+	local rangees = {}
+	for _, p in places do
+		local cote = p.Z < -66 and -1 or 1
+		local r = rangees[cote] or { xMin = p.X, xMax = p.X, z = p.Z, xs = {} }
+		r.xMin, r.xMax = math.min(r.xMin, p.X), math.max(r.xMax, p.X)
+		table.insert(r.xs, p.X)
+		rangees[cote] = r
+	end
+	local DALLE = Color3.fromRGB(168, 160, 150)
+	local BORDURE = Color3.fromRGB(112, 106, 100)
+	for cote, r in rangees do
+		table.sort(r.xs)
+		local x1, x2 = r.xMin - 4.5, r.xMax + 4.5
+		local zChemin = BORD_CHEMIN[cote]
+		local zFond = r.z + cote * 4.6 -- un peu derrière les présentoirs
+		local profondeur = math.abs(zFond - zChemin)
+		local zMilieu = (zFond + zChemin) / 2
+		-- terrasse plate (à peine plus haute que l'herbe, plus basse que le chemin)
+		piecePlate({ Name = "TerrassePresentoirs", Size = Vector3.new(x2 - x1, 0.14, profondeur), CFrame = repere * CFrame.new((x1 + x2) / 2, 0.03, zMilieu),
+			Material = Enum.Material.Cobblestone, Color = DALLE, CanCollide = true }, dossier)
+		-- bordure sur les 3 côtés qui ne touchent pas le chemin
+		piecePlate({ Name = "BordTerrasse", Size = Vector3.new(x2 - x1 + 1.2, 0.2, 0.6), CFrame = repere * CFrame.new((x1 + x2) / 2, 0.06, zFond + cote * 0.3),
+			Material = Enum.Material.Slate, Color = BORDURE }, dossier)
+		for _, x in { x1 - 0.3, x2 + 0.3 } do
+			piecePlate({ Name = "BordTerrasse", Size = Vector3.new(0.6, 0.2, profondeur), CFrame = repere * CFrame.new(x, 0.06, zMilieu),
+				Material = Enum.Material.Slate, Color = BORDURE }, dossier)
+		end
+		-- fleurs au fond, entre les présentoirs et aux deux bouts
+		local fleurs = fleursDuPack()
+		local points = { x1 + 1.4, x2 - 1.4 }
+		for i = 1, #r.xs - 1 do
+			table.insert(points, (r.xs[i] + r.xs[i + 1]) / 2)
+		end
+		for _, x in points do
+			for k = -1, 1 do
+				local position = (repere * CFrame.new(x + k * 1.1, 0.1, zFond - cote * (1.3 + math.abs(k) * 0.5))).Position
+				if #fleurs > 0 then
+					poserFleur(fleurs[hasardDeco:NextInteger(1, #fleurs)], position, hasardDeco:NextNumber(1.3, 1.9), hasardDeco:NextNumber(0, 6.28), dossier)
+				else
+					local couleur = Color3.fromRGB(86, 150, 64):Lerp(Color3.fromRGB(120, 180, 80), hasardDeco:NextNumber())
+					local taille = hasardDeco:NextNumber(1.3, 1.8)
+					piecePlate({ Name = "Buisson", Shape = Enum.PartType.Ball, Size = Vector3.new(taille, taille, taille),
+						CFrame = CFrame.new(position + Vector3.new(0, taille * 0.35, 0)), Material = Enum.Material.Grass, Color = couleur }, dossier)
+				end
+			end
+		end
+		-- deux lampadaires aux coins du fond
+		for _, x in { x1 + 0.6, x2 - 0.6 } do
+			local pied = repere * CFrame.new(x, 0, zFond - cote * 0.6)
+			piecePlate({ Name = "SocleLampadaire", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 1.3, 1.3),
+				CFrame = pied * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 44, 50) }, dossier)
+			piecePlate({ Name = "MatLampadaire", Shape = Enum.PartType.Cylinder, Size = Vector3.new(5.4, 0.36, 0.36),
+				CFrame = pied * CFrame.new(0, 3.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 44, 50) }, dossier)
+			Lanterne.creer(pied * CFrame.new(0, 6.5, 0), dossier, 0.9)
+		end
+	end
+end
+
 local function construireGalerie(base)
 	if galeries[base.Name] then
 		return
@@ -182,8 +313,9 @@ local function construireGalerie(base)
 		local function b(nom, taille, y, couleur, matiere, cylindre, x, z)
 			return bloc(nom, taille * S, cf * CFrame.new((x or 0) * S, y * S, (z or 0) * S), couleur, matiere, cylindre)
 		end
-		b("DallePresentoir", Vector3.new(10, 0.3, 10), 0.17 / S, GRIS, Enum.Material.Slate, true)
-		b("BordDalle", Vector3.new(10.8, 0.24, 10.8), 0.12 / S, OR, Enum.Material.Metal, true)
+		-- cercle au sol plus petit (il dépasse à peine de la marche)
+		b("DallePresentoir", Vector3.new(7.6, 0.3, 7.6), 0.17 / S, GRIS, Enum.Material.Slate, true)
+		b("BordDalle", Vector3.new(8.2, 0.24, 8.2), 0.12 / S, OR, Enum.Material.Metal, true)
 		b("Marche", Vector3.new(7, 0.5, 7), 0.55, MARBRE, Enum.Material.Marble, true)
 		b("Base", Vector3.new(5.2, 0.7, 5.2), 1.15, Color3.fromRGB(210, 204, 196), Enum.Material.Marble, true)
 		b("Liseré", Vector3.new(5.4, 0.18, 5.4), 1.55, OR, Enum.Material.Metal, true)
@@ -205,6 +337,7 @@ local function construireGalerie(base)
 		local nom, gain = texteFlottant(dessus, Vector3.new(0, 7.8, 0))
 		emplacements[k] = { cf = repere * cf * CFrame.new(0, 5.1 * S, 0), halo = halo, lumiere = lumiere, dessus = dessus, nom = nom, gain = gain, modele = nil, cle = nil }
 	end
+	decorerRangees(PLACES, repere, dossier)
 	dossier.Parent = base
 	galeries[base.Name] = emplacements
 end
