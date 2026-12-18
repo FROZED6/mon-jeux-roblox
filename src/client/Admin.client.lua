@@ -131,6 +131,8 @@ local function demarrer()
 	-- Tout débloquer (pour tester)
 	g = section("UNLOCK ALL")
 	action(g, "Full index", Color3.fromRGB(80, 175, 245), "indexComplet")
+	action(g, "All pets", Color3.fromRGB(255, 130, 190), "tousLesPets")
+	action(g, "Unlimited bag", Color3.fromRGB(90, 220, 160), "sacInfini")
 	action(g, "All auras", Color3.fromRGB(200, 110, 255), "toutesAuras")
 	action(g, "Magnet (test)", Color3.fromRGB(255, 200, 50), "aimant")
 

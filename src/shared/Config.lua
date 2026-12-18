@@ -1019,6 +1019,9 @@ end
 Config.CAPACITE_SAC = 300 -- nombre de pets max (le pass « Grand sac » la monte à 2000)
 Config.CAPACITE_SAC_PASS = 2000
 function Config.capaciteSac(joueur)
+	if joueur and joueur:GetAttribute("SacInfini") then
+		return math.huge -- (admin : sac infini pour tester)
+	end
 	return (joueur and joueur:GetAttribute("PassSac")) and Config.CAPACITE_SAC_PASS or Config.CAPACITE_SAC
 end
 function Config.nombrePets(joueur)

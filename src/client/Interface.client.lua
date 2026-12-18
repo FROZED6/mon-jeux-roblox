@@ -2147,7 +2147,7 @@ local function rafraichirPets()
 	else
 		degradeJauge.Color = ColorSequence.new(Color3.fromRGB(120, 230, 130), Color3.fromRGB(60, 180, 90))
 	end
-	texteJauge.Text = total .. " / " .. capacite .. " pets"
+	texteJauge.Text = capacite == math.huge and (total .. " pets  (unlimited bag)") or (total .. " / " .. capacite .. " pets")
 	vide.Visible = total == 0
 	texteSuppr.Text = modeSuppression and "DONE" or "DELETE"
 	texteAide.Text = modeSuppression and "Click twice to confirm" or "Lock = protected"

@@ -168,6 +168,52 @@ COMMANDES.indexComplet = function(joueur)
 	journal(joueur, "Full index unlocked (+" .. n .. " pets)")
 end
 
+-- tous les pets de tous les œufs (un de chaque, taille normale) dans le sac, et dans l'index
+COMMANDES.tousLesPets = function(joueur)
+	local inventaire = joueur:FindFirstChild("Inventaire")
+	local index = joueur:FindFirstChild("Index")
+	if not inventaire then
+		return
+	end
+	local vus, n = {}, 0
+	local oeufs = {}
+	for _, cle in Config.LISTE_OEUFS do
+		table.insert(oeufs, Config.OEUFS[cle])
+	end
+	for _, oeuf in Config.OEUFS_PREMIUM or {} do
+		table.insert(oeufs, oeuf)
+	end
+	for _, oeuf in oeufs do
+		for _, pet in oeuf.pets or {} do
+			if not vus[pet.nom] then
+				vus[pet.nom] = true
+				local compteur = inventaire:FindFirstChild(pet.nom)
+				if not compteur then
+					compteur = Instance.new("IntValue")
+					compteur.Name = pet.nom
+					compteur.Parent = inventaire
+				end
+				compteur.Value += 1
+				n += 1
+				if index and not index:FindFirstChild(pet.nom) then
+					local v = Instance.new("BoolValue")
+					v.Name = pet.nom
+					v.Value = true
+					v.Parent = index
+				end
+			end
+		end
+	end
+	journal(joueur, "All pets added to your bag (+" .. n .. ")")
+end
+
+-- sac sans limite (pour tester), on/off
+COMMANDES.sacInfini = function(joueur)
+	local actif = not joueur:GetAttribute("SacInfini")
+	joueur:SetAttribute("SacInfini", actif)
+	journal(joueur, actif and "Unlimited bag on" or "Unlimited bag off")
+end
+
 -- toutes les auras (gardées pour toujours, comme si on les avait gagnées dans les coffres)
 COMMANDES.toutesAuras = function(joueur)
 	local noms = {}
