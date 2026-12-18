@@ -123,17 +123,18 @@ end
 -- ===== Le logo en haut de l'écran =====
 -- en haut à gauche, sous les boutons de Roblox (en haut à droite, la liste des joueurs le cachait)
 -- toujours visible : pendant un événement son logo, sinon le temps avant le prochain
-local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0, 50, 0, 62), Size = UDim2.fromOffset(64, 64),
+-- (tout en bas à gauche de l'écran, sous les boutons du menu)
+local logo = ui("TextButton", ecran, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 50, 1, -36), Size = UDim2.fromOffset(64, 64),
 	BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, Visible = true, ZIndex = 10 })
 rond(logo)
 ui("UIStroke", logo, { Color = CONTOUR, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 local degradeLogo = ui("UIGradient", logo, { Rotation = 90 })
 local zoneDessin = ui("Frame", logo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66),
 	BackgroundTransparency = 1, ZIndex = 11 })
-local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0, 50, 0, 128), Size = UDim2.fromOffset(120, 20), ZIndex = 10, Visible = true })
+local minuteur = texte(ecran, "", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 50, 1, -12), Size = UDim2.fromOffset(120, 20), ZIndex = 10, Visible = true })
 
 -- bulle d'information (survol ou toucher)
-local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 14, 0, 154), Size = UDim2.fromOffset(300, 120),
+local bulle = ui("Frame", ecran, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 90, 1, -14), Size = UDim2.fromOffset(300, 120),
 	BackgroundColor3 = Color3.fromRGB(255, 248, 236), Visible = false, ZIndex = 12 })
 ui("UICorner", bulle, { CornerRadius = UDim.new(0, 18) })
 ui("UIStroke", bulle, { Color = CONTOUR, Thickness = 3.5 })

@@ -1319,7 +1319,8 @@ local NB_BOUTONS = 7
 local RANGEES = math.ceil(NB_BOUTONS / 2)
 local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
 local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
-local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.44, 0),
+-- (le bas reste libre pour le logo des événements, tout en bas à gauche)
+local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -122),
 	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS + 84), BackgroundTransparency = 1, ZIndex = 20 })
 -- sur petit écran (téléphone), tout rapetisse pour ne rien cacher
 local echelleGauche = ui("UIScale", gauche)
@@ -1327,7 +1328,8 @@ local function adapterGauche()
 	local camera = workspace.CurrentCamera
 	if camera then
 		local taille = camera.ViewportSize
-		echelleGauche.Scale = math.clamp(math.min((taille.Y - 150) / gauche.Size.Y.Offset, taille.X * 0.3 / LARGEUR_GAUCHE), 0.42, 1)
+		-- place dispo : sous les boutons Roblox (60) + les points P au-dessus de l'argent (40), au-dessus du logo des événements (122)
+		echelleGauche.Scale = math.clamp(math.min((taille.Y - 122 - 104) / gauche.Size.Y.Offset, taille.X * 0.3 / LARGEUR_GAUCHE), 0.42, 1)
 	end
 end
 adapterGauche()
@@ -1451,8 +1453,8 @@ texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.from
 local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.16, 0), Size = UDim2.new(1, -58, 0.68, 0),
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 
--- tes points P (pièce violette) sous le badge de boost : 1 par minute de jeu, pour les bonus permanents
-local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(1, 8, 0, 44), Size = UDim2.fromOffset(96, 30),
+-- tes points P (pièce violette) juste au-dessus de l'argent : 1 par minute de jeu, pour les bonus permanents
+local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(0, 4, 0, -38), Size = UDim2.fromOffset(96, 30),
 	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
 ui("UICorner", badgePoints, { CornerRadius = UDim.new(1, 0) })
 degrade(badgePoints, Color3.fromRGB(70, 50, 110), Color3.fromRGB(40, 28, 66))
