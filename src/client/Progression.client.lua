@@ -275,12 +275,23 @@ do
 		end)
 		lignes[b.cle] = { detail = detail, texte = texteAcheter, def = b }
 	end
+	-- tes points (pièce violette « P ») en haut de la fenêtre
+	local soldePoints = ui("Frame", c, { LayoutOrder = 0, Size = UDim2.fromScale(1, 0.1), BackgroundTransparency = 1, ZIndex = 22 })
+	local pieceP = ui("Frame", soldePoints, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(0.8, 0.8),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 90, 235), ZIndex = 23 })
+	coin(pieceP, UDim.new(1, 0))
+	ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 2 })
+	texte(pieceP, "P", { Size = UDim2.fromScale(1, 1), ZIndex = 24 })
+	local texteSolde = texte(soldePoints, "", { Position = UDim2.fromScale(0.37, 0.1), Size = UDim2.fromScale(0.5, 0.8), ZIndex = 23,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(215, 185, 255) })
 	function bonus.rafraichir()
+		local p = joueur:FindFirstChild("Points")
+		texteSolde.Text = (p and p.Value or 0) .. " P  ·  +1 P par minute de jeu"
 		for cle, l in lignes do
 			local niveau = Config.niveauBonus(joueur, cle)
 			l.detail.Text = l.def.texte .. "  ·  niveau " .. niveau .. " / " .. l.def.max
 			local prix = Config.prixBonus(cle, niveau)
-			l.texte.Text = prix and formater(prix) or "MAX"
+			l.texte.Text = prix and (prix .. " P") or "MAX"
 		end
 	end
 end

@@ -1376,6 +1376,28 @@ texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.from
 local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.16, 0), Size = UDim2.new(1, -58, 0.68, 0),
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 
+-- tes points P (pièce violette) sous le badge de boost : 1 par minute de jeu, pour les bonus permanents
+local badgePoints = ui("Frame", gauche, { Name = "Points", Position = UDim2.new(1, 8, 0, 44), Size = UDim2.fromOffset(96, 30),
+	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 20 })
+ui("UICorner", badgePoints, { CornerRadius = UDim.new(1, 0) })
+degrade(badgePoints, Color3.fromRGB(70, 50, 110), Color3.fromRGB(40, 28, 66))
+ui("UIStroke", badgePoints, { Color = Color3.fromRGB(170, 110, 255), Thickness = 2 })
+local pieceP = ui("Frame", badgePoints, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(24, 24),
+	BackgroundColor3 = Color3.fromRGB(155, 95, 240), ZIndex = 21 })
+rond(pieceP)
+ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 1.5 })
+texte(pieceP, "P", { Size = UDim2.fromScale(1, 1), ZIndex = 22 })
+local textePoints = texte(badgePoints, "0", { Position = UDim2.new(0, 32, 0.15, 0), Size = UDim2.new(1, -40, 0.7, 0), ZIndex = 21 })
+task.spawn(function()
+	local p = joueur:WaitForChild("Points", 60)
+	if p then
+		textePoints.Text = tostring(p.Value)
+		p.Changed:Connect(function(v)
+			textePoints.Text = tostring(v)
+		end)
+	end
+end)
+
 -- petit badge « x2 » à côté de l'argent quand un boost est actif (roulette) ou avec le pass
 local badgeBoost = ui("Frame", gauche, { Name = "Boost", Position = UDim2.new(1, 8, 0, 4), Size = UDim2.fromOffset(120, 36),
 	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 20 })

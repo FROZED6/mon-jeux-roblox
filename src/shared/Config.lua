@@ -716,13 +716,15 @@ function Config.rebirthsDe(joueur)
 	return r and r.Value or 0
 end
 -- ===== Améliorations permanentes (gardées même après un rebirth) =====
+-- Ils se paient en POINTS (P, la pièce violette) : on gagne 1 point par minute de jeu (60 par heure).
+-- « Plus d'argent » est le plus cher (c'est le plus fort), les gains hors ligne les moins chers.
+Config.POINTS_PAR_MINUTE = 1
 Config.BONUS = {
-	-- très long terme : les derniers niveaux coûtent des milliers de milliards (et plus pour les plus forts)
-	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 25000, facteur = 3.2, max = 25, effet = 0.1 },
-	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 50000, facteur = 3.6, max = 15, effet = 0.06 },
-	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 80000, facteur = 4.5, max = 12, effet = 0.12 },
-	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus de reliques", prix = 40000, facteur = 3.6, max = 15, effet = 0.15 },
-	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 100000, facteur = 12, max = 6, effet = 3600 },
+	{ cle = "Gain", nom = "Plus d'argent", texte = "+10 % d'argent par niveau", prix = 30, facteur = 1.22, max = 25, effet = 0.1 },
+	{ cle = "Chance", nom = "Chance", texte = "Pets rares plus fréquents", prix = 20, facteur = 1.25, max = 15, effet = 0.06 },
+	{ cle = "Taille", nom = "Gros pets", texte = "Grandes tailles plus fréquentes", prix = 25, facteur = 1.3, max = 12, effet = 0.12 },
+	{ cle = "Trouvailles", nom = "Flair", texte = "Tes pets trouvent plus de reliques", prix = 15, facteur = 1.25, max = 15, effet = 0.15 },
+	{ cle = "HorsLigne", nom = "Gains hors ligne", texte = "+1 h de gains quand tu n'es pas là (2 h de base)", prix = 8, facteur = 1.5, max = 6, effet = 3600 },
 }
 Config.BONUS_PAR_CLE = {}
 for _, b in Config.BONUS do

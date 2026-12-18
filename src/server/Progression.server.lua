@@ -117,15 +117,39 @@ evBonus.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 	local prix = Config.prixBonus(cle, niveau.Value)
-	if not prix then
+	local points = joueur:FindFirstChild("Points")
+	if not prix or not points then
 		return
 	end
-	if stats.Argent.Value < prix then
-		evNotif:FireClient(joueur, "Pas assez d'argent : il te manque " .. formater(prix - stats.Argent.Value))
+	if points.Value < prix then
+		evNotif:FireClient(joueur, "Pas assez de points : il te manque " .. (prix - points.Value) .. " P (1 P par minute de jeu)")
 		return
 	end
-	stats.Argent.Value -= prix
+	points.Value -= prix
 	niveau.Value += 1
+end)
+
+-- ===== Points (P) : 1 par minute de jeu =====
+task.spawn(function()
+	local secondes = {}
+	while true do
+		task.wait(1)
+		for _, j in game:GetService("Players"):GetPlayers() do
+			local points = j:FindFirstChild("Points")
+			if points then
+				secondes[j] = (secondes[j] or 0) + 1
+				if secondes[j] >= 60 then
+					secondes[j] = 0
+					points.Value += Config.POINTS_PAR_MINUTE
+				end
+			end
+		end
+		for j in secondes do
+			if not j.Parent then
+				secondes[j] = nil
+			end
+		end
+	end
 end)
 
 -- ===== Machine à fusion =====

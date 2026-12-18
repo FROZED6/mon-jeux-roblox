@@ -211,6 +211,12 @@ local function chargerJoueur(joueur)
 	end
 	geodes.Parent = joueur
 
+	-- Points (P) : 1 par minute de jeu, pour les bonus permanents
+	local points = Instance.new("IntValue")
+	points.Name = "Points"
+	points.Value = math.max(0, math.floor(tonumber(donnees.Points) or 0))
+	points.Parent = joueur
+
 	-- Améliorations achetées dans la base
 	local ameliorations = Instance.new("Folder")
 	ameliorations.Name = "Ameliorations"
@@ -406,6 +412,10 @@ local function sauverJoueur(joueur)
 		for _, compteur in geodes:GetChildren() do
 			donnees.Geodes[compteur.Name] = compteur.Value
 		end
+	end
+	local pointsJoueur = joueur:FindFirstChild("Points")
+	if pointsJoueur then
+		donnees.Points = pointsJoueur.Value
 	end
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
 	if ameliorations then
