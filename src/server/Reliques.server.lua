@@ -136,8 +136,7 @@ end
 local decorerRangees
 -- ===== Les présentoirs ne sont plus posés seuls sur l'herbe =====
 -- Chaque rangée de 3 a sa terrasse de dalles toute plate, collée au chemin de la machine, avec une bordure,
--- des fleurs de ton pack entre les présentoirs (sinon de petits buissons ronds) et deux lampadaires au fond.
-local Lanterne = require(Shared:WaitForChild("Lanterne"))
+-- des fleurs de ton pack entre les présentoirs (sinon de petits buissons ronds) sans lampadaire.
 local fleursPack = nil
 local function fleursDuPack()
 	if fleursPack then
@@ -251,15 +250,6 @@ decorerRangees = function(places, repere, dossier)
 						CFrame = CFrame.new(position + Vector3.new(0, taille * 0.35, 0)), Material = Enum.Material.Grass, Color = couleur }, dossier)
 				end
 			end
-		end
-		-- deux lampadaires aux coins du fond
-		for _, x in { x1 + 0.6, x2 - 0.6 } do
-			local pied = repere * CFrame.new(x, 0, zFond - cote * 0.6)
-			piecePlate({ Name = "SocleLampadaire", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 1.3, 1.3),
-				CFrame = pied * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 44, 50) }, dossier)
-			piecePlate({ Name = "MatLampadaire", Shape = Enum.PartType.Cylinder, Size = Vector3.new(5.4, 0.36, 0.36),
-				CFrame = pied * CFrame.new(0, 3.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 44, 50) }, dossier)
-			Lanterne.creer(pied * CFrame.new(0, 6.5, 0), dossier, 0.9)
 		end
 	end
 end

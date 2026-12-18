@@ -2170,48 +2170,7 @@ do
 			part({ Name = "BordureChemin", Size = Vector3.new(1, 1, longueur), CFrame = repereA(milieu, SOL - 0.32) * CFrame.new(cote * (LARGEUR_CHEMIN / 2 + 0.5), 0, 0),
 				Material = Enum.Material.Slate, Color = BORDURE, Parent = chemins })
 		end
-		-- lampadaires de chaque côté, en alternance
-		local numero = 0
-		for r = r1 + 18, r2 - 10, 38 do
-			numero += 1
-			local cote = numero % 2 == 0 and 1 or -1
-			local pied = repereA(r, SOL) * CFrame.new(cote * (LARGEUR_CHEMIN / 2 + 2.2), 0, 0)
-			if #LAMPES.grandes > 0 then
-				-- vrai lampadaire du pack, tourné vers le chemin
-				local source = LAMPES.grandes[(numero - 1) % #LAMPES.grandes + 1]
-				local lampe = poserModele(source, pied * CFrame.Angles(0, cote > 0 and math.pi / 2 or -math.pi / 2, 0), 16, chemins, "Lampadaire", true)
-				allumer(lampe)
-				continue
-			end
-			-- grand lampadaire : socle en pierre, mât en fonte avec bagues, double bras et deux lanternes
-			local FONTE = Color3.fromRGB(38, 40, 44)
-			local cfs, tailles = debout(1.6, 2.6, (pied * CFrame.new(0, 0.8, 0)).Position)
-			part({ Name = "SocleLampadaire", CFrame = cfs, Size = tailles, Material = Enum.Material.Slate, Color = Color3.fromRGB(110, 106, 102), Parent = chemins })
-			local cfb, tailleb = debout(1.2, 1.5, (pied * CFrame.new(0, 2.2, 0)).Position)
-			part({ Name = "PiedLampadaire", CFrame = cfb, Size = tailleb, Material = Enum.Material.Metal, Color = FONTE, Parent = chemins })
-			local cfp, taillep = debout(13, 0.7, (pied * CFrame.new(0, 8.6, 0)).Position)
-			part({ Name = "Lampadaire", CFrame = cfp, Size = taillep, Material = Enum.Material.Metal, Color = FONTE, Parent = chemins })
-			for _, y in { 4.5, 9, 14.6 } do
-				local cfa, taillea = debout(0.35, 1.05, (pied * CFrame.new(0, y, 0)).Position)
-				part({ Name = "Bague", CFrame = cfa, Size = taillea, Material = Enum.Material.Metal, Color = Color3.fromRGB(176, 132, 64), Parent = chemins })
-			end
-			part({ Name = "Chapeau", Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 0.9, 0.9), CFrame = pied * CFrame.new(0, 15.3, 0), Material = Enum.Material.Metal,
-				Color = Color3.fromRGB(176, 132, 64), Parent = chemins })
-			for _, sens in { -1, 1 } do
-				part({ Name = "Bras", Size = Vector3.new(0.3, 0.3, 2.6), CFrame = pied * CFrame.new(0, 14.4, sens * 1.2), Material = Enum.Material.Metal,
-					Color = FONTE, Parent = chemins })
-				part({ Name = "Volute", Shape = Enum.PartType.Ball, Size = Vector3.new(0.45, 0.45, 0.45), CFrame = pied * CFrame.new(0, 14.4, sens * 2.5),
-					Material = Enum.Material.Metal, Color = Color3.fromRGB(176, 132, 64), Parent = chemins })
-				part({ Name = "Chaine", Size = Vector3.new(0.12, 0.6, 0.12), CFrame = pied * CFrame.new(0, 13.95, sens * 2.4), Material = Enum.Material.Metal,
-					Color = FONTE, Parent = chemins })
-				if #LAMPES.petites > 0 then
-					local source = LAMPES.petites[hasard:NextInteger(1, #LAMPES.petites)]
-					allumer(poserModele(source, pied * CFrame.new(0, 10.6, sens * 2.4), 2.6, chemins, "Lanterne"))
-				else
-					Lanterne.creer(pied * CFrame.new(0, 12.1, sens * 2.4), chemins, 1.25)
-				end
-			end
-		end
+		-- (plus de lampadaires le long des chemins : demandé)
 	end
 end
 -- vraie eau (terrain) dans le bassin de la fontaine : elle bouge et reflète le ciel
@@ -3047,10 +3006,7 @@ local function construireBase(i)
 		g.CanCollide = false
 	end
 	bloc("Marche", Vector3.new(0.8, 9, 9), CFrame.new(0, 0.4, -9.2) * CFrame.Angles(0, 0, math.rad(90)), PIERRE_M, Enum.Material.Slate, Enum.PartType.Cylinder)
-	for _, x in { -8.6, 8.6 } do
-		bloc("PiedLanterne", Vector3.new(0.5, 4, 0.5), CFrame.new(x, 4, -5.5), METAL_M, Enum.Material.Metal)
-		Lanterne.creer(rm * CFrame.new(x, 6.9, -5.5), machine, 1.1)
-	end
+	-- (plus de lanternes sur le socle de la machine : demandé)
 	-- dôme de verre : les minerais y flottent et tournent (ajoutés chez chaque joueur)
 	local CENTRE_DOME = CFrame.new(0, 17.4, 3)
 	local dome = bloc("Dome", Vector3.new(11.5, 11.5, 11.5), CENTRE_DOME, Color3.fromRGB(220, 240, 255), Enum.Material.Glass, Enum.PartType.Ball)
