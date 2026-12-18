@@ -1456,6 +1456,11 @@ function Config.nomObjet(t)
 	local type_ = Config.RELIQUES[t] or Config.RELIQUES[1]
 	local source, _, auto = Config.sourceObjet(type_.nom, t)
 	if auto and source then
+		-- nom du pack (souvent en anglais) mis en français : « Golden_Crown_02 » -> « Couronne dorée »
+		local ok, Noms = pcall(require, script.Parent:WaitForChild("Noms"))
+		if ok then
+			return Noms.francais(source.Name)
+		end
 		return (source.Name:gsub("_", " "):gsub("%s+%d+$", ""))
 	end
 	return type_.nom

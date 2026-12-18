@@ -575,7 +575,9 @@ end
 -- Ces images ou formes ne s'affichent pas (l'objet devient noir ou disparaît). On écrit dans Output où elles sont,
 -- pour pouvoir supprimer ou remplacer l'objet. Ajoute ici les numéros qu'Output signale.
 do
-	local REFUSES = { "12867093437", "13980004222", "14390491754", "14687560696" }
+	local REFUSES = { "12867093437", "13980004222", "14390491754", "14687560696", "80136769302887", "137024355544242", "81276431283103",
+		"90967051533696", "112418500538896", "140010145594819", "106157690415710", "18883468256", "17822530082", "17070283628", "17006176759",
+		"16345599248", "15576935481", "13378717718" }
 	local PROPRIETES = { "MeshId", "TextureID", "Texture", "ColorMap", "Image", "SoundId" }
 	task.delay(2, function()
 		for _, lieu in { ServerStorage, game:GetService("ReplicatedStorage"), workspace } do

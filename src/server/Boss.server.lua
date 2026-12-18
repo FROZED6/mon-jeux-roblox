@@ -1469,7 +1469,12 @@ local function couleurOutil(outil)
 	end
 	return total > 0 and Color3.new(r / total, g / total, b / total) or Color3.new(0.7, 0.7, 0.7)
 end
+local Noms = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Noms"))
 local function nomPropre(nom)
+	local francais = Noms.francais(nom)
+	if francais and francais ~= "" then
+		return (francais:gsub("^%l", string.upper))
+	end
 	nom = nom:gsub("[_%-]+", " "):gsub("%s*%d+$", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
 	if nom == "" then
 		nom = "Épée"

@@ -2740,10 +2740,11 @@ end
 -- (SONS et JEU), une icône dessinée pour chaque réglage, des curseurs dégradés et de vrais interrupteurs qui glissent.
 local VIOLET = Color3.fromRGB(110, 90, 200)
 local ouvrirReglages, fermerReglages
-local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.86),
+-- (plus petite et un peu plus bas qu'avant : elle ne touche plus le haut de l'écran)
+local fenetreReglages = ui("Frame", ecran, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.46, 0.68),
 	BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 40 })
 ui("UIAspectRatioConstraint", fenetreReglages, { AspectRatio = 1.02 })
-ui("UISizeConstraint", fenetreReglages, { MinSize = Vector2.new(380, 370), MaxSize = Vector2.new(900, 880) })
+ui("UISizeConstraint", fenetreReglages, { MinSize = Vector2.new(340, 330), MaxSize = Vector2.new(640, 630) })
 ui("UICorner", fenetreReglages, { CornerRadius = UDim.new(0, 26) })
 contourCartoon(fenetreReglages, 5)
 degrade(fenetreReglages, Color3.fromRGB(255, 250, 240), Color3.fromRGB(232, 224, 255))
@@ -2844,7 +2845,7 @@ do
 			task.wait(1 / 30)
 		end
 	end)
-	texte(bandeau, "RÉGLAGES", { Position = UDim2.fromScale(0.2, 0.17), Size = UDim2.fromScale(0.6, 0.66), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 43 })
+	texte(bandeau, "RÉGLAGES", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.56, 0.6), Font = Enum.Font.FredokaOne, ZIndex = 43 })
 	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
 		Size = UDim2.fromScale(0.68, 0.68), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 44 })
 	fermer.Activated:Connect(function()
@@ -2879,12 +2880,12 @@ do
 	local function titreSection(contenu)
 		ordre += 1
 		local t = texte(liste, contenu, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.05), TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = VIOLET, ZIndex = 42 })
+			TextColor3 = VIOLET, Font = Enum.Font.FredokaOne, ZIndex = 42 })
 		local trait = t:FindFirstChildOfClass("UIStroke")
 		if trait then
 			trait.Enabled = false
 		end
-		ui("UIAspectRatioConstraint", t, { AspectRatio = 14 })
+		ui("UIAspectRatioConstraint", t, { AspectRatio = 16, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width })
 	end
 
 	for k, r in REGLAGES do
@@ -2896,7 +2897,7 @@ do
 		local vue = REGLAGES_VUE[r.cle] or { icone = "menus", couleur = VIOLET }
 		ordre += 1
 		local carte = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 42 })
-		ui("UIAspectRatioConstraint", carte, { AspectRatio = 6.6 })
+		ui("UIAspectRatioConstraint", carte, { AspectRatio = 6.2, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width })
 		ui("UICorner", carte, { CornerRadius = UDim.new(0.28, 0) })
 		contourCartoon(carte, 2.5, Color3.fromRGB(70, 58, 120))
 		-- bulle de couleur avec son icône
@@ -2908,8 +2909,8 @@ do
 		local dessin = ui("Frame", bulle, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78),
 			BackgroundTransparency = 1, ZIndex = 43 })
 		ICONES[vue.icone](dessin)
-		local nom = texte(carte, r.nom, { Position = UDim2.fromScale(0.15, 0.24), Size = UDim2.fromScale(0.36, 0.52), TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = CONTOUR, ZIndex = 43 })
+		local nom = texte(carte, r.nom, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.15, 0.5), Size = UDim2.fromScale(0.34, 0.42), TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = CONTOUR, Font = Enum.Font.FredokaOne, ZIndex = 43 })
 		local trait = nom:FindFirstChildOfClass("UIStroke")
 		if trait then
 			trait.Enabled = false
@@ -2935,7 +2936,7 @@ do
 				BackgroundColor3 = Color3.fromRGB(244, 240, 255), ZIndex = 43 })
 			ui("UICorner", pastille, { CornerRadius = UDim.new(1, 0) })
 			local pourcent = texte(pastille, math.floor(valeursReglages[r.cle] * 100) .. "%", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7),
-				ZIndex = 44, TextColor3 = VIOLET })
+				ZIndex = 44, TextColor3 = VIOLET, Font = Enum.Font.FredokaOne })
 			local tp = pourcent:FindFirstChildOfClass("UIStroke")
 			if tp then
 				tp.Enabled = false
@@ -2977,7 +2978,7 @@ do
 				BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, ZIndex = 43 })
 			ui("UICorner", pilule, { CornerRadius = UDim.new(1, 0) })
 			contourCartoon(pilule, 2.5)
-			local mot = texte(pilule, "", { Size = UDim2.fromScale(0.5, 0.62), ZIndex = 44 })
+			local mot = texte(pilule, "", { Size = UDim2.fromScale(0.5, 0.62), Font = Enum.Font.FredokaOne, ZIndex = 44 })
 			local rondInter = ui("Frame", pilule, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 				BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 45 })
 			rond(rondInter)
