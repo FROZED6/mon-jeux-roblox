@@ -174,7 +174,7 @@ do
 	local fleche = texte(c, "", { Position = UDim2.fromScale(0, 0.17), Size = UDim2.fromScale(1, 0.17), ZIndex = 22 })
 	local gardes = texte(c, "", { Position = UDim2.fromScale(0.05, 0.4), Size = UDim2.fromScale(0.9, 0.07),
 		ZIndex = 22, TextColor3 = Color3.fromRGB(140, 255, 150) })
-	texte(c, "Tu perds : argent, améliorations de la base, reliques et les autres pets", { Position = UDim2.fromScale(0.05, 0.49), Size = UDim2.fromScale(0.9, 0.07),
+	texte(c, "You lose: money, base upgrades, relics and your other pets", { Position = UDim2.fromScale(0.05, 0.49), Size = UDim2.fromScale(0.9, 0.07),
 		ZIndex = 22, TextColor3 = Color3.fromRGB(255, 140, 140) })
 	local barre = ui("Frame", c, { Position = UDim2.fromScale(0.1, 0.62), Size = UDim2.fromScale(0.8, 0.07), BackgroundColor3 = Color3.fromRGB(40, 36, 55), ZIndex = 22 })
 	coin(barre, UDim.new(1, 0))
@@ -193,14 +193,14 @@ do
 		local stats = joueur:FindFirstChild("leaderstats")
 		local fait = stats and stats:FindFirstChild("Rebirths") and stats.Rebirths.Value or 0
 		local prix = Config.prixRebirth(fait)
-		etat.Text = "Rebirths faits : " .. fait
+		etat.Text = "Rebirths done: " .. fait
 		local noms = Config.petsGardesRebirth(joueur)
-		gardes.Text = "Tu gardes : " .. (#noms > 0 and table.concat(noms, ", ") or "aucun pet") .. " (tes favoris d'abord), tes bonus et ton index"
-		fleche.Text = "Argent x" .. Config.bonusRebirth(fait) .. "   >   x" .. Config.bonusRebirth(fait + 1)
+		gardes.Text = "You keep: " .. (#noms > 0 and table.concat(noms, ", ") or "no pets") .. " (favorites first), your boosts and your index"
+		fleche.Text = "Money x" .. Config.bonusRebirth(fait) .. "   >   x" .. Config.bonusRebirth(fait + 1)
 		local a = argent()
 		plein.Size = UDim2.fromScale(math.clamp(a / prix, 0, 1), 1)
 		texteBarre.Text = formater(a) .. " / " .. formater(prix)
-		tb.Text = a >= prix and "FAIRE LE REBIRTH !" or ("Il faut " .. formater(prix))
+		tb.Text = a >= prix and "REBIRTH NOW!" or ("You need " .. formater(prix))
 	end
 	b.Activated:Connect(function()
 		Sons.jouer("Clic")
@@ -230,7 +230,7 @@ do
 				local flash = ui("Frame", ecran, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 120), ZIndex = 50 })
 				tween(flash, 1, { BackgroundTransparency = 1 })
 				Debris:AddItem(flash, 1.1)
-				local t = texte(ecran, "REBIRTH " .. v .. " !  ARGENT x" .. Config.bonusRebirth(v), { AnchorPoint = Vector2.new(0.5, 0.5),
+				local t = texte(ecran, "REBIRTH " .. v .. "!  MONEY x" .. Config.bonusRebirth(v), { AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.7, 0.1), TextColor3 = Color3.fromRGB(255, 220, 120), ZIndex = 51 })
 				local e = ui("UIScale", t, { Scale = 3 })
 				tween(e, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -245,7 +245,7 @@ do
 end
 
 -- ===== Bonus permanents =====
-local bonus = fenetre("Bonus", "BONUS PERMANENTS", Color3.fromRGB(150, 90, 235)) -- thème mauve, comme la pièce P
+local bonus = fenetre("Bonus", "PERMANENT BOOSTS", Color3.fromRGB(150, 90, 235)) -- thème mauve, comme la pièce P
 -- (tout en français pour tout le monde dans cette fenêtre : avant, la traduction automatique de Roblox n'en
 -- traduisait qu'une partie et ça donnait un mélange anglais / français)
 bonus.cadre.AutoLocalize = false
@@ -306,10 +306,10 @@ do
 	soldePoints:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerPiece)
 	function bonus.rafraichir()
 		local p = joueur:FindFirstChild("Points")
-		texteSolde.Text = (p and p.Value or 0) .. " P  ·  +1 P par minute de jeu"
+		texteSolde.Text = (p and p.Value or 0) .. " P  ·  +1 P per minute played"
 		for cle, l in lignes do
 			local niveau = Config.niveauBonus(joueur, cle)
-			l.detail.Text = l.def.texte .. "  ·  niveau " .. niveau .. " / " .. l.def.max
+			l.detail.Text = l.def.texte .. "  ·  level " .. niveau .. " / " .. l.def.max
 			local prix = Config.prixBonus(cle, niveau)
 			l.texte.Text = prix and (prix .. " P") or "MAX"
 		end
@@ -318,17 +318,17 @@ do
 end
 
 -- ===== Machine à fusion =====
-local fusion = fenetre("Fusion", "MACHINE À FUSION", Color3.fromRGB(255, 110, 210))
+local fusion = fenetre("Fusion", "FUSION MACHINE", Color3.fromRGB(255, 110, 210))
 do
 	local c = fusion.contenu
-	texte(c, Config.FUSION_NOMBRE .. " pets pareils (même taille) = 1 pet une taille au-dessus (Mini > Normal > Grand > Énorme > Géant > Colossal > Titan)",
+	texte(c, Config.FUSION_NOMBRE .. " identical pets (same size) = 1 pet one size bigger (Mini > Normal > Big > Huge > Giant > Colossal > Titan)",
 		{ Size = UDim2.fromScale(1, 0.08), ZIndex = 22, TextColor3 = Color3.fromRGB(255, 200, 240) })
 	local liste = ui("ScrollingFrame", c, { Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.75), BackgroundTransparency = 1,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = Color3.fromRGB(255, 110, 210), ZIndex = 22 })
 	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.235, 0, 0, 170), CellPadding = UDim2.new(0.018, 0, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
-	local vide = texte(c, "Aucun pet à fusionner pour l'instant. Ouvre des œufs !", { Position = UDim2.fromScale(0.1, 0.4), Size = UDim2.fromScale(0.8, 0.07),
+	local vide = texte(c, "No pets to fuse yet. Open some eggs!", { Position = UDim2.fromScale(0.1, 0.4), Size = UDim2.fromScale(0.8, 0.07),
 		ZIndex = 22, TextColor3 = Color3.fromRGB(220, 200, 230) })
-	local tout, texteTout = bouton(c, "TOUT FUSIONNER", Color3.fromRGB(255, 110, 210), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.88),
+	local tout, texteTout = bouton(c, "FUSE ALL", Color3.fromRGB(255, 110, 210), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.88),
 		Size = UDim2.fromScale(0.4, 0.11), ZIndex = 22 })
 	for _, d in tout:GetDescendants() do
 		if d:IsA("GuiObject") then
@@ -382,7 +382,7 @@ do
 			local plein = ui("Frame", barre, { Size = UDim2.fromScale(math.clamp(p.nombre / Config.FUSION_NOMBRE, 0, 1), 1), BackgroundColor3 = Color3.fromRGB(255, 110, 210), ZIndex = 25 })
 			coin(plein, UDim.new(1, 0))
 			texte(barre, math.min(p.nombre, 999) .. " / " .. Config.FUSION_NOMBRE, { Size = UDim2.fromScale(1, 1), ZIndex = 26 })
-			local b = bouton(carte, pret and "Fusionner" or "Pas assez", pret and Color3.fromRGB(255, 110, 210) or Color3.fromRGB(100, 95, 110),
+			local b = bouton(carte, pret and "Fuse" or "Not enough", pret and Color3.fromRGB(255, 110, 210) or Color3.fromRGB(100, 95, 110),
 				{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.84, 0.12), ZIndex = 24 })
 			for _, d in b:GetDescendants() do
 				if d:IsA("GuiObject") then
@@ -418,7 +418,7 @@ do
 		end)
 	end)
 	-- animation quand une fusion réussit
-	remotes:WaitForChild("Fusionner").OnClientEvent:Connect(function(ancien, nouveau)
+	remotes:WaitForChild("Fuse").OnClientEvent:Connect(function(ancien, nouveau)
 		Sons.jouer("Fusion")
 		Sons.jouer("Pop")
 		local infos = Config.PETS_PAR_NOM[nouveau]
@@ -428,7 +428,7 @@ do
 		portraitPet(vue, nouveau, 40)
 		local e = ui("UIScale", vue, { Scale = 0 })
 		tween(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-		local t = texte(ecran, "FUSION ! " .. nouveau, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromScale(0.5, 0.07),
+		local t = texte(ecran, "FUSION! " .. nouveau, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromScale(0.5, 0.07),
 			TextColor3 = couleur, ZIndex = 41 })
 		task.delay(1.4, function()
 			tween(e, 0.2, { Scale = 0 })
@@ -648,7 +648,7 @@ do
 		return vue
 	end
 
-	local fenetreArmes = Style.fenetre("Armurerie", "Armurerie", Style.GOTHIQUE, "Tiens ton arme en main et clique sur le boss", F.CUIVRE, F)
+	local fenetreArmes = Style.fenetre("Armurerie", "Armory", Style.GOTHIQUE, "Hold your weapon and click the boss", F.CUIVRE, F)
 	local corps = fenetreArmes.corps
 	local cadre = fenetreArmes.cadre
 	armurerie = fenetreArmes
@@ -672,8 +672,8 @@ do
 		etiquette(c2, titre, INFOS, GRIS, { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.3) })
 		return etiquette(c2, "", NOMS, OR, { Position = UDim2.fromScale(0.08, 0.42), Size = UDim2.fromScale(0.84, 0.48) })
 	end
-	local texteDegats = caseStat(0.06, "DÉGÂTS")
-	local texteGain = caseStat(0.52, "PAR RAPPORT À TA LAME")
+	local texteDegats = caseStat(0.06, "DAMAGE")
+	local texteGain = caseStat(0.52, "COMPARED TO YOUR BLADE")
 	local supportAchat, boutonAchat, texteAchat = boutonPlat(vitrine, VERT, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.965), Size = UDim2.fromScale(0.88, 0.1) })
 
 	-- grille (droite)
@@ -714,23 +714,23 @@ do
 		halo.BackgroundColor3 = arme.couleur:Lerp(OR, 0.3)
 		textePuce.Text = "N° " .. i .. " / " .. #Config.ARMES
 		nomVitrine.Text = etat == "bloquee" and "???" or arme.nom
-		texteDegats.Text = arme.degats .. " dégâts"
+		texteDegats.Text = arme.degats .. " damage"
 		local ecart = math.floor((arme.degats / actuelle.degats - 1) * 100 + 0.5)
 		texteGain.Text = ecart == 0 and "=" or ((ecart > 0 and "+" or "") .. ecart .. " %")
 		texteGain.TextColor3 = ecart > 0 and VERT or (ecart < 0 and GRIS or CREME)
 		local couleur, libelle = VERT, ""
 		if etat == "equipee" then
-			couleur, libelle = F.LAITON, "Équipée"
+			couleur, libelle = F.LAITON, "Equipped"
 		elseif etat == "possedee" then
-			couleur, libelle = F.CUIVRE, "Équiper"
+			couleur, libelle = F.CUIVRE, "Equip"
 		elseif etat == "suivante" then
 			if argent() >= arme.prix then
-				couleur, libelle = VERT, "Acheter  ·  " .. court(arme.prix)
+				couleur, libelle = VERT, "Buy  ·  " .. court(arme.prix)
 			else
-				couleur, libelle = F.ATTENTE, "Il manque " .. court(arme.prix - argent())
+				couleur, libelle = F.ATTENTE, "Missing " .. court(arme.prix - argent())
 			end
 		else
-			couleur, libelle = F.BLOQUE, "Achète d'abord la n° " .. (possede + 1)
+			couleur, libelle = F.BLOQUE, "First buy #" .. (possede + 1)
 		end
 		boutonAchat.BackgroundColor3 = couleur
 		supportAchat.BackgroundColor3 = couleur:Lerp(Color3.new(0, 0, 0), 0.35)
@@ -791,7 +791,7 @@ do
 			local bas = ui("Frame", case, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -10, 0.2, 0),
 				BackgroundColor3 = etat == "suivante" and VERT or CREUX, BackgroundTransparency = etat == "suivante" and 0 or 0.2 })
 			coin(bas, UDim.new(0, 9))
-			local libelle = etat == "equipee" and "Équipée" or (etat == "possedee" and "À toi" or court(arme.prix))
+			local libelle = etat == "equipee" and "Equipped" or (etat == "possedee" and "Owned" or court(arme.prix))
 			etiquette(bas, libelle, INFOS, etat == "suivante" and Color3.new(1, 1, 1) or (etat == "bloquee" and GRIS or CREME),
 				{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.72) })
 			case.Activated:Connect(function()
@@ -829,7 +829,7 @@ end
 -- Deux rayons bien séparés : « Pour toujours » (pass) et « Coups de pouce » (achats qu'on peut refaire).
 -- Grandes cartes lisibles : icône dessinée sur un fond de couleur, nom, explication, prix en Robux.
 local MarketplaceService = game:GetService("MarketplaceService")
-local robux = Style.fenetre("Robux", "BOUTIQUE", Style.ROND, "Des super pouvoirs pour aller beaucoup plus vite !", Color3.fromRGB(255, 220, 80))
+local robux = Style.fenetre("Robux", "SHOP", Style.ROND, "Super powers to go way faster!", Color3.fromRGB(255, 220, 80))
 -- pas d'argent du jeu affiché dans la boutique Robux
 robux.pastille.Visible = false
 do
@@ -838,8 +838,8 @@ do
 	local COULEURS = { PassArgent = Color3.fromRGB(255, 190, 60), PassChance = Color3.fromRGB(90, 220, 110), PassSac = Color3.fromRGB(235, 140, 70),
 		PassHorsLigne = Color3.fromRGB(110, 120, 255), PassTriple = Color3.fromRGB(200, 100, 255), Boost30 = Color3.fromRGB(40, 215, 190),
 		Roue = Color3.fromRGB(255, 90, 130), Argent = Color3.fromRGB(255, 170, 40), PassAutoCash = Color3.fromRGB(70, 220, 120) }
-	local RUBANS = { PassArgent = { "POPULAIRE", Color3.fromRGB(255, 70, 90) }, PassAutoCash = { "NOUVEAU", Color3.fromRGB(60, 150, 255) },
-		Argent = { "MEILLEURE OFFRE", Color3.fromRGB(255, 70, 90) }, PassChance = { "TOP", Color3.fromRGB(150, 80, 255) } }
+	local RUBANS = { PassArgent = { "POPULAR", Color3.fromRGB(255, 70, 90) }, PassAutoCash = { "NEW", Color3.fromRGB(60, 150, 255) },
+		Argent = { "BEST DEAL", Color3.fromRGB(255, 70, 90) }, PassChance = { "TOP", Color3.fromRGB(150, 80, 255) } }
 
 	-- fond vif : dégradé violet -> rose -> orange, grands rayons qui tournent lentement et petites étoiles qui scintillent
 	corps.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -1132,14 +1132,14 @@ do
 			local puce = ui("Frame", haut, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromScale(0.34, 0.2), BackgroundColor3 = Color3.fromRGB(40, 20, 60),
 				BackgroundTransparency = 0.15, ZIndex = 4 })
 			coin(puce, UDim.new(1, 0))
-			Style.etiquette(puce, "ACTIF", Style.INFOS_GRAS, Color3.fromRGB(120, 255, 140), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62), ZIndex = 5 })
+			Style.etiquette(puce, "ACTIVE", Style.INFOS_GRAS, Color3.fromRGB(120, 255, 140), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.62), ZIndex = 5 })
 		end
 		local nom = Style.etiquette(c2, string.upper(p.nom), Style.ROND, Color3.fromRGB(40, 20, 60), { Position = UDim2.fromScale(0.07, 0.535), Size = UDim2.fromScale(0.86, 0.1),
 			TextXAlignment = Enum.TextXAlignment.Left })
 		local _ = nom
 		Style.etiquette(c2, p.texte, Style.INFOS, Color3.fromRGB(110, 90, 130), { Position = UDim2.fromScale(0.07, 0.645), Size = UDim2.fromScale(0.86, 0.15), TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-		local libelle = actif and "DÉJÀ À TOI" or (p.id == 0 and "BIENTÔT" or (p.robux .. "  R$"))
+		local libelle = actif and "OWNED" or (p.id == 0 and "SOON" or (p.robux .. "  R$"))
 		local couleurBouton = actif and Color3.fromRGB(150, 145, 170) or (p.id == 0 and Color3.fromRGB(160, 150, 185) or Color3.fromRGB(70, 210, 90))
 		local support, b, t = Style.boutonPlat(c2, couleurBouton, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -18, 0.15, 0) })
 		t.Text = libelle
@@ -1175,7 +1175,7 @@ do
 		table.clear(animes.boutons)
 		table.clear(animes.rubans)
 		local ordre = 0
-		for _, rayon in { { "Pour toujours", "", Config.PASS, true }, { "Coups de pouce", "", Config.PRODUITS, false } } do
+		for _, rayon in { { "Forever", "", Config.PASS, true }, { "Boosts", "", Config.PRODUITS, false } } do
 			ordre += 1
 			local titre = ui("Frame", liste, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
 			local grandTitre = Style.etiquette(titre, string.upper(rayon[1]), Style.ROND, Color3.fromRGB(255, 240, 120), { Size = UDim2.fromScale(0.4, 0.9), TextXAlignment = Enum.TextXAlignment.Left })
@@ -1201,16 +1201,16 @@ end
 
 -- ===== Machine dorée =====
 -- On choisit un pet et combien d'exemplaires on met (1 à 5) : 20 % par exemplaire, 5 = 100 %.
-local doree = fenetre("Doree", "MACHINE DORÉE", Color3.fromRGB(255, 196, 45))
+local doree = fenetre("Doree", "GOLDEN MACHINE", Color3.fromRGB(255, 196, 45))
 do
 	local c = doree.contenu
 	local OR = Color3.fromRGB(255, 196, 45)
-	texte(c, "Mets plusieurs fois le même pet : 1 = 20 %, 2 = 40 %, 3 = 60 %, 4 = 80 %, 5 = 100 %. Un pet doré est 3 fois plus fort !",
+	texte(c, "Put in copies of the same pet: 1 = 20%, 2 = 40%, 3 = 60%, 4 = 80%, 5 = 100%. A golden pet is 3 times stronger!",
 		{ Size = UDim2.fromScale(1, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(255, 230, 160) })
 	local liste = ui("ScrollingFrame", c, { Position = UDim2.fromScale(0, 0.09), Size = UDim2.fromScale(0.55, 0.9), BackgroundTransparency = 1,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = OR, ZIndex = 22 })
 	ui("UIGridLayout", liste, { CellSize = UDim2.new(0.31, 0, 0, 130), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-	local vide = texte(c, "Aucun pet à dorer pour l'instant.", { Position = UDim2.fromScale(0.02, 0.45), Size = UDim2.fromScale(0.5, 0.06), ZIndex = 22,
+	local vide = texte(c, "No pets to make golden yet.", { Position = UDim2.fromScale(0.02, 0.45), Size = UDim2.fromScale(0.5, 0.06), ZIndex = 22,
 		TextColor3 = Color3.fromRGB(230, 210, 170) })
 
 	-- panneau de droite : le pet choisi, les 5 emplacements, la chance et le bouton
@@ -1225,7 +1225,7 @@ do
 	degrade(cercle, Color3.fromRGB(255, 240, 170), Color3.fromRGB(230, 160, 40))
 	ui("UIStroke", cercle, { Color = Color3.fromRGB(120, 70, 10), Thickness = 3 })
 	local zonePortrait = ui("Frame", cercle, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 24 })
-	local nomChoisi = texte(droite, "Choisis un pet", { Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.07), ZIndex = 23 })
+	local nomChoisi = texte(droite, "Pick a pet", { Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.07), ZIndex = 23 })
 	local emplacements = {}
 	local rangee = ui("Frame", droite, { Position = UDim2.fromScale(0.05, 0.51), Size = UDim2.fromScale(0.9, 0.13), BackgroundTransparency = 1, ZIndex = 23 })
 	for k = 1, 5 do
@@ -1243,7 +1243,7 @@ do
 	coin(plein, UDim.new(1, 0))
 	degrade(plein, Color3.fromRGB(255, 235, 130), Color3.fromRGB(240, 160, 30), 0)
 	local texteChance = texte(barre, "0 %", { Size = UDim2.fromScale(1, 1), ZIndex = 25 })
-	local dorer, texteDorer = bouton(droite, "DORER", OR, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.7, 0.14), ZIndex = 23 })
+	local dorer, texteDorer = bouton(droite, "MAKE GOLDEN", OR, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromScale(0.7, 0.14), ZIndex = 23 })
 	for _, d in dorer:GetDescendants() do
 		if d:IsA("GuiObject") then
 			d.ZIndex = 24
@@ -1260,7 +1260,7 @@ do
 			portraitPet(zonePortrait, choisi, 24)
 			nomChoisi.Text = choisi .. "  (x" .. possedes .. ")"
 		else
-			nomChoisi.Text = "Choisis un pet à gauche"
+			nomChoisi.Text = "Pick a pet on the left"
 		end
 		for k, e in emplacements do
 			local actif = k <= nombreChoisi
@@ -1270,7 +1270,7 @@ do
 		local chance = Config.CHANCES_DORE[nombreChoisi] or 0
 		tween(plein, 0.2, { Size = UDim2.fromScale(chance, 1) })
 		texteChance.Text = math.floor(chance * 100 + 0.5) .. " %"
-		texteDorer.Text = (choisi and nombreChoisi > 0) and ("DORER (" .. math.floor(chance * 100 + 0.5) .. " %)") or "DORER"
+		texteDorer.Text = (choisi and nombreChoisi > 0) and ("MAKE GOLDEN (" .. math.floor(chance * 100 + 0.5) .. " %)") or "MAKE GOLDEN"
 	end
 	for k, e in emplacements do
 		e.bouton.Activated:Connect(function()
@@ -1396,7 +1396,7 @@ do
 			portraitPet(vue, nouveau, 52)
 			local e = ui("UIScale", vue, { Scale = 0.3 })
 			tween(e, 0.4, { Scale = 1.15 }, Enum.EasingStyle.Back)
-			titre = texte(ecran, "DORÉ !", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.4, 0.1),
+			titre = texte(ecran, "GOLDEN!", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.4, 0.1),
 				TextColor3 = Color3.fromRGB(255, 215, 70), ZIndex = 55 })
 			-- pluie de pièces d'or
 			for _ = 1, 40 do
@@ -1411,7 +1411,7 @@ do
 		else
 			Sons.jouer("Refus")
 			Sons.jouer("Impact")
-			titre = texte(ecran, "RATÉ...", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.3, 0.09),
+			titre = texte(ecran, "FAILED...", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.3, 0.09),
 				TextColor3 = Color3.fromRGB(200, 200, 210), ZIndex = 55 })
 			halo.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
 			for _ = 1, 12 do

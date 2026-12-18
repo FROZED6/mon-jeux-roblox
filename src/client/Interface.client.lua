@@ -128,7 +128,7 @@ end
 -- prévient si la sauvegarde ne marche pas (souvent : accès aux API désactivé dans Studio)
 task.delay(6, function()
 	if joueur:GetAttribute("SauvegardeOff") then
-		notifier("Sauvegarde désactivée : ta partie ne sera pas gardée !", Color3.fromRGB(255, 120, 110))
+		notifier("Saving is off: your progress will not be kept!", Color3.fromRGB(255, 120, 110))
 	end
 end)
 remotes:WaitForChild("Notification").OnClientEvent:Connect(function(message)
@@ -137,7 +137,7 @@ remotes:WaitForChild("Notification").OnClientEvent:Connect(function(message)
 end)
 remotes:WaitForChild("AchatReussi").OnClientEvent:Connect(function(cle)
 	Sons.jouer("Achat")
-	notifier("" .. Config.OEUFS[cle].nom .. " dans tes mains ! Clique pour l'ouvrir.", Color3.fromRGB(190, 255, 170))
+	notifier("" .. Config.OEUFS[cle].nom .. " in your hands! Click to open it.", Color3.fromRGB(190, 255, 170))
 end)
 
 -- ===== Annonces : même texte simple, même taille et même endroit que les autres messages =====
@@ -168,14 +168,14 @@ remotes:WaitForChild("Annonce").OnClientEvent:Connect(function(message, rarete, 
 	local ordre = infos and infos.ordre or 1
 	local morceaux = {
 		{ texte = tostring(details.joueur or ""), couleur = Color3.new(1, 1, 1) },
-		{ texte = "a obtenu", couleur = Color3.fromRGB(220, 220, 230) },
+		{ texte = "got", couleur = Color3.fromRGB(220, 220, 230) },
 	}
 	local style = STYLES_TAILLES[details.taille]
 	if style then
 		table.insert(morceaux, { texte = string.upper(details.taille), couleur = style.couleur, couleur2 = style.couleur2, contour = style.contour, arcenciel = style.arcenciel })
 	end
 	table.insert(morceaux, { texte = details.pet, couleur = clair, couleur2 = couleur, contour = fonce })
-	table.insert(morceaux, { texte = "(" .. rarete .. ")", couleur = couleur, couleur2 = ordre >= 6 and clair or nil, contour = fonce,
+	table.insert(morceaux, { texte = "(" .. Config.en(rarete) .. ")", couleur = couleur, couleur2 = ordre >= 6 and clair or nil, contour = fonce,
 		arcenciel = ordre >= 9 })
 	Messages.afficherMorceaux(morceaux, 4)
 end)
@@ -237,7 +237,7 @@ do
 		c.Parent = feston
 	end
 end
-local titreBoutique = texte(entete, "BOUTIQUE D'ŒUFS", {
+local titreBoutique = texte(entete, "EGG SHOP", {
 	Position = UDim2.fromScale(0.03, 0.1),
 	Size = UDim2.fromScale(0.5, 0.72),
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -463,7 +463,7 @@ local function montrerDetail(cle)
 	degradeDetail.Color = ColorSequence.new(oeuf.couleur:Lerp(Color3.fromRGB(30, 22, 50), 0.55), Color3.fromRGB(22, 18, 36))
 	traitDetail.Color = oeuf.couleur:Lerp(Color3.new(1, 1, 1), 0.3)
 	nomDetail.Text = oeuf.nom
-	numeroDetail.Text = "Œuf n°" .. oeuf.numero .. " sur " .. #Config.LISTE_OEUFS .. "  ·  7 pets"
+	numeroDetail.Text = "Egg #" .. oeuf.numero .. " of " .. #Config.LISTE_OEUFS .. "  ·  7 pets"
 	for _, enfant in listePets:GetChildren() do
 		if enfant:IsA("GuiObject") then
 			enfant:Destroy()
@@ -495,7 +495,7 @@ local function montrerDetail(cle)
 		contour(pastille, couleurRarete, 2)
 		texte(ligne, Config.nomAffiche(pet.nom), { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.5, 0.8), ZIndex = 25,
 			TextXAlignment = Enum.TextXAlignment.Left })
-		texte(ligne, pet.rarete, { Position = UDim2.fromScale(0.6, 0.15), Size = UDim2.fromScale(0.23, 0.7), ZIndex = 25,
+		texte(ligne, Config.en(pet.rarete), { Position = UDim2.fromScale(0.6, 0.15), Size = UDim2.fromScale(0.23, 0.7), ZIndex = 25,
 			TextColor3 = couleurRarete, TextXAlignment = Enum.TextXAlignment.Left })
 		texte(ligne, pourcentage(pet.poids / total * 100), { Position = UDim2.fromScale(0.82, 0.15), Size = UDim2.fromScale(0.16, 0.7), ZIndex = 25,
 			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(230, 225, 245) })
@@ -511,15 +511,15 @@ local function majBoutonAcheter()
 	local reste = dernierStock[choisi] or 0
 	local requis = Config.rebirthRequis(choisi)
 	if Config.rebirthsDe(joueur) < requis then
-		texteAcheter.Text = "VERROUILLÉ  ·  REBIRTH " .. requis
+		texteAcheter.Text = "LOCKED  ·  REBIRTH " .. requis
 		degradeAcheter.Color = ColorSequence.new(Color3.fromRGB(150, 110, 230), Color3.fromRGB(90, 60, 170))
 		traitAcheter.Color = Color3.fromRGB(45, 25, 90)
 	elseif reste > 0 then
-		texteAcheter.Text = "ACHETER  " .. formaterPrix(oeuf.prix)
+		texteAcheter.Text = "BUY  " .. formaterPrix(oeuf.prix)
 		degradeAcheter.Color = ColorSequence.new(Color3.fromRGB(110, 230, 110), Color3.fromRGB(40, 170, 70))
 		traitAcheter.Color = Color3.fromRGB(20, 90, 30)
 	else
-		texteAcheter.Text = "ÉPUISÉ  ·  revient bientôt"
+		texteAcheter.Text = "SOLD OUT  ·  back soon"
 		degradeAcheter.Color = ColorSequence.new(Color3.fromRGB(120, 115, 135), Color3.fromRGB(80, 75, 95))
 		traitAcheter.Color = Color3.fromRGB(40, 36, 50)
 	end
@@ -600,7 +600,7 @@ for i, cle in Config.LISTE_OEUFS do
 	bandeNom.Parent = case
 	arrondir(bandeNom, 10)
 
-	texte(case, "n°" .. i, { Position = UDim2.fromScale(0.09, 0.055), Size = UDim2.fromScale(0.24, 0.09), ZIndex = 30, -- (bien dans le cadre)
+	texte(case, "#" .. i, { Position = UDim2.fromScale(0.09, 0.055), Size = UDim2.fromScale(0.24, 0.09), ZIndex = 30, -- (bien dans le cadre)
 		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 210, 240) })
 	local badge = Instance.new("Frame")
 	badge.AnchorPoint = Vector2.new(1, 0)
@@ -656,7 +656,7 @@ local function rafraichirBoutique()
 	local maintenant = workspace:GetServerTimeNow()
 	local cycle = Config.cycleActuel(maintenant)
 	local restant = math.max(0, (cycle + 1) * Config.DUREE_CYCLE - maintenant)
-	minuterie.Text = Config.STOCK_ILLIMITE and "Toujours en vente" or string.format("Nouveau stock : %d:%02d", math.floor(restant / 60), math.floor(restant % 60))
+	minuterie.Text = Config.STOCK_ILLIMITE and "Always in stock" or string.format("New stock: %d:%02d", math.floor(restant / 60), math.floor(restant % 60))
 
 	local stock = Config.stockDuCycle(cycle)
 	local memeCycle = joueur:GetAttribute("CycleBoutique") == cycle
@@ -677,7 +677,7 @@ local function rafraichirBoutique()
 			ligne.stock.Text = reste == math.huge and "" or ("x" .. reste)
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
 		else
-			ligne.stock.Text = "ÉPUISÉ"
+			ligne.stock.Text = "SOLD OUT"
 			ligne.badge.BackgroundColor3 = Color3.fromRGB(170, 60, 70)
 		end
 		ligne.badge.Visible = ligne.stock.Text ~= ""
@@ -1005,7 +1005,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 		task.spawn(secouerCamera, 0.5, 1 + ordre * 0.3)
 		confettis(30 + ordre * 10, couleur)
 		tween(effet, 0.6, { TintColor = couleur:Lerp(Color3.new(1, 1, 1), 0.6), Contrast = 0.15, Saturation = 0.25 })
-		banniere = texte(ecran, string.upper(rarete) .. " !", {
+		banniere = texte(ecran, string.upper(Config.en(rarete)) .. "!", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.13),
 			Size = UDim2.fromScale(0.7, 0.13),
@@ -1119,7 +1119,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 		Size = UDim2.fromScale(0.5, 0.08),
 		ZIndex = 34,
 	})
-	local etiquette = texte(ecran, string.upper(rarete), {
+	local etiquette = texte(ecran, string.upper(Config.en(rarete)), {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.785),
 		Size = UDim2.fromScale(0.3, 0.05),
@@ -1129,7 +1129,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	-- pet supprimé automatiquement (réglage du Sac) : on l'écrit en rouge, l'animation est plus courte
 	local texteSupprime
 	if supprime then
-		texteSupprime = texte(ecran, "SUPPRIMÉ AUTO", {
+		texteSupprime = texte(ecran, "AUTO-DELETED", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.84),
 			Size = UDim2.fromScale(0.26, 0.045),
@@ -1537,7 +1537,7 @@ local objectif = ui("Frame", gauche, { Name = "Objectif", Position = UDim2.fromO
 ui("UICorner", objectif, { CornerRadius = UDim.new(0, 14) })
 degrade(objectif, Color3.fromRGB(70, 60, 110), Color3.fromRGB(36, 30, 58))
 local traitObjectif = ui("UIStroke", objectif, { Color = Color3.fromRGB(150, 120, 255), Thickness = 2.5 })
-local titreObjectif = texte(objectif, "PROCHAIN OBJECTIF", { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 13), ZIndex = 21,
+local titreObjectif = texte(objectif, "NEXT GOAL", { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 13), ZIndex = 21,
 	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 175, 255) })
 local texteObjectif = texte(objectif, "", { Position = UDim2.fromOffset(10, 19), Size = UDim2.new(1, -20, 0, 26), ZIndex = 21,
 	TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
@@ -1564,22 +1564,22 @@ local function majObjectif()
 		if rebirths < Config.rebirthRequis(cle) then
 			prochainBloque = prochainBloque or cle
 		elseif oeuf.prix > argent.Value and not cible then
-			cible, nomCible = oeuf.prix, "Acheter : " .. oeuf.nom
+			cible, nomCible = oeuf.prix, "Buy: " .. oeuf.nom
 		end
 	end
 	local prixR = Config.prixRebirth(rebirths)
 	if not cible or (prochainBloque and prixR <= argent.Value) then
 		cible = prixR
 		if argent.Value >= prixR then
-			titreObjectif.Text = "REBIRTH PRÊT !"
+			titreObjectif.Text = "REBIRTH READY!"
 		else
-			titreObjectif.Text = "PROCHAIN OBJECTIF"
+			titreObjectif.Text = "NEXT GOAL"
 		end
-		nomCible = "Rebirth " .. (rebirths + 1) .. (prochainBloque and (" : débloque " .. Config.OEUFS[prochainBloque].nom) or "")
+		nomCible = "Rebirth " .. (rebirths + 1) .. (prochainBloque and (": unlocks " .. Config.OEUFS[prochainBloque].nom) or "")
 		traitObjectif.Color = Color3.fromRGB(255, 120, 200)
 		degradeJauge.Color = ColorSequence.new(Color3.fromRGB(255, 150, 220), Color3.fromRGB(200, 80, 255))
 	else
-		titreObjectif.Text = "PROCHAIN OBJECTIF"
+		titreObjectif.Text = "NEXT GOAL"
 		traitObjectif.Color = Color3.fromRGB(150, 120, 255)
 		degradeJauge.Color = ColorSequence.new(Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 150, 40))
 	end
@@ -1621,8 +1621,8 @@ task.spawn(function()
 	local bandeau = ui("Frame", carteRetour, { Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 71 })
 	ui("UICorner", bandeau, { CornerRadius = UDim.new(0, 26) })
 	degrade(bandeau, Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 150, 50))
-	texte(bandeau, "BON RETOUR !", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 72 })
-	local t1 = texte(carteRetour, "Pendant ton absence (" .. duree .. "), ta machine à cash a récupéré :", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
+	texte(bandeau, "WELCOME BACK!", { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 72 })
+	local t1 = texte(carteRetour, "While you were away (" .. duree .. "), your cash machine collected:", { Position = UDim2.new(0.06, 0, 0, 76), Size = UDim2.new(0.88, 0, 0, 30),
 		TextColor3 = Color3.fromRGB(90, 80, 120), ZIndex = 71 })
 	local trait = t1:FindFirstChildOfClass("UIStroke")
 	if trait then
@@ -1633,7 +1633,7 @@ task.spawn(function()
 		BackgroundColor3 = Color3.fromRGB(90, 205, 120), Text = "", ZIndex = 71 })
 	ui("UICorner", ok, { CornerRadius = UDim.new(0.4, 0) })
 	ui("UIStroke", ok, { Color = Color3.fromRGB(38, 30, 66), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-	texte(ok, "SUPER !", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7), ZIndex = 72 })
+	texte(ok, "AWESOME!", { Position = UDim2.fromScale(0.08, 0.15), Size = UDim2.fromScale(0.84, 0.7), ZIndex = 72 })
 	local e = ui("UIScale", carteRetour, { Scale = 0 })
 	tween(e, 0.4, { Scale = echelleTelephone() }, Enum.EasingStyle.Back)
 	Sons.jouer("Fanfare")
@@ -1648,12 +1648,12 @@ end)
 remotes:WaitForChild("ParcoursFini").OnClientEvent:Connect(function(cle, gain, minutesBoost, donne, attente)
 	if not donne then
 		local minutes, secondes = math.floor((attente or 0) / 60), math.floor((attente or 0) % 60)
-		notifier(string.format("Parcours %s déjà fait : nouvelle récompense dans %d:%02d", cle, minutes, secondes), Color3.fromRGB(255, 200, 120))
+		notifier(string.format("Obby %s already done: new reward in %d:%02d", cle, minutes, secondes), Color3.fromRGB(255, 200, 120))
 		return
 	end
 	Sons.jouer("Fanfare")
-	notifier("Parcours " .. cle .. " réussi !", Color3.fromRGB(255, 215, 70))
-	notifier("+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("  et  x2 argent pendant " .. minutesBoost .. " min") or ""),
+	notifier("Obby " .. cle .. " complete!", Color3.fromRGB(255, 215, 70))
+	notifier("+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("  and  x2 money for " .. minutesBoost .. " min") or ""),
 		Color3.fromRGB(120, 255, 140))
 end)
 
@@ -1762,7 +1762,7 @@ for _, d in zoneIconeSac:GetDescendants() do
 		d.ZIndex = d.ZIndex + 6 -- (on garde l'ordre des couches de l'icône)
 	end
 end
-texte(enteteSac, "MON SAC", { Position = UDim2.fromScale(0.22, 0.12), Size = UDim2.fromScale(0.72, 0.76), ZIndex = 28 })
+texte(enteteSac, "MY BAG", { Position = UDim2.fromScale(0.22, 0.12), Size = UDim2.fromScale(0.72, 0.76), ZIndex = 28 })
 
 local fermerSac = boutonCartoon(sac, "X", Color3.fromRGB(240, 80, 90), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.985, 0.02),
 	Size = UDim2.fromScale(0.075, 0.11), ZIndex = 30 })
@@ -1787,7 +1787,7 @@ local function creerOnglet(nom, titre, couleur, x)
 	return page
 end
 local pagePets = creerOnglet("Pets", "PETS", Color3.fromRGB(255, 130, 180), 0.03)
-local pageReliques = creerOnglet("Reliques", "OBJETS", Color3.fromRGB(120, 210, 140), 0.245)
+local pageReliques = creerOnglet("Reliques", "ITEMS", Color3.fromRGB(120, 210, 140), 0.245)
 local pageAuras = creerOnglet("Auras", "AURAS", Color3.fromRGB(170, 120, 255), 0.46)
 
 -- ===== Page Auras : les 50 auras ; celles que tu as sont en couleur, tu en équipes une =====
@@ -1811,8 +1811,8 @@ local function rafraichirAuras()
 		nombre += 1
 	end
 	local equipee = joueur:GetAttribute("AuraEquipee") or ""
-	enteteAuras.Text = "MES AURAS : " .. nombre .. " / " .. #Config.AURAS .. (equipee ~= "" and ("     ÉQUIPÉE : " .. string.upper(equipee)) or "")
-		.. "     (gagne des coffres en battant le boss)"
+	enteteAuras.Text = "MY AURAS: " .. nombre .. " / " .. #Config.AURAS .. (equipee ~= "" and ("     EQUIPPED: " .. string.upper(equipee)) or "")
+		.. "     (win chests by beating the boss)"
 	for i, aura in Config.AURAS do
 		local a = miennes[aura.nom]
 		local rarete = Config.RARETES[Config.rareteAura(aura)]
@@ -1841,11 +1841,11 @@ local function rafraichirAuras()
 		end
 		texte(carte, a and aura.nom or "???", { Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24,
 			TextColor3 = a and aura.couleur:Lerp(Color3.new(0, 0, 0), 0.25) or Color3.fromRGB(110, 105, 125) })
-		texte(carte, "1 sur " .. Config.abreger(aura.un), { Position = UDim2.fromScale(0.05, 0.65), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24,
+		texte(carte, "1 in " .. Config.abreger(aura.un), { Position = UDim2.fromScale(0.05, 0.65), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24,
 			TextColor3 = couleurRarete:Lerp(Color3.new(0, 0, 0), 0.2) })
 		if a then
 			local estEquipee = aura.nom == equipee
-			local bouton = boutonCartoon(carte, estEquipee and "ENLEVER" or "ÉQUIPER", estEquipee and Color3.fromRGB(240, 110, 110) or Color3.fromRGB(90, 205, 120),
+			local bouton = boutonCartoon(carte, estEquipee and "REMOVE" or "EQUIP", estEquipee and Color3.fromRGB(240, 110, 110) or Color3.fromRGB(90, 205, 120),
 				{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.8, 0.17), ZIndex = 25 })
 			bouton.Activated:Connect(function()
 				Sons.jouer("Clic")
@@ -1871,14 +1871,14 @@ local boutonSuppr = boutonCartoon(barreHaut, "", Color3.fromRGB(240, 90, 90), { 
 local iconeSuppr = ui("Frame", boutonSuppr, { Position = UDim2.fromScale(0.04, 0.12), Size = UDim2.fromScale(0.25, 0.76), BackgroundTransparency = 1, ZIndex = 26 })
 ui("UIAspectRatioConstraint", iconeSuppr, { AspectRatio = 1 })
 iconePoubelle(iconeSuppr, 27)
-local texteSuppr = texte(boutonSuppr, "SUPPRIMER", { Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fromScale(0.66, 0.6), ZIndex = 27 })
+local texteSuppr = texte(boutonSuppr, "DELETE", { Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fromScale(0.66, 0.6), ZIndex = 27 })
 for _, enfant in boutonSuppr:GetChildren() do
 	if enfant:IsA("TextLabel") and enfant ~= texteSuppr then
 		enfant:Destroy()
 	end
 end
 
-local boutonAuto = boutonCartoon(barreHaut, "SUPPR. AUTO", Color3.fromRGB(160, 120, 255), { Position = UDim2.fromScale(0.59, 0.05), Size = UDim2.fromScale(0.2, 0.9), ZIndex = 23 })
+local boutonAuto = boutonCartoon(barreHaut, "AUTO-DELETE", Color3.fromRGB(160, 120, 255), { Position = UDim2.fromScale(0.59, 0.05), Size = UDim2.fromScale(0.2, 0.9), ZIndex = 23 })
 local texteAide = texte(barreHaut, "", { Position = UDim2.fromScale(0.81, 0.15), Size = UDim2.fromScale(0.19, 0.7), ZIndex = 23,
 	TextColor3 = Color3.fromRGB(90, 80, 120) })
 local traitAide = texteAide:FindFirstChildOfClass("UIStroke")
@@ -1891,9 +1891,9 @@ local panneauAuto = ui("Frame", pagePets, { AnchorPoint = Vector2.new(0.5, 0), P
 	BackgroundColor3 = Color3.fromRGB(250, 244, 255), Visible = false, ZIndex = 40 })
 ui("UICorner", panneauAuto, { CornerRadius = UDim.new(0, 16) })
 contourCartoon(panneauAuto, 3)
-texte(panneauAuto, "Supprimer à l'ouverture :", { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.11), ZIndex = 41,
+texte(panneauAuto, "Delete when opening:", { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.11), ZIndex = 41,
 	TextColor3 = Color3.fromRGB(120, 80, 220) })
-local texteNoteAuto = texte(panneauAuto, "Les Géants et plus sont toujours gardés", { Position = UDim2.fromScale(0.05, 0.88), Size = UDim2.fromScale(0.9, 0.08), ZIndex = 41,
+local texteNoteAuto = texte(panneauAuto, "Giant and bigger are always kept", { Position = UDim2.fromScale(0.05, 0.88), Size = UDim2.fromScale(0.9, 0.08), ZIndex = 41,
 	TextColor3 = Color3.fromRGB(120, 110, 150) })
 local traitNote = texteNoteAuto:FindFirstChildOfClass("UIStroke")
 if traitNote then
@@ -1947,7 +1947,7 @@ contourCartoon(rangeeGeodes, 2.5)
 ui("UIListLayout", rangeeGeodes, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
 	VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", rangeeGeodes, { PaddingLeft = UDim.new(0, 8) })
-local aucuneGeode = texte(rangeeGeodes, "Les œufs gagnés (boss, coffres, cadeaux) apparaîtront ici !", {
+local aucuneGeode = texte(rangeeGeodes, "Eggs you win (boss, chests, gifts) will show up here!", {
 	Size = UDim2.new(0, 520, 0.5, 0), ZIndex = 23, TextColor3 = Color3.fromRGB(130, 110, 180) })
 local traitGeode = aucuneGeode:FindFirstChildOfClass("UIStroke")
 if traitGeode then
@@ -1960,7 +1960,7 @@ local grille = ui("ScrollingFrame", pagePets, { Position = UDim2.fromScale(0.015
 ui("UIGridLayout", grille, { CellSize = UDim2.new(0.185, 0, 0, 168), CellPadding = UDim2.new(0.018, 0, 0, 12),
 	SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", grille, { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 8) })
-local vide = texte(pagePets, "Ton sac est vide… Va à la boutique d'œufs pour obtenir ton premier pet !", { Position = UDim2.fromScale(0.1, 0.55),
+local vide = texte(pagePets, "Your bag is empty… Go to the egg shop to get your first pet!", { Position = UDim2.fromScale(0.1, 0.55),
 	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(150, 130, 200) })
 
 local function lireFavoris()
@@ -1983,7 +1983,7 @@ local function deuxClics(b, t, texteNormal, action)
 	b.Activated:Connect(function()
 		if not arme then
 			arme = true
-			t.Text = "SÛR ?"
+			t.Text = "SURE?"
 			Sons.jouer("Refus")
 			task.delay(2, function()
 				if arme and t.Parent then
@@ -2063,7 +2063,7 @@ local function carte(nomPet, nombre, favoris)
 		contourCartoon(etiquetteTaille, 2)
 		local mots = {}
 		if dore then
-			table.insert(mots, "DORÉ")
+			table.insert(mots, "GOLDEN")
 		end
 		if infos and infos.nomTaille ~= "" then
 			table.insert(mots, string.upper(infos.nomTaille))
@@ -2077,12 +2077,12 @@ local function carte(nomPet, nombre, favoris)
 	if traitNom then
 		traitNom.Enabled = false
 	end
-	texte(fond, rarete, { Position = UDim2.fromScale(0.05, 0.775), Size = UDim2.fromScale(0.9, 0.09), TextColor3 = couleur, ZIndex = 24 })
+	texte(fond, Config.en(rarete), { Position = UDim2.fromScale(0.05, 0.775), Size = UDim2.fromScale(0.9, 0.09), TextColor3 = couleur, ZIndex = 24 })
 
 	if modeSuppression then
 		-- mode suppression : « -1 » et « Tout » (avec confirmation) ; les favoris sont protégés
 		if favori then
-			local t = texte(fond, "PROTÉGÉ", { Position = UDim2.fromScale(0.1, 0.875), Size = UDim2.fromScale(0.8, 0.09), ZIndex = 25,
+			local t = texte(fond, "LOCKED", { Position = UDim2.fromScale(0.1, 0.875), Size = UDim2.fromScale(0.8, 0.09), ZIndex = 25,
 				TextColor3 = Color3.fromRGB(230, 170, 30) })
 			local _ = t
 		else
@@ -2091,8 +2091,8 @@ local function carte(nomPet, nombre, favoris)
 				Sons.jouer("Pop")
 				remotes.GererPets:FireServer("supprimer", nomPet, 1)
 			end)
-			local tout, texteTout = boutonCartoon(fond, "TOUT", Color3.fromRGB(200, 50, 70), { Position = UDim2.fromScale(0.53, 0.87), Size = UDim2.fromScale(0.42, 0.11), ZIndex = 25 })
-			deuxClics(tout, texteTout, "TOUT", function()
+			local tout, texteTout = boutonCartoon(fond, "ALL", Color3.fromRGB(200, 50, 70), { Position = UDim2.fromScale(0.53, 0.87), Size = UDim2.fromScale(0.42, 0.11), ZIndex = 25 })
+			deuxClics(tout, texteTout, "ALL", function()
 				Sons.jouer("Pop")
 				remotes.GererPets:FireServer("supprimer", nomPet, nombre)
 			end)
@@ -2107,7 +2107,7 @@ local function carte(nomPet, nombre, favoris)
 				end
 			end
 		end
-		local prendre = boutonCartoon(fond, enMain and "RANGER" or "PRENDRE", enMain and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
+		local prendre = boutonCartoon(fond, enMain and "PUT AWAY" or "HOLD", enMain and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
 			{ Position = UDim2.fromScale(0.12, 0.87), Size = UDim2.fromScale(0.76, 0.11), ZIndex = 25 })
 		prendre.Activated:Connect(function()
 			Sons.jouer("Equiper")
@@ -2150,8 +2150,8 @@ local function rafraichirPets()
 	end
 	texteJauge.Text = total .. " / " .. capacite .. " pets"
 	vide.Visible = total == 0
-	texteSuppr.Text = modeSuppression and "TERMINÉ" or "SUPPRIMER"
-	texteAide.Text = modeSuppression and "Clique 2 fois pour confirmer" or "Cadenas = protégé"
+	texteSuppr.Text = modeSuppression and "DONE" or "DELETE"
+	texteAide.Text = modeSuppression and "Click twice to confirm" or "Lock = protected"
 
 	-- œufs trouvés
 	for _, enfant in rangeeGeodes:GetChildren() do
@@ -2177,7 +2177,7 @@ local function rafraichirPets()
 			if trait then
 				trait.Enabled = false
 			end
-			local ouvrir = boutonCartoon(puce, "OUVRIR", Color3.fromRGB(90, 205, 120), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
+			local ouvrir = boutonCartoon(puce, "OPEN", Color3.fromRGB(90, 205, 120), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
 				Size = UDim2.fromScale(0.42, 0.66), ZIndex = 24 })
 			ouvrir.Activated:Connect(function()
 				remotes.OuvrirGeode:FireServer(cle)
@@ -2228,18 +2228,18 @@ if traitP then
 	traitP.Enabled = false
 end
 local boutonGarder, texteGarder = boutonCartoon(barreReliques, "", Color3.fromRGB(110, 170, 255), { Position = UDim2.fromScale(0.49, 0.05), Size = UDim2.fromScale(0.27, 0.9), ZIndex = 23 })
-local boutonVendreTout, texteVendreTout = boutonCartoon(barreReliques, "VENDRE TOUT", Color3.fromRGB(255, 170, 60), { Position = UDim2.fromScale(0.78, 0.05), Size = UDim2.fromScale(0.22, 0.9), ZIndex = 23 })
+local boutonVendreTout, texteVendreTout = boutonCartoon(barreReliques, "SELL ALL", Color3.fromRGB(255, 170, 60), { Position = UDim2.fromScale(0.78, 0.05), Size = UDim2.fromScale(0.22, 0.9), ZIndex = 23 })
 boutonGarder.Activated:Connect(function()
 	Sons.jouer("Clic")
 	local d = lireReliques()
 	local suivant = d.g % 5 + 1 -- on peut garder à partir de Commun jusqu'à Légendaire
 	remotes.Relique:FireServer("garder", suivant)
 end)
-deuxClics(boutonVendreTout, texteVendreTout, "VENDRE TOUT", function()
+deuxClics(boutonVendreTout, texteVendreTout, "SELL ALL", function()
 	Sons.jouer("Achat")
 	remotes.Relique:FireServer("vendreTout")
 end)
-local aideReliques = texte(pageReliques, "Tes pets déterrent des reliques en fouillant. Pose-les sur les présentoirs de ta base : elles rapportent de l'argent chaque seconde !",
+local aideReliques = texte(pageReliques, "Your pets dig up relics. Put them on the display stands in your base: they make money every second!",
 	{ Position = UDim2.fromScale(0.03, 0.125), Size = UDim2.fromScale(0.94, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(110, 100, 150) })
 local traitAideR = aideReliques:FindFirstChildOfClass("UIStroke")
 if traitAideR then
@@ -2251,7 +2251,7 @@ local grilleReliques = ui("ScrollingFrame", pageReliques, { Position = UDim2.fro
 	ScrollBarImageColor3 = Color3.fromRGB(120, 210, 140), ZIndex = 22 })
 ui("UIGridLayout", grilleReliques, { CellSize = UDim2.new(0.185, 0, 0, 178), CellPadding = UDim2.new(0.018, 0, 0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
 ui("UIPadding", grilleReliques, { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 8) })
-local videReliques = texte(pageReliques, "Pas encore de relique… Mets des pets à fouiller dans ta base !", { Position = UDim2.fromScale(0.1, 0.55),
+local videReliques = texte(pageReliques, "No relics yet… Put pets to dig in your base!", { Position = UDim2.fromScale(0.1, 0.55),
 	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 22, TextColor3 = Color3.fromRGB(110, 170, 120) })
 
 -- la vraie pierre du pack « Géode » (ReplicatedStorage.Minerais, ou la pierre tenue par l'outil), en 3D dans la case
@@ -2354,8 +2354,8 @@ local function rafraichirReliques()
 		end
 	end
 	texteGain.Text = "+" .. formaterDollars(joueur:GetAttribute("GainReliques") or 0) .. " / s"
-	textePresentoirs.Text = "Présentoirs : " .. poses .. " / " .. debloques
-	texteGarder.Text = "GARDER : " .. string.upper(Config.RARETES_RELIQUES[d.g].rarete) .. "+"
+	textePresentoirs.Text = "Stands: " .. poses .. " / " .. debloques
+	texteGarder.Text = "KEEP: " .. string.upper(Config.en(Config.RARETES_RELIQUES[d.g].rarete)) .. "+"
 	videReliques.Visible = #d.l == 0
 	for _, rel in d.l do
 		local infosRarete = Config.RARETES_RELIQUES[rel.r] or Config.RARETES_RELIQUES[1]
@@ -2389,7 +2389,7 @@ local function rafraichirReliques()
 		if tr1 then
 			tr1.Enabled = false
 		end
-		texte(fond, infosRarete.rarete, { Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.08), TextColor3 = couleur, ZIndex = 24 })
+		texte(fond, Config.en(infosRarete.rarete), { Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.08), TextColor3 = couleur, ZIndex = 24 })
 		local t3 = texte(fond, taille.nom .. "  -  " .. Config.formaterKilos(rel.p), { Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.07),
 			ZIndex = 24, TextColor3 = Color3.fromRGB(120, 110, 150) })
 		local tr3 = t3:FindFirstChildOfClass("UIStroke")
@@ -2398,7 +2398,7 @@ local function rafraichirReliques()
 		end
 		texte(fond, "+" .. formaterDollars(gain * mult) .. " / s", { Position = UDim2.fromScale(0.05, 0.75), Size = UDim2.fromScale(0.9, 0.09),
 			TextColor3 = Color3.fromRGB(80, 210, 100), ZIndex = 24 })
-		local poser = boutonCartoon(fond, rel.pose and "RETIRER" or "POSER", rel.pose and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
+		local poser = boutonCartoon(fond, rel.pose and "REMOVE" or "PLACE", rel.pose and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 205, 120),
 			{ Position = UDim2.fromScale(0.04, 0.86), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 25 })
 		poser.Activated:Connect(function()
 			Sons.jouer("Equiper")
@@ -2413,7 +2413,7 @@ local function rafraichirReliques()
 				end
 			end
 		end
-		local tenir = boutonCartoon(fond, enMain and "RANGER" or "TENIR", enMain and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 160, 240),
+		local tenir = boutonCartoon(fond, enMain and "PUT AWAY" or "HOLD", enMain and Color3.fromRGB(255, 160, 60) or Color3.fromRGB(90, 160, 240),
 			{ Position = UDim2.fromScale(0.36, 0.86), Size = UDim2.fromScale(0.28, 0.11), ZIndex = 25 })
 		tenir.Activated:Connect(function()
 			Sons.jouer("Equiper")
@@ -2424,8 +2424,8 @@ local function rafraichirReliques()
 				end
 			end)
 		end)
-		local vendre, texteVendre = boutonCartoon(fond, "VENDRE", Color3.fromRGB(240, 90, 90), { Position = UDim2.fromScale(0.66, 0.86), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 25 })
-		deuxClics(vendre, texteVendre, "VENDRE", function()
+		local vendre, texteVendre = boutonCartoon(fond, "SELL", Color3.fromRGB(240, 90, 90), { Position = UDim2.fromScale(0.66, 0.86), Size = UDim2.fromScale(0.3, 0.11), ZIndex = 25 })
+		deuxClics(vendre, texteVendre, "SELL", function()
 			Sons.jouer("Achat")
 			remotes.Relique:FireServer("vendre", rel.i)
 		end)
@@ -2486,7 +2486,7 @@ task.spawn(function()
 	end
 	geodes.ChildAdded:Connect(function(compteur)
 		surveiller(compteur)
-		notifier("Nouvel œuf dans ton sac : " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "œuf") .. " !")
+		notifier("New egg in your bag: " .. (Config.OEUFS[compteur.Name] and Config.OEUFS[compteur.Name].nom or "egg") .. " !")
 		if sac.Visible then
 			rafraichirSac()
 		end
@@ -2561,7 +2561,7 @@ local function montrerRelique(rel, vendue, prix)
 	degrade(bulle, teinte:Lerp(Color3.new(1, 1, 1), 0.5), teinte)
 	portraitRelique(bulle, rel, 62)
 	local x = rare and 120 or 96
-	local t1 = texte(carteR, vendue and "VENDUE AUTO" or "RELIQUE TROUVÉE !", { Position = UDim2.new(0, x, 0.08, 0), Size = UDim2.new(1, -x - 10, 0.26, 0),
+	local t1 = texte(carteR, vendue and "AUTO-SOLD" or "RELIC FOUND!", { Position = UDim2.new(0, x, 0.08, 0), Size = UDim2.new(1, -x - 10, 0.26, 0),
 		TextColor3 = vendue and Color3.fromRGB(240, 120, 80) or Color3.fromRGB(255, 190, 50), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61 })
 	local _ = t1
 	local t2 = texte(carteR, Config.nomRelique(rel), { Position = UDim2.new(0, x, 0.36, 0), Size = UDim2.new(1, -x - 10, 0.28, 0), TextColor3 = CONTOUR,
@@ -2610,7 +2610,7 @@ ui("UIAspectRatioConstraint", index, { AspectRatio = 1.75 })
 local enteteIndex = ui("Frame", index, { Size = UDim2.fromScale(1, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 21 })
 ui("UICorner", enteteIndex, { CornerRadius = UDim.new(0, 20) })
 degrade(enteteIndex, Color3.fromRGB(80, 220, 210), Color3.fromRGB(30, 140, 170))
-texte(enteteIndex, "INDEX DES PETS", { Position = UDim2.fromScale(0.03, 0.15), Size = UDim2.fromScale(0.45, 0.7),
+texte(enteteIndex, "PET INDEX", { Position = UDim2.fromScale(0.03, 0.15), Size = UDim2.fromScale(0.45, 0.7),
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 })
 local compteIndex = texte(enteteIndex, "", { Position = UDim2.fromScale(0.45, 0.25), Size = UDim2.fromScale(0.42, 0.5),
 	TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22, TextColor3 = Color3.fromRGB(220, 255, 250) })
@@ -2660,7 +2660,7 @@ local function montrerOeufIndex(cle)
 		local zone = ui("Frame", fond, { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.62), BackgroundTransparency = 1, ZIndex = 23 })
 		portraitPet(zone, pet.nom, 23, not connu)
 		texte(fond, connu and Config.nomAffiche(pet.nom) or "???", { Position = UDim2.fromScale(0.05, 0.66), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24 })
-		texte(fond, pet.rarete, { Position = UDim2.fromScale(0.05, 0.82), Size = UDim2.fromScale(0.9, 0.12), ZIndex = 24,
+		texte(fond, Config.en(pet.rarete), { Position = UDim2.fromScale(0.05, 0.82), Size = UDim2.fromScale(0.9, 0.12), ZIndex = 24,
 			TextColor3 = connu and couleurRarete or Color3.fromRGB(140, 145, 160) })
 	end
 	for autre, b in boutonsOeufsIndex do
@@ -2704,7 +2704,7 @@ local function rafraichirIndex()
 		b.compte.Text = n .. "/7"
 		b.compte.TextColor3 = n == 7 and Color3.fromRGB(120, 255, 140) or Color3.fromRGB(200, 210, 225)
 	end
-	compteIndex.Text = connus .. " / " .. total .. " découverts"
+	compteIndex.Text = connus .. " / " .. total .. " discovered"
 	montrerOeufIndex(oeufIndex)
 end
 
@@ -2739,17 +2739,17 @@ local function iconeIndex(parent)
 	rond(patte)
 end
 
-boutonHUD(1, "Boutique", Color3.fromRGB(255, 178, 60), iconeBoutique, function()
+boutonHUD(1, "Shop", Color3.fromRGB(255, 178, 60), iconeBoutique, function()
 	local stand = workspace:FindFirstChild("BoutiqueOeufs")
 	teleporter(stand and stand:FindFirstChild("Arrivee"))
 end)
-boutonHUD(2, "Ma base", Color3.fromRGB(80, 175, 245), iconeMaison, function()
+boutonHUD(2, "My Base", Color3.fromRGB(80, 175, 245), iconeMaison, function()
 	local nomBase = joueur:GetAttribute("Base")
 	local dossierCarte = workspace:FindFirstChild("Carte")
 	local base = nomBase and dossierCarte and dossierCarte:FindFirstChild(nomBase)
 	teleporter(base and base:FindFirstChild("Arrivee"))
 end)
-boutonHUD(3, "Sac", Color3.fromRGB(80, 175, 245), iconeSac, ouvrirSac)
+boutonHUD(3, "Bag", Color3.fromRGB(80, 175, 245), iconeSac, ouvrirSac)
 boutonHUD(4, "Index", Color3.fromRGB(80, 175, 245), iconeIndex, ouvrirIndex)
 
 local function demanderFenetre(nom)
@@ -2784,7 +2784,7 @@ local function iconeRebirth(parent)
 		Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
 	ui("UICorner", centre, { CornerRadius = UDim.new(0.2, 0) })
 end
-boutonHUD(5, "Bonus", Color3.fromRGB(80, 175, 245), iconeBonus, function()
+boutonHUD(5, "Boosts", Color3.fromRGB(80, 175, 245), iconeBonus, function()
 	demanderFenetre("Bonus")
 end)
 boutonHUD(6, "Rebirth", Color3.fromRGB(255, 150, 70), iconeRebirth, function()
@@ -2811,12 +2811,12 @@ local function iconeReglages(parent)
 end
 
 local REGLAGES = {
-	{ cle = "VolumeMusique", nom = "Musique", type = "volume", defaut = 0.5 },
+	{ cle = "VolumeMusique", nom = "Music", type = "volume", defaut = 0.5 },
 	{ cle = "VolumeInterface", nom = "Menus", type = "volume", defaut = 1 },
-	{ cle = "VolumeMonde", nom = "Sons du jeu", type = "volume", defaut = 1 },
-	{ cle = "VolumeAmbiance", nom = "Ambiance", type = "volume", defaut = 1 },
-	{ cle = "Annonces", nom = "Annonces", type = "oui", defaut = true },
-	{ cle = "Secousses", nom = "Secousses", type = "oui", defaut = true },
+	{ cle = "VolumeMonde", nom = "Game Sounds", type = "volume", defaut = 1 },
+	{ cle = "VolumeAmbiance", nom = "Ambience", type = "volume", defaut = 1 },
+	{ cle = "Annonces", nom = "Announcements", type = "oui", defaut = true },
+	{ cle = "Secousses", nom = "Screen Shake", type = "oui", defaut = true },
 }
 local valeursReglages = {}
 local function appliquerReglages()
@@ -2964,7 +2964,7 @@ do
 			task.wait(1 / 30)
 		end
 	end)
-	texte(bandeau, "RÉGLAGES", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.56, 0.6), Font = Enum.Font.FredokaOne, ZIndex = 43 })
+	texte(bandeau, "SETTINGS", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.56, 0.6), Font = Enum.Font.FredokaOne, ZIndex = 43 })
 	local fermer = boutonCartoon(bandeau, "X", Color3.fromRGB(240, 90, 100), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
 		Size = UDim2.fromScale(0.68, 0.68), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 44 })
 	Croix.poser(fermer)
@@ -3017,9 +3017,9 @@ do
 
 	for k, r in REGLAGES do
 		if k == 1 then
-			titreSection("SONS")
+			titreSection("SOUND")
 		elseif r.type == "oui" and REGLAGES[k - 1].type ~= "oui" then
-			titreSection("JEU")
+			titreSection("GAME")
 		end
 		local vue = REGLAGES_VUE[r.cle] or { icone = "menus", couleur = VIOLET }
 		ordre += 1
@@ -3114,7 +3114,7 @@ do
 				local actif = valeursReglages[r.cle]
 				local couleur = actif and Color3.fromRGB(95, 205, 115) or Color3.fromRGB(175, 170, 190)
 				local position = UDim2.fromScale(actif and 0.78 or 0.22, 0.5)
-				mot.Text = actif and "OUI" or "NON"
+				mot.Text = actif and "ON" or "OFF"
 				mot.Position = UDim2.fromScale(actif and 0.1 or 0.42, 0.19)
 				if anime then
 					tween(pilule, 0.18, { BackgroundColor3 = couleur })
@@ -3162,7 +3162,7 @@ fermerReglages = function()
 		end
 	end)
 end
-boutonHUD(7, "Réglages", Color3.fromRGB(130, 140, 190), iconeReglages, function()
+boutonHUD(7, "Settings", Color3.fromRGB(130, 140, 190), iconeReglages, function()
 	sac.Visible = false
 	index.Visible = false
 	if fenetreReglages.Visible then
@@ -3213,7 +3213,7 @@ local texteR = ui("TextLabel", pastilleRobux, { BackgroundTransparency = 1, Size
 	FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold), TextColor3 = Color3.fromRGB(40, 140, 70) })
 ui("UIPadding", texteR, { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0), PaddingLeft = UDim.new(0.12, 0), PaddingRight = UDim.new(0.12, 0) })
 local texteBoutique = ui("TextLabel", boutonRobux, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0.62, 0, 0.5, 0),
-	Text = "Boutique", TextScaled = true, ZIndex = 31, FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json"), TextColor3 = Color3.new(1, 1, 1) })
+	Text = "Shop", TextScaled = true, ZIndex = 31, FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json"), TextColor3 = Color3.new(1, 1, 1) })
 local _ = texteBoutique
 local echelleRobux = ui("UIScale", boutonRobux)
 local function placerRobux()
@@ -3288,7 +3288,7 @@ boutique:GetPropertyChangedSignal("Visible"):Connect(majHUD)
 -- ===== Nouveau stock : un message comme les autres =====
 remotes:WaitForChild("NouveauStock").OnClientEvent:Connect(function()
 	Sons.jouer("NouveauStock")
-	notifier("Nouveau stock dans la boutique !", Color3.fromRGB(255, 225, 120))
+	notifier("New stock in the shop!", Color3.fromRGB(255, 225, 120))
 end)
 
 -- ===== Barre d'objets maison (remplace celle de Roblox) =====

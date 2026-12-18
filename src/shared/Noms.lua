@@ -140,4 +140,48 @@ function Noms.francais(nom)
 	return resultat
 end
 
+-- Nom anglais propre : seulement ce qui décrit l'objet (« SM_Fruits_Apple » -> « Apple », « Golden_Crown_02 » -> « Golden Crown »)
+local cacheAnglais = {}
+local function majuscule(mot)
+	return string.upper(mot:sub(1, 1)) .. string.lower(mot:sub(2))
+end
+function Noms.anglais(nom)
+	if type(nom) ~= "string" then
+		return nom
+	end
+	if cacheAnglais[nom] then
+		return cacheAnglais[nom]
+	end
+	local propre = nom:gsub("(%l)(%u)", "%1 %2"):gsub("[_%-%.]+", " "):gsub("%s*%d+%s*$", ""):gsub("%s+", " ")
+	propre = propre:gsub("^%s+", ""):gsub("%s+$", "")
+	local mots = {}
+	for mot in propre:gmatch("%S+") do
+		if not VIDES[string.lower(mot)] and not mot:match("^%d+$") then
+			table.insert(mots, mot)
+		end
+	end
+	local indiceNom = nil
+	for i = #mots, 1, -1 do
+		if NOMS[string.lower(mots[i])] then
+			indiceNom = i
+			break
+		end
+	end
+	local resultat
+	if not indiceNom then
+		local dernier = mots[#mots]
+		resultat = dernier and majuscule(dernier) or (propre ~= "" and propre or nom)
+	else
+		local adjectif = nil
+		for i, mot in mots do
+			if i ~= indiceNom and ADJ[string.lower(mot)] and not adjectif then
+				adjectif = majuscule(mot)
+			end
+		end
+		resultat = (adjectif and (adjectif .. " ") or "") .. majuscule(mots[indiceNom])
+	end
+	cacheAnglais[nom] = resultat
+	return resultat
+end
+
 return Noms
