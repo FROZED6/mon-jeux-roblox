@@ -1469,11 +1469,127 @@ local function couleurOutil(outil)
 	end
 	return total > 0 and Color3.new(r / total, g / total, b / total) or Color3.new(0.7, 0.7, 0.7)
 end
+-- les épées d'un pack qui ne sont pas des outils : chaque modèle (ou pièce 3D) du pack, un par un
+local function objetsArme(pack)
+	local liste = {}
+	local function parcourir(conteneur, profondeur)
+		local enfants = {}
+		for _, e in conteneur:GetChildren() do
+			if e:IsA("BasePart") or ((e:IsA("Model") or e:IsA("Folder")) and e:FindFirstChildWhichIsA("BasePart", true)) then
+				table.insert(enfants, e)
+			end
+		end
+		for _, e in enfants do
+			if e:IsA("Folder") or (e:IsA("Model") and #enfants == 1 and profondeur < 4 and e:FindFirstChildWhichIsA("Model")) then
+				parcourir(e, profondeur + 1) -- dossier, ou simple emballage autour d'autres modèles
+			elseif e:IsA("Model") or e:IsA("MeshPart") or e:IsA("UnionOperation") or (e:IsA("BasePart") and e:FindFirstChildWhichIsA("DataModelMesh")) then
+				table.insert(liste, e)
+			end
+		end
+	end
+	if pack:IsA("BasePart") then
+		table.insert(liste, pack)
+	else
+		parcourir(pack, 0)
+	end
+	return liste
+end
+
+-- transforme un modèle 3D d'épée en outil qu'on tient en main : taille ramenée à environ 4,5 de long,
+-- une poignée invisible (Handle) placée côté garde, la lame vers le haut, toutes les pièces soudées à la poignée
+local function enOutil(objet)
+	local ok, outil = pcall(function()
+		local modele = Instance.new("Model")
+		local copie = objet:Clone()
+		copie.Parent = modele
+		for _, d in modele:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Tool") or d:IsA("Humanoid") then
+				d:Destroy()
+			end
+		end
+		local _, taille = modele:GetBoundingBox()
+		local longueur = math.max(taille.X, taille.Y, taille.Z)
+		if longueur < 0.05 then
+			return nil
+		end
+		modele:ScaleTo(modele:GetScale() * 4.5 / longueur)
+		local boite, t = modele:GetBoundingBox()
+		-- axe le plus long = axe de l'épée
+		local axe
+		if t.X >= t.Y and t.X >= t.Z then
+			axe = boite.RightVector
+		elseif t.Y >= t.Z then
+			axe = boite.UpVector
+		else
+			axe = boite.LookVector
+		end
+		local L = math.max(t.X, t.Y, t.Z)
+		local pieces = {}
+		for _, d in modele:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(pieces, d)
+			end
+		end
+		if #pieces == 0 then
+			return nil
+		end
+		-- la garde est du côté le plus large : on compare la largeur des pièces à chaque bout
+		local function largeurAuBout(signe)
+			local m = 0
+			for _, p in pieces do
+				local le = (p.Position - boite.Position):Dot(axe) * signe
+				if le > L * 0.15 then
+					local a = p.CFrame:VectorToObjectSpace(axe)
+					local large = math.max(p.Size.X * (1 - math.abs(a.X)), p.Size.Y * (1 - math.abs(a.Y)), p.Size.Z * (1 - math.abs(a.Z)))
+					m = math.max(m, large)
+				end
+			end
+			return m
+		end
+		if largeurAuBout(1) > largeurAuBout(-1) then
+			axe = -axe -- la garde est au bout « + » : la lame part donc vers « - »
+		end
+		-- la main tient à 12 % de la longueur depuis le bout de la poignée
+		local prise = boite.Position - axe * (L / 2 - L * 0.12)
+		local cote = math.abs(axe:Dot(Vector3.yAxis)) < 0.9 and Vector3.yAxis or Vector3.xAxis
+		local droite = axe:Cross(cote).Unit
+		local repereMain = CFrame.fromMatrix(prise, droite, axe)
+		local outil = Instance.new("Tool")
+		outil.Name = objet.Name
+		local manche = Instance.new("Part")
+		manche.Name = "Handle"
+		manche.Size = Vector3.new(0.4, 0.8, 0.4)
+		manche.Transparency = 1
+		manche.CanCollide = false
+		manche.CFrame = repereMain
+		manche.Parent = outil
+		for _, p in pieces do
+			p.Anchored = false
+			p.CanCollide = false
+			local soudure = Instance.new("Weld")
+			soudure.Part0 = manche
+			soudure.Part1 = p
+			soudure.C0 = repereMain:Inverse() * p.CFrame
+			soudure.Parent = manche
+		end
+		for _, enfant in modele:GetChildren() do
+			enfant.Parent = outil
+		end
+		modele:Destroy()
+		outil.Grip = CFrame.new()
+		return outil
+	end)
+	if ok and outil then
+		return outil
+	end
+	return nil
+end
+
 local Noms = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Noms"))
 local function nomPropre(nom)
-	local francais = Noms.francais(nom)
-	if francais and francais ~= "" then
-		return (francais:gsub("^%l", string.upper))
+	local anglais = Noms.anglais(nom)
+	if anglais and anglais ~= "" then
+		return (anglais:gsub("^%l", string.upper))
 	end
 	nom = nom:gsub("[_%-]+", " "):gsub("%s*%d+$", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
 	if nom == "" then
@@ -1488,14 +1604,31 @@ do
 	local ok, erreur = pcall(function()
 		-- 1) les épées de ton pack
 		local outilsSword, vus = {}, {}
+		local MOTS_EPEE = { "sword", "epee", "épée", "blade", "katana", "saber", "sabre", "weapon" }
+		local PAS_UN_PACK = { packarmes = true, apercuarmes = true, listearmes = true }
 		for _, lieu in { game:GetService("ServerStorage"), workspace } do
 			for _, enfant in lieu:GetChildren() do
 				local n = string.lower(enfant.Name)
-				if n:find("sword", 1, true) and n ~= "packarmes" then
+				local estPack = false
+				for _, mot in MOTS_EPEE do
+					if n:find(mot, 1, true) then
+						estPack = true
+					end
+				end
+				if estPack and not PAS_UN_PACK[n] and not enfant:IsA("LuaSourceContainer") then
 					local candidats = enfant:IsA("Tool") and { enfant } or {}
 					for _, d in enfant:GetDescendants() do
 						if d:IsA("Tool") and d:FindFirstChild("Handle") then
 							table.insert(candidats, d)
+						end
+					end
+					-- pas d'outils dans le pack : chaque épée est un simple modèle 3D, on en fait une arme qu'on tient
+					if #candidats == 0 then
+						for _, objet in objetsArme(enfant) do
+							local outil = enOutil(objet)
+							if outil then
+								table.insert(candidats, outil)
+							end
 						end
 					end
 					for _, outil in candidats do
