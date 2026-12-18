@@ -1,4 +1,4 @@
--- Traductions : français (langue d'origine), anglais et espagnol.
+-- Traductions : anglais (langue d'origine du jeu), français et espagnol.
 -- Ce script crée une table de traduction Roblox (LocalizationTable) au démarrage.
 -- Roblox traduit tout seul les textes affichés qui correspondent exactement à une ligne de cette table,
 -- selon la langue du joueur. Les textes avec des nombres qui changent (argent, minuteurs...) sont
@@ -206,16 +206,22 @@ if ancienne then
 end
 local table_ = Instance.new("LocalizationTable")
 table_.Name = "TraductionsJeu"
-table_.SourceLocaleId = "fr"
+-- le jeu est maintenant écrit en anglais : l'anglais est la langue source, le français et l'espagnol sont les traductions
+-- (pour le reste, la traduction automatique de Roblox s'en charge)
+table_.SourceLocaleId = "en"
 local entrees = {}
+local dejaVus = {}
 for _, ligne in LIGNES do
-	table.insert(entrees, {
-		Key = "",
-		Source = ligne[1],
-		Context = "",
-		Example = "",
-		Values = { ["fr"] = ligne[1], ["en"] = ligne[2], ["es"] = ligne[3] },
-	})
+	if not dejaVus[ligne[2]] then
+		dejaVus[ligne[2]] = true
+		table.insert(entrees, {
+			Key = "",
+			Source = ligne[2],
+			Context = "",
+			Example = "",
+			Values = { ["en"] = ligne[2], ["fr"] = ligne[1], ["es"] = ligne[3] },
+		})
+	end
 end
 local ok, erreur = pcall(function()
 	table_:SetEntries(entrees)
