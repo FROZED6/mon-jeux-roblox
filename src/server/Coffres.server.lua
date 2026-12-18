@@ -198,8 +198,8 @@ local function creerCoffreDuPack(source, position)
 	lueur.Brightness = 1.2
 	lueur.Parent = centre
 	local invite = Instance.new("ProximityPrompt")
-	invite.ActionText = "Ouvrir le coffre"
-	invite.ObjectText = "Coffre au trésor"
+	invite.ActionText = "Open the chest"
+	invite.ObjectText = "Treasure Chest"
 	invite.HoldDuration = 1
 	invite.MaxActivationDistance = 12
 	invite.RequiresLineOfSight = false
@@ -405,8 +405,8 @@ local function creerCoffre(position)
 	etincelles.SpreadAngle = Vector2.new(40, 40)
 	etincelles.Parent = serrure
 	local invite = Instance.new("ProximityPrompt")
-	invite.ActionText = "Ouvrir le coffre"
-	invite.ObjectText = "Coffre au trésor"
+	invite.ActionText = "Open the chest"
+	invite.ObjectText = "Treasure Chest"
 	invite.HoldDuration = 1
 	invite.MaxActivationDistance = 12
 	invite.RequiresLineOfSight = false
@@ -507,9 +507,9 @@ while true do
 			continue
 		end
 		local modele, invite = coffre.modele, coffre.invite
-		evChat:FireAllClients("Un coffre au trésor est apparu entre la place et les bases ! Cherche le rayon de lumière.", Color3.fromRGB(255, 210, 90))
+		evChat:FireAllClients("A treasure chest appeared between the plaza and the bases! Look for the beam of light.", Color3.fromRGB(255, 210, 90))
 		for _, j in Players:GetPlayers() do
-			evNotif:FireClient(j, "Un coffre au trésor est apparu ! Cherche le rayon de lumière.")
+			evNotif:FireClient(j, "A treasure chest appeared! Look for the beam of light.")
 		end
 		local ouvert = false
 		invite.Triggered:Connect(function(joueur)
@@ -520,8 +520,8 @@ while true do
 			invite.Enabled = false
 			coffre.ouvrir()
 			local gain = recompense(joueur)
-			evNotif:FireClient(joueur, "Coffre au trésor : " .. gain .. " !")
-			evChat:FireAllClients(joueur.DisplayName .. " a trouvé le coffre au trésor (" .. gain .. ") !", Color3.fromRGB(255, 210, 90))
+			evNotif:FireClient(joueur, "Treasure chest: " .. gain .. " !")
+			evChat:FireAllClients(joueur.DisplayName .. " found the treasure chest (" .. gain .. ") !", Color3.fromRGB(255, 210, 90))
 			task.delay(6, function()
 				modele:Destroy()
 			end)

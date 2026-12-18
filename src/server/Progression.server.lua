@@ -52,7 +52,7 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 	local fait = stats.Rebirths.Value
 	local prix = Config.prixRebirth(fait)
 	if stats.Argent.Value < prix then
-		evNotif:FireClient(joueur, "Il te faut " .. formater(prix) .. " pour faire un rebirth.")
+		evNotif:FireClient(joueur, "You need " .. formater(prix) .. " to rebirth.")
 		return
 	end
 	-- on repart vraiment de zéro : argent, améliorations de la base, reliques et tous les pets sauf 3
@@ -87,7 +87,7 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 		viderReliques:Fire(joueur)
 	end
 	stats.Rebirths.Value = fait + 1
-	evChat:FireAllClients(joueur.DisplayName .. " a fait son rebirth n°" .. (fait + 1) .. " ! (x" .. Config.bonusRebirth(fait + 1) .. " d'argent)",
+	evChat:FireAllClients(joueur.DisplayName .. " did rebirth #" .. (fait + 1) .. "! (x" .. Config.bonusRebirth(fait + 1) .. " money)",
 		Color3.fromRGB(255, 200, 90))
 	-- nouveaux œufs débloqués par ce rebirth ?
 	local nouveaux = {}
@@ -97,7 +97,7 @@ evRebirth.OnServerEvent:Connect(function(joueur)
 		end
 	end
 	if #nouveaux > 0 then
-		evNotif:FireClient(joueur, "Nouveaux œufs débloqués : " .. nouveaux[1] .. (#nouveaux > 1 and (" et " .. (#nouveaux - 1) .. " autres !") or " !"))
+		evNotif:FireClient(joueur, "New eggs unlocked: " .. nouveaux[1] .. (#nouveaux > 1 and (" and " .. (#nouveaux - 1) .. " more!") or "!"))
 	end
 	local perso = joueur.Character
 	if perso and perso.PrimaryPart then
@@ -122,7 +122,7 @@ evBonus.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 	if points.Value < prix then
-		evNotif:FireClient(joueur, "Pas assez de points : il te manque " .. (prix - points.Value) .. " P (1 P par minute de jeu)")
+		evNotif:FireClient(joueur, "Not enough points: you need " .. (prix - points.Value) .. " P (1 P per minute played)")
 		return
 	end
 	points.Value -= prix
@@ -177,7 +177,7 @@ evFusion.OnServerEvent:Connect(function(joueur, nom)
 		return
 	end
 	if not joueur:GetAttribute("FusionDebloquee") then
-		evNotif:FireClient(joueur, "Débloque d'abord la machine à fusion dans ta base.")
+		evNotif:FireClient(joueur, "Unlock the fusion machine in your base first.")
 		return
 	end
 	local ok, nouveau = fusionner(joueur, nom)
@@ -185,10 +185,10 @@ evFusion.OnServerEvent:Connect(function(joueur, nom)
 		evFusion:FireClient(joueur, nom, nouveau)
 		local infos = Config.PETS_PAR_NOM[nouveau]
 		if infos and infos.taille >= 3 then
-			evChat:FireAllClients(joueur.DisplayName .. " a fusionné un " .. nouveau .. " !", Color3.fromRGB(255, 140, 220))
+			evChat:FireAllClients(joueur.DisplayName .. " fused a " .. nouveau .. " !", Color3.fromRGB(255, 140, 220))
 		end
 	else
-		evNotif:FireClient(joueur, "Il faut " .. Config.FUSION_NOMBRE .. " pets pareils (même taille) pour fusionner.")
+		evNotif:FireClient(joueur, "Il faut " .. Config.FUSION_NOMBRE .. " identical pets (same size) to fuse.")
 	end
 end)
 
@@ -249,7 +249,7 @@ evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
 		local nombre = math.clamp(math.floor(valeur), 1, compteur.Value)
 		-- on garde toujours au moins un pet dans le sac
 		if Config.nombrePets(joueur) - nombre < 1 then
-			evNotif:FireClient(joueur, "Garde au moins un pet !")
+			evNotif:FireClient(joueur, "Keep at least one pet!")
 			return
 		end
 		compteur.Value -= nombre
@@ -258,7 +258,7 @@ evGerer.OnServerEvent:Connect(function(joueur, action, nom, valeur)
 		end
 		-- les pets tenus en main en trop disparaissent aussi
 		Config.retirerPetsEnTrop(joueur, nom)
-		evNotif:FireClient(joueur, nombre > 1 and (nombre .. " " .. nom .. " supprimés") or (nom .. " supprimé"))
+		evNotif:FireClient(joueur, nombre > 1 and (nombre .. " " .. nom .. " deleted") or (nom .. " deleted"))
 	end
 end)
 
@@ -477,12 +477,12 @@ local function panneauDeblocage(repere, parent, joueur)
 		trait.Color = Color3.fromRGB(50, 30, 20)
 		trait.Parent = t
 	end
-	ligne("INCUBATEUR", 0.08, 0.3, Color3.fromRGB(255, 140, 220))
-	ligne("Fusionne 5 pets pareils en un plus gros", 0.42, 0.2, Color3.new(1, 1, 1))
-	ligne("Débloquer : " .. formaterPrix(Config.PRIX_FUSION), 0.66, 0.26, Color3.fromRGB(255, 220, 90))
+	ligne("FUSION MACHINE", 0.08, 0.3, Color3.fromRGB(255, 140, 220))
+	ligne("Fuse 5 identical pets into a bigger one", 0.42, 0.2, Color3.new(1, 1, 1))
+	ligne("Unlock: " .. formaterPrix(Config.PRIX_FUSION), 0.66, 0.26, Color3.fromRGB(255, 220, 90))
 	local invite = Instance.new("ProximityPrompt")
-	invite.ActionText = "Débloquer (" .. formaterPrix(Config.PRIX_FUSION) .. ")"
-	invite.ObjectText = "Incubateur"
+	invite.ActionText = "Unlock (" .. formaterPrix(Config.PRIX_FUSION) .. ")"
+	invite.ObjectText = "Fusion Machine"
 	invite.HoldDuration = 0.5
 	invite.MaxActivationDistance = 14
 	invite.RequiresLineOfSight = false
@@ -493,12 +493,12 @@ local function panneauDeblocage(repere, parent, joueur)
 		end
 		local stats = joueur:FindFirstChild("leaderstats")
 		if not stats or stats.Argent.Value < Config.PRIX_FUSION then
-			evNotif:FireClient(joueur, "Il te faut " .. formaterPrix(Config.PRIX_FUSION) .. " pour débloquer l'incubateur.")
+			evNotif:FireClient(joueur, "You need " .. formaterPrix(Config.PRIX_FUSION) .. " to unlock the fusion machine.")
 			return
 		end
 		stats.Argent.Value -= Config.PRIX_FUSION
 		joueur:SetAttribute("FusionDebloquee", true)
-		evNotif:FireClient(joueur, "Machine à fusion débloquée ! Elle est dans ta base.")
+		evNotif:FireClient(joueur, "Fusion machine unlocked! It is in your base.")
 	end)
 	modele.Parent = parent
 	return modele

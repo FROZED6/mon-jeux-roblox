@@ -297,14 +297,14 @@ local function afficher(joueur)
 				e.halo.Color = couleur
 				e.lumiere.Color = couleur
 			elseif k <= debloques then
-				e.nom.Text = "Présentoir libre"
+				e.nom.Text = "Empty stand"
 				e.nom.TextColor3 = Color3.fromRGB(230, 230, 230)
-				e.gain.Text = "Pose une relique (menu Reliques)"
+				e.gain.Text = "Place a relic (Items menu)"
 				e.halo.Color = Color3.fromRGB(160, 160, 160)
 			else
-				e.nom.Text = "Verrouillé"
+				e.nom.Text = "Locked"
 				e.nom.TextColor3 = Color3.fromRGB(255, 120, 120)
-				e.gain.Text = "Débloqué au prochain rebirth"
+				e.gain.Text = "Unlocked at next rebirth"
 				e.halo.Color = Color3.fromRGB(90, 40, 40)
 			end
 		end
@@ -409,8 +409,8 @@ local function donnerRelique(joueur, rel, valeurFouille, silencieux)
 		end
 	end
 	if rel.r >= 6 or (rel.m or 0) >= 2 then
-		evChat:FireAllClients(joueur.DisplayName .. " a trouvé : " .. Config.nomRelique(rel) .. " (" .. Config.RARETES_RELIQUES[rel.r].rarete
-			.. ", 1 sur " .. Config.formaterChance(Config.RARETES_RELIQUES[rel.r].un) .. ") !",
+		evChat:FireAllClients(joueur.DisplayName .. " found: " .. Config.nomRelique(rel) .. " (" .. Config.en(Config.RARETES_RELIQUES[rel.r].rarete)
+			.. ", 1 in " .. Config.formaterChance(Config.RARETES_RELIQUES[rel.r].un) .. ") !",
 			Config.RARETES[Config.RARETES_RELIQUES[rel.r].rarete].couleur)
 	end
 	changer(joueur)
@@ -583,7 +583,7 @@ local function synchroniserPierres(joueur)
 				outil = Instance.new("Tool")
 				outil.CanBeDropped = false
 				outil.RequiresHandle = true
-				outil.ToolTip = "Clique pour l'ouvrir"
+				outil.ToolTip = "Click to open it"
 				outil:SetAttribute("Pierre", niveau)
 				local poignee = modelePierre(niveau)
 				poignee.Name = "Handle"
@@ -624,7 +624,7 @@ local function synchroniserPierres(joueur)
 					outil = Instance.new("Tool")
 					outil.CanBeDropped = false
 					outil.RequiresHandle = true
-					outil.ToolTip = "Pierre spéciale : chance x" .. sp.bonus .. ". Clique pour l'ouvrir"
+					outil.ToolTip = "Special stone: luck x" .. sp.bonus .. ". Click to open it"
 					outil:SetAttribute("Pierre", niveau)
 					outil:SetAttribute("Speciale", cleStockage)
 					local poignee = modeleSpeciale(cle, niveau)
@@ -639,7 +639,7 @@ local function synchroniserPierres(joueur)
 					end)
 					outil.Parent = sac
 				end
-				outil.Name = sp.nom .. " (niv. " .. niveau .. ") x" .. nombre
+				outil.Name = sp.nom .. " (lvl " .. niveau .. ") x" .. nombre
 			elseif outil then
 				outil:Destroy()
 			end
@@ -699,7 +699,7 @@ local function brancherMachine(base)
 	end
 	invite.Triggered:Connect(function(joueur)
 		if joueur:GetAttribute("Base") ~= base.Name then
-			evNotif:FireClient(joueur, "Ce n'est pas ta machine !")
+			evNotif:FireClient(joueur, "This is not your machine!")
 			return
 		end
 		local d = donnees[joueur]
@@ -720,11 +720,11 @@ local function brancherMachine(base)
 			d.ps = d.ps or {}
 			local cleStockage = niveau .. "|" .. special
 			d.ps[cleStockage] = (d.ps[cleStockage] or 0) + 1
-			evNotif:FireClient(joueur, "INCROYABLE ! " .. sp.nom .. " (chance x" .. sp.bonus .. ") ! Prends-la en main et clique pour l'ouvrir.")
+			evNotif:FireClient(joueur, "INCREDIBLE! " .. sp.nom .. " (luck x" .. sp.bonus .. ")! Hold it and click to open it.")
 		else
 			d.pi = d.pi or {}
 			d.pi[niveau] = (d.pi[niveau] or 0) + 1
-			evNotif:FireClient(joueur, "Tu as récupéré : " .. Config.NIVEAUX_PIERRES[niveau].nom .. " ! Prends-la en main et clique pour l'ouvrir.")
+			evNotif:FireClient(joueur, "You collected: " .. Config.NIVEAUX_PIERRES[niveau].nom .. "! Hold it and click to open it.")
 		end
 		enregistrer(joueur)
 		synchroniserPierres(joueur)
@@ -755,7 +755,7 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 		end
 		if nombre > 0 then
 			payer(joueur, total)
-			evNotif:FireClient(joueur, nombre .. " reliques vendues : +" .. formater(total))
+			evNotif:FireClient(joueur, nombre .. " relics sold: +" .. formater(total))
 		end
 		changer(joueur)
 		return
@@ -786,7 +786,7 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 			end
 		end
 		if tenus >= 3 then
-			evNotif:FireClient(joueur, "Tu peux tenir 3 objets à la fois au maximum.")
+			evNotif:FireClient(joueur, "You can hold 3 items at once at most.")
 			return
 		end
 		local outil = Instance.new("Tool")
@@ -844,7 +844,7 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 		table.remove(d.l, indice)
 		local prix = math.floor(Config.prixVenteRelique(rel) * Config.multiplicateur(joueur))
 		payer(joueur, prix)
-		evNotif:FireClient(joueur, Config.nomRelique(rel) .. " vendue : +" .. formater(prix))
+		evNotif:FireClient(joueur, Config.nomRelique(rel) .. " sold: +" .. formater(prix))
 	elseif action == "retirer" then
 		rel.pose = nil
 	elseif action == "poser" then
@@ -867,7 +867,7 @@ evRelique.OnServerEvent:Connect(function(joueur, action, id, valeur)
 			end
 		end
 		if not emplacement or emplacement < 1 or emplacement > debloques then
-			evNotif:FireClient(joueur, "Tous tes présentoirs sont pris : retire une relique d'abord.")
+			evNotif:FireClient(joueur, "All your stands are taken: remove a relic first.")
 			return
 		end
 		for _, r in d.l do

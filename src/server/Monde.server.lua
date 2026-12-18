@@ -1759,7 +1759,7 @@ local function ligneTexte(y, h, couleur)
 	return t
 end
 local titreStatue = ligneTexte(0, 0.22, Color3.fromRGB(255, 230, 150))
-titreStatue.Text = "PET LE PLUS RARE DU SERVEUR"
+titreStatue.Text = "RAREST PET IN THE SERVER"
 local nomStatue = ligneTexte(0.24, 0.36, Color3.new(1, 1, 1))
 local rareteStatue = ligneTexte(0.6, 0.2, Color3.new(1, 1, 1))
 local proprioStatue = ligneTexte(0.8, 0.2, Color3.fromRGB(220, 220, 230))
@@ -1794,10 +1794,10 @@ local function mettreAJourStatue()
 		couleurRarete = Config.RARETES[meilleur.rarete].couleur
 		nomStatue.Text = meilleur.nom
 		rareteStatue.Text = string.upper(meilleur.rarete)
-		proprioStatue.Text = "à " .. proprietaire.DisplayName
+		proprioStatue.Text = "by " .. proprietaire.DisplayName
 	else
 		nomStatue.Text = "???"
-		rareteStatue.Text = "Ouvre un œuf pour apparaître ici !"
+		rareteStatue.Text = "Open an egg to show up here!"
 		proprioStatue.Text = ""
 	end
 	rareteStatue.TextColor3 = couleurRarete
@@ -2633,7 +2633,7 @@ local function construireBase(i)
 		Color = fonce, Parent = modele })
 	local enseigne = part({ Name = "Enseigne", Size = Vector3.new(22, 5.2, 1), CFrame = repere * CFrame.new(0, 18, -demi),
 		Material = Enum.Material.Wood, Color = Color3.fromRGB(110, 75, 45), Parent = modele })
-	local texteNom = texteSurPart(enseigne, Enum.NormalId.Front, "Base libre")
+	local texteNom = texteSurPart(enseigne, Enum.NormalId.Front, "Free base")
 	-- photo et pseudo du propriétaire, visibles de loin au-dessus de la base
 	local affiche = Instance.new("BillboardGui")
 	affiche.Size = UDim2.fromOffset(260, 300)
@@ -2816,7 +2816,7 @@ local function construireBase(i)
 		t.BackgroundTransparency = 1
 		t.Font = Enum.Font.LuckiestGuy
 		t.TextScaled = true
-		t.Text = "ENCLOS"
+		t.Text = "PET PEN"
 		t.TextColor3 = Color3.fromRGB(255, 240, 210)
 		t.Parent = gui
 		local trait = Instance.new("UIStroke")
@@ -3174,7 +3174,7 @@ local function construireBase(i)
 	degradeFond.Rotation = 90
 	degradeFond.Color = ColorSequence.new(Color3.fromRGB(38, 34, 62), Color3.fromRGB(18, 16, 30))
 	degradeFond.Parent = fondEcran
-	local niveauEcran = texteEcran(0.05, 0.17, "PALIER 0", Color3.fromRGB(255, 220, 140))
+	local niveauEcran = texteEcran(0.05, 0.17, "TIER 0", Color3.fromRGB(255, 220, 140))
 	local luckTitre = texteEcran(0.25, 0.08, "LUCK", Color3.fromRGB(140, 235, 150))
 	local nomEcran = texteEcran(0.34, 0.21, "0 / 100", Color3.new(1, 1, 1))
 	for _, t in { niveauEcran, luckTitre, nomEcran } do
@@ -3252,7 +3252,7 @@ local function construireBase(i)
 			t.BackgroundTransparency = 1
 			t.Font = Enum.Font.LuckiestGuy
 			t.TextScaled = true
-			t.Text = "MACHINE À PIERRES"
+			t.Text = "STONE MACHINE"
 			t.TextColor3 = Color3.fromRGB(255, 236, 180)
 			t.Parent = fond
 			local reflet = Instance.new("UIGradient")
@@ -3271,8 +3271,8 @@ local function construireBase(i)
 	apercu.Transparency = 1
 	local invite = Instance.new("ProximityPrompt")
 	invite.Name = "Recuperer"
-	invite.ActionText = "Récupérer"
-	invite.ObjectText = "Machine à pierres"
+	invite.ActionText = "Collect"
+	invite.ObjectText = "Stone Machine"
 	invite.HoldDuration = 0.3
 	invite.MaxActivationDistance = 14
 	invite.RequiresLineOfSight = false
@@ -3289,12 +3289,12 @@ local function construireBase(i)
 		local avance = suivant and math.clamp(luck / math.max(cout, 1), 0, 1) or 1
 		-- il n'y a pas de « palier 0 » à l'écran : au début (et après avoir récupéré une pierre), on montre
 		-- le palier 1 en train de se remplir ; dès qu'une pierre est prête, son palier et son nom
-		niveauEcran.Text = niveau == 0 and "PALIER 1  ·  EN COURS" or ("PALIER " .. niveau .. (infos and ("  ·  " .. string.upper(infos.nom)) or ""))
+		niveauEcran.Text = niveau == 0 and "TIER 1  ·  IN PROGRESS" or ("TIER " .. niveau .. (infos and ("  ·  " .. string.upper(infos.nom)) or ""))
 		niveauEcran.TextColor3 = infos and infos.couleur:Lerp(Color3.new(1, 1, 1), 0.45) or Color3.fromRGB(255, 220, 140)
 		nomEcran.Text = suivant and (Config.abreger(luck) .. " / " .. Config.abreger(cout)) or "MAX"
 		TweenServiceM:Create(barre, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(avance, 0.03), 1) }):Play()
 		barre.BackgroundColor3 = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.15)
-		suivantEcran.Text = niveau == 0 and "PREMIÈRE PIERRE : " .. (suivant and suivant.nom or "") or (suivant and ("PROCHAIN PALIER : " .. (niveau + 1)) or "PALIER MAXIMUM !")
+		suivantEcran.Text = niveau == 0 and "FIRST STONE: " .. (suivant and suivant.nom or "") or (suivant and ("NEXT TIER: " .. (niveau + 1)) or "MAX TIER!")
 		lueur.Color = cible.couleur
 		-- plus on approche du prochain palier, plus la machine s'illumine
 		lumiereDome.Color = cible.couleur:Lerp(Color3.new(1, 1, 1), 0.8)
@@ -3303,8 +3303,8 @@ local function construireBase(i)
 		machine:SetAttribute("Niveau", niveau)
 		apercu.Transparency = 1
 		invite.Enabled = infos ~= nil
-		invite.ActionText = infos and ("Récupérer : " .. infos.nom) or "Récupérer"
-		invite.ObjectText = "Machine à pierres"
+		invite.ActionText = infos and ("Collect: " .. infos.nom) or "Collect"
+		invite.ObjectText = "Stone Machine"
 	end
 	machine:GetAttributeChangedSignal("Luck"):Connect(afficherMachine)
 	machine:GetAttributeChangedSignal("Palier"):Connect(afficherMachine)
@@ -3331,9 +3331,9 @@ local function construireBase(i)
 
 	do
 		local bientot = creerPanneauAmelioration(modele, repere * CFrame.new(40, 1, -16) * tourne(15), Color3.fromRGB(150, 150, 170), "bientot")
-		bientot.afficher("COMING SOON", "Nouvelle amélioration", "Bientôt disponible !", nil)
+		bientot.afficher("COMING SOON", "New upgrade", "Coming soon!", nil)
 		bientot.activer(false)
-		bientot.prix.Text = "BIENTÔT"
+		bientot.prix.Text = "SOON"
 		bientot.boutonPrix.BackgroundColor3 = Color3.fromRGB(120, 120, 140)
 		bientot.progression(0, 1)
 	end
@@ -3373,7 +3373,7 @@ local function construireBase(i)
 	local ecranCash = blocCash("EcranCash", Vector3.new(6, 3, 0.2), CFrame.new(0, 6.2, -2.1), Color3.fromRGB(12, 28, 18), Enum.Material.SmoothPlastic)
 	-- plaque « MACHINE À CASH » sur le dessus arrondi
 	local plaque = blocCash("PlaqueCash", Vector3.new(6.4, 1.2, 0.2), CFrame.new(0, 9.6, -1.85), OR_C, Enum.Material.Metal)
-	texteSurPart(plaque, Enum.NormalId.Front, "MACHINE À CASH")
+	texteSurPart(plaque, Enum.NormalId.Front, "CASH MACHINE")
 	-- bouche de sortie et plateau doré où les billets s'empilent
 	blocCash("BoucheCash", Vector3.new(4.4, 1.2, 0.3), CFrame.new(0, 3.3, -2.1), Color3.fromRGB(14, 20, 16), Enum.Material.SmoothPlastic)
 	blocCash("LevreCash", Vector3.new(4.8, 0.25, 0.5), CFrame.new(0, 2.65, -2.2), OR_C, Enum.Material.Metal)
@@ -3456,13 +3456,13 @@ local function construireBase(i)
 	local titreCash = texteCash:Clone()
 	titreCash.Size = UDim2.fromScale(1, 0.35)
 	titreCash.Position = UDim2.fromScale(0, 0.04)
-	titreCash.Text = "TON ARGENT"
+	titreCash.Text = "YOUR MONEY"
 	titreCash.TextColor3 = Color3.fromRGB(255, 225, 120)
 	titreCash.Parent = guiCash
 	local inviteCash = Instance.new("ProximityPrompt")
 	inviteCash.Name = "RecupererCash"
-	inviteCash.ActionText = "Récupérer l'argent"
-	inviteCash.ObjectText = "Machine à cash"
+	inviteCash.ActionText = "Collect money"
+	inviteCash.ObjectText = "Cash Machine"
 	inviteCash.HoldDuration = 0
 	inviteCash.MaxActivationDistance = 12
 	inviteCash.RequiresLineOfSight = false
@@ -3668,7 +3668,7 @@ local function majEnclos(base, joueur)
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
 	local places = ameliorations and ameliorations:FindFirstChild("Socles") and ameliorations.Socles.Value or 1
 	for _, t in base.texteEnclos or {} do
-		t.Text = "ENCLOS  " .. nombrePets .. "/" .. places
+		t.Text = "PET PEN  " .. nombrePets .. "/" .. places
 	end
 end
 
@@ -3831,7 +3831,7 @@ local function donnerBase(joueur)
 	for _, base in bases do
 		if base.proprietaire == nil then
 			base.proprietaire = joueur
-			base.texteNom.Text = "Base de " .. joueur.DisplayName
+			base.texteNom.Text = joueur.DisplayName .. "'s Base"
 			base.photo.Image = "rbxthumb://type=AvatarHeadShot&id=" .. joueur.UserId .. "&w=420&h=420"
 			base.pseudo.Text = joueur.DisplayName
 			base.affiche.Enabled = true
@@ -3853,13 +3853,13 @@ local function donnerBase(joueur)
 						end
 						socle.partie.Transparency = 0
 						if s == nombreSocles.Value + 1 then
-							socle.etiquette.Text = "Coin " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
+							socle.etiquette.Text = "Spot " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
 							socle.etiquette.TextColor3 = Color3.fromRGB(255, 220, 120)
 						else
 							socle.etiquette.Text = ""
 						end
 					elseif s == nombreSocles.Value + 1 then
-						socle.etiquette.Text = "Coin " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
+						socle.etiquette.Text = "Spot " .. s .. " : " .. formaterPrix(SOCLES[s].prix)
 						socle.etiquette.TextColor3 = Color3.fromRGB(255, 220, 120)
 					else
 						socle.etiquette.Text = ""
@@ -3867,26 +3867,26 @@ local function donnerBase(joueur)
 				end
 				-- panneaux
 				local nv = niveauVitesse.Value
-				base.panneaux.vitesse.afficher("Vitesse des pets", "Niveau " .. nv .. " / " .. #Config.PRIX_VITESSE,
+				base.panneaux.vitesse.afficher("Pet Speed", "Level " .. nv .. " / " .. #Config.PRIX_VITESSE,
 					Config.VITESSES[nv + 1] .. " s" .. (Config.VITESSES[nv + 2] and ("  >  " .. Config.VITESSES[nv + 2] .. " s") or ""), Config.PRIX_VITESSE[nv + 1])
 				base.panneaux.vitesse.activer(Config.PRIX_VITESSE[nv + 1] ~= nil)
 				base.panneaux.vitesse.progression(nv, #Config.PRIX_VITESSE)
 				local ns = nombreSocles.Value
-				base.panneaux.coin.afficher("Pets équipés", ns .. " / " .. #SOCLES .. " pets dans l'enclos",
-					SOCLES[ns + 1] and ("Un pet de plus : " .. ns .. "  >  " .. (ns + 1)) or "Enclos complet", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
+				base.panneaux.coin.afficher("Equipped Pets", ns .. " / " .. #SOCLES .. " pets in the pen",
+					SOCLES[ns + 1] and ("One more pet: " .. ns .. "  >  " .. (ns + 1)) or "Pen full", SOCLES[ns + 1] and SOCLES[ns + 1].prix)
 				base.panneaux.coin.progression(ns, #SOCLES)
 				majEnclos(base, joueur)
 				base.panneaux.coin.activer(SOCLES[ns + 1] ~= nil)
 				local nm = niveauMachine.Value
 				local prixM = Config.prixMachine(nm)
-				base.panneaux.machine.afficher("Multiplicateur machine", "Niveau " .. nm .. " / " .. Config.MACHINE_NIVEAUX,
+				base.panneaux.machine.afficher("Machine Multiplier", "Level " .. nm .. " / " .. Config.MACHINE_NIVEAUX,
 					"x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * nm) .. (prixM and ("  >  x" .. string.format("%.2f", 1 + Config.MACHINE_BONUS * (nm + 1))) or ""), prixM)
 				base.panneaux.machine.activer(prixM ~= nil)
 				base.panneaux.machine.progression(nm, Config.MACHINE_NIVEAUX)
 				local np = nombrePiliers.Value
 				local prixP = Config.PRIX_PILIERS[np + 1]
-				base.panneaux.piliers.afficher("Piliers", np .. " / " .. #Config.PRIX_PILIERS .. " débloqués",
-					prixP and ("Un pilier de plus : " .. np .. "  >  " .. (np + 1)) or "Tous les piliers", prixP)
+				base.panneaux.piliers.afficher("Pillars", np .. " / " .. #Config.PRIX_PILIERS .. " unlocked",
+					prixP and ("One more pillar: " .. np .. "  >  " .. (np + 1)) or "All pillars", prixP)
 				base.panneaux.piliers.activer(prixP ~= nil)
 				base.panneaux.piliers.progression(np, #Config.PRIX_PILIERS)
 				if base.machine then
@@ -3899,7 +3899,7 @@ local function donnerBase(joueur)
 					local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 					local notification = remotes and remotes:FindFirstChild("Notification")
 					if notification then
-						notification:FireClient(joueur, "Pas assez d'argent : il te manque " .. formaterPrix(prix - argent.Value))
+						notification:FireClient(joueur, "Not enough money: you need " .. formaterPrix(prix - argent.Value))
 					end
 					return false
 				end
@@ -3995,7 +3995,7 @@ poserPet.OnInvoke = function(joueur, nom)
 	local base = baseDe(joueur)
 	local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
 	if not base or not racine or not dansEnclos(base, racine.Position) then
-		return false, "Va dans ton enclos (l'herbe foncée) pour poser ce pet."
+		return false, "Go to your pen (the dark grass) to place this pet."
 	end
 	local dossier = joueur:FindFirstChild("PetsEnclos")
 	local ameliorations = joueur:FindFirstChild("Ameliorations")
@@ -4005,7 +4005,7 @@ poserPet.OnInvoke = function(joueur, nom)
 	end
 	local poses = petsPoses(joueur)
 	if #poses >= places then
-		return false, "Ton enclos est plein (" .. places .. " pets). Achète une place de plus sur le panneau !"
+		return false, "Your pen is full (" .. places .. " pets). Buy one more spot on the sign!"
 	end
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	local compteur = inventaire and inventaire:FindFirstChild(nom)
@@ -4073,7 +4073,7 @@ do
 		local enMain = donner and donner:Invoke(joueur, nom)
 		local notification = remotes:FindFirstChild("Notification")
 		if notification then
-			notification:FireClient(joueur, enMain and (nom .. " est dans ta main.") or (nom .. " est rangé dans ton sac."))
+			notification:FireClient(joueur, enMain and (nom .. " is in your hand.") or (nom .. " is in your bag."))
 		end
 	end)
 end
@@ -4082,7 +4082,7 @@ local function libererBase(joueur)
 	for _, base in bases do
 		if base.proprietaire == joueur then
 			base.proprietaire = nil
-			base.texteNom.Text = "Base libre"
+			base.texteNom.Text = "Free base"
 			synchroniserMachine(base)
 			base.affiche.Enabled = false
 			for _, connexion in base.connexions do
@@ -4102,7 +4102,7 @@ local function libererBase(joueur)
 				socle.etiquette.Text = ""
 			end
 			for _, panneau in base.panneaux do
-				panneau.afficher("Base libre", "", "", nil)
+				panneau.afficher("Free base", "", "", nil)
 				panneau.boutonPrix.Visible = false
 				panneau.activer(false)
 			end

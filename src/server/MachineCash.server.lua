@@ -133,7 +133,7 @@ task.spawn(function()
 				local invite = pile:FindFirstChild("RecupererCash")
 				if invite then
 					invite.Enabled = stock > 0
-					invite.ActionText = "Récupérer " .. formater(stock) .. " $"
+					invite.ActionText = "Collect " .. formater(stock) .. " $"
 				end
 			end
 		end

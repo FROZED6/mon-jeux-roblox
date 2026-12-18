@@ -550,10 +550,10 @@ local function terminerCombat(gagne)
 			local l = classement[i]
 			table.insert(podium, i .. ". " .. l.joueur.DisplayName .. " (" .. math.floor(l.degats / total * 100 + 0.5) .. "%)")
 		end
-		evChat:FireAllClients("[Boss] " .. c.nom .. " est vaincu ! " .. table.concat(podium, "  "), true)
-		evAnnonce:FireAllClients(c.nom .. " est vaincu !", "Légendaire")
+		evChat:FireAllClients("[Boss] " .. c.nom .. " is defeated! " .. table.concat(podium, "  "), true)
+		evAnnonce:FireAllClients(c.nom .. " is defeated!", "Légendaire")
 	else
-		evChat:FireAllClients("[Boss] " .. c.nom .. " s'est enfui... Prochain boss dans 30 minutes.", false)
+		evChat:FireAllClients("[Boss] " .. c.nom .. " got away... Next boss in 30 minutes.", false)
 	end
 
 	-- le boss s'effondre / s'en va
@@ -705,8 +705,8 @@ local function lancerCombat()
 	etat:SetAttribute("Fin", c.fin)
 	etat:SetAttribute("Actif", true)
 
-	evChat:FireAllClients("[Boss] " .. choix.nom .. " est apparu dans l'arène ! Prends le portail ARÈNE sur la place, puis frappe-le avec ton arme ou clique dessus. Sors des zones rouges pour esquiver ses attaques !", true)
-	evAnnonce:FireAllClients("" .. choix.nom .. " est apparu dans l'arène !", "Mythique")
+	evChat:FireAllClients("[Boss] " .. choix.nom .. " appeared in the arena! Take the ARENA portal in the plaza, then hit it with your weapon or click it. Get out of the red zones to dodge its attacks!", true)
+	evAnnonce:FireAllClients("" .. choix.nom .. " appeared in the arena!", "Mythique")
 
 	-- arrivée : il tombe du ciel
 	modele:SetAttribute("Etat", "chute")
@@ -1083,7 +1083,7 @@ task.spawn(function()
 			local reste = etat:GetAttribute("Prochain") - workspace:GetServerTimeNow()
 			if reste <= 60 and not annonce then
 				annonce = true
-				evChat:FireAllClients("[Boss] Un boss arrive dans l'arène dans 1 minute ! Prends le portail ARÈNE sur la place.", true)
+				evChat:FireAllClients("[Boss] A boss arrives in the arena in 1 minute! Take the ARENA portal in the plaza.", true)
 			end
 			if reste <= 0 then
 				annonce = false
@@ -1232,7 +1232,7 @@ local function creerArmeMaison(joueur, numero)
 	local outil = Instance.new("Tool")
 	outil.Name = arme.nom
 	outil.CanBeDropped = false
-	outil.ToolTip = arme.degats .. " dégâts par coup sur le boss"
+	outil.ToolTip = arme.degats .. " damage per hit on the boss"
 	outil:SetAttribute("Arme", numero)
 	outil:SetAttribute("Coup", 0)
 	-- la poignée (Handle) : cuir enroulé avec des bagues
@@ -1477,7 +1477,7 @@ local function nomPropre(nom)
 	end
 	nom = nom:gsub("[_%-]+", " "):gsub("%s*%d+$", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
 	if nom == "" then
-		nom = "Épée"
+		nom = "Sword"
 	end
 	return (nom:gsub("^%l", string.upper))
 end
@@ -1678,7 +1678,7 @@ local function creerArme(joueur, numero)
 	outil.ManualActivationOnly = false
 	outil.Enabled = true
 	outil.RequiresHandle = true
-	outil.ToolTip = arme.degats .. " dégâts par coup sur le boss"
+	outil.ToolTip = arme.degats .. " damage per hit on the boss"
 	outil:SetAttribute("Arme", numero)
 	outil:SetAttribute("Coup", 0)
 	for _, p in outil:GetDescendants() do
@@ -1811,13 +1811,13 @@ evAcheterArme.OnServerEvent:Connect(function(joueur, numero)
 			i += 1
 		end
 		local texteManque = i == 1 and tostring(math.ceil(manque)) or string.format("%.1f%s", manque, suffixes[i])
-		evNotif:FireClient(joueur, "Il te manque " .. texteManque .. " $ pour " .. arme.nom .. ".")
+		evNotif:FireClient(joueur, "You need " .. texteManque .. " $ more for " .. arme.nom .. ".")
 		return
 	end
 	argent.Value -= arme.prix
 	joueur:SetAttribute("ArmeEquipee", numero)
 	joueur:SetAttribute("Arme", numero)
-	evChat:FireAllClients(joueur.DisplayName .. " a acheté : " .. arme.nom .. " (" .. arme.degats .. " dégâts)", Color3.fromRGB(140, 190, 255))
+	evChat:FireAllClients(joueur.DisplayName .. " bought: " .. arme.nom .. " (" .. arme.degats .. " damage)", Color3.fromRGB(140, 190, 255))
 end)
 
 -- ===== L'armurerie sur la place =====
@@ -2045,7 +2045,7 @@ task.spawn(function()
 	for _, x in { -1, 1 } do
 		bloc("PiedEnseigne", Vector3.new(0.8, 3, 0.8), CFrame.new(x * 8, 16.5, -8.1), BOIS, Enum.Material.Wood)
 	end
-	texteSur(enseigne, Enum.NormalId.Front, "ARMURERIE", Color3.fromRGB(215, 230, 255), Color3.fromRGB(20, 30, 60))
+	texteSur(enseigne, Enum.NormalId.Front, "ARMORY", Color3.fromRGB(215, 230, 255), Color3.fromRGB(20, 30, 60))
 	-- deux armes croisées derrière le haut de l'enseigne (un maillet et une hache), tenues par un écusson doré :
 	-- elles sont fixées au panneau, plus dans le vide
 	bloc("EcussonEnseigne", Vector3.new(3.2, 3.2, 0.5), CFrame.new(0, 22.4, -8.3) * CFrame.Angles(0, 0, math.rad(45)), OR, Enum.Material.Metal)
@@ -2213,7 +2213,7 @@ task.spawn(function()
 		nom.BackgroundTransparency = 1
 		nom.Font = Enum.Font.LuckiestGuy
 		nom.TextScaled = true
-		nom.Text = "Le forgeron"
+		nom.Text = "The Blacksmith"
 		nom.TextColor3 = Color3.fromRGB(200, 220, 255)
 		nom.TextStrokeTransparency = 0
 		nom.Parent = etiquette
@@ -2227,7 +2227,7 @@ task.spawn(function()
 
 	-- zone au sol, plus grande et lumineuse : on entre, l'armurerie s'ouvre (côté joueur)
 	local ZoneLumineuse = require(Shared:WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(90, 150, 255), "ARMURERIE", modele, "ZoneArmes")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(90, 150, 255), "ARMORY", modele, "ZoneArmes")
 	local arrivee = bloc("Arrivee", Vector3.new(4, 1, 4), CFrame.new(0, 1, -14), BOIS, Enum.Material.Wood)
 	arrivee.Transparency = 1
 	arrivee.CanCollide = false

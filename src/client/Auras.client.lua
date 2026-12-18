@@ -268,7 +268,7 @@ local function ouvrir(indice, indiceCoffre, nouvelle)
 		local avance = k / #etapes
 		local pause = 0.07 + avance ^ 2.2 * 0.45
 		local couleur = a.style == "arcenciel" and Color3.fromHSV((os.clock() * 0.5) % 1, 0.5, 1) or a.couleur
-		nomAura.Text = string.upper(a.nom)
+		nomAura.Text = string.upper(Config.en(a.nom))
 		nomAura.TextColor3 = couleur
 		echelleNom.Scale = 1.18
 		tween(echelleNom, pause * 0.8, { Scale = 1 })

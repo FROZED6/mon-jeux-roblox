@@ -1319,8 +1319,7 @@ local NB_BOUTONS = 7
 local RANGEES = math.ceil(NB_BOUTONS / 2)
 local LARGEUR_GAUCHE = TAILLE_BOUTON * 2 + ESPACE
 local HAUTEUR_BOUTONS = RANGEES * (TAILLE_BOUTON + 14) + (RANGEES - 1) * ESPACE
--- (le bas reste libre pour le logo des événements, tout en bas à gauche)
-local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -122),
+local gauche = ui("Frame", ecran, { Name = "Gauche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.46, 0),
 	Size = UDim2.fromOffset(LARGEUR_GAUCHE, 58 + HAUTEUR_BOUTONS + 84), BackgroundTransparency = 1, ZIndex = 20 })
 -- sur petit écran (téléphone), tout rapetisse pour ne rien cacher
 local echelleGauche = ui("UIScale", gauche)
@@ -1328,8 +1327,8 @@ local function adapterGauche()
 	local camera = workspace.CurrentCamera
 	if camera then
 		local taille = camera.ViewportSize
-		-- place dispo : sous les boutons Roblox (60) + les points P au-dessus de l'argent (40), au-dessus du logo des événements (122)
-		echelleGauche.Scale = math.clamp(math.min((taille.Y - 122 - 104) / gauche.Size.Y.Offset, taille.X * 0.3 / LARGEUR_GAUCHE), 0.42, 1)
+		-- même place qu'avant ; on garde juste assez de marge pour les points P au-dessus et le logo des événements en bas
+		echelleGauche.Scale = math.clamp(math.min((taille.Y - 230) / gauche.Size.Y.Offset, taille.X * 0.3 / LARGEUR_GAUCHE), 0.42, 1)
 	end
 end
 adapterGauche()
@@ -1450,7 +1449,7 @@ rond(centrePiece)
 degrade(centrePiece, Color3.fromRGB(230, 160, 30), Color3.fromRGB(255, 230, 120), 45)
 texte(centrePiece, "$", { Size = UDim2.fromScale(1, 1), TextColor3 = Color3.fromRGB(255, 250, 220), ZIndex = 23 })
 -- le montant est centré dans la place qui reste à droite de la pièce
-local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.16, 0), Size = UDim2.new(1, -58, 0.68, 0),
+local montant = texte(barreArgent, "0", { Position = UDim2.new(0, 46, 0.2, 0), Size = UDim2.new(1, -58, 0.66, 0),
 	TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
 
 -- tes points P (pièce violette) juste au-dessus de l'argent : 1 par minute de jeu, pour les bonus permanents
@@ -1464,7 +1463,7 @@ local pieceP = ui("Frame", badgePoints, { AnchorPoint = Vector2.new(0, 0.5), Pos
 rond(pieceP)
 ui("UIStroke", pieceP, { Color = Color3.fromRGB(70, 35, 130), Thickness = 1.5 })
 texte(pieceP, "P", { Size = UDim2.fromScale(1, 1), ZIndex = 22 })
-local textePoints = texte(badgePoints, "0", { Position = UDim2.new(0, 32, 0.15, 0), Size = UDim2.new(1, -40, 0.7, 0), ZIndex = 21 })
+local textePoints = texte(badgePoints, "0", { Position = UDim2.new(0, 30, 0.24, 0), Size = UDim2.new(1, -38, 0.62, 0), ZIndex = 21 }) -- (un peu plus bas : le chiffre était trop haut)
 task.spawn(function()
 	local p = joueur:WaitForChild("Points", 60)
 	if p then
@@ -1481,7 +1480,7 @@ local badgeBoost = ui("Frame", gauche, { Name = "Boost", Position = UDim2.new(1,
 ui("UICorner", badgeBoost, { CornerRadius = UDim.new(1, 0) })
 degrade(badgeBoost, Color3.fromRGB(110, 240, 160), Color3.fromRGB(30, 160, 90))
 ui("UIStroke", badgeBoost, { Color = Color3.fromRGB(15, 80, 45), Thickness = 2.5 })
-local texteBoost = texte(badgeBoost, "", { Position = UDim2.fromScale(0.06, 0.14), Size = UDim2.fromScale(0.88, 0.72), ZIndex = 21 })
+local texteBoost = texte(badgeBoost, "", { Position = UDim2.fromScale(0.06, 0.2), Size = UDim2.fromScale(0.88, 0.68), ZIndex = 21 })
 task.spawn(function()
 	while true do
 		local fin = joueur:GetAttribute("BoostArgent") or 0
@@ -1648,11 +1647,11 @@ end)
 remotes:WaitForChild("ParcoursFini").OnClientEvent:Connect(function(cle, gain, minutesBoost, donne, attente)
 	if not donne then
 		local minutes, secondes = math.floor((attente or 0) / 60), math.floor((attente or 0) % 60)
-		notifier(string.format("Obby %s already done: new reward in %d:%02d", cle, minutes, secondes), Color3.fromRGB(255, 200, 120))
+		notifier(string.format("%s obby already done: new reward in %d:%02d", Config.en(cle), minutes, secondes), Color3.fromRGB(255, 200, 120))
 		return
 	end
 	Sons.jouer("Fanfare")
-	notifier("Obby " .. cle .. " complete!", Color3.fromRGB(255, 215, 70))
+	notifier(Config.en(cle) .. " obby complete!", Color3.fromRGB(255, 215, 70))
 	notifier("+" .. formaterArgent(gain) .. " $" .. ((minutesBoost or 0) > 0 and ("  and  x2 money for " .. minutesBoost .. " min") or ""),
 		Color3.fromRGB(120, 255, 140))
 end)
@@ -1811,7 +1810,7 @@ local function rafraichirAuras()
 		nombre += 1
 	end
 	local equipee = joueur:GetAttribute("AuraEquipee") or ""
-	enteteAuras.Text = "MY AURAS: " .. nombre .. " / " .. #Config.AURAS .. (equipee ~= "" and ("     EQUIPPED: " .. string.upper(equipee)) or "")
+	enteteAuras.Text = "MY AURAS: " .. nombre .. " / " .. #Config.AURAS .. (equipee ~= "" and ("     EQUIPPED: " .. string.upper(Config.en(equipee))) or "")
 		.. "     (win chests by beating the boss)"
 	for i, aura in Config.AURAS do
 		local a = miennes[aura.nom]
@@ -1839,7 +1838,7 @@ local function rafraichirAuras()
 			bulle.BackgroundColor3 = Color3.fromRGB(90, 85, 105)
 			texte(bulle, "?", { Size = UDim2.fromScale(1, 1), ZIndex = 25 })
 		end
-		texte(carte, a and aura.nom or "???", { Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24,
+		texte(carte, a and Config.en(aura.nom) or "???", { Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.9, 0.15), ZIndex = 24,
 			TextColor3 = a and aura.couleur:Lerp(Color3.new(0, 0, 0), 0.25) or Color3.fromRGB(110, 105, 125) })
 		texte(carte, "1 in " .. Config.abreger(aura.un), { Position = UDim2.fromScale(0.05, 0.65), Size = UDim2.fromScale(0.9, 0.1), ZIndex = 24,
 			TextColor3 = couleurRarete:Lerp(Color3.new(0, 0, 0), 0.2) })

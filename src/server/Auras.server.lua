@@ -339,7 +339,7 @@ coffreAura.Event:Connect(function(joueur, indiceCoffre)
 	if aura.un >= 1e5 then
 		local evChat = remotes:FindFirstChild("MessageChat")
 		if evChat then
-			evChat:FireAllClients(joueur.DisplayName .. " a obtenu l'aura " .. aura.nom .. " (1 sur " .. Config.abreger(aura.un) .. ") !", aura.couleur)
+			evChat:FireAllClients(joueur.DisplayName .. " got the aura " .. Config.en(aura.nom) .. " (1 in " .. Config.abreger(aura.un) .. ")!", aura.couleur)
 		end
 	end
 end)

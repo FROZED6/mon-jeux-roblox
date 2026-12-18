@@ -51,13 +51,13 @@ local function donner(joueur, recompense)
 	if recompense.boost then
 		local maintenant = workspace:GetServerTimeNow()
 		joueur:SetAttribute("BoostArgent", math.max(joueur:GetAttribute("BoostArgent") or 0, maintenant) + recompense.boost)
-		table.insert(morceaux, "argent x2 pendant " .. math.floor(recompense.boost / 60) .. " min")
+		table.insert(morceaux, "x2 money for " .. math.floor(recompense.boost / 60) .. " min")
 	end
 	if recompense.geode then
 		ajouterGeode(joueur, recompense.geode)
 		table.insert(morceaux, Config.OEUFS[recompense.geode].nom)
 	end
-	return table.concat(morceaux, " et ")
+	return table.concat(morceaux, " and ")
 end
 
 -- ===== Cadeau quotidien =====
@@ -65,10 +65,10 @@ reclamer.OnServerInvoke = function(joueur)
 	local maintenant = os.time()
 	local dernier = joueur:GetAttribute("CadeauDernier")
 	if dernier == nil then
-		return false, "Chargement..."
+		return false, "Loading..."
 	end
 	if maintenant - dernier < Config.CADEAU_DELAI then
-		return false, "Pas encore !"
+		return false, "Not yet!"
 	end
 	local serie = joueur:GetAttribute("CadeauSerie") or 0
 	if maintenant - dernier > Config.CADEAU_PERTE then
@@ -78,7 +78,7 @@ reclamer.OnServerInvoke = function(joueur)
 	joueur:SetAttribute("CadeauSerie", serie + 1)
 	joueur:SetAttribute("CadeauDernier", maintenant)
 	local texte = donner(joueur, Config.CADEAUX[jour])
-	evGain:FireClient(joueur, "Jour " .. jour .. " : " .. texte .. " !")
+	evGain:FireClient(joueur, "Day " .. jour .. ": " .. texte .. "!")
 	return true, jour
 end
 
@@ -188,7 +188,7 @@ do
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
-	t.Text = "ROUE DE LA CHANCE"
+	t.Text = "WHEEL OF LUCK"
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.Parent = gui
 	local trait = Instance.new("UIStroke")
@@ -283,7 +283,7 @@ for k = 0, SEGMENTS - 1 do
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
-	t.Text = prix.argent and (string.gsub(prix.nom, " %$", "")) or (prix.boost and (math.floor(prix.boost / 60) .. " min") or string.gsub(prix.nom, "Œuf ", ""))
+	t.Text = prix.argent and (string.gsub(prix.nom, " %$", "")) or (prix.boost and (math.floor(prix.boost / 60) .. " min") or string.gsub(prix.nom, " Egg$", ""))
 	t.TextColor3 = Color3.new(1, 1, 1)
 	local trait = Instance.new("UIStroke")
 	trait.Thickness = 3
@@ -316,8 +316,8 @@ placerRoue()
 
 -- bouton pour tourner
 local bouton = Instance.new("ProximityPrompt")
-bouton.ActionText = "Tourner la roue"
-bouton.ObjectText = "Gratuit toutes les 4 h"
+bouton.ActionText = "Spin the wheel"
+bouton.ObjectText = "Free every 4 h"
 bouton.HoldDuration = 0.4
 bouton.MaxActivationDistance = 14
 bouton.RequiresLineOfSight = false
@@ -352,11 +352,11 @@ bouton.Triggered:Connect(function(joueur)
 		return
 	end
 	if maintenant < prochaine then
-		evGain:FireClient(joueur, "Prochain tour gratuit dans " .. formaterDuree(prochaine - maintenant), true)
+		evGain:FireClient(joueur, "Next free spin in " .. formaterDuree(prochaine - maintenant), true)
 		return
 	end
 	if enCours then
-		evGain:FireClient(joueur, "La roue tourne déjà, attends qu'elle s'arrête !", true)
+		evGain:FireClient(joueur, "The wheel is already spinning, wait for it to stop!", true)
 		return
 	end
 	enCours = true
@@ -386,10 +386,10 @@ bouton.Triggered:Connect(function(joueur)
 			enCours = false
 			local prix = Config.ROULETTE[gagnant]
 			local texte = donner(joueur, prix)
-			evGain:FireClient(joueur, "Roulette : " .. texte .. " !")
+			evGain:FireClient(joueur, "Wheel: " .. texte .. "!")
 			if prix.geode == "Cosmique" then
-				evAnnonce:FireAllClients(joueur.DisplayName .. " a gagné le JACKPOT à la roulette !", "Divin")
-				evChat:FireAllClients("" .. joueur.DisplayName .. " a gagné le JACKPOT à la roulette !", true)
+				evAnnonce:FireAllClients(joueur.DisplayName .. " won the JACKPOT on the wheel!", "Divin")
+				evChat:FireAllClients("" .. joueur.DisplayName .. " won the JACKPOT on the wheel!", true)
 			end
 		end
 	end)

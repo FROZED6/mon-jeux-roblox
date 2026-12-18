@@ -165,7 +165,7 @@ do
 		t.BackgroundTransparency = 1
 		t.Font = Enum.Font.LuckiestGuy
 		t.TextScaled = true
-		t.Text = "GALERIE DES BOUTIQUES"
+		t.Text = "SHOP GALLERY"
 		t.TextColor3 = Color3.fromRGB(255, 236, 190)
 		t.Parent = gui
 		local trait = Instance.new("UIStroke")
@@ -294,7 +294,7 @@ for i, cle in Config.LISTE_OEUFS_PREMIUM do
 		return t
 	end
 	ligne(string.upper(oeuf.nom), 28, Color3.new(1, 1, 1), Enum.Font.LuckiestGuy, 1)
-	ligne(oeuf.id ~= 0 and (oeuf.robux .. " R$") or (oeuf.robux .. " R$  -  bientôt"), 20, Color3.fromRGB(120, 255, 150), Enum.Font.GothamBlack, 2)
+	ligne(oeuf.id ~= 0 and (oeuf.robux .. " R$") or (oeuf.robux .. " R$  -  soon"), 20, Color3.fromRGB(120, 255, 150), Enum.Font.GothamBlack, 2)
 	local chances = Config.chancesPremium(cle)
 	local ordreRaretes = {}
 	for rarete, pourcent in chances do
@@ -308,12 +308,12 @@ for i, cle in Config.LISTE_OEUFS_PREMIUM do
 		local texte = pourcent >= 1 and string.format("%s : %.1f %%", rp[1], pourcent) or string.format("%s : %.2f %%", rp[1], pourcent)
 		ligne(texte, 20, Config.RARETES[rp[1]].couleur, Enum.Font.GothamBold, 2 + k)
 	end
-	ligne(#oeuf.pets .. " pets possibles", 16, Color3.fromRGB(190, 180, 230), Enum.Font.Gotham, 20)
+	ligne(#oeuf.pets .. " possible pets", 16, Color3.fromRGB(190, 180, 230), Enum.Font.Gotham, 20)
 	etiquette.Size = UDim2.fromOffset(240, 78 + #ordreRaretes * 22 + 18)
 
 	-- achat
 	local invite = Instance.new("ProximityPrompt")
-	invite.ActionText = "Acheter (" .. oeuf.robux .. " R$)"
+	invite.ActionText = "Buy (" .. oeuf.robux .. " R$)"
 	invite.ObjectText = oeuf.nom
 	invite.HoldDuration = 0.3
 	invite.MaxActivationDistance = 12
@@ -327,10 +327,10 @@ for i, cle in Config.LISTE_OEUFS_PREMIUM do
 			local ev = ServerStorage:FindFirstChild("OuvrirOeufPremium")
 			if ev then
 				ev:Fire(joueur, cle)
-				evNotif:FireClient(joueur, "Test admin : " .. oeuf.nom .. " ouvert gratuitement")
+				evNotif:FireClient(joueur, "Admin test: " .. oeuf.nom .. " opened for free")
 			end
 		else
-			evNotif:FireClient(joueur, oeuf.nom .. " arrive bientôt !")
+			evNotif:FireClient(joueur, oeuf.nom .. " coming soon!")
 		end
 	end)
 end

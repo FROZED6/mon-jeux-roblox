@@ -27,11 +27,11 @@ evMort.Name = "ParcoursMort" -- serveur -> joueur : tu es tombé ou tu as touch�
 evMort.Parent = remotes
 
 local PARCOURS = {
-	{ cle = "facile", nom = "FACILE", couleur = Color3.fromRGB(110, 220, 120), nombre = 14, ecart = { 5, 7 }, taille = { 14, 18 }, montee = 1,
+	{ cle = "facile", nom = "EASY", couleur = Color3.fromRGB(110, 220, 120), nombre = 14, ecart = { 5, 7 }, taille = { 14, 18 }, montee = 1,
 		pieges = 0, minimum = 2000, secondes = 120, boost = 0 },
-	{ cle = "moyen", nom = "MOYEN", couleur = Color3.fromRGB(255, 180, 60), nombre = 18, ecart = { 6, 8.5 }, taille = { 11, 14 }, montee = 1.3,
+	{ cle = "moyen", nom = "MEDIUM", couleur = Color3.fromRGB(255, 180, 60), nombre = 18, ecart = { 6, 8.5 }, taille = { 11, 14 }, montee = 1.3,
 		pieges = 0.35, minimum = 10000, secondes = 300, boost = 300 },
-	{ cle = "difficile", nom = "DIFFICILE", couleur = Color3.fromRGB(240, 80, 90), nombre = 22, ecart = { 7.5, 10 }, taille = { 8, 11 }, montee = 1.5,
+	{ cle = "difficile", nom = "HARD", couleur = Color3.fromRGB(240, 80, 90), nombre = 22, ecart = { 7.5, 10 }, taille = { 8, 11 }, montee = 1.5,
 		pieges = 0.55, minimum = 50000, secondes = 900, boost = 900 },
 }
 
@@ -645,7 +645,7 @@ for i, p in PARCOURS do
 				local joueur = personnageDe(partie)
 				if joueur and not (reprise[joueur] and reprise[joueur].cf == cf) then
 					reprise[joueur] = { cf = cf, cle = p.cle }
-					evNotif:FireClient(joueur, "Drapeau atteint !")
+					evNotif:FireClient(joueur, "Checkpoint reached!")
 				end
 			end)
 		end
@@ -677,7 +677,7 @@ for i, p in PARCOURS do
 		if course and course.cle == p.cle and os.clock() - course.debut >= p.nombre * 0.35 then
 			donnerRecompense(joueur, p)
 		else
-			evNotif:FireClient(joueur, "Fais le parcours depuis le début pour gagner la récompense !")
+			evNotif:FireClient(joueur, "Do the obby from the start to win the reward!")
 		end
 		reprise[joueur] = nil
 		enCours[joueur] = nil
@@ -692,7 +692,7 @@ for i, p in PARCOURS do
 	local poteau = bloc({ Name = "PanneauParcours", Size = Vector3.new(0.7, 2.2, 9), CFrame = cfArche * CFrame.new(0, 10.6, 0), Color = Color3.fromRGB(255, 250, 240),
 		CanCollide = false })
 	poteau:SetAttribute("Parcours", p.cle)
-	local texteP = (p.boost > 0 and ("Argent + boost x2 " .. (p.boost / 60) .. " min") or "Un peu d'argent")
+	local texteP = (p.boost > 0 and ("Money + x2 boost " .. (p.boost / 60) .. " min") or "Some money")
 	panneau(poteau, Enum.NormalId.Left, texteP, p.couleur)
 	panneau(poteau, Enum.NormalId.Right, texteP, p.couleur)
 end
@@ -913,13 +913,13 @@ task.spawn(function()
 	local angle = math.rad(303)
 	local position = Vector3.new(math.sin(angle) * 78, sol, math.cos(angle) * 78)
 	local cfPlace = CFrame.lookAt(position, Vector3.new(0, sol, 0))
-	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "PARCOURS", workspace)
+	local zoneAller = creerPortail(cfPlace, Color3.fromRGB(150, 110, 255), "OBBY", workspace)
 	local retourPlace = cfPlace * CFrame.new(0, 1, -8)
 	-- portail de retour sur l'île
 	bloc({ Name = "Chemin", Size = Vector3.new(26, 0.3, 8), CFrame = ORIGINE * CFrame.new(-27, 0.15, 0), Material = Enum.Material.Cobblestone,
 		Color = Color3.fromRGB(200, 195, 185) })
 	bloc({ Name = "BordChemin", Size = Vector3.new(26, 0.25, 9), CFrame = ORIGINE * CFrame.new(-27, 0.12, 0), Color = Color3.fromRGB(150, 210, 255) })
-	local zoneRetour = creerPortail(ORIGINE * CFrame.new(-40, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255), "RETOUR")
+	local zoneRetour = creerPortail(ORIGINE * CFrame.new(-40, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255), "BACK")
 	local pause = {}
 	local function passage(zone, cible, message)
 		zone.Touched:Connect(function(partie)
@@ -949,17 +949,17 @@ task.spawn(function()
 			end)
 		end)
 	end
-	passage(zoneAller, depart * CFrame.new(-20, 0, 0) * CFrame.Angles(0, math.rad(-90), 0), "Bienvenue sur l'île des parcours ! Choisis : facile, moyen ou difficile.")
+	passage(zoneAller, depart * CFrame.new(-20, 0, 0) * CFrame.Angles(0, math.rad(-90), 0), "Welcome to the obby island! Choose: easy, medium or hard.")
 	passage(zoneRetour, retourPlace, nil)
 
 	-- portail ARÈNE sur la place (entre les deux allées de 225° et 270°), et son retour dans l'arène
 	local angleArene = math.rad(247.5)
 	local positionArene = Vector3.new(math.sin(angleArene) * 78, sol, math.cos(angleArene) * 78)
 	local cfPlaceArene = CFrame.lookAt(positionArene, Vector3.new(0, sol, 0))
-	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARÈNE", workspace)
+	local zoneArene = creerPortail(cfPlaceArene, Color3.fromRGB(255, 96, 90), "ARENA", workspace)
 	local zoneRetourArene = creerPortail(ORIGINE_ARENE * CFrame.new(RAYON_ARENE + 15, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 200, 255),
-		"RETOUR", dossierArene)
-	passage(zoneArene, arriveeArene, "Bienvenue dans l'arène ! C'est ici que les boss apparaissent.")
+		"BACK", dossierArene)
+	passage(zoneArene, arriveeArene, "Welcome to the arena! This is where bosses appear.")
 	passage(zoneRetourArene, cfPlaceArene * CFrame.new(0, 1, -8), nil)
 end)
 

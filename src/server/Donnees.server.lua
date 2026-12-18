@@ -47,9 +47,9 @@ local sauvegarde = DataStoreService:GetDataStore("Joueurs_v1")
 local ANGLE_CLASSEMENTS, RAYON_CLASSEMENTS = 157.5, 80
 local ECART_CLASSEMENTS = 11 -- degrés entre deux panneaux (les cadres se touchent)
 local CLASSEMENTS = {
-	{ cle = "Temps", titre = "TOP TEMPS DE JEU", couleur = Color3.fromRGB(90, 190, 255), cote = -1 },
-	{ cle = "Argent", titre = "TOP ARGENT", couleur = Color3.fromRGB(255, 200, 50), cote = 0 },
-	{ cle = "Oeufs", titre = "TOP ŒUFS OUVERTS", couleur = Color3.fromRGB(190, 120, 255), cote = 1 },
+	{ cle = "Temps", titre = "TOP PLAYTIME", couleur = Color3.fromRGB(90, 190, 255), cote = -1 },
+	{ cle = "Argent", titre = "TOP MONEY", couleur = Color3.fromRGB(255, 200, 50), cote = 0 },
+	{ cle = "Oeufs", titre = "TOP EGGS OPENED", couleur = Color3.fromRGB(190, 120, 255), cote = 1 },
 }
 
 for _, c in CLASSEMENTS do

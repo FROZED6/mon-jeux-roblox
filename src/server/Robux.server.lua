@@ -47,7 +47,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, a
 	local p = PASS_PAR_ID[id]
 	if achete and p then
 		joueur:SetAttribute(p.cle, true)
-		evNotif:FireClient(joueur, "Merci ! Pass « " .. p.nom .. " » activé.")
+		evNotif:FireClient(joueur, "Thanks! Pass \"" .. p.nom .. "\" activated.")
 	end
 end)
 
@@ -92,7 +92,7 @@ MarketplaceService.ProcessReceipt = function(recu)
 	end
 	local ok, donne = pcall(donnerProduit, joueur, p)
 	if ok and donne then
-		evNotif:FireClient(joueur, "Merci ! « " .. p.nom .. " » reçu.")
+		evNotif:FireClient(joueur, "Thanks! \"" .. p.nom .. "\" received.")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	return Enum.ProductPurchaseDecision.NotProcessedYet

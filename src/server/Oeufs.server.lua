@@ -139,7 +139,7 @@ local function ouvrirGeode(joueur, cle)
 	elseif taille.echelle >= 1.8 then
 		ordre += 1
 	end
-	local texte = joueur.DisplayName .. " a obtenu " .. Config.nomAffiche(nomComplet) .. " (" .. pet.rarete .. ") !"
+	local texte = joueur.DisplayName .. " got " .. Config.nomAffiche(nomComplet) .. " (" .. Config.en(pet.rarete) .. ")!"
 	-- détails pour que chaque morceau (pet, taille, rareté) ait sa propre couleur à l'écran
 	local details = { joueur = joueur.DisplayName, pet = Config.nomAffiche(pet.nom), taille = taille.nom }
 	if ordre >= ANNONCE_TOUS_SERVEURS then
@@ -187,7 +187,7 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 
 	local requis = Config.rebirthRequis(cle)
 	if Config.rebirthsDe(joueur) < requis then
-		evNotif:FireClient(joueur, "Cet œuf se débloque au rebirth " .. requis .. " !")
+		evNotif:FireClient(joueur, "This egg unlocks at rebirth " .. requis .. " !")
 		return
 	end
 
@@ -195,7 +195,7 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 	local stock = Config.stockDuCycle(cycle)[cle]
 	local achats = joueur:GetAttribute("Achats_" .. cle) or 0
 	if achats >= stock then
-		evNotif:FireClient(joueur, "Plus de stock ! Reviens au prochain renouvellement.")
+		evNotif:FireClient(joueur, "Out of stock! Come back at the next restock.")
 		return
 	end
 	if stats.Argent.Value < geode.prix then
@@ -205,7 +205,7 @@ evAcheter.OnServerEvent:Connect(function(joueur, cle)
 			manque /= 1000
 			i += 1
 		end
-		evNotif:FireClient(joueur, "Pas assez d'argent ! Il te manque " .. (i == 1 and tostring(math.ceil(manque)) or string.format("%.1f%s", manque, suffixes[i])) .. " $")
+		evNotif:FireClient(joueur, "Not enough money! You need " .. (i == 1 and tostring(math.ceil(manque)) or string.format("%.1f%s", manque, suffixes[i])) .. " $")
 		return
 	end
 
@@ -235,7 +235,7 @@ evOuvrirGeode.OnServerEvent:Connect(function(joueur, cle)
 		return
 	end
 	if Config.nombrePets(joueur) >= Config.capaciteSac(joueur) then
-		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne ou supprime des pets (menu Sac).")
+		evNotif:FireClient(joueur, "Your bag is full (" .. Config.capaciteSac(joueur) .. " pets)! Fuse or delete some pets (Bag menu).")
 		return
 	end
 	occupe[joueur] = true
@@ -260,7 +260,7 @@ local function ouvrirDepuisLaMain(joueur, cle)
 	end
 	local place = Config.capaciteSac(joueur) - Config.nombrePets(joueur)
 	if place <= 0 then
-		evNotif:FireClient(joueur, "Ton sac est plein (" .. Config.capaciteSac(joueur) .. " pets) ! Fusionne ou supprime des pets (menu Sac).")
+		evNotif:FireClient(joueur, "Your bag is full (" .. Config.capaciteSac(joueur) .. " pets)! Fuse or delete some pets (Bag menu).")
 		return
 	end
 	occupe[joueur] = true
@@ -281,7 +281,7 @@ local function creerOutil(joueur, cle)
 	outil.Name = geode.nom
 	outil.CanBeDropped = false
 	outil.RequiresHandle = true
-	outil.ToolTip = "Clique pour ouvrir"
+	outil.ToolTip = "Click to open"
 	outil:SetAttribute("Geode", cle)
 	local modele = ModelesOeufs.creer(geode.style, 1.8, nil, false)
 	local poignee = modele.PrimaryPart
@@ -397,13 +397,13 @@ function donnerOutilPet(joueur, nom, silencieux)
 	end
 	if memes + poses >= compteur.Value then
 		if not silencieux then
-			evNotif:FireClient(joueur, "Tous tes « " .. nom .. " » sont déjà sortis.")
+			evNotif:FireClient(joueur, "All your \"" .. nom .. "\" are already out.")
 		end
 		return nil
 	end
 	if #deja >= MAX_PETS_EN_MAIN then
 		if not silencieux then
-			evNotif:FireClient(joueur, "Tu peux tenir " .. MAX_PETS_EN_MAIN .. " pets à la fois au maximum.")
+			evNotif:FireClient(joueur, "You can hold " .. MAX_PETS_EN_MAIN .. " pets at once at most.")
 		end
 		return nil
 	end
@@ -411,7 +411,7 @@ function donnerOutilPet(joueur, nom, silencieux)
 	outil.Name = nom
 	outil.CanBeDropped = false
 	outil.RequiresHandle = true
-	outil.ToolTip = "Clique dans ton enclos pour le poser"
+	outil.ToolTip = "Click in your pen to place it"
 	outil:SetAttribute("Pet", nom)
 	-- dans les mains, un pet garde une taille raisonnable (même un Titan)
 	local echelle = math.clamp(0.45 * infos.taille, 0.3, 0.9)
@@ -596,14 +596,14 @@ local function creerMarchand(repere, parent)
 	nom.BackgroundTransparency = 1
 	nom.Font = Enum.Font.LuckiestGuy
 	nom.TextScaled = true
-	nom.Text = "Pépin"
+	nom.Text = "Pip"
 	nom.TextColor3 = Color3.fromRGB(220, 180, 255)
 	nom.TextStrokeTransparency = 0
 	nom.Parent = etiquette
 	local titre = nom:Clone()
 	titre.Position = UDim2.fromScale(0, 0.6)
 	titre.Size = UDim2.fromScale(1, 0.4)
-	titre.Text = "Gnome des œufs"
+	titre.Text = "Egg Gnome"
 	titre.TextColor3 = Color3.fromRGB(255, 230, 160)
 	titre.Parent = etiquette
 
@@ -828,7 +828,7 @@ local function creerStand(position)
 	titre.Size = UDim2.fromScale(0.9, 0.7)
 	titre.Position = UDim2.fromScale(0.05, 0.02)
 	titre.BackgroundTransparency = 1
-	titre.Text = "ŒUFS"
+	titre.Text = "EGGS"
 	titre.TextColor3 = Color3.new(1, 1, 1)
 	titre.Font = Enum.Font.LuckiestGuy
 	titre.TextScaled = true
@@ -845,7 +845,7 @@ local function creerStand(position)
 	sous.Size = UDim2.fromScale(0.6, 0.24)
 	sous.Position = UDim2.fromScale(0.2, 0.72)
 	sous.BackgroundTransparency = 1
-	sous.Text = "BOUTIQUE"
+	sous.Text = "SHOP"
 	sous.TextColor3 = Color3.fromRGB(220, 200, 255)
 	sous.Font = Enum.Font.LuckiestGuy
 	sous.TextScaled = true
@@ -960,7 +960,7 @@ local function creerStand(position)
 		nom.BackgroundTransparency = 1
 		nom.Font = Enum.Font.LuckiestGuy
 		nom.TextScaled = true
-		nom.Text = "Le marchand d'œufs"
+		nom.Text = "The Egg Merchant"
 		nom.TextColor3 = Color3.fromRGB(255, 230, 160)
 		nom.TextStrokeTransparency = 0
 		nom.Parent = etiquette
@@ -982,7 +982,7 @@ local function creerStand(position)
 
 	-- zone au sol devant le comptoir, grande et lumineuse : on marche dedans et la boutique s'ouvre (géré côté joueur)
 	local ZoneLumineuse = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ZoneLumineuse"))
-	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(255, 190, 60), "BOUTIQUE", stand, "ZoneBoutique")
+	ZoneLumineuse.creerDemi(repere * CFrame.new(0, 0.5, -8.1), 5.6, Color3.fromRGB(255, 190, 60), "SHOP", stand, "ZoneBoutique")
 
 	-- guirlande de fanions colorés sous l'auvent
 	local FANIONS = { Color3.fromRGB(240, 80, 90), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 200, 120), Color3.fromRGB(80, 160, 240), Color3.fromRGB(190, 110, 240) }
@@ -1122,7 +1122,7 @@ task.spawn(function()
 		t.BackgroundTransparency = 1
 		t.Font = Enum.Font.LuckiestGuy
 		t.TextScaled = true
-		t.Text = "TOUS LES ŒUFS"
+		t.Text = "ALL EGGS"
 		t.TextColor3 = Color3.fromRGB(255, 236, 180)
 		t.Parent = fond
 		local trait = Instance.new("UIStroke")
@@ -1186,7 +1186,7 @@ task.spawn(function()
 			CollectionService:AddTag(oeuf, "ObjetFlottant")
 			-- on s'approche : la boutique s'ouvre sur cet œuf
 			local invite = Instance.new("ProximityPrompt")
-			invite.ActionText = "Voir"
+			invite.ActionText = "View"
 			invite.ObjectText = infos.nom
 			invite.HoldDuration = 0
 			invite.MaxActivationDistance = 8

@@ -63,7 +63,7 @@ COMMANDES.evenement = function(joueur, cle)
 		if e.cle == cle then
 			ReplicatedStorage:SetAttribute("EvenementForce", cle)
 			ReplicatedStorage:SetAttribute("EvenementForceFin", workspace:GetServerTimeNow() + Config.DUREE_EVENEMENT)
-			journal(joueur, "Événement lancé : " .. e.nom .. " (10 minutes)")
+			journal(joueur, "Event started: " .. e.nom .. " (10 minutes)")
 			return
 		end
 	end
@@ -78,7 +78,7 @@ COMMANDES.evenementStop = function(joueur)
 		ReplicatedStorage:SetAttribute("EvenementForce", "aucun")
 		ReplicatedStorage:SetAttribute("EvenementForceFin", fin)
 	end
-	journal(joueur, "Événement arrêté")
+	journal(joueur, "Event stopped")
 end
 
 COMMANDES.boss = function(joueur, numero)
@@ -86,7 +86,7 @@ COMMANDES.boss = function(joueur, numero)
 	if adminBoss then
 		adminBoss:Fire("lancer", tonumber(numero))
 		local t = numero and Config.BOSS.types[tonumber(numero)]
-		journal(joueur, "Boss lancé : " .. (t and t.nom or "au hasard"))
+		journal(joueur, "Boss started: " .. (t and t.nom or "random"))
 	end
 end
 
@@ -94,7 +94,7 @@ COMMANDES.bossStop = function(joueur)
 	local adminBoss = ServerStorage:FindFirstChild("AdminBoss")
 	if adminBoss then
 		adminBoss:Fire("arreter")
-		journal(joueur, "Boss arrêté")
+		journal(joueur, "Boss stopped")
 	end
 end
 
@@ -102,7 +102,7 @@ COMMANDES.bossPresque = function(joueur)
 	local adminBoss = ServerStorage:FindFirstChild("AdminBoss")
 	if adminBoss then
 		adminBoss:Fire("presque")
-		journal(joueur, "Boss presque mort (30 PV)")
+		journal(joueur, "Boss almost dead (30 HP)")
 	end
 end
 
@@ -112,7 +112,7 @@ COMMANDES.argent = function(joueur, montant)
 	local argent = stats and stats:FindFirstChild("Argent")
 	if argent and montant and montant > 0 and montant <= 1e15 then
 		argent.Value += montant
-		journal(joueur, "+" .. Config.abreger(montant) .. " d'argent")
+		journal(joueur, "+" .. Config.abreger(montant) .. " money")
 	end
 end
 
@@ -121,13 +121,13 @@ COMMANDES.coffre = function(joueur, numero)
 	local coffre = ServerStorage:FindFirstChild("CoffreAura")
 	if coffre and numero and Config.COFFRES_BOSS[numero] then
 		coffre:Fire(joueur, numero)
-		journal(joueur, "Coffre ouvert : " .. Config.COFFRES_BOSS[numero].nom)
+		journal(joueur, "Chest opened: " .. Config.COFFRES_BOSS[numero].nom)
 	end
 end
 
 COMMANDES.ciel = function(joueur, moment)
 	Lighting.ClockTime = moment == "nuit" and 0 or 15
-	journal(joueur, moment == "nuit" and "Il fait nuit" or "Il fait jour")
+	journal(joueur, moment == "nuit" and "It is night" or "It is day")
 end
 
 COMMANDES.vitesse = function(joueur)
@@ -139,11 +139,11 @@ COMMANDES.vitesse = function(joueur)
 	if vitesses[joueur] then
 		humanoide.WalkSpeed = vitesses[joueur]
 		vitesses[joueur] = nil
-		journal(joueur, "Vitesse normale")
+		journal(joueur, "Normal speed")
 	else
 		vitesses[joueur] = humanoide.WalkSpeed
 		humanoide.WalkSpeed = 70
-		journal(joueur, "Super vitesse")
+		journal(joueur, "Super speed")
 	end
 end
 
@@ -165,7 +165,7 @@ COMMANDES.indexComplet = function(joueur)
 			end
 		end
 	end
-	journal(joueur, "Index complet débloqué (+" .. n .. " pets)")
+	journal(joueur, "Full index unlocked (+" .. n .. " pets)")
 end
 
 -- toutes les auras (gardées pour toujours, comme si on les avait gagnées dans les coffres)
@@ -175,14 +175,14 @@ COMMANDES.toutesAuras = function(joueur)
 		table.insert(noms, aura.nom)
 	end
 	joueur:SetAttribute("Auras", table.concat(noms, ","))
-	journal(joueur, "Toutes les auras débloquées (" .. #noms .. ")")
+	journal(joueur, "All auras unlocked (" .. #noms .. ")")
 end
 
 -- essayer le pass Aimant sans l'acheter (seulement pour l'admin, le temps de la partie)
 COMMANDES.aimant = function(joueur)
 	local actif = not joueur:GetAttribute("PassAutoCash")
 	joueur:SetAttribute("PassAutoCash", actif)
-	journal(joueur, actif and "Aimant activé (test)" or "Aimant coupé")
+	journal(joueur, actif and "Magnet on (test)" or "Magnet off")
 end
 
 evAdmin.OnServerEvent:Connect(function(joueur, action, valeur)

@@ -30,7 +30,7 @@ evDorer.OnServerEvent:Connect(function(joueur, nom, nombre)
 	local inventaire = joueur:FindFirstChild("Inventaire")
 	local compteur = inventaire and inventaire:FindFirstChild(nom)
 	if not chance or not dore or not compteur or compteur.Value < nombre then
-		evNotif:FireClient(joueur, "Il te faut assez d'exemplaires de ce pet.")
+		evNotif:FireClient(joueur, "You need enough copies of this pet.")
 		return
 	end
 	-- pendant l'animation, on ne peut pas relancer (évite les doubles clics)
@@ -51,7 +51,7 @@ evDorer.OnServerEvent:Connect(function(joueur, nom, nombre)
 		nouveau.Value += 1
 		local infos = Config.PETS_PAR_NOM[dore]
 		if infos and Config.RARETES[infos.rarete].ordre >= 5 then
-			evChat:FireAllClients(joueur.DisplayName .. " a obtenu un " .. dore .. " !", Config.COULEUR_DORE)
+			evChat:FireAllClients(joueur.DisplayName .. " got a " .. dore .. " !", Config.COULEUR_DORE)
 		end
 	end
 	evDorer:FireClient(joueur, reussi, nom, dore, nombre)
@@ -176,7 +176,7 @@ local function construire()
 	texte.BackgroundTransparency = 1
 	texte.Font = Enum.Font.LuckiestGuy
 	texte.TextScaled = true
-	texte.Text = "MACHINE DORÉE"
+	texte.Text = "GOLDEN MACHINE"
 	texte.TextColor3 = Color3.fromRGB(255, 220, 90)
 	texte.Parent = gui
 	local trait = Instance.new("UIStroke")
