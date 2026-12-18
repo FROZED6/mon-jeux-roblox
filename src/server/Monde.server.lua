@@ -2613,7 +2613,8 @@ local function construireBase(i)
 	end
 	-- grande allée en pierre de l'entrée jusqu'au fond
 	local PAVE = Color3.fromRGB(175, 170, 160)
-	local function allee(x1, z1, x2, z2, sansBordure)
+	-- ouvertures = { { cote, debut, fin } } : morceaux de bordure enlevés là où un autre chemin arrive (raccord sans ligne)
+	local function allee(x1, z1, x2, z2, sansBordure, ouvertures)
 		local bord = Color3.fromRGB(112, 106, 100) -- (même bordure sombre que les terrasses des présentoirs)
 		part({ Name = "Allee", Size = Vector3.new(math.abs(x2 - x1), 0.2, math.abs(z2 - z1)), CFrame = repere * CFrame.new((x1 + x2) / 2, 1.05, (z1 + z2) / 2),
 			Material = Enum.Material.Cobblestone, Color = PAVE, Parent = modele })
@@ -2627,14 +2628,37 @@ local function construireBase(i)
 					Material = Enum.Material.Slate, Color = bord, Parent = modele })
 			end
 		else
-			for _, x in { math.min(x1, x2) - 0.3, math.max(x1, x2) + 0.3 } do
-				part({ Name = "BordAllee", Size = Vector3.new(0.6, 0.3, math.abs(z2 - z1)), CFrame = repere * CFrame.new(x, 1.08, (z1 + z2) / 2),
-					Material = Enum.Material.Slate, Color = bord, Parent = modele })
+			for cote, x in { [-1] = math.min(x1, x2) - 0.3, [1] = math.max(x1, x2) + 0.3 } do
+				-- la bordure, coupée aux ouvertures de ce côté
+				local morceaux = { { math.min(z1, z2), math.max(z1, z2) } }
+				for _, o in ouvertures or {} do
+					if o[1] == cote then
+						local suite = {}
+						for _, m in morceaux do
+							if o[3] <= m[1] or o[2] >= m[2] then
+								table.insert(suite, m)
+							else
+								table.insert(suite, { m[1], o[2] })
+								table.insert(suite, { o[3], m[2] })
+							end
+						end
+						morceaux = suite
+					end
+				end
+				for _, m in morceaux do
+					if m[2] - m[1] > 0.3 then
+						part({ Name = "BordAllee", Size = Vector3.new(0.6, 0.3, m[2] - m[1]), CFrame = repere * CFrame.new(x, 1.08, (m[1] + m[2]) / 2),
+							Material = Enum.Material.Slate, Color = bord, Parent = modele })
+					end
+				end
 			end
 		end
 	end
 	-- (elle s'arrête au chemin en travers : plus de bout d'allée qui va jusqu'au fond)
-	allee(-8, BASE_Z_AVANT + 2, 8, -30)
+	allee(-8, BASE_Z_AVANT + 2, 8, -30, false, {
+		-- raccords sans bordure : allée de l'enclos, chemin de la machine, chemins en travers, allée de gauche
+		{ 1, -106.2, -94.8 }, { 1, -74, -58 }, { 1, -44.6, -29 }, { -1, -44.6, -29 }, { -1, -99.6, -90.4 },
+	})
 
 
 	-- muret de pierre tout autour (ouvert devant) : deux rangées de pierres de teintes variées et une couverture
@@ -2989,9 +3013,9 @@ local function construireBase(i)
 	allee(-LX + 4, -44, -8, -30)
 	allee(8, -44, LX - 4, -30)
 	-- chemin vers la machine à pierres
-	allee(10.8, -74, MACHINE_X - 3.5, -58, true) -- (commence au bas des terrasses : plus de bout de chemin en dessous) -- (plus large ; va jusque sous le socle de la machine : plus d'herbe entre les deux ; sans bordures)
+	allee(8, -74, MACHINE_X - 3.5, -58, true) -- (plus large ; va jusque sous le socle de la machine : plus d'herbe entre les deux ; sans bordures)
 	-- petite allée entre le chemin principal et l'entrée de l'enclos (ton schéma : des poteaux du portail jusqu'au chemin)
-	allee(8.8, -105.4, 26, -95.6)
+	allee(8, -105.4, 26, -95.6)
 	-- petit chemin de l'allée jusqu'à l'avant de la machine à cash
 	allee(-34, -99, -8, -91)
 
@@ -3527,7 +3551,7 @@ local function construireBase(i)
 		-- (en V de chaque côté de l'allée de l'enclos : le bord intérieur près de l'allée, le bord extérieur vers l'avant ; tes traits orange)
 		coin = creerPanneauAmelioration(modele, face(21, -110.6, Vector3.new(-0.94, 0, 0.34).Unit), Color3.fromRGB(255, 190, 80), "pets", 0.8),
 		vitesse = creerPanneauAmelioration(modele, face(21, -90.4, Vector3.new(-0.94, 0, -0.34).Unit), Color3.fromRGB(90, 200, 255), "vitesse", 0.8),
-		machine = creerPanneauAmelioration(modele, face(43.5, -53, Vector3.new(-0.66, 0, -0.75).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (sur l'herbe, en diagonale entre le chemin et les présentoirs, tourné vers le chemin : ton trait)
+		machine = creerPanneauAmelioration(modele, face(45.4, -54.7, Vector3.new(-0.66, 0, -0.75).Unit), Color3.fromRGB(190, 120, 255), "machine", 0.8), -- (glissé vers le chemin : ton trait ; il ne cache plus l'étiquette du présentoir)
 		piliers = creerPanneauAmelioration(modele, repere * CFrame.new(-62, 1, -67) * tourne(-90), Color3.fromRGB(255, 225, 120), "piliers"),
 	}
 
