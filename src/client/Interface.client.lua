@@ -840,10 +840,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 	fond.BackgroundTransparency = 1
 	fond.ZIndex = 30
 	fond.Parent = ecran
-	local passer = false
-	fond.Activated:Connect(function()
-		passer = true
-	end)
+	local passer = false -- (on ne peut plus passer l'animation en cliquant : demandé)
 	tween(fond, 0.18, { BackgroundTransparency = 0.45 })
 
 	local halo = cercle(ecran, 30, 0.42, Color3.new(1, 1, 1), 1)
@@ -1070,7 +1067,7 @@ local function animerOuverture(nomPet, rarete, cleOeuf, enAttente, supprime)
 		tween(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
 
-	-- temps d'affichage : court pour un commun, plus long pour un gros tirage ; un clic passe
+	-- temps d'affichage : court pour un commun, plus long pour un gros tirage (on ne peut pas passer)
 	passer = false
 	local duree = (0.9 + ordre * 0.3) * (rapide and 0.5 or 1) * (supprime and 0.6 or 1)
 	local fin = os.clock() + duree
@@ -2197,11 +2194,29 @@ vuePierre3D = function(parent, niveau, outil)
 			end
 		end
 	end
+	-- une fenêtre 2D n'affiche pas les textures « SurfaceAppearance » (la pierre devenait grise) :
+	-- on lui donne la vraie couleur de la pierre, en matière brillante, pour qu'elle soit belle dans la barre
+	local infosNiveau = typeof(niveau) == "number" and Config.NIVEAUX_PIERRES[niveau]
+	local couleurPierre = infosNiveau and infosNiveau.couleur
 	local nb = 0
+	for _, d in modele:GetDescendants() do
+		if d:IsA("SurfaceAppearance") then
+			local partie = d.Parent
+			d:Destroy()
+			if partie and partie:IsA("BasePart") and couleurPierre then
+				partie.Color = couleurPierre
+				partie.Material = Enum.Material.Glass
+				partie.Reflectance = 0.15
+			end
+		end
+	end
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") then
 			nb += 1
 			d.Anchored = true
+			if couleurPierre and (d.Color.R + d.Color.G + d.Color.B) / 3 > 0.35 and math.abs(d.Color.R - d.Color.G) < 0.06 and math.abs(d.Color.G - d.Color.B) < 0.06 then
+				d.Color = couleurPierre -- gris uni : on prend la couleur de la pierre
+			end
 		elseif d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
 			d:Destroy()
 		end
@@ -2210,8 +2225,8 @@ vuePierre3D = function(parent, niveau, outil)
 		modele:Destroy()
 		return false
 	end
-	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Ambient = Color3.fromRGB(175, 172, 185),
-		LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-1, -1.4, -0.8) })
+	local vue = ui("ViewportFrame", parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Ambient = Color3.fromRGB(205, 200, 215),
+		LightColor = Color3.fromRGB(255, 252, 245), LightDirection = Vector3.new(-1, -1.4, -0.8) })
 	modele.Parent = vue
 	modele:PivotTo(CFrame.Angles(0.25, 0.6, 0) * (modele:GetPivot() - modele:GetPivot().Position))
 	local cadreObjet, tailleObjet = modele:GetBoundingBox()

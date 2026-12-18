@@ -111,7 +111,10 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	tween(rideau, 0.3, { Transparency = foncer })
 	local pierre = Instance.new("Model")
 	pierre.Name = "Pierre"
-	local TAILLE_PIERRE = 2.3
+	-- la scène est tout près de la caméra (rien du décor ne peut passer devant la pierre) et réduite d'autant
+	local DIST = 3.2
+	local ECH = DIST / 9
+	local TAILLE_PIERRE = 2.3 * ECH
 	local minerais = game:GetService("ReplicatedStorage"):FindFirstChild("Minerais")
 	local source = (speciale and Config.modeleSpecial(special)) or (minerais and minerais:FindFirstChild(string.format("%02d", niveau)))
 	if source then
@@ -139,7 +142,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		copie.WorldPivot = copie:GetBoundingBox()
 		copie.Parent = pierre
 	else
-		ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(2.3, 1.95, 2.1), Material = Enum.Material.Slate, Color = infosPierre.couleur,
+		ui("Part", pierre, { Shape = Enum.PartType.Ball, Size = Vector3.new(2.3, 1.95, 2.1) * ECH, Material = Enum.Material.Slate, Color = infosPierre.couleur,
 			Anchored = true, CanCollide = false, CanQuery = false, CastShadow = false })
 	end
 	pierre.WorldPivot = pierre:GetBoundingBox()
@@ -154,7 +157,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 	lampe.Parent = scene3D
 	local lumiere = Instance.new("PointLight")
 	lumiere.Brightness = 1.2
-	lumiere.Range = 10
+	lumiere.Range = 10 * ECH
 	lumiere.Color = Color3.new(1, 1, 1)
 	lumiere.Parent = lampe
 	scene3D.Parent = workspace
@@ -178,12 +181,12 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			return
 		end
 		-- au même endroit que la scène à l'écran (un peu au-dessus du milieu)
-		local hauteur = 2 * 9 * math.tan(math.rad(camera.FieldOfView / 2))
-		local devant = camera.CFrame * CFrame.new(0, hauteur * 0.08, -9)
-		rideau.CFrame = camera.CFrame * CFrame.new(0, 0, -14)
-		lampe.CFrame = devant * CFrame.new(-2, 2.5, 3)
+		local hauteur = 2 * DIST * math.tan(math.rad(camera.FieldOfView / 2))
+		local devant = camera.CFrame * CFrame.new(0, hauteur * 0.08, -DIST)
+		rideau.CFrame = camera.CFrame * CFrame.new(0, 0, -(DIST + 1.5))
+		lampe.CFrame = devant * CFrame.new(-2 * ECH, 2.5 * ECH, 3 * ECH)
 		pcall(function()
-			pierre:ScaleTo(math.max(0.05, echelle3D))
+			pierre:ScaleTo(math.max(0.05 * ECH, echelle3D * ECH))
 		end)
 		pierre:PivotTo(devant * CFrame.new(secousse3D) * CFrame.Angles(0.25, angle3D, 0))
 	end)
@@ -226,12 +229,12 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			coeurPierre.Parent = pierre
 			lumiereCoeur = Instance.new("PointLight")
 			lumiereCoeur.Color = couleur
-			lumiereCoeur.Range = 6
+			lumiereCoeur.Range = 6 * ECH
 			lumiereCoeur.Brightness = 0
 			lumiereCoeur.Shadows = false
 			lumiereCoeur.Parent = coeurPierre
 		end
-		tween(lumiereCoeur, 0.15, { Brightness = lumiereCoeur.Brightness + 1.2, Range = lumiereCoeur.Range + 1.5 })
+		tween(lumiereCoeur, 0.15, { Brightness = lumiereCoeur.Brightness + 1.2, Range = lumiereCoeur.Range + 1.5 * ECH })
 		-- la fissure part du côté qui regarde la caméra
 		local camera = workspace.CurrentCamera
 		local versCamera = camera and (camera.CFrame.Position - centre).Unit or Vector3.zAxis
@@ -304,14 +307,14 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 			sens = sens.Magnitude > 0.01 and sens.Unit or Vector3.yAxis
 			m.CFrame = CFrame.new(centre + sens * r * 0.4) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
 			m.Parent = workspace
-			table.insert(morceaux, { piece = m, vitesse = sens * (9 + math.random() * 9), tourne = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 18 })
+			table.insert(morceaux, { piece = m, vitesse = sens * (9 + math.random() * 9) * ECH, tourne = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 18 })
 		end
 		local debutEclat = os.clock()
 		local lienEclat
 		lienEclat = RunService.RenderStepped:Connect(function(dt)
 			local t = os.clock() - debutEclat
 			for _, m in morceaux do
-				m.vitesse += Vector3.new(0, -32 * dt, 0)
+				m.vitesse += Vector3.new(0, -32 * ECH * dt, 0)
 				m.vitesse *= 1 - math.min(0.5, dt * 1.5)
 				m.piece.CFrame = (m.piece.CFrame + m.vitesse * dt) * CFrame.Angles(m.tourne.X * dt, m.tourne.Y * dt, m.tourne.Z * dt)
 				m.piece.Transparency = math.clamp((t - 0.35) / 0.4, 0, 1)
@@ -340,7 +343,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		tween(boule, 0.3, { Size = Vector3.one * r * (5 + rang * 0.3), Transparency = 1 })
 		local lumiere = Instance.new("PointLight")
 		lumiere.Color = couleur
-		lumiere.Range = 16
+		lumiere.Range = 16 * ECH
 		lumiere.Brightness = 4
 		lumiere.Parent = boule
 		tween(lumiere, 0.5, { Brightness = 0 })
@@ -353,7 +356,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		etincelles.LightInfluence = 0
 		etincelles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.35), NumberSequenceKeypoint.new(1, 0) })
 		etincelles.Lifetime = NumberRange.new(0.4, 0.8)
-		etincelles.Speed = NumberRange.new(8, 16)
+		etincelles.Speed = NumberRange.new(8 * ECH, 16 * ECH)
 		etincelles.SpreadAngle = Vector2.new(180, 180)
 		etincelles.Drag = 3
 		etincelles.Rate = 0
@@ -366,7 +369,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		poussiere.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.6), NumberSequenceKeypoint.new(1, r * 1.6) })
 		poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
 		poussiere.Lifetime = NumberRange.new(0.5, 0.9)
-		poussiere.Speed = NumberRange.new(3, 6)
+		poussiere.Speed = NumberRange.new(3 * ECH, 6 * ECH)
 		poussiere.SpreadAngle = Vector2.new(180, 180)
 		poussiere.Drag = 4
 		poussiere.RotSpeed = NumberRange.new(-60, 60)
@@ -428,7 +431,7 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		local t = os.clock() - debut
 		local force = math.min(1, t / attente)
 		local secousse = (force ^ 2) * (0.03 + rang * 0.004)
-		secousse3D = Vector3.new((math.random() - 0.5) * secousse * 6, (math.random() - 0.5) * secousse * 6, 0)
+		secousse3D = Vector3.new((math.random() - 0.5) * secousse * 6, (math.random() - 0.5) * secousse * 6, 0) * ECH
 		angle3D = t * (1 + force * 4)
 		if not fini and force >= (etapes + 1) / (nbCraquements + 1) and etapes < nbCraquements then
 			etapes += 1
@@ -591,17 +594,14 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		Text = detail, TextColor3 = vendue and Color3.fromRGB(150, 230, 150) or Color3.fromRGB(255, 215, 110) })
 	local _ = { chance, infos }
 
-	-- tourne pendant qu'on regarde ; un clic ferme (après un petit moment)
+	-- tourne pendant qu'on regarde, puis se ferme toute seule
 	local tourne = RunService.RenderStepped:Connect(function(dt)
 		rayons.Rotation += dt * (12 + rang * 3)
 		objet:PivotTo(CFrame.new(centre) * CFrame.Angles(0, os.clock() * 1.2, 0) * CFrame.new(-centre) * depart)
 	end)
 	local tenir = 1.3 + rang * 0.25
 	local ferme = false
-	local bouton = ui("TextButton", ecran, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = false })
-	task.delay(0.8, function()
-		bouton.Visible = true
-	end)
+	-- (on ne peut pas passer l'animation : elle se ferme toute seule)
 	local function fermer()
 		if ferme then
 			return
@@ -619,7 +619,6 @@ local function ouvrir(rel, niveau, un, gain, vendue, special)
 		ecran:Destroy()
 		enCours = false
 	end
-	bouton.Activated:Connect(fermer)
 	task.delay(tenir, fermer)
 end
 
