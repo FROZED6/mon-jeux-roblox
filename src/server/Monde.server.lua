@@ -59,6 +59,9 @@ end
 local function chantierFini()
 	chantiers -= 1
 end
+-- le script lui-même compte comme un chantier jusqu'à sa dernière ligne : sinon « MaCarte » pouvait être
+-- appliquée trop tôt (pendant le relief), avant que les arbres et les chemins générés existent, et tout était en double
+chantierCommence()
 -- ===== Ma carte : le décor que tu as figé dans Studio =====
 -- Pendant un test (F5), copie un groupe du décor (ex. Workspace > Carte > Foret), arrête le test et colle-le
 -- dans un dossier « MaCarte » de Workspace. Ensuite tu peux bouger, enlever ou ajouter ce que tu veux dedans
@@ -104,7 +107,8 @@ end
 
 task.spawn(function()
 	task.wait(2)
-	while chantiers > 0 do
+	local debut = os.clock()
+	while chantiers > 0 and os.clock() - debut < 180 do -- (sécurité : si un chantier plante, le jeu démarre quand même)
 		task.wait(0.5)
 	end
 	task.wait(1)
@@ -270,7 +274,12 @@ local function solPlat(haut)
 	terrain:FillCylinder(CFrame.new(0, haut - 6, 0), 16, RAYON_CARTE + 8, Enum.Material.LeafyGrass)
 	terrain:FillBlock(CFrame.new(0, haut + 60, 0), Vector3.new((RAYON_CARTE + 40) * 2, 120, (RAYON_CARTE + 40) * 2), Enum.Material.Air)
 end
-solPlat(0)
+-- terrain figé dans Studio (attribut « TerrainFige » sur Workspace > Terrain) : le script n'y touche plus du tout,
+-- donc tes collines, trous et peintures de terrain restent comme tu les as faits
+local TERRAIN_FIGE = terrain:GetAttribute("TerrainFige") == true
+if not TERRAIN_FIGE then
+	solPlat(0)
+end
 
 -- vraie hauteur du sol, mesurée avec un rayon (pour ne rien poser à moitié dans la terre)
 local rayonTerrain = RaycastParams.new()
@@ -294,7 +303,7 @@ end
 local SOL = mesurerSol()
 -- le dessus de l'herbe doit être à la hauteur 0 (tout le reste du jeu est posé dessus).
 -- S'il est plus haut, on refait le sol un peu plus bas.
-if math.abs(SOL) > 0.1 then
+if math.abs(SOL) > 0.1 and not TERRAIN_FIGE then
 	terrain:Clear()
 	solPlat(-SOL)
 	task.wait(0.1)
@@ -516,6 +525,9 @@ do
 	local TUILE = 16 -- colonnes par tuile (64 studs)
 	local debutX = -MAX
 	local nombre = math.ceil(2 * MAX / (TUILE * RES))
+	if TERRAIN_FIGE then
+		nombre = 0 -- terrain figé : le relief est déjà dans la place, on ne le réécrit pas
+	end
 	local tuilesFaites = 0
 	for tx = 0, nombre - 1 do
 		for tz = 0, nombre - 1 do
@@ -4360,3 +4372,4 @@ do
 		end
 	end
 end
+chantierFini() -- (le script principal a fini de construire)
